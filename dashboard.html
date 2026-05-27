@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSE ETF Investment Dashboard & Portfolio Backtester</title>
+    <meta name="description" content="A premium investment analysis application for Johannesburg Stock Exchange (JSE) Exchange Traded Funds (ETFs). Perform daily backtests, compare expense ratios, dividend yields, and compile optimal aggressive, growth, stable, or income portfolios.">
+    <!-- Google Fonts - Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+    <div class="glow-container">
+        <div class="glow-orb glow-orb-1"></div>
+        <div class="glow-orb glow-orb-2"></div>
+        <div class="glow-orb glow-orb-3"></div>
+    </div>
+
+    <div class="app-layout">
+        <!-- --- HEADER --- -->
+        <header class="app-header">
+            <div class="header-logo-container">
+                <div class="logo-glow"></div>
+                <i data-lucide="trending-up" class="logo-icon"></i>
+                <div class="logo-text">
+                    <h1>JSE ETF <span class="accent-text">Analyzer</span></h1>
+                    <span class="logo-sub">Johannesburg Stock Exchange Portfolio Suite</span>
+                </div>
+            </div>
+            
+            <div class="header-stats">
+                <div class="stat-bubble">
+                    <span class="stat-label">Market Center</span>
+                    <span class="stat-val"><i data-lucide="map-pin" class="label-icon"></i>Johannesburg, SA</span>
+                </div>
+                <div class="stat-bubble">
+                    <span class="stat-label">Data Engine</span>
+                    <span class="stat-val" id="db-status-badge" style="color: var(--text-secondary); transition: all 0.3s ease;">
+                        <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
+                    </span>
+                </div>
+                <div class="stat-bubble">
+                    <span class="stat-label">JSE Status</span>
+                    <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
+                </div>
+                <div class="stat-bubble">
+                    <span class="stat-label">Base Currency</span>
+                    <span class="stat-val">ZAR (R)</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- --- TOP PORTION: HERO PERFORMANCE CHART --- -->
+        <section class="chart-section glass-box full-width-chart">
+            <div class="chart-header">
+                <div class="chart-title-container">
+                    <i data-lucide="bar-chart-3" class="chart-title-icon"></i>
+                    <div class="chart-titles">
+                        <h3 id="chart-main-title">ETF Performance Visualiser</h3>
+                        <span id="chart-sub-title">Compare 1-year cumulative returns (R10,000 baseline)</span>
+                    </div>
+                </div>
+                
+                <div class="chart-actions">
+                    <div class="chart-mode-buttons hide" id="chart-mode-toggle" style="display: flex; gap: 4px; margin-right: 12px; background: rgba(255,255,255,0.03); padding: 2px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                        <button class="time-btn active" id="btn-mode-backtest" style="font-size: 10px; padding: 4px 8px; height: 26px; line-height: 1;">Returns Curve</button>
+                        <button class="time-btn" id="btn-mode-frontier" style="font-size: 10px; padding: 4px 8px; height: 26px; line-height: 1;">Efficient Frontier</button>
+                    </div>
+                    <div class="timeframe-buttons">
+                        <button class="time-btn" data-days="21">1M</button>
+                        <button class="time-btn" data-days="63">3M</button>
+                        <button class="time-btn" data-days="126">6M</button>
+                        <button class="time-btn active" data-days="250">1Y</button>
+                    </div>
+                    <button class="clear-btn hide" id="clear-chart-btn">
+                        <i data-lucide="x"></i> Clear Selection
+                    </button>
+                </div>
+            </div>
+
+            <!-- Comparison Tracker chips -->
+            <div class="comparison-bar hide" id="comparison-chips-bar">
+                <span class="compare-tag">Comparing:</span>
+                <div class="compare-chips-list" id="compare-chips-list"></div>
+            </div>
+
+            <div class="chart-canvas-container" style="position: relative;">
+                <canvas id="performanceChart"></canvas>
+                <!-- Placeholder overlay for frontier messages -->
+                <div class="chart-msg-overlay hide" id="chart-msg-overlay" style="position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(7, 10, 19, 0.94); z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 24px; text-align:center; border-radius: 0 0 var(--radius-md) var(--radius-md); backdrop-filter: blur(4px);">
+                    <i data-lucide="cpu" class="loading-icon-pulse" style="width:40px; height:40px; color:var(--accent); margin-bottom:12px;"></i>
+                    <h4 style="font-weight:600; color:var(--text-primary); margin-bottom:6px; font-size:14px;" id="chart-msg-title">Efficient Frontier Solver</h4>
+                    <p style="font-size:11px; color:var(--text-secondary); max-width:320px; line-height:1.4;" id="chart-msg-desc">Please optimize weights to view frontier.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- --- APP NAVIGATION --- -->
+        <nav class="app-nav glass-box" id="app-main-nav">
+            <button class="nav-tab active" data-tab="explorer">
+                <i data-lucide="compass"></i> ETF Registry Explorer
+            </button>
+            <button class="nav-tab" data-tab="portfolios">
+                <i data-lucide="briefcase"></i> Portfolio Backtester & Suite
+            </button>
+        </nav>
+
+        <!-- --- BOTTOM PORTION: SIDE-BY-SIDE SPLIT GRID --- -->
+        <div class="dashboard-split-grid">
+            
+            <!-- LEFT PANEL: ETF EXPLORER & SEARCH -->
+            <section class="panel explorer-panel">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <i data-lucide="search" class="panel-title-icon"></i>
+                        <h2>ETF Registry</h2>
+                    </div>
+                    <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
+                        <button class="register-trigger-btn" id="open-register-form-btn">
+                            <i data-lucide="plus-circle" style="width:12px; height:12px;"></i> Register ETF
+                        </button>
+                        <span class="badge" id="filtered-count">70 / 70 ETFs</span>
+                    </div>
+                </div>
+
+                <!-- Sliding glassmorphic form for registering custom ETF -->
+                <div class="register-form-container hide" id="register-form-container">
+                    <form id="custom-etf-form" class="custom-etf-form">
+                        <h4>Register Custom JSE ETF</h4>
+                        <div class="form-inputs-grid">
+                            <div class="form-input-wrapper">
+                                <label for="form-ticker">Ticker Code</label>
+                                <input type="text" id="form-ticker" placeholder="e.g. CSP500" required style="text-transform: uppercase;">
+                            </div>
+                            <div class="form-input-wrapper">
+                                <label for="form-name">Fund Name</label>
+                                <input type="text" id="form-name" placeholder="e.g. 10X S&P 500 ETF" required>
+                            </div>
+                            <div class="form-input-wrapper">
+                                <label for="form-issuer">Issuer</label>
+                                <select id="form-issuer" required>
+                                    <option value="" disabled selected>Select issuer...</option>
+                                    <option value="Satrix">Satrix</option>
+                                    <option value="Sygnia">Sygnia</option>
+                                    <option value="1nvest">1nvest</option>
+                                    <option value="10X">10X / CoreShares</option>
+                                    <option value="FNB">FNB</option>
+                                    <option value="Absa">Absa</option>
+                                    <option value="NewFunds">NewFunds</option>
+                                    <option value="Stanlib">Stanlib</option>
+                                    <option value="Ashburton">Ashburton</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-input-wrapper">
+                                <label for="form-class">Asset Class</label>
+                                <select id="form-class" required>
+                                    <option value="" disabled selected>Select class...</option>
+                                    <option value="SA Equity">SA Equity</option>
+                                    <option value="Global Equity">Global Equity</option>
+                                    <option value="Real Estate">Property</option>
+                                    <option value="Fixed Income">Bonds/Cash</option>
+                                    <option value="Commodities">Commodities</option>
+                                </select>
+                            </div>
+                            <div class="form-input-wrapper">
+                                <label for="form-risk">Risk Level</label>
+                                <select id="form-risk" required>
+                                    <option value="" disabled selected>Select risk...</option>
+                                    <option value="Low">Low Risk</option>
+                                    <option value="Medium">Medium Risk</option>
+                                    <option value="High">High Risk</option>
+                                </select>
+                            </div>
+                            <div class="form-input-wrapper">
+                                <label for="form-ter">TER Fee (%)</label>
+                                <input type="number" id="form-ter" step="0.01" min="0" max="5" placeholder="e.g. 0.35" required>
+                            </div>
+                            <div class="form-input-wrapper">
+                                <label for="form-yield">Div Yield (%)</label>
+                                <input type="number" id="form-yield" step="0.1" min="0" max="25" placeholder="e.g. 1.2" required>
+                            </div>
+                            <div class="form-input-wrapper">
+                                <label for="form-price">Start Price (R)</label>
+                                <input type="number" id="form-price" step="0.01" min="0.1" max="10000" placeholder="e.g. 85.50" required>
+                            </div>
+                        </div>
+                        <div class="form-input-wrapper full-width">
+                            <label for="form-desc">Fund Description</label>
+                            <textarea id="form-desc" rows="2" placeholder="Describe the fund objectives, tracked index, and key exposures..." required></textarea>
+                        </div>
+                        <div class="form-actions-row">
+                            <button type="button" class="form-btn-secondary" id="cancel-register-btn">Cancel</button>
+                            <button type="submit" class="form-btn-primary" id="submit-register-btn">Register Fund</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Filters Shell -->
+                <div class="filters-container">
+                    <div class="search-box">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search ticker, fund name, issuer...">
+                    </div>
+                    
+                    <div class="filter-group">
+                        <span class="filter-label">Asset Class</span>
+                        <div class="filter-chips" id="class-chips">
+                            <button class="chip active" data-class="all">All</button>
+                            <button class="chip" data-class="SA Equity">SA Equity</button>
+                            <button class="chip" data-class="Global Equity">Global Equity</button>
+                            <button class="chip" data-class="Real Estate">Property</button>
+                            <button class="chip" data-class="Fixed Income">Bonds/Cash</button>
+                            <button class="chip" data-class="Commodities">Commodities</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-selectors-grid">
+                        <div class="select-wrapper">
+                            <label for="risk-select">Risk Level</label>
+                            <select id="risk-select">
+                                <option value="all">All Risk Levels</option>
+                                <option value="Low">Low Risk</option>
+                                <option value="Medium">Medium Risk</option>
+                                <option value="High">High Risk</option>
+                            </select>
+                        </div>
+
+                        <div class="select-wrapper">
+                            <label for="issuer-select">Fund Issuer</label>
+                            <select id="issuer-select">
+                                <option value="all">All Issuers</option>
+                                <option value="Satrix">Satrix</option>
+                                <option value="Sygnia">Sygnia</option>
+                                <option value="1nvest">1nvest</option>
+                                <option value="10X">10X / CoreShares</option>
+                                <option value="FNB">FNB</option>
+                                <option value="Absa">Absa</option>
+                                <option value="NewFunds">NewFunds</option>
+                                <option value="Stanlib">Stanlib</option>
+                                <option value="Ashburton">Ashburton</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="select-wrapper">
+                            <label for="sort-select">Sort By</label>
+                            <select id="sort-select">
+                                <option value="ticker-asc">Ticker (A-Z)</option>
+                                <option value="yield-desc">Dividend Yield (High-Low)</option>
+                                <option value="ter-asc">TER Fee (Low-High)</option>
+                                <option value="r250-desc">1-Year Return (High-Low)</option>
+                                <option value="r30-desc">1-Month Return (High-Low)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ETF Grid -->
+                <div class="etf-scroll-area">
+                    <div class="etf-grid" id="etf-cards-container">
+                        <!-- Dynamic ETF cards injected here -->
+                    </div>
+                </div>
+
+                <!-- NEW: SELECTED ETF DETAIL AND DAILY PRICE LOG PANEL -->
+                <div class="selected-etf-details-panel glass-box" id="selected-etf-details-panel">
+                    <div class="details-placeholder" id="details-placeholder">
+                        <i data-lucide="info" class="placeholder-icon"></i>
+                        <p>Click on any ETF card above to view detailed fund profiles and daily historical price logs.</p>
+                    </div>
+                    
+                    <div class="details-content hide" id="details-content">
+                        <!-- Dynamic content injected here -->
+                    </div>
+                </div>
+
+                <!-- NEW: REGISTRY FILTERED MONTHLY RETURNS MATRIX CARD -->
+                <div class="registry-returns-panel glass-box" id="registry-returns-panel" style="margin-top: 20px; padding: 18px 22px;">
+                    <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap: wrap; gap: 8px;">
+                        <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin: 0; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="calendar" style="color:var(--accent); width:18px; height:18px;"></i> Filtered ETF Monthly Performance Matrix
+                        </h4>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button id="export-matrix-excel-btn" class="register-trigger-btn" style="font-size: 10px; padding: 4px 10px; height: 26px; display: flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; transition: all 0.3s ease;">
+                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export to Excel
+                            </button>
+                            <span class="badge" id="returns-filtered-badge" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(0,242,254,0.1); color: var(--accent); border: 1px solid rgba(0,242,254,0.3); font-weight: 700;">SA Equity</span>
+                        </div>
+                    </div>
+                    <div class="returns-matrix-wrapper" style="overflow-x: auto; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.15);">
+                        <table class="returns-matrix-table" id="returns-matrix-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                            <!-- Injected dynamically -->
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: PORTFOLIO SUITE & CUSTOM BUILDER -->
+            <section class="panel portfolios-panel hide">
+                
+                <!-- permanent Quick Help Tour panel -->
+                <div class="quick-help-guide glass-box">
+                    <div class="help-header">
+                        <i data-lucide="help-circle" class="help-title-icon"></i>
+                        <h4>Quick User Guide & Instructions</h4>
+                    </div>
+                    <div class="help-body-grid">
+                        <div class="help-step">
+                            <span class="step-num">1</span>
+                            <div class="step-text">
+                                <h5>Compare ETFs</h5>
+                                <p>Click ETF cards in the registry to overlay their returns on the top chart (up to 5).</p>
+                            </div>
+                        </div>
+                        <div class="help-step">
+                            <span class="step-num">2</span>
+                            <div class="step-text">
+                                <h5>Backtest Portfolios</h5>
+                                <p>Select Aggressive, Growth, Stable, or Income tabs below and click "Backtest" to plot ZAR performance.</p>
+                            </div>
+                        </div>
+                        <div class="help-step">
+                            <span class="step-num">3</span>
+                            <div class="step-text">
+                                <h5>Use Custom Builder</h5>
+                                <p>Open Custom Builder tab, select an ETF, click Add, slide weights to exactly 100% total, and click Backtest.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Portfolio Selector Tabs -->
+                <div class="portfolio-tabs">
+                    <button class="portfolio-tab active" data-portfolio="aggressive">
+                        <i data-lucide="flame"></i> Aggressive
+                    </button>
+                    <button class="portfolio-tab" data-portfolio="ai">
+                        <i data-lucide="cpu"></i> AI Optimized
+                    </button>
+                    <button class="portfolio-tab" data-portfolio="growth">
+                        <i data-lucide="sparkles"></i> Growth
+                    </button>
+                    <button class="portfolio-tab" data-portfolio="stable">
+                        <i data-lucide="shield-check"></i> Stable
+                    </button>
+                    <button class="portfolio-tab" data-portfolio="income">
+                        <i data-lucide="wallet"></i> Income
+                    </button>
+                    <button class="portfolio-tab custom-tab" data-portfolio="custom">
+                        <i data-lucide="sliders"></i> Custom Builder
+                    </button>
+                </div>
+
+                <!-- Portfolio Details Panel -->
+                <div class="portfolio-details-card glass-box">
+                    <div class="portfolio-card-head">
+                        <div class="portfolio-identity">
+                            <div class="portfolio-badge" id="portfolio-risk-badge">High Risk</div>
+                            <h3 id="portfolio-name">Aggressive Portfolio</h3>
+                            <span class="portfolio-tagline" id="portfolio-tagline">Capital Maximiser</span>
+                        </div>
+                        
+                        <div class="portfolio-metrics-row">
+                            <div class="portfolio-metric-bubble">
+                                <span class="p-metric-label">Weighted TER</span>
+                                <span class="p-metric-val" id="portfolio-ter">0.34%</span>
+                            </div>
+                            <div class="portfolio-metric-bubble">
+                                <span class="p-metric-label">Dividend Yield</span>
+                                <span class="p-metric-val" id="portfolio-yield">1.82%</span>
+                            </div>
+                            <div class="portfolio-metric-bubble">
+                                <span class="p-metric-label">1-Year Return</span>
+                                <span class="p-metric-val pos-change" id="portfolio-1y-ret">+15.8%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main portfolio grid (Allocation vs Thesis) -->
+                    <div class="portfolio-body-grid">
+                        
+                        <!-- Thesis & Rationale -->
+                        <div class="portfolio-thesis">
+                            <h4>Investment Thesis & Description</h4>
+                            <p id="portfolio-desc">Optimised for aggressive wealth compounding...</p>
+                            
+                            <div class="thesis-alert">
+                                <i data-lucide="info" class="alert-icon"></i>
+                                <div class="alert-content">
+                                    <h5>Strategic Rationale</h5>
+                                    <p id="portfolio-rationale">Designed for younger investors...</p>
+                                </div>
+                            </div>
+                            
+                            <button class="action-btn" id="backtest-portfolio-btn">
+                                <i data-lucide="line-chart"></i> Backtest & Plot Portfolio (R10,000 Growth)
+                            </button>
+                        </div>
+
+                        <!-- Constituents Table (EXPLICIT AND DISTINCT) -->
+                        <div class="portfolio-allocation">
+                            <h4>Portfolio Constituents & Allocations</h4>
+                            <div class="constituents-table-wrapper">
+                                <table class="constituents-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ticker</th>
+                                            <th>ETF Fund Name</th>
+                                            <th>Class</th>
+                                            <th>Weight</th>
+                                            <th>1Y Return</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="portfolio-constituents-body">
+                                        <!-- Injected dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                        
+                    <!-- Predefined Portfolio Diversification Analytics -->
+                    <div class="builder-analytics-section" id="portfolio-analytics-section" style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                        <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="split" style="color:var(--accent); width:18px; height:18px;"></i> Portfolio Diversification Analytics
+                        </h4>
+                        <div class="analytics-grid">
+                            <!-- Pearson Correlation Heatmap Card -->
+                            <div class="glass-box analytics-box">
+                                <h5>Pearson Correlation Heatmap</h5>
+                                <div class="analytics-container" id="portfolio-heatmap-container">
+                                    <!-- Dynamic Heatmap table injected here -->
+                                </div>
+                            </div>
+                            <!-- Dendrogram Clustering Card -->
+                            <div class="glass-box analytics-box">
+                                <h5>Hierarchical Cluster Dendrogram</h5>
+                                <div class="analytics-container" id="portfolio-dendrogram-container">
+                                    <!-- Dynamic SVG dendrogram injected here -->
+                                </div>
+                            </div>
+                            <!-- Portfolio Holdings Flow Sankey Card -->
+                            <div class="glass-box analytics-box sankey-analytics-box" style="min-height: 400px; margin-top: 16px;">
+                                <h5>Underlying Asset Holdings Flow (Sankey Diversification)</h5>
+                                <div class="analytics-container" id="portfolio-sankey-container">
+                                    <!-- Dynamic SVG Sankey diagram injected here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Builder Content (Hidden by default) -->
+                <div class="portfolio-details-card glass-box hide" id="custom-builder-card" style="position: relative;">
+                    <!-- Loading overlay for optimizer -->
+                    <div class="optimizer-loading-overlay hide" id="optimizer-loading-overlay" style="position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(7, 10, 19, 0.96); z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:var(--radius-md); backdrop-filter:blur(8px); padding: 24px;">
+                        <i data-lucide="cpu" class="loading-icon-pulse" style="width:48px; height:48px; color:var(--accent); margin-bottom:16px;"></i>
+                        <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:8px; font-size:16px;">AI Frontier Solver Active</h4>
+                        <p style="font-size:11px; color:var(--text-secondary); max-width:280px; text-align:center; margin-bottom:18px; line-height:1.4;">Solving daily asset covariance metrics & simulating 3,000 portfolio frontier boundary iterations...</p>
+                        <div class="progress-track" style="width:220px; height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; border:1px solid var(--border-color);">
+                            <div class="progress-fill" id="optimizer-progress-fill" style="width: 0%; height:100%; background:linear-gradient(90deg, #00f2fe 0%, #7c3aed 100%); transition: width 0.05s linear; border-radius:3px;"></div>
+                        </div>
+                    </div>
+
+                    <div class="custom-builder-header">
+                        <div class="builder-meta">
+                            <h3>Custom JSE ETF Portfolio Builder</h3>
+                            <p>Search ETFs, add them to your portfolio, and slide the weights. Target must equal exactly 100%.</p>
+                        </div>
+                        
+                        <div class="allocation-tracker-bubble" id="allocation-tracker-bubble">
+                            <span class="tracker-label">Total Allocated</span>
+                            <span class="tracker-val" id="custom-allocated-val">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Real-time aggregated metrics -->
+                    <div class="builder-realtime-metrics">
+                        <div class="p-metric-bubble">
+                            <span class="p-metric-label">Aggregated TER</span>
+                            <span class="p-metric-val" id="custom-ter">0.00%</span>
+                        </div>
+                        <div class="p-metric-bubble">
+                            <span class="p-metric-label">Dividend Yield</span>
+                            <span class="p-metric-val" id="custom-yield">0.00%</span>
+                        </div>
+                        <div class="p-metric-bubble">
+                            <span class="p-metric-label">Estimated 1Y Return</span>
+                            <span class="p-metric-val" id="custom-1y-ret">--%</span>
+                        </div>
+                        <div class="p-metric-bubble">
+                            <span class="p-metric-label">Aggregated Risk</span>
+                            <span class="p-metric-val" id="custom-risk-level">--</span>
+                        </div>
+                    </div>
+
+                    <div class="builder-body-grid">
+                        
+                        <!-- Left: Controls & Slider values -->
+                        <div class="builder-controls">
+                            <div class="search-and-add" style="display:flex; flex-direction:column; gap:10px; background:rgba(0,0,0,0.1); padding:14px; border-radius:var(--radius-md); border:1px solid var(--border-color);">
+                                <div class="builder-filter-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                    <div class="select-wrapper">
+                                        <label for="builder-issuer-filter">Filter by Issuer</label>
+                                        <select id="builder-issuer-filter" style="background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); padding:8px 10px; border-radius:var(--radius-sm); outline:none; font-family:inherit; font-size:12px; cursor:pointer;">
+                                            <option value="all">All Issuers</option>
+                                            <option value="Satrix">Satrix</option>
+                                            <option value="Sygnia">Sygnia</option>
+                                            <option value="1nvest">1nvest</option>
+                                            <option value="10X">10X / CoreShares</option>
+                                            <option value="FNB">FNB</option>
+                                            <option value="Absa">Absa</option>
+                                            <option value="NewFunds">NewFunds</option>
+                                            <option value="Stanlib">Stanlib</option>
+                                            <option value="Ashburton">Ashburton</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="select-wrapper">
+                                        <label for="builder-add-select">Select ETF to Add</label>
+                                        <select id="builder-add-select" style="background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); padding:8px 10px; border-radius:var(--radius-sm); outline:none; font-family:inherit; font-size:12px; cursor:pointer;">
+                                            <option value="" disabled selected>Select an ETF to add...</option>
+                                            <!-- Injected dynamically -->
+                                        </select>
+                                    </div>
+                                </div>
+                                <button class="add-btn" id="add-etf-to-portfolio-btn" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px; background:rgba(168, 85, 247, 0.2); border:1px solid #a855f7; color:#c084fc; font-family:inherit; font-weight:700; font-size:11px; padding:8px 14px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);">
+                                    <i data-lucide="plus"></i> Add Selected Asset to Portfolio
+                                </button>
+                            </div>
+
+                            <div class="sliders-scroll-area">
+                                <div class="sliders-list" id="custom-sliders-container">
+                                    <div class="empty-sliders-msg">
+                                        <i data-lucide="sliders" class="empty-icon"></i>
+                                        <p>No assets in your portfolio yet. Add an ETF from the dropdown above to start structuring your allocations!</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Analysis and visual backtest trigger -->
+                        <div class="builder-actions-panel">
+                            <div class="allocations-chart-panel">
+                                <h4>Asset Weight Allocation</h4>
+                                <div class="weight-chart-grid" id="custom-weight-chart-bars">
+                                    <!-- Mini weight vertical visual bars -->
+                                </div>
+                            </div>
+
+                            <button class="action-btn disabled" id="optimize-custom-weights-btn" disabled style="background:rgba(0, 242, 254, 0.15); border:1px solid #00f2fe; color:#00f2fe; margin-bottom: 10px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                                <i data-lucide="cpu"></i> Optimize Weights (Efficient Frontier)
+                            </button>
+
+                            <button class="action-btn builder-trigger-btn disabled" id="backtest-custom-btn" disabled>
+                                <i data-lucide="line-chart"></i> Backtest & Plot Custom Portfolio
+                            </button>
+                            <span class="alert-subtext" id="builder-weight-warning">
+                                <i data-lucide="alert-triangle"></i> Allocation total must be exactly 100% to run backtest
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Custom Portfolio Diversification Analytics -->
+                    <div class="builder-analytics-section hide" id="builder-analytics-section" style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px; width: 100%;">
+                        <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="split" style="color:var(--accent); width:18px; height:18px;"></i> Portfolio Diversification Analytics
+                        </h4>
+                        <div class="analytics-grid">
+                            <!-- Pearson Correlation Heatmap Card -->
+                            <div class="glass-box analytics-box">
+                                <h5>Pearson Correlation Heatmap</h5>
+                                <div class="analytics-container" id="builder-heatmap-container">
+                                    <!-- Dynamic Heatmap table injected here -->
+                                </div>
+                            </div>
+                            <!-- Dendrogram Clustering Card -->
+                            <div class="glass-box analytics-box">
+                                <h5>Hierarchical Cluster Dendrogram</h5>
+                                <div class="analytics-container" id="builder-dendrogram-container">
+                                    <!-- Dynamic SVG dendrogram injected here -->
+                                </div>
+                            </div>
+                            <!-- Custom Portfolio Holdings Flow Sankey Card -->
+                            <div class="glass-box analytics-box sankey-analytics-box" style="min-height: 400px; margin-top: 16px;">
+                                <h5>Underlying Asset Holdings Flow (Sankey Diversification)</h5>
+                                <div class="analytics-container" id="builder-sankey-container">
+                                    <!-- Dynamic SVG Sankey diagram injected here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- --- FOOTER --- -->
+        <footer class="app-footer">
+            <span class="footer-left"><i data-lucide="shield-alert" class="footer-icon"></i> <strong>Disclaimer:</strong> Financial analytics tools are provided for demonstration purposes only. Historical ETF backtests do not guarantee future returns. Always read the Minimum Disclosure Document (MDD) before investing.</span>
+            <span class="footer-right">© 2026 JSE ETF Investment Dashboard</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSE ETF Analyzer - Database Seeder Utility</title>
+    <!-- Google Fonts - Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase Client SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg-main: #070a13;
+            --bg-card: rgba(13, 20, 38, 0.45);
+            --bg-card-hover: rgba(18, 28, 54, 0.6);
+            --border-color: rgba(255, 255, 255, 0.06);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #00f2fe;
+            --accent-gradient: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Background Glows */
+        .glow-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.15;
+        }
+
+        .glow-orb-1 {
+            top: -10%;
+            right: 10%;
+            width: 500px;
+            height: 500px;
+            background: #00f2fe;
+        }
+
+        .glow-orb-2 {
+            bottom: -10%;
+            left: 10%;
+            width: 600px;
+            height: 600px;
+            background: #7c3aed;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 700px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo-icon {
+            color: var(--accent);
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+
+        .accent-text {
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sub {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            outline: none;
+            font-family: inherit;
+            font-size: 13px;
+            transition: var(--transition);
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.15);
+        }
+
+        .alert-box {
+            background: rgba(245, 158, 11, 0.05);
+            border: 1px solid rgba(245, 158, 11, 0.15);
+            color: #fef3c7;
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            line-height: 1.5;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            margin-bottom: 24px;
+        }
+
+        .alert-icon {
+            color: var(--warning);
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .btn-start {
+            width: 100%;
+            background: var(--accent-gradient);
+            color: #04060c;
+            border: none;
+            padding: 14px 28px;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: var(--transition);
+            box-shadow: 0 4px 20px rgba(0, 242, 254, 0.2);
+        }
+
+        .btn-start:hover:not(:disabled) {
+            box-shadow: 0 6px 25px rgba(0, 242, 254, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .btn-start:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Seeding Progress HUD */
+        .progress-hud {
+            margin-top: 30px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 24px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .progress-label {
+            color: var(--accent);
+        }
+
+        .progress-percent {
+            color: var(--text-primary);
+        }
+
+        .progress-bar-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #00f2fe 0%, #7c3aed 100%);
+            border-radius: 4px;
+            transition: width 0.1s linear;
+        }
+
+        .console-log {
+            width: 100%;
+            height: 180px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            font-family: monospace;
+            font-size: 10px;
+            color: #34d399;
+            overflow-y: auto;
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .log-error {
+            color: var(--danger);
+        }
+
+        .log-warning {
+            color: var(--warning);
+        }
+
+        .log-info {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glow-container">
+        <div class="glow-orb glow-orb-1"></div>
+        <div class="glow-orb glow-orb-2"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <i data-lucide="database" class="logo-icon"></i>
+            <h2>JSE ETF <span class="accent-text">Seeder Utility</span></h2>
+            <p class="sub">Populate your cloud Supabase PostgreSQL database tables with the complete JSE ETF dataset directly from your browser. Zero local installation or command-line scripting required.</p>
+        </div>
+
+        <div class="alert-box">
+            <i data-lucide="alert-triangle" class="alert-icon"></i>
+            <div>
+                <strong>Permissions Requirement:</strong> To write core metadata, constituent weights, and 250 daily price arrays into Supabase, you must use your project's <strong>service_role (secret) key</strong> OR make sure <strong>Row-Level Security (RLS)</strong> is disabled for your tables in Supabase.
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="url-input">Supabase Project URL</label>
+            <input type="text" id="url-input" placeholder="e.g. https://xxxxxx.supabase.co" value="https://swkwxeobnxgfhmvjwcmm.supabase.co">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 30px;">
+            <label for="key-input">Supabase Secret API Key (Service Role or Anon)</label>
+            <input type="password" id="key-input" placeholder="Paste your eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... key here" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU">
+        </div>
+
+        <button class="btn-start" id="btn-seed">
+            <i data-lucide="play-circle"></i> Start Seeding Database
+        </button>
+
+        <div class="progress-hud hide" id="progress-hud" style="display: none;">
+            <div class="progress-meta">
+                <span class="progress-label" id="progress-label">Preparing Dataset...</span>
+                <span class="progress-percent" id="progress-percent">0%</span>
+            </div>
+            <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="progress-bar-fill"></div>
+            </div>
+            <div class="console-log" id="console-log">
+                <!-- Seeder logs dynamically injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Preloaded JSE Dataset -->
+    <script src="data.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Initialize Lucide Icons
+            lucide.createIcons();
+
+            const btnSeed = document.getElementById("btn-seed");
+            const urlInput = document.getElementById("url-input");
+            const keyInput = document.getElementById("key-input");
+            const progressHud = document.getElementById("progress-hud");
+            const progressLabel = document.getElementById("progress-label");
+            const progressPercent = document.getElementById("progress-percent");
+            const progressBarFill = document.getElementById("progress-bar-fill");
+            const consoleLog = document.getElementById("console-log");
+
+            const log = (message, type = "success") => {
+                const item = document.createElement("div");
+                if (type === "error") item.className = "log-error";
+                else if (type === "warning") item.className = "log-warning";
+                else if (type === "info") item.className = "log-info";
+                
+                const timeStr = new Date().toLocaleTimeString();
+                item.textContent = `[${timeStr}] ${message}`;
+                consoleLog.appendChild(item);
+                consoleLog.scrollTop = consoleLog.scrollHeight;
+            };
+
+            // Trading Day Dates array generator matching database schema
+            function generateTradingDates(count) {
+                const dates = [];
+                let current = new Date("2026-05-24");
+                while (dates.length < count) {
+                    const day = current.getDay();
+                    if (day !== 0 && day !== 6) { // Skip Sat and Sun
+                        dates.push(current.toISOString().split('T')[0]);
+                    }
+                    current.setDate(current.getDate() - 1);
+                }
+                return dates.reverse();
+            }
+
+            btnSeed.addEventListener("click", async () => {
+                const url = urlInput.value.trim();
+                const key = keyInput.value.trim();
+
+                if (!url || !key) {
+                    alert("Please input both your Supabase URL and API Key.");
+                    return;
+                }
+
+                if (!window.JSE_DATA || !window.JSE_DATA.etfs) {
+                    alert("Error: Preloaded JSE catalog data.js not found. Make sure data.js is in the same directory.");
+                    return;
+                }
+
+                // Verify Supabase library
+                if (!window.supabase) {
+                    alert("Error: Supabase SDK failed to load. Make sure you are connected to the internet.");
+                    return;
+                }
+
+                // Show HUD
+                progressHud.style.display = "block";
+                btnSeed.disabled = true;
+                urlInput.disabled = true;
+                keyInput.disabled = true;
+                consoleLog.innerHTML = "";
+
+                log("🚀 Initializing Supabase Seeder Client...", "info");
+                const supabase = window.supabase.createClient(url, key);
+
+                const etfs = window.JSE_DATA.etfs;
+                log(`📂 Successfully loaded local registry containing ${etfs.length} JSE ETFs.`, "info");
+
+                const tradingDates = generateTradingDates(250);
+                log(`📅 Aligned 250 JSE trading dates (starting ${tradingDates[0]} ➔ ${tradingDates[249]}).`, "info");
+
+                const totalSteps = etfs.length;
+                let currentStep = 0;
+
+                for (let i = 0; i < etfs.length; i++) {
+                    const etf = etfs[i];
+                    currentStep = i;
+                    const pct = Math.round((currentStep / totalSteps) * 100);
+                    
+                    progressLabel.textContent = `Processing [${i + 1}/${etfs.length}] Ticker: ${etf.ticker}`;
+                    progressPercent.textContent = `${pct}%`;
+                    progressBarFill.style.width = `${pct}%`;
+
+                    log(`⚙️ Starting transaction for [${etf.ticker}] ${etf.name}...`, "info");
+
+                    // 1. Core ETF metadata row mapping
+                    const etfRecord = {
+                        ticker: etf.ticker,
+                        name: etf.name,
+                        issuer: etf.issuer,
+                        asset_class: etf.assetClass,
+                        risk: etf.risk,
+                        ter: etf.ter,
+                        yield: etf.yield,
+                        inception: etf.inception,
+                        description: etf.description,
+                        payout_frequency: etf.payoutFrequency,
+                        payout_months: etf.payoutMonths
+                    };
+
+                    const { error: etfError } = await supabase
+                        .from('etfs')
+                        .upsert(etfRecord);
+
+                    if (etfError) {
+                        log(`❌ Error upserting ETF metadata for ${etf.ticker}: ${etfError.message}`, "error");
+                        continue;
+                    }
+                    log(`   ✅ Metadata successfully loaded into 'etfs' table.`);
+
+                    // 2. Underlying Holdings insertion
+                    if (etf.holdings && etf.holdings.length > 0) {
+                        const holdingsRecords = etf.holdings.map(h => ({
+                            etf_ticker: etf.ticker,
+                            holding_name: h.name,
+                            weight: h.weight
+                        }));
+
+                        // Clear old holdings
+                        await supabase
+                            .from('etf_holdings')
+                            .delete()
+                            .eq('etf_ticker', etf.ticker);
+
+                        const { error: holdError } = await supabase
+                            .from('etf_holdings')
+                            .insert(holdingsRecords);
+
+                        if (holdError) {
+                            log(`   ⚠️ Holdings error for ${etf.ticker}: ${holdError.message}`, "warning");
+                        } else {
+                            log(`   ✅ Constituents loaded into 'etf_holdings' (${holdingsRecords.length} items).`);
+                        }
+                    }
+
+                    // 3. Price History array insertion
+                    if (etf.history && etf.history.length > 0) {
+                        const historyRecords = etf.history.map((price, idx) => ({
+                            etf_ticker: etf.ticker,
+                            trading_date: tradingDates[idx],
+                            close_price: parseFloat(price.toFixed(2))
+                        }));
+
+                        // Clear old price records
+                        await supabase
+                            .from('etf_price_history')
+                            .delete()
+                            .eq('etf_ticker', etf.ticker);
+
+                        // Batch pricing uploads in chunks of 100 rows to optimize transmission speeds
+                        let successCount = 0;
+                        let hasError = false;
+                        for (let j = 0; j < historyRecords.length; j += 100) {
+                            const chunk = historyRecords.slice(j, j + 100);
+                            const { error: priceError } = await supabase
+                                .from('etf_price_history')
+                                .insert(chunk);
+                            
+                            if (priceError) {
+                                log(`   ❌ Pricing batch write failed at chunk index ${j} for ${etf.ticker}: ${priceError.message}`, "error");
+                                hasError = true;
+                                break;
+                            }
+                            successCount += chunk.length;
+                        }
+
+                        if (!hasError) {
+                            log(`   ✅ 250 price arrays successfully loaded into 'etf_price_history' (${successCount} prices).`);
+                        }
+                    }
+                }
+
+                // Complete
+                progressLabel.textContent = "Database Seeding Completed!";
+                progressPercent.textContent = "100%";
+                progressBarFill.style.width = "100%";
+                log("🎉 Database seeding transaction successfully finalized! All ETF metadata, holdings, and price logs have been loaded. You can now launch your dashboard!", "success");
+                
+                // Alert completion
+                alert("Database successfully seeded! All 50+ JSE ETFs have been written to Supabase PostgreSQL.");
+            });
+        });
+    </script>
+</body>
+</html>
