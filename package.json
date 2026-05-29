@@ -5,7 +5,8 @@
   "main": "daily_updater.js",
   "scripts": {
     "seed": "node seed_database.js",
-    "start": "node daily_updater.js"
+    "start": "node daily_updater.js",
+    "build": "echo 'No build step required for static hosting'"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.8",
