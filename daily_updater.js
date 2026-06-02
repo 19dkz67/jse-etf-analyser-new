@@ -22,16 +22,19 @@ if (isForceRun) {
     console.log("⚡ Manual override active. Executing JSE price close update immediately...");
     triggerDailyUpdate();
 } else {
-    // Schedule background updater to tick at 17:30 SAST daily (Monday to Friday)
-    // JSE market closes at 17:00 SAST. We tick 30 mins later to allow JSE pricing validation checks.
-    // Cron expression: '30 17 * * 1-5' represents 17:30, Mon-Fri.
-    console.log("⏰ Background scheduled update worker loaded. Waiting for daily 17:30 JSE closing ticks...");
-    cron.schedule('30 17 * * 1-5', () => {
-        console.log("⏰ Daily 17:30 JSE cron timer fired. Running price updater...");
-        triggerDailyUpdate();
-    }, {
-        scheduled: true,
-        timezone: "Africa/Johannesburg"
+    console.log("⏰ Background scheduled update worker loaded. Executing initial catch-up close update...");
+    triggerDailyUpdate().then(() => {
+        console.log("⏰ Initial catch-up check completed.");
+        console.log("⏰ Waiting for daily 17:30 JSE closing ticks...");
+        cron.schedule('30 17 * * 1-5', () => {
+            console.log("⏰ Daily 17:30 JSE cron timer fired. Running price updater...");
+            triggerDailyUpdate();
+        }, {
+            scheduled: true,
+            timezone: "Africa/Johannesburg"
+        });
+    }).catch(err => {
+        console.error("❌ Failed during initial catch-up update:", err);
     });
 }
 
@@ -77,6 +80,29 @@ function getMissingTradingDays(startDateStr, endDateStr) {
     return missingDays;
 }
 
+// Get latest available trading date based on JSE business hours
+function getLatestAvailableJseTradingDate(joburgDate) {
+    let target = new Date(joburgDate);
+    const day = target.getDay();
+    const hour = target.getHours();
+    const minute = target.getMinutes();
+    
+    const isWeekday = (day !== 0 && day !== 6);
+    const isAfterClose = (hour > 17 || (hour === 17 && minute >= 30));
+    
+    // If it's a weekday and JSE has already closed & validated, today is the target
+    if (isWeekday && isAfterClose) {
+        return target.toISOString().split('T')[0];
+    }
+    
+    // Otherwise, find the previous business day
+    do {
+        target.setDate(target.getDate() - 1);
+    } while (target.getDay() === 0 || target.getDay() === 6);
+    
+    return target.toISOString().split('T')[0];
+}
+
 // Core execution method
 async function triggerDailyUpdate() {
     if (!supabase) {
@@ -102,15 +128,9 @@ async function triggerDailyUpdate() {
         // Compute local date in Johannesburg time
         const joburgDate = new Date(new Date().toLocaleString("en-US", {timeZone: "Africa/Johannesburg"}));
         
-        // Skip updates on weekends if running automatically
-        const dayOfWeek = joburgDate.getDay();
-        if ((dayOfWeek === 0 || dayOfWeek === 6) && !isForceRun) {
-            console.log("💤 Weekend JSE market close skip. No updates scheduled for Saturday/Sunday.");
-            return;
-        }
-
-        const dateString = joburgDate.toISOString().split('T')[0];
-        console.log(`📅 JSE Trading Date stamp: ${dateString}`);
+        // Dynamically compute the latest available JSE trading date
+        const dateString = getLatestAvailableJseTradingDate(joburgDate);
+        console.log(`📅 JSE Trading Date stamp (target backfill): ${dateString}`);
 
         let updateCount = 0;
         
@@ -174,7 +194,7 @@ async function triggerDailyUpdate() {
 
             if (hasError) continue;
 
-            // 4. Enforce sliding window bounds (250 daily records maximum)
+            // 4. Enforce sliding window bounds (1250 daily records maximum - 5 years)
             // Query all history sorted descending to check count bounds
             const { data: allHistory, error: countError } = await supabase
                 .from('etf_price_history')
@@ -182,9 +202,9 @@ async function triggerDailyUpdate() {
                 .eq('etf_ticker', etf.ticker)
                 .order('trading_date', { ascending: false });
 
-            if (!countError && allHistory && allHistory.length > 250) {
-                // Determine cutoff date (250th record)
-                const cutoffDate = allHistory[249].trading_date;
+            if (!countError && allHistory && allHistory.length > 1250) {
+                // Determine cutoff date (1250th record)
+                const cutoffDate = allHistory[1249].trading_date;
                 // Delete everything older than the cutoff
                 await supabase
                     .from('etf_price_history')

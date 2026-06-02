@@ -18,6 +18,19 @@
 </head>
 <body>
 
+    <!-- App Loading Splash Screen Overlay -->
+    <div class="app-loading-overlay" id="app-loading-overlay">
+        <div class="app-loading-spinner-container">
+            <div class="app-loading-spinner"></div>
+            <i data-lucide="database" class="app-loading-icon-pulse"></i>
+        </div>
+        <h2 class="app-loading-title">JSE ETF <span class="accent-text">Analyzer</span></h2>
+        <p class="app-loading-subtitle" id="app-loading-status-text">Connecting to Supabase cloud database...</p>
+        <div class="app-loading-progress-track">
+            <div class="app-loading-progress-fill" id="app-loading-progress-fill"></div>
+        </div>
+    </div>
+
     <div class="glow-container">
         <div class="glow-orb glow-orb-1"></div>
         <div class="glow-orb glow-orb-2"></div>
@@ -79,6 +92,8 @@
                         <button class="time-btn" data-days="63">3M</button>
                         <button class="time-btn" data-days="126">6M</button>
                         <button class="time-btn active" data-days="250">1Y</button>
+                        <button class="time-btn" data-days="750">3Y</button>
+                        <button class="time-btn" data-days="1250">5Y</button>
                     </div>
                     <button class="clear-btn hide" id="clear-chart-btn">
                         <i data-lucide="x"></i> Clear Selection

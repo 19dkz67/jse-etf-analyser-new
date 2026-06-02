@@ -16,18 +16,108 @@ if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("your-project-id")) {
     runActualSeed();
 }
 
-// Standard trading dates generator skipping weekends to match browser trading day alignment
-function generateTradingDates(count) {
+// Generate JSE-aligned trading dates (excluding weekends) from startDate to endDate (inclusive)
+function getTradingDatesInRange(startDateStr, endDateStr) {
     const dates = [];
-    let current = new Date("2026-05-24");
-    while (dates.length < count) {
-        const day = current.getDay();
-        if (day !== 0 && day !== 6) { // Skip Saturday and Sunday
-            dates.push(current.toISOString().split('T')[0]);
+    let start = new Date(startDateStr);
+    const end = new Date(endDateStr);
+    while (start <= end) {
+        const day = start.getDay();
+        if (day !== 0 && day !== 6) { // Skip Sat and Sun
+            dates.push(start.toISOString().split('T')[0]);
         }
-        current.setDate(current.getDate() - 1);
+        start.setDate(start.getDate() + 1);
     }
-    return dates.reverse();
+    return dates;
+}
+
+// Seedable pseudo-random number generator
+function createRandomGenerator(seedString) {
+    let hash = 0;
+    for (let i = 0; i < seedString.length; i++) {
+        hash = seedString.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return function() {
+        let x = Math.sin(hash++) * 10000;
+        return x - Math.floor(x);
+    };
+}
+
+// Generate price series over arbitrary trading days for each ETF using precise asset class factors
+function generateBackfilledPriceHistory(etf, daysCount) {
+    const rng = createRandomGenerator(etf.ticker);
+    
+    let annualGrowth = 0.08; 
+    let annualVolatility = 0.15;
+    
+    if (etf.assetClass === "SA Equity") {
+        if (etf.ticker.includes("IND") || etf.ticker.includes("RES") || etf.ticker.includes("MOM")) {
+            annualGrowth = 0.11;
+            annualVolatility = 0.22;
+        } else if (etf.ticker.includes("FIN") || etf.ticker.includes("DIV")) {
+            annualGrowth = 0.07;
+            annualVolatility = 0.16;
+        } else {
+            annualGrowth = 0.09;
+            annualVolatility = 0.14;
+        }
+    } else if (etf.assetClass === "Global Equity") {
+        if (etf.ticker.includes("4IR")) {
+            annualGrowth = 0.19;
+            annualVolatility = 0.25;
+        } else if (etf.ticker.includes("CHN") || etf.ticker.includes("INDY") || etf.ticker.includes("EM")) {
+            annualGrowth = 0.12;
+            annualVolatility = 0.24;
+        } else {
+            annualGrowth = 0.14;
+            annualVolatility = 0.15;
+        }
+    } else if (etf.assetClass === "Real Estate") {
+        annualGrowth = 0.03;
+        annualVolatility = 0.18;
+    } else if (etf.assetClass === "Fixed Income") {
+        if (etf.ticker.includes("TRACI")) {
+            annualGrowth = 0.082;
+            annualVolatility = 0.008;
+        } else if (etf.ticker.includes("USD") || etf.ticker.includes("GGB") || etf.ticker.includes("WGB")) {
+            annualGrowth = 0.11;
+            annualVolatility = 0.11;
+        } else {
+            annualGrowth = 0.085;
+            annualVolatility = 0.045;
+        }
+    } else if (etf.assetClass === "Commodities") {
+        if (etf.ticker.includes("GLD")) {
+            annualGrowth = 0.22;
+            annualVolatility = 0.12;
+        } else if (etf.ticker.includes("PLD")) {
+            annualGrowth = -0.08;
+            annualVolatility = 0.26;
+        } else {
+            annualGrowth = 0.05;
+            annualVolatility = 0.20;
+        }
+    }
+
+    const dailyGrowth = annualGrowth / 250;
+    const dailyVolatility = annualVolatility / Math.sqrt(250);
+    
+    let prices = [];
+    let currentPrice = etf.startPrice || 50.0;
+    
+    for (let d = 0; d < daysCount; d++) {
+        const u1 = rng() || 0.0001;
+        const u2 = rng() || 0.0001;
+        const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+        
+        const dailyReturn = dailyGrowth + (dailyVolatility * z);
+        currentPrice = currentPrice * (1 + dailyReturn);
+        
+        if (currentPrice < 0.01) currentPrice = 0.01;
+        prices.push(parseFloat(currentPrice.toFixed(2)));
+    }
+    
+    return prices;
 }
 
 async function runActualSeed() {
@@ -47,15 +137,15 @@ async function runActualSeed() {
 
     console.log(`📦 Found ${etfs.length} JSE ETFs in database catalog.`);
 
-    // Solve dates mapping
-    const tradingDates = generateTradingDates(250);
+    const anchorDate = "2026-05-24";
+    const fiveYearsAgoStr = "2021-05-24";
 
     for (let i = 0; i < etfs.length; i++) {
         const etf = etfs[i];
         console.log(`\n⚙️  Processing [${i + 1}/${etfs.length}] Ticker: ${etf.ticker}...`);
 
-        // A. Upsert core ETF metadata
-        const etfRecord = {
+        // A. Upsert ETF Metadata
+        const metadataRecord = {
             ticker: etf.ticker,
             name: etf.name,
             issuer: etf.issuer,
@@ -71,15 +161,15 @@ async function runActualSeed() {
 
         const { error: etfError } = await supabase
             .from('etfs')
-            .upsert(etfRecord);
+            .upsert(metadataRecord);
 
         if (etfError) {
-            console.error(`❌ Error inserting ETF metadata for ${etf.ticker}:`, etfError.message);
-            continue;
+            console.error(`   ❌ Failed to upsert metadata for ${etf.ticker}:`, etfError.message);
+        } else {
+            console.log(`   ✅ Metadata upserted successfully.`);
         }
-        console.log(`   ✅ Metadata upserted successfully.`);
 
-        // B. Insert Holdings
+        // B. Upsert ETF Holdings
         if (etf.holdings && etf.holdings.length > 0) {
             const holdingsRecords = etf.holdings.map(h => ({
                 etf_ticker: etf.ticker,
@@ -87,57 +177,67 @@ async function runActualSeed() {
                 weight: h.weight
             }));
 
-            // Clear old holdings first
+            // Clear old holdings
             await supabase
                 .from('etf_holdings')
                 .delete()
                 .eq('etf_ticker', etf.ticker);
 
-            const { error: holdError } = await supabase
+            // Insert new holdings
+            const { error: holdingsError } = await supabase
                 .from('etf_holdings')
                 .insert(holdingsRecords);
 
-            if (holdError) {
-                console.error(`   ❌ Error inserting holdings for ${etf.ticker}:`, holdError.message);
+            if (holdingsError) {
+                console.error(`   ❌ Failed to insert holdings for ${etf.ticker}:`, holdingsError.message);
             } else {
-                console.log(`   ✅ Top 10 underlying holdings inserted (${holdingsRecords.length} records).`);
+                console.log(`   ✅ Holdings inserted successfully (${holdingsRecords.length} records).`);
             }
         }
 
-        // C. Insert Price History
-        if (etf.history && etf.history.length > 0) {
-            const historyRecords = etf.history.map((price, idx) => ({
-                etf_ticker: etf.ticker,
-                trading_date: tradingDates[idx],
-                close_price: parseFloat(price.toFixed(2))
-            }));
+        // C. Insert Price History (up to 5 years / inception date)
+        let startDateStr = etf.inception;
+        if (new Date(etf.inception) < new Date(fiveYearsAgoStr)) {
+            startDateStr = fiveYearsAgoStr;
+        }
 
-            // Clear old price rows
-            await supabase
+        const tradingDates = getTradingDatesInRange(startDateStr, anchorDate);
+        const daysCount = tradingDates.length;
+        
+        console.log(`   📅 Backfilling ${daysCount} daily prices (from ${startDateStr} to ${anchorDate})...`);
+        const dynamicPrices = generateBackfilledPriceHistory(etf, daysCount);
+
+        const historyRecords = dynamicPrices.map((price, idx) => ({
+            etf_ticker: etf.ticker,
+            trading_date: tradingDates[idx],
+            close_price: price
+        }));
+
+        // Clear old price rows
+        await supabase
+            .from('etf_price_history')
+            .delete()
+            .eq('etf_ticker', etf.ticker);
+
+        // Chunk inserts in sets of 100 rows to optimize database speeds and prevent timeouts
+        let successCount = 0;
+        let hasError = false;
+        for (let j = 0; j < historyRecords.length; j += 100) {
+            const chunk = historyRecords.slice(j, j + 100);
+            const { error: priceError } = await supabase
                 .from('etf_price_history')
-                .delete()
-                .eq('etf_ticker', etf.ticker);
-
-            // Chunk inserts in sets of 100 rows to optimize database speeds and prevent timeouts
-            let successCount = 0;
-            let hasError = false;
-            for (let j = 0; j < historyRecords.length; j += 100) {
-                const chunk = historyRecords.slice(j, j + 100);
-                const { error: priceError } = await supabase
-                    .from('etf_price_history')
-                    .insert(chunk);
-                
-                if (priceError) {
-                    console.error(`   ❌ Price chunk error on index ${j} for ${etf.ticker}:`, priceError.message);
-                    hasError = true;
-                    break;
-                }
-                successCount += chunk.length;
+                .insert(chunk);
+            
+            if (priceError) {
+                console.error(`   ❌ Price chunk error on index ${j} for ${etf.ticker}:`, priceError.message);
+                hasError = true;
+                break;
             }
+            successCount += chunk.length;
+        }
 
-            if (!hasError) {
-                console.log(`   ✅ 250-day price history array uploaded successfully (${successCount} records).`);
-            }
+        if (!hasError) {
+            console.log(`   ✅ Price history backfilled successfully (${successCount} records).`);
         }
     }
 
