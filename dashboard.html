@@ -171,6 +171,9 @@
             <button class="nav-tab" data-tab="portfolios">
                 <i data-lucide="briefcase"></i> Portfolio Backtester & Suite
             </button>
+            <button class="nav-tab" data-tab="tracker">
+                <i data-lucide="line-chart"></i> Live Transaction Tracker
+            </button>
         </nav>
 
         <!-- --- BOTTOM PORTION: SIDE-BY-SIDE SPLIT GRID --- -->
@@ -865,6 +868,308 @@
                                     </button>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- --- LIVE TRANSACTION TRACKER PANEL --- -->
+            <section class="panel tracker-panel hide" id="tracker-panel">
+                <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div class="panel-title-group" style="display: flex; align-items: center; gap: 10px;">
+                        <i data-lucide="line-chart" class="panel-title-icon" style="color: var(--accent); width: 22px; height: 22px;"></i>
+                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Live Transaction Tracker</h2>
+                    </div>
+                    <div class="tracker-sync-status" id="tracker-sync-status">
+                        <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                            <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
+                        </span>
+                    </div>
+                </div>
+
+                <!-- KPI Summary Cards Banner -->
+                <div class="tracker-kpi-banner" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px;">
+                    <div class="kpi-card glass-box" style="padding: 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <span class="kpi-label" style="font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">Portfolio Value</span>
+                        <h3 id="tr-portfolio-val" class="kpi-value" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">R0.00</h3>
+                        <span class="kpi-sub" id="tr-portfolio-sub" style="font-size: 9px; color: var(--text-muted);">0 shares held</span>
+                    </div>
+                    <div class="kpi-card glass-box" style="padding: 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <span class="kpi-label" style="font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">Available Cash</span>
+                        <h3 id="tr-cash-bal" class="kpi-value" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">R0.00</h3>
+                        <span class="kpi-sub" style="font-size: 9px; color: var(--text-muted);">Ready to invest</span>
+                    </div>
+                    <div class="kpi-card glass-box" style="padding: 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <span class="kpi-label" style="font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">Total Assets</span>
+                        <h3 id="tr-total-assets" class="kpi-value" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">R0.00</h3>
+                        <span class="kpi-sub" style="font-size: 9px; color: var(--text-muted);">Portfolio + Cash</span>
+                    </div>
+                    <div class="kpi-card glass-box" style="padding: 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <span class="kpi-label" style="font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">Book Value (Cost)</span>
+                        <h3 id="tr-book-val" class="kpi-value" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">R0.00</h3>
+                        <span class="kpi-sub" id="tr-book-sub" style="font-size: 9px; color: var(--text-muted);">Avg purchase cost</span>
+                    </div>
+                    <div class="kpi-card glass-box" style="padding: 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <span class="kpi-label" style="font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">Unrealized P&L</span>
+                        <h3 id="tr-unrealized-pl" class="kpi-value" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">R0.00 (0.00%)</h3>
+                        <span class="kpi-sub" style="font-size: 9px; color: var(--text-muted);">Paper profit/loss</span>
+                    </div>
+                    <div class="kpi-card glass-box" style="padding: 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <span class="kpi-label" style="font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">Realized P&L</span>
+                        <h3 id="tr-realized-pl" class="kpi-value" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">R0.00</h3>
+                        <span class="kpi-sub" style="font-size: 9px; color: var(--text-muted);">From sold positions</span>
+                    </div>
+                    <div class="kpi-card glass-box" style="padding: 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <span class="kpi-label" style="font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">Dividends Earned</span>
+                        <h3 id="tr-dividends-val" class="kpi-value" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">R0.00</h3>
+                        <span class="kpi-sub" id="tr-dividends-sub" style="font-size: 9px; color: var(--text-muted);">0.00% DRIP reinvested</span>
+                    </div>
+                </div>
+
+                <!-- Forms split grid (Record Trade & Manage Cash) -->
+                <div class="tracker-forms-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+                    <!-- Record Trade Form -->
+                    <div class="tracker-form-card glass-box" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                        <div class="form-header" style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                            <i data-lucide="plus-circle" class="form-header-icon" style="color: var(--accent); width: 16px; height: 16px;"></i>
+                            <h3 style="font-size: 12px; font-weight: 700; margin: 0; text-transform: uppercase; color: var(--text-secondary);">Record a Trade</h3>
+                        </div>
+                        <form id="record-trade-form" class="tracker-form" style="display: flex; flex-direction: column; gap: 10px;">
+                            <div class="form-row" style="display: flex; gap: 12px;">
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="trade-ticker" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Select JSE ETF</label>
+                                    <div class="select-wrapper" style="width: 100%;">
+                                        <select id="trade-ticker" required style="width: 100%; padding: 6px; font-size: 11px;">
+                                            <option value="" disabled selected>Select ETF...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="trade-type" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Transaction Type</label>
+                                    <div class="select-wrapper" style="width: 100%;">
+                                        <select id="trade-type" required style="width: 100%; padding: 6px; font-size: 11px;">
+                                            <option value="BUY">BUY</option>
+                                            <option value="SELL">SELL</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-row" style="display: flex; gap: 12px;">
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="trade-date" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Trade Date</label>
+                                    <input type="date" id="trade-date" required style="width: 100%; padding: 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
+                                </div>
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="trade-qty" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Quantity (Shares)</label>
+                                    <input type="number" id="trade-qty" min="0.0001" step="any" placeholder="0.0000" required style="width: 100%; padding: 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
+                                </div>
+                            </div>
+                            <div class="form-row" style="display: flex; gap: 12px;">
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="trade-price" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Share Price (ZAR)</label>
+                                    <div style="position: relative; display: flex;">
+                                        <input type="number" id="trade-price" min="0.01" step="0.01" placeholder="R0.00" required style="width: 100%; padding: 6px 65px 6px 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
+                                        <button type="button" class="auto-fetch-price-btn" id="auto-fetch-price-btn" title="Auto-fetch closing price on selected date" style="position: absolute; right: 2px; top: 2px; bottom: 2px; font-size: 8px; padding: 0 6px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.2); color: var(--accent); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+                                            <i data-lucide="refresh-cw" style="width:10px; height:10px;"></i> Get Price
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="trade-fees" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Brokerage Fees (ZAR)</label>
+                                    <input type="number" id="trade-fees" min="0.00" step="0.01" value="0.00" placeholder="R0.00" style="width: 100%; padding: 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
+                                </div>
+                            </div>
+                            <div class="form-actions-row" style="margin-top: 6px;">
+                                <button type="submit" class="submit-btn" id="btn-add-trade" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); border: none; color: #000; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
+                                    <i data-lucide="check" style="width:14px; height:14px;"></i> Log Trade
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Manage Cash Form -->
+                    <div class="tracker-form-card glass-box" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                        <div class="form-header" style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                            <i data-lucide="wallet" class="form-header-icon" style="color: var(--accent); width: 16px; height: 16px;"></i>
+                            <h3 style="font-size: 12px; font-weight: 700; margin: 0; text-transform: uppercase; color: var(--text-secondary);">Manage Cash Ledger</h3>
+                        </div>
+                        <form id="record-cash-form" class="tracker-form" style="display: flex; flex-direction: column; gap: 10px;">
+                            <div class="form-row" style="display: flex; gap: 12px;">
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="cash-type" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Operation</label>
+                                    <div class="select-wrapper" style="width: 100%;">
+                                        <select id="cash-type" required style="width: 100%; padding: 6px; font-size: 11px;">
+                                            <option value="DEPOSIT">Deposit Cash</option>
+                                            <option value="WITHDRAW">Withdraw Cash</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="cash-date" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Transaction Date</label>
+                                    <input type="date" id="cash-date" required style="width: 100%; padding: 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
+                                </div>
+                            </div>
+                            <div class="form-row" style="display: flex; gap: 12px;">
+                                <div class="form-group" style="flex: 1.2; display: flex; flex-direction: column; gap: 4px;">
+                                    <label for="cash-amount" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Amount (ZAR)</label>
+                                    <input type="number" id="cash-amount" min="0.01" step="0.01" placeholder="R0.00" required style="width: 100%; padding: 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
+                                </div>
+                                <div class="form-group" style="flex: 0.8; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding-bottom: 6px;">
+                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 10px; color: var(--text-secondary); margin: 0;">
+                                        <input type="checkbox" id="drip-toggle" checked style="width: 13px; height: 13px; margin: 0; cursor: pointer;">
+                                        Enable DRIP (Reinvest)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="form-actions-row" style="margin-top: 14px;">
+                                <button type="submit" class="submit-btn" id="btn-add-cash" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); border: none; color: #fff; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
+                                    <i data-lucide="check" style="width:14px; height:14px;"></i> Log Cash Event
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Sub-Views & Tables section -->
+                <div class="tracker-detail-section glass-box" style="padding: 16px; display: flex; flex-direction: column; gap: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <div class="tracker-list-tabs" id="tracker-list-tabs" style="display: flex; gap: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px;">
+                        <button class="list-tab active" data-view="holdings" style="font-size: 10px; font-weight: 700; padding: 6px 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; text-transform: uppercase; display: flex; align-items: center; gap: 6px; transition: var(--transition);">
+                            <i data-lucide="briefcase" style="width:12px; height:12px;"></i> Current Holdings
+                        </button>
+                        <button class="list-tab" data-view="trades" style="font-size: 10px; font-weight: 700; padding: 6px 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; text-transform: uppercase; display: flex; align-items: center; gap: 6px; transition: var(--transition);">
+                            <i data-lucide="history" style="width:12px; height:12px;"></i> Trade History
+                        </button>
+                        <button class="list-tab" data-view="cash" style="font-size: 10px; font-weight: 700; padding: 6px 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; text-transform: uppercase; display: flex; align-items: center; gap: 6px; transition: var(--transition);">
+                            <i data-lucide="wallet" style="width:12px; height:12px;"></i> Cash Ledger
+                        </button>
+                        <button class="list-tab" data-view="dividends" style="font-size: 10px; font-weight: 700; padding: 6px 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; text-transform: uppercase; display: flex; align-items: center; gap: 6px; transition: var(--transition);">
+                            <i data-lucide="award" style="width:12px; height:12px;"></i> Dividends Log
+                        </button>
+                    </div>
+
+                    <!-- Holdings Table view -->
+                    <div class="tracker-list-view" id="view-holdings">
+                        <div class="table-scroll-area" style="max-height: 300px; overflow-y: auto;">
+                            <table class="etf-registry-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                                <thead>
+                                    <tr>
+                                        <th>Ticker</th>
+                                        <th>Name</th>
+                                        <th>Shares Held</th>
+                                        <th>Avg Price</th>
+                                        <th>Current Price</th>
+                                        <th>Book Value</th>
+                                        <th>Market Value</th>
+                                        <th>Unrealized P&L</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="holdings-table-body">
+                                    <!-- Dynamic holdings rows go here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Trades Table view -->
+                    <div class="tracker-list-view hide" id="view-trades">
+                        <div class="table-scroll-area" style="max-height: 300px; overflow-y: auto;">
+                            <table class="etf-registry-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Ticker</th>
+                                        <th>Type</th>
+                                        <th>Quantity</th>
+                                        <th>Price</th>
+                                        <th>Fees</th>
+                                        <th>Total Value</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trades-table-body">
+                                    <!-- Dynamic trade history rows go here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Cash Table view -->
+                    <div class="tracker-list-view hide" id="view-cash">
+                        <div class="table-scroll-area" style="max-height: 300px; overflow-y: auto;">
+                            <table class="etf-registry-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Operation</th>
+                                        <th>Amount</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cash-table-body">
+                                    <!-- Dynamic cash entries go here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Dividends Table view -->
+                    <div class="tracker-list-view hide" id="view-dividends">
+                        <div class="table-scroll-area" style="max-height: 300px; overflow-y: auto;">
+                            <table class="etf-registry-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Ticker</th>
+                                        <th>Shares Held</th>
+                                        <th>Div Rate / Share</th>
+                                        <th>Payout Amount</th>
+                                        <th>Reinvested?</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dividends-table-body">
+                                    <!-- Dynamic dividend rows go here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Database Setup SQL Banner -->
+                <div class="tracker-db-info glass-box" id="tracker-db-info" style="margin-top: 20px; padding: 16px; border: 1px solid rgba(255, 255, 255, 0.05); background: rgba(0, 0, 0, 0.1); border-radius: var(--radius-sm);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" id="tracker-sql-header">
+                        <h4 style="margin:0; font-size:11px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="database" style="width:14px; height:14px; color:var(--accent);"></i> Enable Permanent Supabase Sync
+                        </h4>
+                        <i data-lucide="chevron-down" id="sql-chevron" style="width:16px; height:16px; transition:transform 0.2s ease;"></i>
+                    </div>
+                    <div class="hide" id="tracker-sql-content" style="margin-top:14px;">
+                        <p style="font-size:10px; line-height:1.5; margin:0 0 10px 0; color:var(--text-muted);">
+                            If you want your transactions and cash balances to persist in the cloud, run the following SQL statements in your Supabase project's **SQL Editor** to create the tables. The app will auto-detect them and sync!
+                        </p>
+                        <div style="position:relative;">
+                            <pre style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:var(--radius-sm); font-family:monospace; font-size:10px; overflow-x:auto; margin:0; color:#10b981; max-height:200px;"><code id="tracker-sql-code">CREATE TABLE IF NOT EXISTS user_transactions (
+    transaction_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID,
+    ticker VARCHAR(10) NOT NULL REFERENCES etfs(ticker) ON DELETE CASCADE,
+    trade_date DATE NOT NULL,
+    type VARCHAR(4) CHECK (type IN ('BUY', 'SELL')) NOT NULL,
+    quantity NUMERIC(12, 4) NOT NULL CHECK (quantity > 0),
+    price_per_share NUMERIC(12, 2) NOT NULL CHECK (price_per_share > 0),
+    brokerage_fees NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_cash_ledger (
+    ledger_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID,
+    entry_date DATE NOT NULL,
+    type VARCHAR(8) CHECK (type IN ('DEPOSIT', 'WITHDRAW')) NOT NULL,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);</code></pre>
+                            <button type="button" class="register-trigger-btn" id="btn-copy-tracker-sql" style="position:absolute; top:8px; right:8px; font-size:9px; padding:4px 8px; background:rgba(0,0,0,0.4); border-color:var(--border-color); cursor:pointer;">
+                                <i data-lucide="copy" style="width:10px; height:10px;"></i> Copy SQL
+                            </button>
                         </div>
                     </div>
                 </div>

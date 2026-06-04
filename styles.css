@@ -3254,3 +3254,93 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* --- LIVE TRANSACTION TRACKER PANEL STYLES --- */
+.tracker-panel {
+    grid-column: 1 / -1; /* Span full split grid width */
+    margin: 0 20px 20px 20px !important;
+    padding: 20px !important;
+    animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 1150px) {
+    .tracker-panel {
+        margin: 0 20px 20px 20px !important;
+    }
+}
+
+.kpi-card {
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(0, 242, 254, 0.25) !important;
+}
+
+.tracker-form-card {
+    background: rgba(255, 255, 255, 0.01) !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+    border-radius: var(--radius-sm);
+    transition: border-color 0.2s ease;
+}
+
+.tracker-form-card:hover {
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.tracker-form input:focus, .tracker-form select:focus {
+    border-color: var(--border-focus) !important;
+    box-shadow: var(--shadow-neon-cyan) !important;
+    background: rgba(10, 15, 30, 0.6) !important;
+    outline: none;
+}
+
+.list-tab {
+    border-bottom: 2px solid transparent !important;
+    color: var(--text-muted) !important;
+}
+
+.list-tab:hover {
+    color: var(--text-primary) !important;
+}
+
+.list-tab.active {
+    color: var(--accent) !important;
+    border-bottom-color: var(--accent) !important;
+    background: rgba(0, 242, 254, 0.03) !important;
+}
+
+.auto-fetch-price-btn:hover {
+    background: rgba(0, 242, 254, 0.25) !important;
+    box-shadow: var(--shadow-neon-cyan);
+}
+
+.submit-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    filter: brightness(1.1);
+}
+
+.tr-remove-row-btn {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    padding: 3px 6px;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    font-size: 9px;
+    font-family: inherit;
+    font-weight: 600;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tr-remove-row-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #ef4444;
+}
+

@@ -43,6 +43,12 @@ document.addEventListener("DOMContentLoaded", () => {
     let chartInstance = null;
     let chartMode = "comparison"; // "comparison" (multiple % returns) OR "backtest" (ZAR portfolio value) OR "frontier" (scatter)
     let isolatedDatasetIndex = null; // Track index of dataset isolated in the subtitle
+
+    // --- LIVE TRANSACTION TRACKER STATE ---
+    let trackerTransactions = [];
+    let trackerCashLedger = [];
+    let trackerSyncMode = "local"; // "local" OR "supabase"
+    let dripEnabled = true;
     let chartAnchorDate = "2026-05-24"; // Dynamic calendar anchor defaulting to May 24, 2026
 
     // --- UI ELEMENTS BINDING ---
@@ -121,7 +127,49 @@ document.addEventListener("DOMContentLoaded", () => {
     const explorerPanel = document.querySelector(".explorer-panel");
     const portfoliosPanel = document.querySelector(".portfolios-panel");
     const optimizerPanel = document.querySelector(".optimizer-panel");
+    const trackerPanel = document.getElementById("tracker-panel");
     const appMainNav = document.getElementById("app-main-nav");
+
+    // Live Transaction Tracker Elements
+    const trackerSyncStatus = document.getElementById("tracker-sync-status");
+    const recordTradeForm = document.getElementById("record-trade-form");
+    const recordCashForm = document.getElementById("record-cash-form");
+    const tradeTickerSelect = document.getElementById("trade-ticker");
+    const tradeTypeSelect = document.getElementById("trade-type");
+    const tradeDateInput = document.getElementById("trade-date");
+    const tradeQtyInput = document.getElementById("trade-qty");
+    const tradePriceInput = document.getElementById("trade-price");
+    const tradeFeesInput = document.getElementById("trade-fees");
+    const cashTypeSelect = document.getElementById("cash-type");
+    const cashDateInput = document.getElementById("cash-date");
+    const cashAmountInput = document.getElementById("cash-amount");
+    const dripToggle = document.getElementById("drip-toggle");
+    const autoFetchPriceBtn = document.getElementById("auto-fetch-price-btn");
+
+    const trackerListTabs = document.getElementById("tracker-list-tabs");
+    const holdingsTableBody = document.getElementById("holdings-table-body");
+    const tradesTableBody = document.getElementById("trades-table-body");
+    const cashTableBody = document.getElementById("cash-table-body");
+    const dividendsTableBody = document.getElementById("dividends-table-body");
+
+    // KPI fields
+    const trPortfolioVal = document.getElementById("tr-portfolio-val");
+    const trPortfolioSub = document.getElementById("tr-portfolio-sub");
+    const trCashBal = document.getElementById("tr-cash-bal");
+    const trTotalAssets = document.getElementById("tr-total-assets");
+    const trBookVal = document.getElementById("tr-book-val");
+    const trBookSub = document.getElementById("tr-book-sub");
+    const trUnrealizedPl = document.getElementById("tr-unrealized-pl");
+    const trRealizedPl = document.getElementById("tr-realized-pl");
+    const trDividendsVal = document.getElementById("tr-dividends-val");
+    const trDividendsSub = document.getElementById("tr-dividends-sub");
+
+    // SQL code block
+    const trackerSqlHeader = document.getElementById("tracker-sql-header");
+    const trackerSqlContent = document.getElementById("tracker-sql-content");
+    const sqlChevron = document.getElementById("sql-chevron");
+    const btnCopyTrackerSql = document.getElementById("btn-copy-tracker-sql");
+    const trackerSqlCode = document.getElementById("tracker-sql-code");
 
     // AI Frontier Optimizer State Variables
     let optimizerFrontierPoints = [];
@@ -670,6 +718,10 @@ document.addEventListener("DOMContentLoaded", () => {
         renderPortfolioPanel("aggressive");
         showEtfDetails("STX40");
         drawDefaultChart();
+
+        // Initialize Live Transaction Tracker
+        await initTrackerSyncMode();
+
         setupEventListeners();
 
         // Load API key from localStorage if present
@@ -4083,6 +4135,7 @@ FORMATTING RULES:
                     portfoliosPanel.classList.add("hide");
                     explorerPanel.classList.remove("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
+                    if (trackerPanel) trackerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
@@ -4096,6 +4149,7 @@ FORMATTING RULES:
                     explorerPanel.classList.add("hide");
                     portfoliosPanel.classList.remove("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
+                    if (trackerPanel) trackerPanel.classList.add("hide");
                     chartModeToggle.classList.remove("hide");
                     if (chartMode === "backtest") {
                         if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
@@ -4121,6 +4175,7 @@ FORMATTING RULES:
                     explorerPanel.classList.add("hide");
                     portfoliosPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.remove("hide");
+                    if (trackerPanel) trackerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
@@ -4129,6 +4184,15 @@ FORMATTING RULES:
                     } else {
                         showChartOverlay("Efficient Frontier Sandbox", "Select ETFs from the list below and click 'Run Markowitz Solver' to compile their frontier scatter plot.");
                     }
+                } else if (targetTab === "tracker") {
+                    explorerPanel.classList.add("hide");
+                    portfoliosPanel.classList.add("hide");
+                    if (optimizerPanel) optimizerPanel.classList.add("hide");
+                    if (trackerPanel) trackerPanel.classList.remove("hide");
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+
+                    renderTrackerDashboard();
                 }
             });
         }
@@ -4411,6 +4475,157 @@ FORMATTING RULES:
         const optSbCopyBtn = document.getElementById("opt-sb-copy-btn");
         if (optSbCopyBtn) {
             optSbCopyBtn.addEventListener("click", () => copyOptimizerWeights("sb"));
+        }
+
+        // --- LIVE TRANSACTION TRACKER LISTENERS ---
+        if (autoFetchPriceBtn) {
+            autoFetchPriceBtn.addEventListener("click", handleAutoFetchPrice);
+        }
+
+        if (recordTradeForm) {
+            recordTradeForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const ticker = tradeTickerSelect.value;
+                const type = tradeTypeSelect.value;
+                const date = tradeDateInput.value;
+                const qty = parseFloat(tradeQtyInput.value);
+                const price = parseFloat(tradePriceInput.value);
+                const fees = parseFloat(tradeFeesInput.value || 0);
+
+                if (!ticker || !type || !date || isNaN(qty) || isNaN(price)) {
+                    alert("Please fill in all required trade details.");
+                    return;
+                }
+
+                // Check selling limit
+                if (type === 'SELL') {
+                    let currentHeld = 0;
+                    trackerTransactions.forEach(t => {
+                        if (t.ticker === ticker) {
+                            if (t.type === 'BUY') currentHeld += parseFloat(t.quantity);
+                            else currentHeld -= parseFloat(t.quantity);
+                        }
+                    });
+
+                    if (qty > currentHeld + 0.01) {
+                        alert(`Insufficient holdings! You only own ${currentHeld.toFixed(2)} shares of ${ticker}.`);
+                        return;
+                    }
+                }
+
+                const tx = {
+                    user_id: null,
+                    ticker: ticker,
+                    trade_date: date,
+                    type: type,
+                    quantity: qty,
+                    price_per_share: price,
+                    brokerage_fees: fees
+                };
+
+                const success = await saveTrackerTransaction(tx);
+                if (success) {
+                    recordTradeForm.reset();
+                    const today = new Date().toISOString().split('T')[0];
+                    tradeDateInput.value = today;
+                    tradeFeesInput.value = "0.00";
+                    alert("Trade successfully logged!");
+                }
+            });
+        }
+
+        if (recordCashForm) {
+            recordCashForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const type = cashTypeSelect.value;
+                const date = cashDateInput.value;
+                const amount = parseFloat(cashAmountInput.value);
+
+                if (!type || !date || isNaN(amount)) {
+                    alert("Please enter all required cash transaction details.");
+                    return;
+                }
+
+                if (type === 'WITHDRAW') {
+                    let totalCash = 0;
+                    trackerCashLedger.forEach(c => {
+                        if (c.type === 'DEPOSIT') totalCash += parseFloat(c.amount);
+                        else totalCash -= parseFloat(c.amount);
+                    });
+                    if (amount > totalCash) {
+                        alert(`Insufficient cash balance! Available reserves: ${formatZar(totalCash)}`);
+                        return;
+                    }
+                }
+
+                const entry = {
+                    user_id: null,
+                    entry_date: date,
+                    type: type,
+                    amount: amount
+                };
+
+                const success = await saveTrackerCashEntry(entry);
+                if (success) {
+                    recordCashForm.reset();
+                    const today = new Date().toISOString().split('T')[0];
+                    cashDateInput.value = today;
+                    alert("Cash entry successfully logged!");
+                }
+            });
+        }
+
+        if (dripToggle) {
+            dripToggle.addEventListener("change", () => {
+                calculateAndRenderTracker();
+            });
+        }
+
+        if (trackerListTabs) {
+            trackerListTabs.addEventListener("click", (e) => {
+                const tab = e.target.closest(".list-tab");
+                if (!tab) return;
+
+                trackerListTabs.querySelectorAll(".list-tab").forEach(t => t.classList.remove("active"));
+                tab.classList.add("active");
+
+                const view = tab.dataset.view;
+                document.querySelectorAll(".tracker-list-view").forEach(v => v.classList.add("hide"));
+                
+                const targetView = document.getElementById(`view-${view}`);
+                if (targetView) targetView.classList.remove("hide");
+            });
+        }
+
+        if (trackerSqlHeader) {
+            trackerSqlHeader.addEventListener("click", () => {
+                const isHidden = trackerSqlContent.classList.contains("hide");
+                if (isHidden) {
+                    trackerSqlContent.classList.remove("hide");
+                    sqlChevron.style.transform = "rotate(180deg)";
+                } else {
+                    trackerSqlContent.classList.add("hide");
+                    sqlChevron.style.transform = "rotate(0deg)";
+                }
+            });
+        }
+
+        if (btnCopyTrackerSql) {
+            btnCopyTrackerSql.addEventListener("click", () => {
+                const code = trackerSqlCode.textContent;
+                navigator.clipboard.writeText(code).then(() => {
+                    const originalText = btnCopyTrackerSql.innerHTML;
+                    btnCopyTrackerSql.innerHTML = `<i data-lucide="check" style="width:10px; height:10px;"></i> Copied!`;
+                    lucide.createIcons();
+                    setTimeout(() => {
+                        btnCopyTrackerSql.innerHTML = originalText;
+                        lucide.createIcons();
+                    }, 2000);
+                }).catch(err => {
+                    console.error("Clipboard copy failed:", err);
+                    alert("Failed to copy SQL code. Please select and copy manually.");
+                });
+            });
         }
     }
 
@@ -4703,6 +4918,675 @@ FORMATTING RULES:
         } finally {
             analyzeBtn.disabled = false;
         }
+    }
+
+    }
+
+    // ==========================================
+    // === LIVE TRANSACTION TRACKER ENGINE ===
+    // ==========================================
+
+    async function initTrackerSyncMode() {
+        populateTrackerTickerDropdown();
+
+        const today = new Date().toISOString().split('T')[0];
+        if (tradeDateInput) tradeDateInput.value = today;
+        if (cashDateInput) cashDateInput.value = today;
+
+        const savedDrip = localStorage.getItem("tracker_drip_enabled");
+        if (savedDrip !== null) {
+            dripToggle.checked = (savedDrip === "true");
+        }
+        dripEnabled = dripToggle.checked;
+
+        const hasDb = window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "";
+        if (hasDb) {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                
+                const { error: txErr } = await supabaseClient
+                    .from('user_transactions')
+                    .select('*')
+                    .limit(1);
+
+                const { error: ledgerErr } = await supabaseClient
+                    .from('user_cash_ledger')
+                    .select('*')
+                    .limit(1);
+
+                if (!txErr && !ledgerErr) {
+                    trackerSyncMode = "supabase";
+                    console.log("⚡ Live Transaction Tracker synced with Supabase cloud database.");
+                    
+                    if (trackerSyncStatus) {
+                        trackerSyncStatus.innerHTML = `
+                            <span class="status-indicator synced" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                                <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.5s infinite;"></span> Cloud Synced (Supabase)
+                            </span>
+                        `;
+                    }
+                }
+            } catch (err) {
+                console.warn("Notice: Failed to query Supabase transaction tables. Falling back to local storage.", err);
+            }
+        }
+
+        if (trackerSyncMode === "local") {
+            console.log("🔒 Live Transaction Tracker running in Local Sandbox Mode.");
+            if (trackerSyncStatus) {
+                trackerSyncStatus.innerHTML = `
+                    <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                        <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
+                    </span>
+                `;
+            }
+        }
+
+        await loadTrackerData();
+    }
+
+    function populateTrackerTickerDropdown() {
+        if (!tradeTickerSelect) return;
+        tradeTickerSelect.innerHTML = "<option value='' disabled selected>Select ETF...</option>";
+        
+        const sortedEtfs = [...etfs].sort((a, b) => a.ticker.localeCompare(b.ticker));
+        sortedEtfs.forEach(etf => {
+            const opt = document.createElement("option");
+            opt.value = etf.ticker;
+            opt.textContent = `${etf.ticker} - ${etf.name}`;
+            tradeTickerSelect.appendChild(opt);
+        });
+    }
+
+    async function loadTrackerData() {
+        if (trackerSyncMode === "supabase") {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const [txRes, ledgerRes] = await Promise.all([
+                    supabaseClient.from('user_transactions').select('*').order('trade_date', { ascending: true }),
+                    supabaseClient.from('user_cash_ledger').select('*').order('entry_date', { ascending: true })
+                ]);
+                
+                if (txRes.error) throw txRes.error;
+                if (ledgerRes.error) throw ledgerRes.error;
+
+                trackerTransactions = txRes.data || [];
+                trackerCashLedger = ledgerRes.data || [];
+            } catch (err) {
+                console.error("Failed to load tracker data from Supabase:", err);
+                alert("Failed to sync with cloud. Falling back to local cache.");
+                loadTrackerDataLocal();
+            }
+        } else {
+            loadTrackerDataLocal();
+        }
+
+        calculateAndRenderTracker();
+    }
+
+    function loadTrackerDataLocal() {
+        try {
+            const txs = localStorage.getItem("tracker_transactions");
+            const cash = localStorage.getItem("tracker_cash_ledger");
+            trackerTransactions = txs ? JSON.parse(txs) : [];
+            trackerCashLedger = cash ? JSON.parse(cash) : [];
+        } catch (e) {
+            console.error("Failed to read local tracker storage:", e);
+            trackerTransactions = [];
+            trackerCashLedger = [];
+        }
+    }
+
+    async function saveTrackerTransaction(tx) {
+        if (trackerSyncMode === "supabase") {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { error } = await supabaseClient.from('user_transactions').insert(tx);
+                if (error) throw error;
+            } catch (err) {
+                console.error("Failed to save transaction to Supabase:", err);
+                alert("Cloud write failed! Transaction was not synced.");
+                return false;
+            }
+        }
+        
+        if (trackerSyncMode === "local") {
+            tx.transaction_id = tx.transaction_id || genLocalId();
+            trackerTransactions.push(tx);
+            trackerTransactions.sort((a,b) => new Date(a.trade_date) - new Date(b.trade_date));
+            localStorage.setItem("tracker_transactions", JSON.stringify(trackerTransactions));
+        }
+        await loadTrackerData();
+        return true;
+    }
+
+    async function saveTrackerCashEntry(entry) {
+        if (trackerSyncMode === "supabase") {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { error } = await supabaseClient.from('user_cash_ledger').insert(entry);
+                if (error) throw error;
+            } catch (err) {
+                console.error("Failed to save cash entry to Supabase:", err);
+                alert("Cloud write failed! Cash event was not synced.");
+                return false;
+            }
+        }
+
+        if (trackerSyncMode === "local") {
+            entry.ledger_id = entry.ledger_id || genLocalId();
+            trackerCashLedger.push(entry);
+            trackerCashLedger.sort((a,b) => new Date(a.entry_date) - new Date(b.entry_date));
+            localStorage.setItem("tracker_cash_ledger", JSON.stringify(trackerCashLedger));
+        }
+        await loadTrackerData();
+        return true;
+    }
+
+    async function deleteTrackerTransaction(id) {
+        if (trackerSyncMode === "supabase") {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { error } = await supabaseClient.from('user_transactions').delete().eq('transaction_id', id);
+                if (error) throw error;
+            } catch (err) {
+                console.error("Failed to delete transaction from Supabase:", err);
+                alert("Failed to delete from cloud database.");
+                return;
+            }
+        } else {
+            trackerTransactions = trackerTransactions.filter(t => t.transaction_id !== id);
+            localStorage.setItem("tracker_transactions", JSON.stringify(trackerTransactions));
+        }
+        await loadTrackerData();
+    }
+
+    async function deleteTrackerCashEntry(id) {
+        if (trackerSyncMode === "supabase") {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { error } = await supabaseClient.from('user_cash_ledger').delete().eq('ledger_id', id);
+                if (error) throw error;
+            } catch (err) {
+                console.error("Failed to delete cash ledger entry from Supabase:", err);
+                alert("Failed to delete from cloud database.");
+                return;
+            }
+        } else {
+            trackerCashLedger = trackerCashLedger.filter(c => c.ledger_id !== id);
+            localStorage.setItem("tracker_cash_ledger", JSON.stringify(trackerCashLedger));
+        }
+        await loadTrackerData();
+    }
+
+    function genLocalId() {
+        return 'local_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    function calculateAndRenderTracker() {
+        dripEnabled = dripToggle.checked;
+        localStorage.setItem("tracker_drip_enabled", dripEnabled);
+
+        const txs = [...trackerTransactions].sort((a, b) => new Date(a.trade_date) - new Date(b.trade_date));
+        const cashLogs = [...trackerCashLedger].sort((a, b) => new Date(a.entry_date) - new Date(b.entry_date));
+
+        let initialCash = 0;
+        cashLogs.forEach(c => {
+            const val = parseFloat(c.amount);
+            if (c.type === 'DEPOSIT') {
+                initialCash += val;
+            } else {
+                initialCash -= val;
+            }
+        });
+
+        const holdings = {};
+        let totalRealizedPl = 0;
+        let cashSpentOnBuys = 0;
+        let cashEarnedFromSells = 0;
+        let totalBrokerageFees = 0;
+
+        txs.forEach(t => {
+            const ticker = t.ticker;
+            const type = t.type;
+            const qty = parseFloat(t.quantity);
+            const price = parseFloat(t.price_per_share);
+            const fees = parseFloat(t.brokerage_fees || 0);
+
+            totalBrokerageFees += fees;
+
+            if (!holdings[ticker]) {
+                holdings[ticker] = { qty: 0, avgPrice: 0, totalCost: 0 };
+            }
+
+            const h = holdings[ticker];
+
+            if (type === 'BUY') {
+                const costBasis = (qty * price) + fees;
+                cashSpentOnBuys += costBasis;
+
+                h.qty += qty;
+                h.totalCost += costBasis;
+                h.avgPrice = h.qty > 0 ? (h.totalCost / h.qty) : 0;
+            } else if (type === 'SELL') {
+                const revenue = (qty * price) - fees;
+                cashEarnedFromSells += revenue;
+
+                const currentAvgCost = h.avgPrice;
+                const costOfPositionSold = qty * currentAvgCost;
+                
+                const pnl = revenue - costOfPositionSold;
+                totalRealizedPl += pnl;
+
+                h.qty -= qty;
+                if (h.qty < 0.0001) {
+                    h.qty = 0;
+                    h.totalCost = 0;
+                    h.avgPrice = 0;
+                } else {
+                    h.totalCost = h.qty * currentAvgCost;
+                }
+            }
+        });
+
+        let totalDividends = 0;
+        const simulatedDividends = [];
+
+        const activeTickers = Object.keys(holdings).filter(t => holdings[t].qty > 0 || txs.some(tx => tx.ticker === t));
+
+        activeTickers.forEach(ticker => {
+            const etf = etfs.find(e => e.ticker === ticker);
+            if (!etf || !etf.yield || etf.yield <= 0) return;
+
+            const payoutMonths = (etf.payoutMonths || "").split(",").map(m => parseInt(m.trim())).filter(m => !isNaN(m));
+            if (payoutMonths.length === 0) return;
+
+            let payoutsPerYear = payoutMonths.length;
+            if (etf.payoutFrequency === "Monthly") payoutsPerYear = 12;
+            else if (etf.payoutFrequency === "Quarterly") payoutsPerYear = 4;
+            else if (etf.payoutFrequency === "Bi-Annually" || etf.payoutFrequency === "Bi-annually") payoutsPerYear = 2;
+            else if (etf.payoutFrequency === "Annually") payoutsPerYear = 1;
+
+            const priceHistory = pricesData.filter(p => p.etf_ticker === ticker).sort((a,b) => new Date(a.trading_date) - new Date(b.trading_date));
+            if (priceHistory.length === 0) return;
+
+            let processedMonths = new Set();
+
+            priceHistory.forEach(pricePoint => {
+                const date = new Date(pricePoint.trading_date);
+                const year = date.getFullYear();
+                const month = date.getMonth() + 1;
+                const day = date.getDate();
+
+                if (payoutMonths.includes(month) && !processedMonths.has(`${year}-${month}`)) {
+                    if (day >= 15) {
+                        processedMonths.add(`${year}-${month}`);
+
+                        let sharesHeldOnDate = 0;
+                        txs.forEach(tx => {
+                            if (tx.ticker === ticker && new Date(tx.trade_date) <= date) {
+                                if (tx.type === 'BUY') {
+                                    sharesHeldOnDate += parseFloat(tx.quantity);
+                                } else {
+                                    sharesHeldOnDate -= parseFloat(tx.quantity);
+                                }
+                            }
+                        });
+
+                        simulatedDividends.forEach(div => {
+                            if (div.ticker === ticker && div.drip && new Date(div.date) < date) {
+                                sharesHeldOnDate += div.reinvestedShares;
+                            }
+                        });
+
+                        if (sharesHeldOnDate > 0.0001) {
+                            const closePrice = parseFloat(pricePoint.close_price);
+                            const divRate = closePrice * (etf.yield / payoutsPerYear);
+                            const payoutVal = sharesHeldOnDate * divRate;
+
+                            totalDividends += payoutVal;
+
+                            let reinvestedShares = 0;
+                            if (dripEnabled) {
+                                reinvestedShares = payoutVal / closePrice;
+                            }
+
+                            simulatedDividends.push({
+                                date: pricePoint.trading_date,
+                                ticker: ticker,
+                                sharesHeld: sharesHeldOnDate,
+                                divRate: divRate,
+                                amount: payoutVal,
+                                drip: dripEnabled,
+                                reinvestedShares: reinvestedShares
+                            });
+                        }
+                    }
+                }
+            });
+        });
+
+        simulatedDividends.sort((a,b) => new Date(a.date) - new Date(b.date));
+
+        if (dripEnabled) {
+            simulatedDividends.forEach(div => {
+                const h = holdings[div.ticker];
+                if (h && h.qty > 0) {
+                    h.qty += div.reinvestedShares;
+                    h.avgPrice = h.qty > 0 ? (h.totalCost / h.qty) : 0;
+                }
+            });
+        }
+
+        let totalBookValue = 0;
+        let totalMarketValue = 0;
+        let totalCurrentSharesHeld = 0;
+
+        Object.keys(holdings).forEach(ticker => {
+            const h = holdings[ticker];
+            if (h.qty <= 0) return;
+
+            totalCurrentSharesHeld += h.qty;
+            totalBookValue += h.totalCost;
+
+            const etf = etfs.find(e => e.ticker === ticker);
+            let currentPrice = 0;
+            if (etf && etf.history && etf.history.length > 0) {
+                currentPrice = etf.history[etf.history.length - 1];
+            }
+            totalMarketValue += h.qty * currentPrice;
+        });
+
+        let cashDividendsGained = 0;
+        if (!dripEnabled) {
+            cashDividendsGained = totalDividends;
+        }
+        const finalCashBalance = initialCash - cashSpentOnBuys + cashEarnedFromSells + cashDividendsGained;
+        const totalAssetsValue = totalMarketValue + finalCashBalance;
+
+        const totalUnrealizedPlVal = totalMarketValue - totalBookValue;
+        const totalUnrealizedPlPct = totalBookValue > 0 ? (totalUnrealizedPlVal / totalBookValue * 100) : 0;
+
+        trPortfolioVal.textContent = formatZar(totalMarketValue);
+        trPortfolioSub.textContent = `${totalCurrentSharesHeld.toLocaleString(undefined, {maximumFractionDigits:2})} shares held`;
+        trCashBal.textContent = formatZar(finalCashBalance);
+        trTotalAssets.textContent = formatZar(totalAssetsValue);
+        trBookVal.textContent = formatZar(totalBookValue);
+        trBookSub.textContent = `Cost basis of open assets`;
+
+        const unrealizedSign = totalUnrealizedPlVal >= 0 ? "+" : "";
+        trUnrealizedPl.textContent = `${unrealizedSign}${formatZar(totalUnrealizedPlVal)} (${unrealizedSign}${totalUnrealizedPlPct.toFixed(2)}%)`;
+        trUnrealizedPl.className = `kpi-value ${totalUnrealizedPlVal >= 0 ? 'pos-change' : 'neg-change'}`;
+
+        const realizedSign = totalRealizedPl >= 0 ? "+" : "";
+        trRealizedPl.textContent = `${realizedSign}${formatZar(totalRealizedPl)}`;
+        trRealizedPl.className = `kpi-value ${totalRealizedPl >= 0 ? 'pos-change' : 'neg-change'}`;
+
+        trDividendsVal.textContent = formatZar(totalDividends);
+        const dripReinvestedPct = dripEnabled ? 100 : 0;
+        trDividendsSub.textContent = `${dripReinvestedPct}% DRIP reinvested`;
+
+        renderHoldingsTable(holdings);
+        renderTradesTable(txs);
+        renderCashTable(cashLogs);
+        renderDividendsTable(simulatedDividends);
+    }
+
+    function formatZar(val) {
+        return "R" + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderHoldingsTable(holdings) {
+        if (!holdingsTableBody) return;
+        holdingsTableBody.innerHTML = "";
+
+        const tickers = Object.keys(holdings).filter(t => holdings[t].qty > 0);
+
+        if (tickers.length === 0) {
+            holdingsTableBody.innerHTML = `
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                        No open holdings. Log a BUY trade above to populate.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tickers.forEach(ticker => {
+            const h = holdings[ticker];
+            const etf = etfs.find(e => e.ticker === ticker);
+            if (!etf) return;
+
+            let currentPrice = 0;
+            if (etf.history && etf.history.length > 0) {
+                currentPrice = etf.history[etf.history.length - 1];
+            }
+
+            const bookValue = h.totalCost;
+            const marketValue = h.qty * currentPrice;
+            const unrealizedPnlVal = marketValue - bookValue;
+            const unrealizedPnlPct = bookValue > 0 ? (unrealizedPnlVal / bookValue * 100) : 0;
+            
+            const pnlSign = unrealizedPnlVal >= 0 ? "+" : "";
+            const pnlClass = unrealizedPnlVal >= 0 ? "pos-change" : "neg-change";
+
+            const row = document.createElement("tr");
+            row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
+            row.innerHTML = `
+                <td style="padding: 8px 10px; font-weight: 700; color: var(--accent);">${ticker}</td>
+                <td style="padding: 8px 10px; color: var(--text-secondary);">${etf.name}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${h.qty.toLocaleString(undefined, {maximumFractionDigits: 4})}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(h.avgPrice)}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(currentPrice)}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${formatZar(bookValue)}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(marketValue)}</td>
+                <td style="padding: 8px 10px; text-align: right; font-weight: 700;" class="${pnlClass}">${pnlSign}${formatZar(unrealizedPnlVal)} (${pnlSign}${unrealizedPnlPct.toFixed(2)}%)</td>
+            `;
+            holdingsTableBody.appendChild(row);
+        });
+    }
+
+    function renderTradesTable(txs) {
+        if (!tradesTableBody) return;
+        tradesTableBody.innerHTML = "";
+
+        if (txs.length === 0) {
+            tradesTableBody.innerHTML = `
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                        No trade history logged.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        const reversedTxs = [...txs].reverse();
+
+        reversedTxs.forEach(t => {
+            const qty = parseFloat(t.quantity);
+            const price = parseFloat(t.price_per_share);
+            const fees = parseFloat(t.brokerage_fees || 0);
+            const totalValue = t.type === 'BUY' ? (qty * price + fees) : (qty * price - fees);
+
+            const row = document.createElement("tr");
+            row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
+            row.innerHTML = `
+                <td style="padding: 8px 10px; color: var(--text-secondary);">${t.trade_date}</td>
+                <td style="padding: 8px 10px; font-weight: 700; color: var(--text-primary);">${t.ticker}</td>
+                <td style="padding: 8px 10px;">
+                    <span class="badge-${t.type.toLowerCase()}" style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${t.type === 'BUY' ? 'background:rgba(16,185,129,0.1); color:#10b981; border-color:rgba(16,185,129,0.2);' : 'background:rgba(239,68,68,0.1); color:#ef4444; border-color:rgba(239,68,68,0.2);'}">${t.type}</span>
+                </td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${qty.toLocaleString(undefined, {maximumFractionDigits: 4})}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(price)}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${formatZar(fees)}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(totalValue)}</td>
+                <td style="padding: 8px 10px; text-align: center;">
+                    <button class="tr-remove-row-btn" data-id="${t.transaction_id}">
+                        <i data-lucide="trash-2" style="width: 10px; height: 10px;"></i> Delete
+                    </button>
+                </td>
+            `;
+
+            row.querySelector(".tr-remove-row-btn").addEventListener("click", () => {
+                if (confirm(`Are you sure you want to delete this ${t.type} transaction for ${t.ticker}?`)) {
+                    deleteTrackerTransaction(t.transaction_id);
+                }
+            });
+
+            tradesTableBody.appendChild(row);
+        });
+        lucide.createIcons();
+    }
+
+    function renderCashTable(cashLogs) {
+        if (!cashTableBody) return;
+        cashTableBody.innerHTML = "";
+
+        if (cashLogs.length === 0) {
+            cashTableBody.innerHTML = `
+                <tr>
+                    <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                        No cash transactions recorded. Deposit cash to begin!
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        const reversedCash = [...cashLogs].reverse();
+
+        reversedCash.forEach(c => {
+            const amount = parseFloat(c.amount);
+
+            const row = document.createElement("tr");
+            row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
+            row.innerHTML = `
+                <td style="padding: 8px 10px; color: var(--text-secondary);">${c.entry_date}</td>
+                <td style="padding: 8px 10px;">
+                    <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${c.type === 'DEPOSIT' ? 'background:rgba(16,185,129,0.1); color:#10b981; border-color:rgba(16,185,129,0.2);' : 'background:rgba(239,68,68,0.1); color:#ef4444; border-color:rgba(239,68,68,0.2);'}">${c.type}</span>
+                </td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(amount)}</td>
+                <td style="padding: 8px 10px; text-align: center;">
+                    <button class="tr-remove-row-btn" data-id="${c.ledger_id}">
+                        <i data-lucide="trash-2" style="width: 10px; height: 10px;"></i> Delete
+                    </button>
+                </td>
+            `;
+
+            row.querySelector(".tr-remove-row-btn").addEventListener("click", () => {
+                if (confirm(`Are you sure you want to delete this ${c.type} entry of ${formatZar(amount)}?`)) {
+                    deleteTrackerCashEntry(c.ledger_id);
+                }
+            });
+
+            cashTableBody.appendChild(row);
+        });
+        lucide.createIcons();
+    }
+
+    function renderDividendsTable(divs) {
+        if (!dividendsTableBody) return;
+        dividendsTableBody.innerHTML = "";
+
+        if (divs.length === 0) {
+            dividendsTableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                        No dividends earned yet. Hold dividend-paying ETFs over their ex-dividend months to accumulate logs.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        const reversedDivs = [...divs].reverse();
+
+        reversedDivs.forEach(d => {
+            const row = document.createElement("tr");
+            row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
+            row.innerHTML = `
+                <td style="padding: 8px 10px; color: var(--text-secondary);">${d.date}</td>
+                <td style="padding: 8px 10px; font-weight: 700; color: var(--text-primary);">${d.ticker}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${d.sharesHeld.toLocaleString(undefined, {maximumFractionDigits:2})}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${formatZar(d.divRate)}</td>
+                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(d.amount)}</td>
+                <td style="padding: 8px 10px; text-align: center;">
+                    <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${d.drip ? 'background:rgba(0,242,254,0.1); color:var(--accent); border-color:rgba(0,242,254,0.2);' : 'background:rgba(255,255,255,0.05); color:var(--text-muted); border-color:rgba(255,255,255,0.1);'}">${d.drip ? `YES (+${d.reinvestedShares.toLocaleString(undefined, {maximumFractionDigits: 4})} shares)` : 'NO (Paid to Cash)'}</span>
+                </td>
+            `;
+            dividendsTableBody.appendChild(row);
+        });
+    }
+
+    async function handleAutoFetchPrice() {
+        const ticker = tradeTickerSelect.value;
+        const dateStr = tradeDateInput.value;
+
+        if (!ticker || !dateStr) {
+            alert("Please select an ETF and enter a trade date first.");
+            return;
+        }
+
+        autoFetchPriceBtn.disabled = true;
+        const originalText = autoFetchPriceBtn.innerHTML;
+        autoFetchPriceBtn.innerHTML = `<i data-lucide="refresh-cw" class="loading-icon-pulse" style="width:10px; height:10px;"></i> Fetching...`;
+        lucide.createIcons();
+
+        try {
+            const etf = etfs.find(e => e.ticker === ticker);
+            if (!etf) throw new Error("ETF not found in catalog");
+
+            let price = null;
+            
+            if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { data, error } = await supabaseClient
+                    .from('etf_price_history')
+                    .select('close_price')
+                    .eq('etf_ticker', ticker)
+                    .eq('trading_date', dateStr)
+                    .maybeSingle();
+
+                if (!error && data) {
+                    price = parseFloat(data.close_price);
+                }
+            }
+
+            if (price === null && etf.history && etf.history.length > 0) {
+                const anchorDate = new Date(chartAnchorDate);
+                const queryDate = new Date(dateStr);
+                
+                const diffTime = anchorDate - queryDate;
+                const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+                const tradingDaysOffset = Math.round(diffDays * 5 / 7);
+
+                if (tradingDaysOffset >= 0 && tradingDaysOffset < etf.history.length) {
+                    price = etf.history[etf.history.length - 1 - tradingDaysOffset];
+                } else {
+                    price = etf.history[etf.history.length - 1];
+                }
+            }
+
+            if (price !== null) {
+                tradePriceInput.value = price.toFixed(2);
+                console.log(`Fetched price for ${ticker} on ${dateStr}: R${price}`);
+            } else {
+                alert(`Could not retrieve price for ${ticker} on ${dateStr}. Please enter the share price manually.`);
+            }
+        } catch (err) {
+            console.error("Auto fetch price failed:", err);
+            alert("Error fetching price. Please enter manually.");
+        } finally {
+            autoFetchPriceBtn.disabled = false;
+            autoFetchPriceBtn.innerHTML = originalText;
+            lucide.createIcons();
+        }
+    }
+
+    function renderTrackerDashboard() {
+        calculateAndRenderTracker();
     }
 
     // --- LAUNCH APPLICATION ---
