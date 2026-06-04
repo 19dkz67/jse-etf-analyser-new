@@ -83,9 +83,14 @@
                 </div>
                 
                 <div class="chart-actions">
-                    <div class="chart-mode-buttons hide" id="chart-mode-toggle" style="display: flex; gap: 4px; margin-right: 12px; background: rgba(255,255,255,0.03); padding: 2px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                        <button class="time-btn active" id="btn-mode-backtest" style="font-size: 10px; padding: 4px 8px; height: 26px; line-height: 1;">Returns Curve</button>
-                        <button class="time-btn" id="btn-mode-frontier" style="font-size: 10px; padding: 4px 8px; height: 26px; line-height: 1;">Efficient Frontier</button>
+                    <div class="chart-mode-buttons hide" id="chart-mode-toggle">
+                        <button class="time-btn active" id="btn-mode-backtest">Returns Curve</button>
+                        <button class="time-btn" id="btn-mode-frontier">Efficient Frontier</button>
+                    </div>
+                    <!-- Monthly Rebalancing Toggle -->
+                    <div class="rebalance-toggle-container hide" id="rebalance-toggle-wrapper">
+                        <input type="checkbox" id="rebalance-checkbox">
+                        <label for="rebalance-checkbox">Monthly Rebalance</label>
                     </div>
                     <div class="timeframe-buttons">
                         <button class="time-btn" data-days="21">1M</button>
@@ -108,12 +113,49 @@
             </div>
 
             <div class="chart-canvas-container" style="position: relative;">
-                <canvas id="performanceChart"></canvas>
-                <!-- Placeholder overlay for frontier messages -->
-                <div class="chart-msg-overlay hide" id="chart-msg-overlay" style="position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(7, 10, 19, 0.94); z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 24px; text-align:center; border-radius: 0 0 var(--radius-md) var(--radius-md); backdrop-filter: blur(4px);">
-                    <i data-lucide="cpu" class="loading-icon-pulse" style="width:40px; height:40px; color:var(--accent); margin-bottom:12px;"></i>
-                    <h4 style="font-weight:600; color:var(--text-primary); margin-bottom:6px; font-size:14px;" id="chart-msg-title">Efficient Frontier Solver</h4>
-                    <p style="font-size:11px; color:var(--text-secondary); max-width:320px; line-height:1.4;" id="chart-msg-desc">Please optimize weights to view frontier.</p>
+                <div style="display: flex; gap: 20px; align-items: stretch; height: 100%; width: 100%;">
+                    <div style="flex: 1; position: relative; min-height: 0;">
+                        <canvas id="performanceChart"></canvas>
+                        <!-- Placeholder overlay for frontier messages -->
+                        <div class="chart-msg-overlay hide" id="chart-msg-overlay" style="border-radius: var(--radius-sm);">
+                            <i data-lucide="cpu" class="loading-icon-pulse"></i>
+                            <h4 id="chart-msg-title">Efficient Frontier Solver</h4>
+                            <p id="chart-msg-desc">Please optimize weights to view frontier.</p>
+                        </div>
+                    </div>
+                    <!-- Dynamic Sidebar for Frontier Risk Sandbox -->
+                    <div class="chart-frontier-sandbox hide" id="chart-frontier-sandbox-sidebar" style="width: 320px; background: rgba(0, 0, 0, 0.15); border-left: 1px solid var(--border-color); padding: 12px; display: flex; flex-direction: column; gap: 10px; border-radius: var(--radius-sm); overflow-y: auto;">
+                        <div id="opt-interactive-risk-section" class="hide" style="display:flex; flex-direction:column; gap:10px;">
+                            <h5 style="margin: 0; font-size: 11px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; border-left: 2px solid var(--accent); padding-left: 8px;">Frontier Risk Sandbox</h5>
+                            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-secondary);">
+                                <span id="opt-risk-slider-label">Target Annual Volatility: --</span>
+                            </div>
+                            <input type="range" id="opt-risk-slider" min="0" max="100" value="50" class="custom-slider" style="margin-top: 4px; width: 100%;">
+                            <p style="font-size: 10px; color: var(--text-muted); margin: 0; line-height: 1.4;">Drag the slider to trace along the efficient frontier curve. See how the weights reallocate below to match your volatility target.</p>
+                        </div>
+                        
+                        <!-- Selected Risk Sandbox Output Card -->
+                        <div class="glass-box" id="opt-sandbox-card" style="padding: 12px; border: 1px solid rgba(245, 158, 11, 0.2); background: rgba(245, 158, 11, 0.02); border-radius: var(--radius-sm); display:none; flex-shrink: 0;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                                <span style="font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Sandbox Portfolio</span>
+                                <span class="portfolio-badge" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 50px; font-weight: 700;">Custom Target</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom: 8px;">
+                                <div>Return: <strong style="color:var(--text-primary);" id="opt-sb-return">--</strong></div>
+                                <div>Risk (Vol): <strong style="color:var(--text-primary);" id="opt-sb-vol">--</strong></div>
+                                <div>Sharpe: <strong style="color:#f59e0b;" id="opt-sb-sharpe">--</strong></div>
+                            </div>
+                            <div id="opt-sb-weights-container" style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;"></div>
+                            <div style="display:flex; gap:6px; margin-top:8px;">
+                                <button type="button" class="register-trigger-btn" id="opt-sb-load-btn" style="flex:1; justify-content: center; font-size: 10px; padding: 6px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;">
+                                    <i data-lucide="sliders" style="width: 11px; height: 11px;"></i> Load weights
+                                </button>
+                                <button type="button" class="register-trigger-btn" id="opt-sb-copy-btn" style="justify-content: center; font-size: 10px; padding: 6px 10px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;" title="Copy weights to clipboard">
+                                    <i data-lucide="copy" style="width: 11px; height: 11px;"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -122,6 +164,9 @@
         <nav class="app-nav glass-box" id="app-main-nav">
             <button class="nav-tab active" data-tab="explorer">
                 <i data-lucide="compass"></i> ETF Registry Explorer
+            </button>
+            <button class="nav-tab" data-tab="optimizer">
+                <i data-lucide="cpu"></i> AI Frontier Optimizer
             </button>
             <button class="nav-tab" data-tab="portfolios">
                 <i data-lucide="briefcase"></i> Portfolio Backtester & Suite
@@ -139,85 +184,30 @@
                         <h2>ETF Registry</h2>
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
-                        <button class="register-trigger-btn" id="open-register-form-btn">
-                            <i data-lucide="plus-circle" style="width:12px; height:12px;"></i> Register ETF
+                        <button type="button" class="help-trigger-btn" id="explorer-help-btn" onclick="toggleHelpGuide('explorer-help-card')" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View ETF Registry Guide">
+                            <i data-lucide="help-circle" style="width: 12px; height: 12px;"></i> Guide
                         </button>
-                        <span class="badge" id="filtered-count">70 / 70 ETFs</span>
+                        <span class="badge" id="filtered-count">130 / 130 ETFs</span>
                     </div>
                 </div>
 
-                <!-- Sliding glassmorphic form for registering custom ETF -->
-                <div class="register-form-container hide" id="register-form-container">
-                    <form id="custom-etf-form" class="custom-etf-form">
-                        <h4>Register Custom JSE ETF</h4>
-                        <div class="form-inputs-grid">
-                            <div class="form-input-wrapper">
-                                <label for="form-ticker">Ticker Code</label>
-                                <input type="text" id="form-ticker" placeholder="e.g. CSP500" required style="text-transform: uppercase;">
-                            </div>
-                            <div class="form-input-wrapper">
-                                <label for="form-name">Fund Name</label>
-                                <input type="text" id="form-name" placeholder="e.g. 10X S&P 500 ETF" required>
-                            </div>
-                            <div class="form-input-wrapper">
-                                <label for="form-issuer">Issuer</label>
-                                <select id="form-issuer" required>
-                                    <option value="" disabled selected>Select issuer...</option>
-                                    <option value="Satrix">Satrix</option>
-                                    <option value="Sygnia">Sygnia</option>
-                                    <option value="1nvest">1nvest</option>
-                                    <option value="10X">10X / CoreShares</option>
-                                    <option value="FNB">FNB</option>
-                                    <option value="Absa">Absa</option>
-                                    <option value="NewFunds">NewFunds</option>
-                                    <option value="Stanlib">Stanlib</option>
-                                    <option value="Ashburton">Ashburton</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                            </div>
-                            <div class="form-input-wrapper">
-                                <label for="form-class">Asset Class</label>
-                                <select id="form-class" required>
-                                    <option value="" disabled selected>Select class...</option>
-                                    <option value="SA Equity">SA Equity</option>
-                                    <option value="Global Equity">Global Equity</option>
-                                    <option value="Real Estate">Property</option>
-                                    <option value="Fixed Income">Bonds/Cash</option>
-                                    <option value="Commodities">Commodities</option>
-                                </select>
-                            </div>
-                            <div class="form-input-wrapper">
-                                <label for="form-risk">Risk Level</label>
-                                <select id="form-risk" required>
-                                    <option value="" disabled selected>Select risk...</option>
-                                    <option value="Low">Low Risk</option>
-                                    <option value="Medium">Medium Risk</option>
-                                    <option value="High">High Risk</option>
-                                </select>
-                            </div>
-                            <div class="form-input-wrapper">
-                                <label for="form-ter">TER Fee (%)</label>
-                                <input type="number" id="form-ter" step="0.01" min="0" max="5" placeholder="e.g. 0.35" required>
-                            </div>
-                            <div class="form-input-wrapper">
-                                <label for="form-yield">Div Yield (%)</label>
-                                <input type="number" id="form-yield" step="0.1" min="0" max="25" placeholder="e.g. 1.2" required>
-                            </div>
-                            <div class="form-input-wrapper">
-                                <label for="form-price">Start Price (R)</label>
-                                <input type="number" id="form-price" step="0.01" min="0.1" max="10000" placeholder="e.g. 85.50" required>
-                            </div>
+                <!-- Context Help Card -->
+                <div class="glass-box help-context-card hide" id="explorer-help-card" style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15) !important;">
+                    <button type="button" class="close-help-btn" id="explorer-close-help-btn" onclick="document.getElementById('explorer-help-card').classList.add('hide')" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Close Guide"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
+                    <div style="display: flex; gap: 14px; align-items: flex-start;">
+                        <i data-lucide="help-circle" style="color: var(--accent); width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;"></i>
+                        <div>
+                            <h4 style="color: var(--accent); margin-bottom: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border:none; padding:0; line-height: 1;">ETF Registry Explorer Guide</h4>
+                            <ul style="font-size: 12px; color: var(--text-secondary); margin: 0; padding-left: 18px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; list-style-type: disc;">
+                                <li><strong>Search & Filtering:</strong> Type a ticker (e.g. <code>STX40</code>) or issuer name in the search bar. Click the asset class chips (Equity, Property, Bond, etc.) to view segment-specific lists.</li>
+                                <li><strong>Multi-ETF Comparison:</strong> Click on any ETF card in the explorer grid. Its 1-year performance returns will dynamically overlay on the chart. You can compare up to 5 ETFs simultaneously.</li>
+                                <li><strong>Constituents & AI Analysis:</strong> Clicking an ETF card opens its full details panel. Here, you can view its weighted TER, dividend yield, top stock constituents, and request an <strong>AI Holdings Study</strong> summarizing its strategic outlook.</li>
+                            </ul>
                         </div>
-                        <div class="form-input-wrapper full-width">
-                            <label for="form-desc">Fund Description</label>
-                            <textarea id="form-desc" rows="2" placeholder="Describe the fund objectives, tracked index, and key exposures..." required></textarea>
-                        </div>
-                        <div class="form-actions-row">
-                            <button type="button" class="form-btn-secondary" id="cancel-register-btn">Cancel</button>
-                            <button type="submit" class="form-btn-primary" id="submit-register-btn">Register Fund</button>
-                        </div>
-                    </form>
+                    </div>
                 </div>
+
+
 
                 <!-- Filters Shell -->
                 <div class="filters-container">
@@ -279,40 +269,65 @@
                     </div>
                 </div>
 
-                <!-- ETF Grid -->
-                <div class="etf-scroll-area">
-                    <div class="etf-grid" id="etf-cards-container">
-                        <!-- Dynamic ETF cards injected here -->
-                    </div>
-                </div>
-
-                <!-- NEW: SELECTED ETF DETAIL AND DAILY PRICE LOG PANEL -->
-                <div class="selected-etf-details-panel glass-box" id="selected-etf-details-panel">
-                    <div class="details-placeholder" id="details-placeholder">
-                        <i data-lucide="info" class="placeholder-icon"></i>
-                        <p>Click on any ETF card above to view detailed fund profiles and daily historical price logs.</p>
-                    </div>
-                    
-                    <div class="details-content hide" id="details-content">
-                        <!-- Dynamic content injected here -->
-                    </div>
-                </div>
-
-                <!-- NEW: REGISTRY FILTERED MONTHLY RETURNS MATRIX CARD -->
-                <div class="registry-returns-panel glass-box" id="registry-returns-panel" style="margin-top: 20px; padding: 18px 22px;">
-                    <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap: wrap; gap: 8px;">
-                        <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin: 0; display:flex; align-items:center; gap:8px;">
-                            <i data-lucide="calendar" style="color:var(--accent); width:18px; height:18px;"></i> Filtered ETF Monthly Performance Matrix
-                        </h4>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <button id="export-matrix-excel-btn" class="register-trigger-btn" style="font-size: 10px; padding: 4px 10px; height: 26px; display: flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; transition: all 0.3s ease;">
-                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export to Excel
-                            </button>
-                            <span class="badge" id="returns-filtered-badge" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(0,242,254,0.1); color: var(--accent); border: 1px solid rgba(0,242,254,0.3); font-weight: 700;">SA Equity</span>
+                <!-- ETF Workspace Master-Detail Grid -->
+                <div class="explorer-workspace-grid">
+                    <div class="explorer-workspace-left">
+                        <!-- ETF Table Grid -->
+                        <div class="etf-scroll-area">
+                            <div class="etf-table-container">
+                                <table class="etf-registry-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ticker</th>
+                                            <th>Fund Name & Issuer</th>
+                                            <th>Asset Class</th>
+                                            <th>TER</th>
+                                            <th>Div Yield</th>
+                                            <th>1-Yr Return</th>
+                                            <th>Risk</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="etf-table-body">
+                                        <!-- Dynamic rows injected here -->
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
-                    <div class="returns-matrix-wrapper" style="overflow-x: auto; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.15);">
-                        <table class="returns-matrix-table" id="returns-matrix-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
+
+                    <div class="explorer-workspace-right">
+                        <!-- SELECTED ETF DETAIL AND DAILY PRICE LOG PANEL -->
+                        <div class="selected-etf-details-panel glass-box" id="selected-etf-details-panel">
+                            <div class="details-placeholder" id="details-placeholder">
+                                <i data-lucide="info" class="placeholder-icon"></i>
+                                <p>Click on any ETF row above to view detailed fund profiles and daily historical price logs.</p>
+                            </div>
+                            
+                            <div class="details-content hide" id="details-content">
+                                <!-- Dynamic content injected here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NEW: FULL-WIDTH AI HOLDINGS ANALYST PANEL -->
+            <div id="etf-holdings-analysis-section"></div>
+
+                <!-- NEW: REGISTRY FILTERED MONTHLY RETURNS MATRIX CARD -->
+                <div class="registry-returns-panel glass-box" id="registry-returns-panel">
+                    <div class="panel-header">
+                        <h4>
+                            <i data-lucide="calendar"></i> Filtered ETF Monthly Performance Matrix
+                        </h4>
+                        <div class="registry-returns-panel-actions">
+                            <button id="export-matrix-excel-btn" class="register-trigger-btn">
+                                <i data-lucide="download"></i> Export to Excel
+                            </button>
+                            <span class="badge" id="returns-filtered-badge">SA Equity</span>
+                        </div>
+                    </div>
+                    <div class="returns-matrix-wrapper">
+                        <table class="returns-matrix-table" id="returns-matrix-table">
                             <!-- Injected dynamically -->
                         </table>
                     </div>
@@ -321,7 +336,36 @@
 
             <!-- RIGHT PANEL: PORTFOLIO SUITE & CUSTOM BUILDER -->
             <section class="panel portfolios-panel hide">
-                
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <i data-lucide="briefcase" class="panel-title-icon" style="color: var(--success);"></i>
+                        <h2>Portfolio Backtester & Suite</h2>
+                    </div>
+                    <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
+                        <button type="button" class="help-trigger-btn" id="backtester-help-btn" onclick="toggleHelpGuide('backtester-help-card')" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Backtester Guide">
+                            <i data-lucide="help-circle" style="width: 12px; height: 12px;"></i> Guide
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Context Help Card -->
+                <div class="glass-box help-context-card hide" id="backtester-help-card" style="background: rgba(16, 185, 129, 0.03); border: 1px solid rgba(16, 185, 129, 0.15) !important;">
+                    <button type="button" class="close-help-btn" id="backtester-close-help-btn" onclick="document.getElementById('backtester-help-card').classList.add('hide')" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Close Guide"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
+                    <div style="display: flex; gap: 14px; align-items: flex-start;">
+                        <i data-lucide="help-circle" style="color: var(--success); width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;"></i>
+                        <div>
+                            <h4 style="color: var(--success); margin-bottom: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border:none; padding:0; line-height: 1;">Portfolio Backtester & Suite Guide</h4>
+                            <ul style="font-size: 12px; color: var(--text-secondary); margin: 0; padding-left: 18px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; list-style-type: disc;">
+                                <li><strong>Predefined Portfolios:</strong> Access Aggressive, AI Optimized, Growth, Stable, and Income strategies. Each features a custom thesis, expense ratios, and asset weights.</li>
+                                <li><strong>Custom Portfolio Builder:</strong> Under the "Custom Builder" tab, search and select JSE ETFs, add them to your basket, and slide the allocation bars. **The total weights must equal exactly 100%** to enable backtesting.</li>
+                                <li><strong>Portfolio Backtesting:</strong> Click "Backtest Strategy" to run a historical compounding simulation (defaults to 1 Year, scalable to 3 Years) with a ZAR 10,000 initial benchmark.</li>
+                                <li><strong>Monthly Rebalancing:</strong> Toggle the "Monthly Rebalance" checkbox in the chart header to automatically reset weight allocations at the end of every trading month, capturing compounding returns.</li>
+                                <li><strong>Diversification Analytics:</strong> Scroll down to view the **Pearson Correlation Heatmap** (cross-asset relationship metrics), the **Hierarchical Cluster Dendrogram** (asset class groupings), and the **Sankey Flow Diagram** showing exactly how your capital flows into individual underlying stock holdings.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- permanent Quick Help Tour panel -->
                 <div class="quick-help-guide glass-box">
                     <div class="help-header">
@@ -444,9 +488,9 @@
                     </div>
                         
                     <!-- Predefined Portfolio Diversification Analytics -->
-                    <div class="builder-analytics-section" id="portfolio-analytics-section" style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
-                        <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:14px; display:flex; align-items:center; gap:8px;">
-                            <i data-lucide="split" style="color:var(--accent); width:18px; height:18px;"></i> Portfolio Diversification Analytics
+                    <div class="builder-analytics-section" id="portfolio-analytics-section">
+                        <h4>
+                            <i data-lucide="split"></i> Portfolio Diversification Analytics
                         </h4>
                         <div class="analytics-grid">
                             <!-- Pearson Correlation Heatmap Card -->
@@ -464,10 +508,36 @@
                                 </div>
                             </div>
                             <!-- Portfolio Holdings Flow Sankey Card -->
-                            <div class="glass-box analytics-box sankey-analytics-box" style="min-height: 400px; margin-top: 16px;">
+                            <div class="glass-box analytics-box sankey-analytics-box">
                                 <h5>Underlying Asset Holdings Flow (Sankey Diversification)</h5>
                                 <div class="analytics-container" id="portfolio-sankey-container">
                                     <!-- Dynamic SVG Sankey diagram injected here -->
+                                </div>
+                                <!-- AI Overlap Analyst Panel -->
+                                <div class="sankey-ai-analyst-wrapper" id="portfolio-ai-analyst-wrapper">
+                                    <div class="ai-analyst-header">
+                                        <div class="ai-analyst-title-group">
+                                            <i data-lucide="sparkles" class="ai-sparkles-icon"></i>
+                                            <h6>AI Holdings Overlap & Similarity Analyst</h6>
+                                        </div>
+                                        <div class="ai-analyst-actions">
+                                            <input type="password" class="gemini-key-input" id="portfolio-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
+                                            <button type="button" class="ai-analyze-btn" id="portfolio-ai-btn">
+                                                <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Overlap
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="ai-analyst-result-box">
+                                        <div class="ai-result-placeholder">
+                                            <i data-lucide="info" style="width: 13px; height: 13px;"></i>
+                                            <span>Select ETFs and click 'Analyze Overlap' to generate a comparison of holdings, similarities, and differences.</span>
+                                        </div>
+                                        <div class="ai-result-content hide"></div>
+                                        <div class="ai-result-loading hide">
+                                            <div class="sankey-spinner"></div>
+                                            <span>AI Analyst is studying ETF portfolios, holding weights, and cross-asset correlations...</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -548,9 +618,14 @@
                                         </select>
                                     </div>
                                 </div>
-                                <button class="add-btn" id="add-etf-to-portfolio-btn" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px; background:rgba(168, 85, 247, 0.2); border:1px solid #a855f7; color:#c084fc; font-family:inherit; font-weight:700; font-size:11px; padding:8px 14px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);">
-                                    <i data-lucide="plus"></i> Add Selected Asset to Portfolio
-                                </button>
+                                <div style="display:flex; gap:10px;">
+                                    <button class="add-btn" id="add-etf-to-portfolio-btn" style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; background:rgba(168, 85, 247, 0.2); border:1px solid #a855f7; color:#c084fc; font-family:inherit; font-weight:700; font-size:11px; padding:8px 14px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);">
+                                        <i data-lucide="plus"></i> Add Selected Asset
+                                    </button>
+                                    <button type="button" class="add-btn" id="paste-custom-weights-btn" style="display:flex; align-items:center; justify-content:center; gap:6px; background:rgba(16, 185, 129, 0.15); border:1px solid #10b981; color:#34d399; font-family:inherit; font-weight:700; font-size:11px; padding:8px 14px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);" title="Paste weights copied from AI Frontier Optimizer">
+                                        <i data-lucide="clipboard-paste" style="width:12px; height:12px;"></i> Paste Copied Weights
+                                    </button>
+                                </div>
                             </div>
 
                             <div class="sliders-scroll-area">
@@ -586,9 +661,9 @@
                     </div>
                     
                     <!-- Custom Portfolio Diversification Analytics -->
-                    <div class="builder-analytics-section hide" id="builder-analytics-section" style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px; width: 100%;">
-                        <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:14px; display:flex; align-items:center; gap:8px;">
-                            <i data-lucide="split" style="color:var(--accent); width:18px; height:18px;"></i> Portfolio Diversification Analytics
+                    <div class="builder-analytics-section hide" id="builder-analytics-section">
+                        <h4>
+                            <i data-lucide="split"></i> Portfolio Diversification Analytics
                         </h4>
                         <div class="analytics-grid">
                             <!-- Pearson Correlation Heatmap Card -->
@@ -606,10 +681,188 @@
                                 </div>
                             </div>
                             <!-- Custom Portfolio Holdings Flow Sankey Card -->
-                            <div class="glass-box analytics-box sankey-analytics-box" style="min-height: 400px; margin-top: 16px;">
+                            <div class="glass-box analytics-box sankey-analytics-box">
                                 <h5>Underlying Asset Holdings Flow (Sankey Diversification)</h5>
                                 <div class="analytics-container" id="builder-sankey-container">
                                     <!-- Dynamic SVG Sankey diagram injected here -->
+                                </div>
+                                <!-- AI Overlap Analyst Panel -->
+                                <div class="sankey-ai-analyst-wrapper" id="builder-ai-analyst-wrapper">
+                                    <div class="ai-analyst-header">
+                                        <div class="ai-analyst-title-group">
+                                            <i data-lucide="sparkles" class="ai-sparkles-icon"></i>
+                                            <h6>AI Holdings Overlap & Similarity Analyst</h6>
+                                        </div>
+                                        <div class="ai-analyst-actions">
+                                            <input type="password" class="gemini-key-input" id="builder-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
+                                            <button type="button" class="ai-analyze-btn" id="builder-ai-btn">
+                                                <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Overlap
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="ai-analyst-result-box">
+                                        <div class="ai-result-placeholder">
+                                            <i data-lucide="info" style="width: 13px; height: 13px;"></i>
+                                            <span>Select ETFs and click 'Analyze Overlap' to generate a comparison of holdings, similarities, and differences.</span>
+                                        </div>
+                                        <div class="ai-result-content hide"></div>
+                                        <div class="ai-result-loading hide">
+                                            <div class="sankey-spinner"></div>
+                                            <span>AI Analyst is studying ETF portfolios, holding weights, and cross-asset correlations...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- THIRD PANEL: MARKOWITZ FRONTIER OPTIMIZER -->
+            <section class="panel optimizer-panel hide">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <i data-lucide="cpu" class="panel-title-icon" style="color: var(--purple);"></i>
+                        <h2>Markowitz Efficient Frontier Optimizer</h2>
+                    </div>
+                    <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
+                        <button type="button" class="help-trigger-btn" id="optimizer-help-btn" onclick="toggleHelpGuide('optimizer-help-card')" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: var(--purple); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Optimizer Guide">
+                            <i data-lucide="help-circle" style="width: 12px; height: 12px;"></i> Guide
+                        </button>
+                        <span class="badge" id="opt-selected-count">0 Selected</span>
+                    </div>
+                </div>
+
+                <!-- Context Help Card -->
+                <div class="glass-box help-context-card hide" id="optimizer-help-card" style="background: rgba(168, 85, 247, 0.03); border: 1px solid rgba(168, 85, 247, 0.15) !important;">
+                    <button type="button" class="close-help-btn" id="optimizer-close-help-btn" onclick="document.getElementById('optimizer-help-card').classList.add('hide')" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Close Guide"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
+                    <div style="display: flex; gap: 14px; align-items: flex-start;">
+                        <i data-lucide="help-circle" style="color: var(--purple); width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;"></i>
+                        <div>
+                            <h4 style="color: var(--purple); margin-bottom: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border:none; padding:0; line-height: 1;">Efficient Frontier Optimizer Guide</h4>
+                            <ul style="font-size: 12px; color: var(--text-secondary); margin: 0; padding-left: 18px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; list-style-type: disc;">
+                                <li><strong>Asset Universe:</strong> Select the ETFs you wish to include in your universe by checking the boxes in the ETF selector list. A minimum of 2 assets is required.</li>
+                                <li><strong>Solver Parameters:</strong> Set the risk-free rate (ZAR cash yield benchmark) and simulation count. A higher simulation count (e.g. 5,000 to 10,000) provides a more granular boundary curve.</li>
+                                <li><strong>Markowitz Solver:</strong> Click "Run Markowitz Solver" to execute the solver. The system compiles daily asset return series, aligns timelines, and solves the covariance matrix to run Monte Carlo simulations.</li>
+                                <li><strong>Optimal Portfolios:</strong> The solver identifies the **Tangency Portfolio** (maximizing the Sharpe Ratio) and the **Minimum Variance Portfolio** (lowest volatility risk).</li>
+                                <li><strong>Interactive Risk Sandbox:</strong> Drag the sandbox slider in the sidebar to trace along the simulated Efficient Frontier. It dynamically shows weight reallocations for any volatility target.</li>
+                                <li><strong>Load Allocations:</strong> Click "Load weights into Custom Builder" on the Tangency, Min Variance, or Sandbox details card to carry allocations over to the backtester suite.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="optimizer-layout-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; padding: 20px;">
+                    <!-- COLUMN 1: ETF Selector -->
+                    <div class="glass-box opt-column" style="display: flex; flex-direction: column; gap: 12px; height: 500px; padding: 16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px;">
+                            <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin: 0;">Select ETF Universe</h4>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="register-trigger-btn" id="opt-select-all-btn" style="font-size: 9px; padding: 4px 8px;">All</button>
+                                <button type="button" class="register-trigger-btn" id="opt-clear-all-btn" style="font-size: 9px; padding: 4px 8px;">None</button>
+                            </div>
+                        </div>
+                        <div class="search-box" style="margin-bottom: 4px;">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="opt-search-input" placeholder="Search universe ETFs..." style="width: 100%; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); padding: 8px 12px 8px 34px; font-size:12px;">
+                        </div>
+                        <div class="opt-filters-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px;">
+                            <div class="select-wrapper">
+                                <select id="opt-issuer-filter" style="width: 100%; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); padding: 8px; font-size: 11px; outline: none; font-family: inherit; cursor: pointer; border-color: var(--border-color);">
+                                    <option value="all">All Issuers</option>
+                                </select>
+                            </div>
+                            <div class="select-wrapper">
+                                <select id="opt-class-filter" style="width: 100%; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); padding: 8px; font-size: 11px; outline: none; font-family: inherit; cursor: pointer; border-color: var(--border-color);">
+                                    <option value="all">All Fund Types</option>
+                                    <option value="SA Equity">SA Equity</option>
+                                    <option value="Global Equity">Global Equity</option>
+                                    <option value="Real Estate">Property</option>
+                                    <option value="Fixed Income">Bonds/Cash</option>
+                                    <option value="Commodities">Commodities</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="opt-checklist-wrapper" id="opt-checklist-container" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px; background: rgba(0,0,0,0.2);">
+                            <!-- Checklist items injected dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- COLUMN 2: Settings & Actions -->
+                    <div class="glass-box opt-column" style="display: flex; flex-direction: column; gap: 14px; min-height: 500px; padding: 16px;">
+                        <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin-bottom: 4px;">Optimization Settings</h4>
+                        
+                        <div class="select-wrapper">
+                            <label for="opt-rf-rate" style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Annual Risk-Free Rate (%)</label>
+                            <input type="number" id="opt-rf-rate" step="0.1" min="0" max="20" value="7.0" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); border-color: var(--border-color); outline: none;">
+                        </div>
+
+                        <div class="select-wrapper">
+                            <label for="opt-sim-count" style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Monte Carlo Simulations</label>
+                            <select id="opt-sim-count" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); border-color: var(--border-color); outline: none; -webkit-appearance: none;">
+                                <option value="1000">1,000 Iterations</option>
+                                <option value="3000" selected>3,000 Iterations</option>
+                                <option value="5000">5,000 Iterations</option>
+                                <option value="10000">10,000 Iterations</option>
+                            </select>
+                        </div>
+
+                        <button type="button" class="ai-analyze-btn" id="opt-run-btn" style="width: 100%; justify-content: center; font-size: 12px; padding: 12px; background: var(--purple-gradient); border-radius: var(--radius-md); box-shadow: 0 0 15px rgba(124, 58, 237, 0.3); border: none; cursor: pointer; color: #ffffff; display: flex; align-items: center; gap: 8px; font-weight: 700; transition: var(--transition);">
+                            <i data-lucide="cpu" style="width: 14px; height: 14px;"></i> Run Markowitz Solver
+                        </button>
+                    </div>
+
+                    <!-- COLUMN 3: Optimal Portfolios Output -->
+                    <div class="glass-box opt-column" style="display: flex; flex-direction: column; gap: 14px; min-height: 500px; padding: 16px;">
+                        <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin-bottom: 4px;">Solver Solutions</h4>
+                        
+                        <div class="opt-results-placeholder" id="opt-results-placeholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; color: var(--text-muted); padding: 20px;">
+                            <i data-lucide="info" style="width: 32px; height: 32px; margin-bottom: 12px; color: var(--text-muted);"></i>
+                            <p style="font-size: 11px; max-width: 240px; margin: 0; line-height: 1.4;">Select at least 2 ETFs and click 'Run Markowitz Solver' to calculate the efficient frontier and locate risk-adjusted optimal portfolios.</p>
+                        </div>
+
+                        <div id="opt-results-container" class="hide" style="display: flex; flex-direction: column; gap: 14px; flex: 1;">
+                            <!-- Max Sharpe Ratio Tangency Card -->
+                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(0, 242, 254, 0.2); background: rgba(0, 242, 254, 0.02); border-radius: var(--radius-sm);">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                                    <span style="font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Tangent Portfolio</span>
+                                    <span class="portfolio-badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); font-size: 9px; padding: 2px 6px; border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 50px; font-weight: 700;">Max Sharpe Ratio</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom: 8px;">
+                                    <div>Return: <strong style="color:var(--text-primary);" id="opt-ms-return">--</strong></div>
+                                    <div>Risk (Vol): <strong style="color:var(--text-primary);" id="opt-ms-vol">--</strong></div>
+                                    <div>Sharpe: <strong style="color:var(--accent);" id="opt-ms-sharpe">--</strong></div>
+                                </div>
+                                <div id="opt-ms-weights-container" style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;"></div>
+                                <div style="display:flex; gap:6px; margin-top:8px;">
+                                    <button type="button" class="register-trigger-btn" id="opt-ms-load-btn" style="flex:1; justify-content: center; font-size: 10px; padding: 6px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;">
+                                        <i data-lucide="sliders" style="width: 11px; height: 11px;"></i> Load weights
+                                    </button>
+                                    <button type="button" class="register-trigger-btn" id="opt-ms-copy-btn" style="justify-content: center; font-size: 10px; padding: 6px 10px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;" title="Copy weights to clipboard">
+                                        <i data-lucide="copy" style="width: 11px; height: 11px;"></i> Copy
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Minimum Variance Card -->
+                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(168, 85, 247, 0.2); background: rgba(168, 85, 247, 0.02); border-radius: var(--radius-sm);">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                                    <span style="font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Minimum Risk Portfolio</span>
+                                    <span class="portfolio-badge" style="background: rgba(168, 85, 247, 0.1); color: #a855f7; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 50px; font-weight: 700;">Min Variance</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom: 8px;">
+                                    <div>Return: <strong style="color:var(--text-primary);" id="opt-mv-return">--</strong></div>
+                                    <div>Risk (Vol): <strong style="color:var(--text-primary);" id="opt-mv-vol">--</strong></div>
+                                    <div>Sharpe: <strong style="color:#a855f7;" id="opt-mv-sharpe">--</strong></div>
+                                </div>
+                                <div id="opt-mv-weights-container" style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;"></div>
+                                <div style="display:flex; gap:6px; margin-top:8px;">
+                                    <button type="button" class="register-trigger-btn" id="opt-mv-load-btn" style="flex:1; justify-content: center; font-size: 10px; padding: 6px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;">
+                                        <i data-lucide="sliders" style="width: 11px; height: 11px;"></i> Load weights
+                                    </button>
+                                    <button type="button" class="register-trigger-btn" id="opt-mv-copy-btn" style="justify-content: center; font-size: 10px; padding: 6px 10px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;" title="Copy weights to clipboard">
+                                        <i data-lucide="copy" style="width: 11px; height: 11px;"></i> Copy
+                                    </button>
                                 </div>
                             </div>
                         </div>

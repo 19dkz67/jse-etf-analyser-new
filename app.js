@@ -2,6 +2,17 @@
 // Handles state, filters, UI rendering, Chart.js coordination, and mathematical backtesting
 
 document.addEventListener("DOMContentLoaded", () => {
+    // Global Helper for Context Help Guides (referenced in HTML inline onclick)
+    window.toggleHelpGuide = function(cardId) {
+        const card = document.getElementById(cardId);
+        if (card) {
+            card.classList.toggle("hide");
+            if (!card.classList.contains("hide") && window.lucide) {
+                window.lucide.createIcons();
+            }
+        }
+    };
+
     // --- DATABASE CREDENTIALS (SUPABASE CONFIG) ---
     // If you wish to connect to a live Supabase database, enter your credentials here:
     const SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
@@ -14,6 +25,18 @@ document.addEventListener("DOMContentLoaded", () => {
     let activePortfolioId = "aggressive"; // Active tab
     let timeframeDays = 250; // Active timeframe (1M: 21, 3M: 63, 6M: 126, 1Y: 250)
     let customAllocations = {}; // Custom portfolio state: { TICKER: weight }
+    try {
+        const savedAllocations = localStorage.getItem("jse_etf_custom_allocations");
+        if (savedAllocations) {
+            customAllocations = JSON.parse(savedAllocations);
+        }
+    } catch (e) {
+        console.error("Failed to parse saved custom allocations:", e);
+    }
+
+    function saveCustomAllocations() {
+        localStorage.setItem("jse_etf_custom_allocations", JSON.stringify(customAllocations));
+    }
     let customFrontierPoints = []; // MPT frontier scatter cloud
     let customOptimalPoint = null; // MPT optimal point
     let customCurrentPoint = null; // MPT current point
@@ -28,8 +51,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const riskSelect = document.getElementById("risk-select");
     const issuerSelect = document.getElementById("issuer-select");
     const sortSelect = document.getElementById("sort-select");
+    const rebalanceCheckbox = document.getElementById("rebalance-checkbox");
+    const rebalanceToggleWrapper = document.getElementById("rebalance-toggle-wrapper");
     const filteredCount = document.getElementById("filtered-count");
-    const cardsContainer = document.getElementById("etf-cards-container");
+    const cardsContainer = document.getElementById("etf-table-body");
 
     const chartMainTitle = document.getElementById("chart-main-title");
     const chartSubTitle = document.getElementById("chart-sub-title");
@@ -95,7 +120,20 @@ document.addEventListener("DOMContentLoaded", () => {
     // SPA Panel Switcher Elements
     const explorerPanel = document.querySelector(".explorer-panel");
     const portfoliosPanel = document.querySelector(".portfolios-panel");
+    const optimizerPanel = document.querySelector(".optimizer-panel");
     const appMainNav = document.getElementById("app-main-nav");
+
+    // AI Frontier Optimizer State Variables
+    let optimizerFrontierPoints = [];
+    let optimizerOptimalPoint = null;
+    let optimizerMinVolPoint = null;
+    let optimizerCurrentPoint = null;
+    let optimizerSelectedTickers = [];
+    let optimizerResultsTickers = [];
+    let optimizerSimulations = [];
+    let optimizerOptimalWeights = null;
+    let optimizerMinVolWeights = null;
+    let optimizerCurrentWeights = null;
 
     // --- DATE LABELS GENERATOR ---
     // Generate authentic trading date labels ending on May 24, 2026 (skipping weekends)
@@ -129,7 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dailyReturns = [];
         const meanReturns = [];
 
-        const minLen = Math.min(...universe.map(e => e.history.length));
+        const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
         universe.forEach((etf) => {
             const prices = etf.history.slice(-minLen);
             const returns = [];
@@ -246,6 +284,193 @@ document.addEventListener("DOMContentLoaded", () => {
         portfolios.unshift(aiPortfolio);
     }
 
+    // --- DYNAMIC PREDEFINED PORTFOLIOS COMPILER ---
+    function selectEtf(filterFn, sortByField, count, fallbackPool = []) {
+        let matches = etfs.filter(filterFn);
+        matches.sort((a, b) => (b[sortByField] || 0) - (a[sortByField] || 0));
+        let result = matches.slice(0, count);
+        if (result.length < count) {
+            let remaining = count - result.length;
+            let usedTickers = new Set(result.map(e => e.ticker));
+            let pool = fallbackPool.filter(e => !usedTickers.has(e.ticker));
+            pool.sort((a, b) => (b[sortByField] || 0) - (a[sortByField] || 0));
+            result = result.concat(pool.slice(0, remaining));
+        }
+        return result;
+    }
+
+    function compileDynamicPredefinedPortfolios() {
+        const fallbackPortfolios = [
+            {
+                id: "aggressive",
+                name: "Aggressive Portfolio",
+                tagline: "Capital Maximiser",
+                risk: "High",
+                description: "Optimised for aggressive wealth compounding. Heavily exposes capital to global disruptive tech indices, high-growth emerging markets, and volatile JSE commodity assets.",
+                rationale: "Designed for investors with long-term horizons who seek high-beta growth assets.",
+                allocations: { "SYG4IR": 30, "SYG500": 20, "STXRES": 15, "STXINDY": 15, "STXIND": 10, "PLT": 10 }
+            },
+            {
+                id: "growth",
+                name: "Growth Portfolio",
+                tagline: "Wealth Accumulator",
+                risk: "Medium-High",
+                description: "A classic balanced equity portfolio combining domestic JSE leaders with global developed blue chips.",
+                rationale: "The Growth portfolio strikes a healthy equilibrium between local and international equity markets.",
+                allocations: { "STXWDM": 35, "STX40": 30, "SYG500": 15, "STXDIV": 10, "GLD": 10 }
+            },
+            {
+                id: "stable",
+                name: "Stable Portfolio",
+                tagline: "Capital Preserver",
+                risk: "Low-Medium",
+                description: "Emphasizes capital preservation, income safety, and purchasing-power defense. Balanced heavily toward high-yielding SA government bonds, cash, and global sovereigns.",
+                rationale: "Perfect for pre-retirement planning or capital storage, prioritizing stable fixed-income assets.",
+                allocations: { "STGVI": 25, "TRACI": 25, "STXILB": 20, "ETFUSD": 15, "STX40": 10, "GLD": 5 }
+            },
+            {
+                id: "income",
+                name: "Income Generating",
+                tagline: "Dividend Machine",
+                risk: "Medium",
+                description: "Specially formulated to maximize regular, liquid payouts. Spreads capital across high-yield JSE dividend equities, local property trusts, sovereign bonds, and cash.",
+                rationale: "Tailored for income-focused individuals requiring steady cash distributions.",
+                allocations: { "STXDIV": 30, "STXPRO": 25, "STGVI": 25, "TRACI": 15, "SYGP": 5 }
+            }
+        ];
+
+        if (!etfs || etfs.length < 4) {
+            console.warn("⚠️ ETF universe too small for dynamic portfolio compilation. Using static fallbacks.");
+            portfolios = fallbackPortfolios;
+            return;
+        }
+
+        const generalPool = [...etfs].sort((a, b) => (b.r250 || 0) - (a.r250 || 0));
+
+        // 1. COMPILING AGGRESSIVE PORTFOLIO
+        const aggGlobal = selectEtf(e => e.assetClass === "Global Equity" && (e.risk === "High" || e.risk === "Medium-High"), "r250", 2, generalPool);
+        const aggSa = selectEtf(e => e.assetClass === "SA Equity" && (e.risk === "High" || e.risk === "Medium-High"), "r250", 2, generalPool);
+        const aggComm = selectEtf(e => e.assetClass === "Commodities", "r250", 1, generalPool);
+        const aggFiller = selectEtf(e => !new Set([...aggGlobal, ...aggSa, ...aggComm].map(x => x.ticker)).has(e.ticker), "r250", 1, generalPool);
+
+        const aggAllocations = {};
+        aggAllocations[aggGlobal[0].ticker] = 30;
+        aggAllocations[aggGlobal[1].ticker] = 20;
+        aggAllocations[aggSa[0].ticker] = 15;
+        aggAllocations[aggSa[1].ticker] = 15;
+        aggAllocations[aggComm[0].ticker] = 10;
+        aggAllocations[aggFiller[0].ticker] = 10;
+
+        const aggressivePortfolio = {
+            id: "aggressive",
+            name: "Aggressive Portfolio",
+            tagline: "Capital Maximiser",
+            risk: "High",
+            description: `Dynamically compiled from the JSE's best-performing growth assets. Exposes capital heavily to leading global sectors (like ${aggGlobal[0].ticker} & ${aggGlobal[1].ticker}) and high-beta local JSE engines (like ${aggSa[0].ticker} & ${aggSa[1].ticker}). Designed for maximum capital growth potential.`,
+            rationale: `This portfolio is structured dynamically to maximize beta during growth cycles. It allocates 50% to high-growth global feeder funds, 30% to high-performing SA equity engines, and 10% to physical commodity vaults (${aggComm[0].ticker}) to hedge currency depreciation and structural local risk.`,
+            allocations: aggAllocations
+        };
+
+        // 2. COMPILING GROWTH PORTFOLIO
+        const growthGlobal = selectEtf(e => e.assetClass === "Global Equity" && (e.ticker.includes("WDM") || e.ticker.includes("500")), "r250", 2, generalPool);
+        const growthSa40 = selectEtf(e => e.ticker === "STX40" || e.ticker === "CTOP50" || (e.assetClass === "SA Equity" && e.name.toLowerCase().includes("top")), "r250", 1, generalPool);
+        const growthDiv = selectEtf(e => e.assetClass === "SA Equity" && e.ticker.includes("DIV"), "r250", 1, generalPool);
+        const growthGold = selectEtf(e => e.ticker === "GLD" || (e.assetClass === "Commodities" && e.name.toLowerCase().includes("gold")), "r250", 1, generalPool);
+
+        const growthSet = new Set([growthGlobal[0].ticker, growthGlobal[1].ticker, growthSa40[0].ticker, growthDiv[0].ticker, growthGold[0].ticker]);
+        const growthRemainingCount = 5 - growthSet.size;
+        if (growthRemainingCount > 0) {
+            const growthFiller = selectEtf(e => !growthSet.has(e.ticker), "r250", growthRemainingCount, generalPool);
+            growthFiller.forEach(e => growthSet.add(e.ticker));
+        }
+        const growthTickers = Array.from(growthSet);
+
+        const growthAllocations = {};
+        growthAllocations[growthTickers[0]] = 35;
+        growthAllocations[growthTickers[1]] = 30;
+        growthAllocations[growthTickers[2]] = 15;
+        growthAllocations[growthTickers[3]] = 10;
+        growthAllocations[growthTickers[4]] = 10;
+
+        const growthPortfolio = {
+            id: "growth",
+            name: "Growth Portfolio",
+            tagline: "Wealth Accumulator",
+            risk: "Medium-High",
+            description: `Balanced growth blend combining core global developed markets with domestic blue chips. Uses physical gold and high-yield dividend shares to smooth drawdowns.`,
+            rationale: `The growth blueprint combines global Developed Markets (${growthTickers[0]} - 35%) with JSE Top 40 blue chips (${growthTickers[1]} - 30%) for corporate earnings growth. Sub-allocations are placed into ${growthTickers[2]} (15%), ${growthTickers[3]} (10%) for dividend compounding, and gold (${growthTickers[4]} - 10%) as a volatility dampener.`,
+            allocations: growthAllocations
+        };
+
+        // 3. COMPILING STABLE PORTFOLIO
+        const stableBonds = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("STG") || e.name.toLowerCase().includes("gov")), "yield", 1, generalPool);
+        const stableCash = selectEtf(e => e.ticker === "TRACI" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
+        const stableIlb = selectEtf(e => e.assetClass === "Fixed Income" && e.ticker.includes("ILB"), "yield", 1, generalPool);
+        const stableGlobalDebt = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("USD") || e.ticker.includes("WGB")), "r250", 1, generalPool);
+        const stableDefEquities = selectEtf(e => e.ticker === "STX40" || e.ticker === "CTOP50" || (e.assetClass === "SA Equity" && e.risk !== "High"), "r250", 1, generalPool);
+        const stableGold = selectEtf(e => e.ticker === "GLD" || (e.assetClass === "Commodities" && e.name.toLowerCase().includes("gold")), "r250", 1, generalPool);
+
+        const stableSet = new Set([stableBonds[0].ticker, stableCash[0].ticker, stableIlb[0].ticker, stableGlobalDebt[0].ticker, stableDefEquities[0].ticker, stableGold[0].ticker]);
+        const stableRemainingCount = 6 - stableSet.size;
+        if (stableRemainingCount > 0) {
+            const stableFiller = selectEtf(e => !stableSet.has(e.ticker), "r250", stableRemainingCount, generalPool);
+            stableFiller.forEach(e => stableSet.add(e.ticker));
+        }
+        const stableTickers = Array.from(stableSet);
+
+        const stableAllocations = {};
+        stableAllocations[stableTickers[0]] = 25;
+        stableAllocations[stableTickers[1]] = 25;
+        stableAllocations[stableTickers[2]] = 20;
+        stableAllocations[stableTickers[3]] = 15;
+        stableAllocations[stableTickers[4]] = 10;
+        stableAllocations[stableTickers[5]] = 5;
+
+        const stablePortfolio = {
+            id: "stable",
+            name: "Stable Portfolio",
+            tagline: "Capital Preserver",
+            risk: "Low-Medium",
+            description: "Prioritizes high-yielding sovereign bonds, cash money markets, and inflation protection. Shields capital against currency depreciation and CPI inflation shocks.",
+            rationale: `Defensive portfolio targeting low volatility. Blends SA sovereign debt (${stableTickers[0]} - 25%) and cash (${stableTickers[1]} - 25%) to secure steady nominal yields. Includes inflation-linked notes (${stableTickers[2]} - 20%), USD treasuries (${stableTickers[3]} - 15%) as a currency hedge, defensive equity (${stableTickers[4]} - 10%), and gold (${stableTickers[5]} - 5%) to reduce volatility.`,
+            allocations: stableAllocations
+        };
+
+        // 4. COMPILING INCOME PORTFOLIO
+        const incomeDiv = selectEtf(e => e.assetClass === "SA Equity" && e.ticker.includes("DIV"), "yield", 1, generalPool);
+        const incomeProp = selectEtf(e => e.assetClass === "Real Estate", "yield", 2, generalPool);
+        const incomeBonds = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("STG") || e.name.toLowerCase().includes("gov")), "yield", 1, generalPool);
+        const incomeCash = selectEtf(e => e.ticker === "TRACI" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
+
+        const incomeSet = new Set([incomeDiv[0].ticker, incomeProp[0].ticker, incomeProp[1].ticker, incomeBonds[0].ticker, incomeCash[0].ticker]);
+        const incomeRemainingCount = 5 - incomeSet.size;
+        if (incomeRemainingCount > 0) {
+            const yieldPool = [...etfs].sort((a, b) => (b.yield || 0) - (a.yield || 0));
+            const incomeFiller = selectEtf(e => !incomeSet.has(e.ticker), "yield", incomeRemainingCount, yieldPool);
+            incomeFiller.forEach(e => incomeSet.add(e.ticker));
+        }
+        const incomeTickers = Array.from(incomeSet);
+
+        const incomeAllocations = {};
+        incomeAllocations[incomeTickers[0]] = 30;
+        incomeAllocations[incomeTickers[1]] = 25;
+        incomeAllocations[incomeTickers[2]] = 25;
+        incomeAllocations[incomeTickers[3]] = 15;
+        incomeAllocations[incomeTickers[4]] = 5;
+
+        const incomePortfolio = {
+            id: "income",
+            name: "Income Generating",
+            tagline: "Dividend Machine",
+            risk: "Medium",
+            description: "Designed for monthly or quarterly payouts. Maximizes portfolio yield by combining dividend equities, local property REITs, and high-interest cash reserves.",
+            rationale: `Yield-focused blend delivering strong cash distribution. Allocates to high-yield SA shares (${incomeTickers[0]} - 30%), liquid real estate REITs (${incomeTickers[1]} - 25%), sovereign debt yield (${incomeTickers[2]} - 25%), compound cash reserves (${incomeTickers[3]} - 15%), and global yield feeders (${incomeTickers[4]} - 5%).`,
+            allocations: incomeAllocations
+        };
+
+        portfolios = [aggressivePortfolio, growthPortfolio, stablePortfolio, incomePortfolio];
+    }
+
     // --- INITIALIZATION ---
     async function init() {
         document.documentElement.style.cursor = "wait";
@@ -286,7 +511,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 let fetchMore = true;
                 const pageSize = 1000;
 
-                setProgress(65, "Downloading daily JSE closing price histories...");
+                setProgress(65, "Downloading closing price history...");
 
                 while (fetchMore) {
                     const { data: pageData, error: pageErr } = await supabaseClient
@@ -302,7 +527,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         
                         // Dynamically update progress from 65% to 85% based on downloaded row counts
                         const loadedPct = Math.min(85, 65 + Math.round((pricesData.length / 170524) * 20));
-                        setProgress(loadedPct, `Downloading JSE closing price histories (loaded ${pricesData.length.toLocaleString()} rows)...`);
+                        setProgress(loadedPct, "Downloading closing price history...");
 
                         if (pageData.length < pageSize) {
                             fetchMore = false;
@@ -332,9 +557,28 @@ document.addEventListener("DOMContentLoaded", () => {
                                 weight: parseFloat(h.weight)
                             }));
 
-                        const etfHistory = pricesData
+                        let etfHistory = pricesData
                             .filter(p => p.etf_ticker === etf.ticker)
                             .map(p => parseFloat(p.close_price));
+
+                        // Fallback to local price simulation if the database lacks price history for this ETF
+                        const localEtf = window.JSE_DATA && window.JSE_DATA.etfs.find(e => e.ticker === etf.ticker);
+                        const startPrice = localEtf ? localEtf.startPrice : 100.0;
+
+                        if (!etfHistory || etfHistory.length === 0) {
+                            const pricingFn = (window.JSE_DATA && window.JSE_DATA.generatePriceHistory) || (window.generatePriceHistory);
+                            if (typeof pricingFn === "function") {
+                                etfHistory = pricingFn({
+                                    ticker: etf.ticker,
+                                    assetClass: etf.asset_class || (localEtf && localEtf.assetClass),
+                                    startPrice: startPrice,
+                                    risk: etf.risk || (localEtf && localEtf.risk),
+                                    yield: parseFloat(etf.yield) || (localEtf && localEtf.yield)
+                                });
+                            } else {
+                                etfHistory = Array(250).fill(startPrice);
+                            }
+                        }
 
                         const obj = {
                             ticker: etf.ticker,
@@ -370,9 +614,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     setProgress(95, "Compiling predefined risk portfolios & MPT boundary matrices...");
 
-                    // Build predefined portfolios from fetched prices
-                    const JSE_DATA = window.JSE_DATA;
-                    portfolios = JSE_DATA.portfolios.filter(p => p.id !== "ai");
+                    // Build predefined portfolios from fetched prices dynamically
+                    compileDynamicPredefinedPortfolios();
 
                     // Programmatically compile dynamic AI portfolio from Supabase price streams
                     computeAiPortfolioData();
@@ -421,10 +664,22 @@ document.addEventListener("DOMContentLoaded", () => {
         populateIssuerDropdowns();
         renderEtfCards();
         populateBuilderSelectOptions();
+        renderCustomSliders();
+        recalculateCustomPortfolio();
+        populateOptimizerChecklist();
         renderPortfolioPanel("aggressive");
         showEtfDetails("STX40");
         drawDefaultChart();
         setupEventListeners();
+
+        // Load API key from localStorage if present
+        const savedKey = localStorage.getItem("gemini_api_key");
+        if (savedKey) {
+            const pKeyInput = document.getElementById("portfolio-gemini-key");
+            const bKeyInput = document.getElementById("builder-gemini-key");
+            if (pKeyInput) pKeyInput.value = savedKey;
+            if (bKeyInput) bKeyInput.value = savedKey;
+        }
 
         // Dismiss the splash loading overlay smoothly to reveal interactive interface
         setProgress(100, "Initialisation complete! Welcome to JSE Analyzer.");
@@ -474,20 +729,21 @@ document.addEventListener("DOMContentLoaded", () => {
             builderIssuerFilter.appendChild(otherOpt);
         }
 
-        // 3. Register Custom ETF Form Issuer select
-        const formIssuer = document.getElementById("form-issuer");
-        if (formIssuer) {
-            formIssuer.innerHTML = '<option value="" disabled selected>Select issuer...</option>';
+
+        // 4. Markowitz Optimizer Issuer Filter select
+        const optIssuerFilter = document.getElementById("opt-issuer-filter");
+        if (optIssuerFilter) {
+            optIssuerFilter.innerHTML = '<option value="all">All Issuers</option>';
             uniqueIssuers.forEach(issuer => {
                 const opt = document.createElement("option");
                 opt.value = issuer;
                 opt.textContent = issuer === "10X" ? "10X / CoreShares" : issuer;
-                formIssuer.appendChild(opt);
+                optIssuerFilter.appendChild(opt);
             });
             const otherOpt = document.createElement("option");
             otherOpt.value = "Other";
             otherOpt.textContent = "Other";
-            formIssuer.appendChild(otherOpt);
+            optIssuerFilter.appendChild(otherOpt);
         }
     }
 
@@ -527,10 +783,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (filtered.length === 0) {
             cardsContainer.innerHTML = `
-                <div class="empty-sliders-msg">
-                    <i data-lucide="filter-x" class="empty-icon" style="color: var(--text-muted)"></i>
-                    <p>No ETFs match your search filters. Try clearing inputs or selecting another asset class.</p>
-                </div>
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 40px 20px;">
+                        <div class="empty-sliders-msg" style="display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--text-muted);">
+                            <i data-lucide="filter-x" class="empty-icon" style="width:24px; height:24px;"></i>
+                            <p style="font-size:12px; margin:0;">No ETFs match your search filters. Try clearing inputs or selecting another asset class.</p>
+                        </div>
+                    </td>
+                </tr>
             `;
             lucide.createIcons();
             // Call performance matrix with empty set
@@ -540,51 +800,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
         filtered.forEach(etf => {
             const isSelected = selectedEtfs.includes(etf.ticker);
-            const card = document.createElement("div");
-            card.className = `etf-card ${isSelected ? 'selected' : ''}`;
-            card.dataset.ticker = etf.ticker;
+            const row = document.createElement("tr");
+            row.className = isSelected ? 'selected' : '';
+            row.dataset.ticker = etf.ticker;
 
             const returnClass = etf.r250 >= 0 ? "pos-change" : "neg-change";
             const sign = etf.r250 >= 0 ? "+" : "";
 
-            card.innerHTML = `
-                <div class="etf-card-head">
-                    <div class="etf-ticker-group">
-                        <span class="etf-ticker">${etf.ticker}</span>
-                        <span class="etf-class-tag">${etf.assetClass}</span>
+            // Mapping asset class badges
+            let badgeClass = "badge-other";
+            if (etf.assetClass === "SA Equity") badgeClass = "badge-sa";
+            else if (etf.assetClass === "Global Equity") badgeClass = "badge-global";
+            else if (etf.assetClass === "Fixed Income") badgeClass = "badge-bonds";
+            else if (etf.assetClass === "Commodities") badgeClass = "badge-commodities";
+            else if (etf.assetClass === "Real Estate") badgeClass = "badge-property";
+
+            row.innerHTML = `
+                <td><span class="etf-ticker-cell">${etf.ticker}</span></td>
+                <td>
+                    <div class="etf-name-issuer-cell">
+                        <span class="etf-name-cell">${etf.name}</span>
+                        <span class="etf-issuer-cell">${etf.issuer}</span>
                     </div>
-                    <div class="etf-stats-compact">
-                        <div class="etf-stat">
-                            <span class="e-label">TER</span>
-                            <span class="e-val">${etf.ter.toFixed(2)}%</span>
-                        </div>
-                        <div class="etf-stat">
-                            <span class="e-label">Yield</span>
-                            <span class="e-val">${etf.yield.toFixed(1)}%</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="etf-card-body">
-                    <h4 class="etf-name">${etf.name}</h4>
-                    <div class="etf-stat">
-                        <span class="e-label">1-Year Return</span>
-                        <span class="e-val ${returnClass}">${sign}${etf.r250.toFixed(1)}%</span>
-                    </div>
-                </div>
-                <p class="etf-desc-snippet">${etf.description.substring(0, 80)}...</p>
-                <div class="etf-card-foot">
-                    <span class="etf-issuer">${etf.issuer} <span style="color:var(--text-muted); font-size:9px; margin-left:4px;">• ${etf.payoutFrequency}</span></span>
-                    <span class="risk-badge risk-${etf.risk.toLowerCase()}">${etf.risk} Risk</span>
-                </div>
+                </td>
+                <td><span class="badge ${badgeClass}">${etf.assetClass}</span></td>
+                <td><span class="etf-value-cell">${etf.ter.toFixed(2)}%</span></td>
+                <td><span class="etf-value-cell">${etf.yield.toFixed(1)}%</span></td>
+                <td><span class="etf-value-cell ${returnClass}">${sign}${etf.r250.toFixed(1)}%</span></td>
+                <td><span class="risk-badge risk-${etf.risk.toLowerCase()}">${etf.risk}</span></td>
             `;
 
-            // Attach card click toggle and details loading
-            card.addEventListener("click", () => {
+            // Attach row click toggle and details loading
+            row.addEventListener("click", () => {
                 toggleEtfSelection(etf.ticker);
                 showEtfDetails(etf.ticker);
             });
 
-            cardsContainer.appendChild(card);
+            cardsContainer.appendChild(row);
         });
 
         // Dynamically update the monthly performance returns matrix for the filtered ETFs
@@ -741,38 +993,15 @@ document.addEventListener("DOMContentLoaded", () => {
         detailsContent.classList.remove("hide");
 
         // Calculate Daily price movement (Today vs Yesterday)
-        const prices = etf.history;
-        const todayPrice = prices[prices.length - 1];
-        const yesterdayPrice = prices[prices.length - 2];
+        const prices = etf.history || [];
+        const todayPrice = prices.length > 0 ? prices[prices.length - 1] : 100.0;
+        const yesterdayPrice = prices.length > 1 ? prices[prices.length - 2] : todayPrice;
         const changeZar = todayPrice - yesterdayPrice;
-        const changePct = (changeZar / yesterdayPrice) * 100;
+        const changePct = yesterdayPrice !== 0 ? (changeZar / yesterdayPrice) * 100 : 0.0;
 
         const isPositive = changeZar >= 0;
         const changeSign = isPositive ? "+" : "";
         const changeClass = isPositive ? "pos-change" : "neg-change";
-
-        // Generate Dates for the last 5 days
-        const last5Dates = generateTradingDates(5);
-        const last5Prices = prices.slice(-5);
-
-        // Build last 5 days pricing rows
-        let rowsHtml = "";
-        for (let i = 4; i >= 0; i--) {
-            const current = last5Prices[i];
-            const previous = last5Prices[i - 1] || last5Prices[i];
-            const diff = current - previous;
-            const diffPct = (diff / previous) * 100;
-            const diffSign = diff >= 0 ? "+" : "";
-            const diffClass = diff >= 0 ? "pos-change" : "neg-change";
-
-            rowsHtml += `
-                <tr>
-                    <td><strong>Day -${4 - i === 0 ? 'Today' : 4 - i + 'd'}</strong> (${last5Dates[i]})</td>
-                    <td>R${current.toFixed(2)}</td>
-                    <td class="${diffClass}">${diffSign}R${diff.toFixed(2)} (${diffSign}${diffPct.toFixed(2)}%)</td>
-                </tr>
-            `;
-        }
 
         // Build holdings rows
         let holdingsHtml = "";
@@ -802,7 +1031,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Inject content
         detailsContent.innerHTML = `
             <div class="selected-etf-grid">
-                <!-- LEFT SIDE: Profile, Schedule & Logs -->
+                <!-- LEFT SIDE: Profile details -->
                 <div class="selected-etf-profile">
                     <div class="detail-head-row" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px;">
                         <div class="detail-title-block">
@@ -831,22 +1060,6 @@ document.addEventListener("DOMContentLoaded", () => {
                             <span class="e-val" style="font-size:12px; font-weight:700; color:var(--text-primary);">${etf.payoutFrequency} (${etf.payoutMonths})</span>
                         </div>
                     </div>
-
-                    <div class="details-table-shell">
-                        <span class="filter-label" style="font-size: 9px; margin-bottom: 4px; display:block;">Recent Daily Price Logs (ZAR closing)</span>
-                        <table class="price-history-table">
-                            <thead>
-                                <tr>
-                                    <th>Trading Day</th>
-                                    <th>Close Price</th>
-                                    <th>Daily Movement</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${rowsHtml}
-                            </tbody>
-                        </table>
-                    </div>
                 </div>
                 
                 <!-- RIGHT SIDE: Top 10 Underlying Holdings -->
@@ -860,6 +1073,995 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         lucide.createIcons();
+        setupRegistryAiAnalyst(etf);
+    }
+
+    // --- ETF HOLDINGS ANALYSIS ENGINE ---
+    function generateLocalHeuristicEtfReport(etf) {
+        const assetClass = etf.assetClass || "Equity";
+        const risk = etf.risk || "Medium";
+        const name = etf.name || "";
+        const ticker = etf.ticker || "";
+        const yieldVal = etf.yield || 0.0;
+        const ter = etf.ter || 0.2;
+
+        let positives = [];
+        let negatives = [];
+
+        if (assetClass === "SA Equity") {
+            positives.push(`<strong>JSE Corporate Leaders:</strong> Backed by blue-chip JSE heavyweights (like ${etf.holdings && etf.holdings[0] ? etf.holdings[0].name : "Naspers"}) providing high operational cash flows.`);
+            positives.push(`<strong>Healthy Distribution:</strong> Dividend yield of ${yieldVal.toFixed(1)}% offers stable recurring payout flows.`);
+            if (ter < 0.2) {
+                positives.push(`<strong>Low Fees:</strong> The TER of ${ter.toFixed(2)}% represents a highly competitive cost-efficient local tracker.`);
+            } else {
+                positives.push(`<strong>Liquid Exposure:</strong> High market capitalisation and low bid-ask spreads allow friction-free adjustments.`);
+            }
+
+            negatives.push(`<strong>Concentration Exposure:</strong> The portfolio is heavily dependent on a few JSE titans, exposing capital to company-specific risks.`);
+            negatives.push(`<strong>ZAR Denomination:</strong> Subject to South African economic structural hurdles, infrastructure bottlenecks, and currency volatility.`);
+            negatives.push(`<strong>Low Growth Volatility:</strong> Limited exposure to global technology or high-growth disruptive sectors.`);
+        } else if (assetClass === "Global Equity") {
+            positives.push(`<strong>Disruptive Tech & Growth:</strong> Exposes South African capital to massive global themes, innovation, and technological secular trends.`);
+            positives.push(`<strong>ZAR Currency Hedge:</strong> Rands are hedged against USD/EUR depreciation; currency weakness acts as a tailwind.`);
+            positives.push(`<strong>True Diversification:</strong> Spreads capital across thousands of global jurisdictions, insulating from SA country-specific risks.`);
+
+            negatives.push(`<strong>Low Cash Yields:</strong> An annual dividend yield of ${yieldVal.toFixed(1)}% provides minimal quarterly cash distribution flows.`);
+            negatives.push(`<strong>Foreign Currency Drag:</strong> Hard currency appreciation (e.g. Rand strength cycles) creates a headwind for returns.`);
+            if (ter > 0.4) {
+                negatives.push(`<strong>High Feeder Fees:</strong> The feeder fund structure raises the total TER to ${ter.toFixed(2)}%, higher than direct international ETFs.`);
+            } else {
+                negatives.push(`<strong>Timezone / Tracking Error:</strong> Minor mismatch with underlying asset tracking index due to market close synchronization.`);
+            }
+        } else if (assetClass === "Fixed Income") {
+            positives.push(`<strong>High Sovereign Yields:</strong> Earns high nominal yields of ${yieldVal.toFixed(1)}% supported by South African national treasury bonds.`);
+            positives.push(`<strong>Volatility Anchor:</strong> Extremely low beta and high price stability protect capital during general equity drawdowns.`);
+            positives.push(`<strong>Defensive Predictability:</strong> Fixed regular payment schedules provide predictable monthly/quarterly income streams.`);
+
+            negatives.push(`<strong>Inflation Mismatch:</strong> Real yields can be eroded if inflation rises past the nominal coupons (unless inflation-linked).`);
+            negatives.push(`<strong>Fiscal Concerns:</strong> SA sovereign credit rating downgrades or fiscal deficits could trigger bond price sell-offs.`);
+            negatives.push(`<strong>Zero Capital Growth:</strong> Minimal capital compounding potential over the long term; strictly an income play.`);
+        } else if (assetClass === "Commodities") {
+            positives.push(`<strong>Ultimate Safe Haven:</strong> Physical backed storage (e.g. gold, platinum vaults) acts as a hedge against inflation and systemic financial crashes.`);
+            positives.push(`<strong>Negative Equity Correlation:</strong> Rises when global equity and debt markets drop, stabilizing portfolio drawdowns.`);
+            positives.push(`<strong>Global Hard Asset:</strong> Directly priced in USD, providing a robust hedge against Rand depreciation.`);
+
+            negatives.push(`<strong>Zero Yield Income:</strong> Commodities do not generate cash flows, interest, or dividends (distribution is 0.0%).`);
+            negatives.push(`<strong>Storage & Insurance Fees:</strong> Vault custody operations lead to a TER of ${ter.toFixed(2)}% without active management returns.`);
+            negatives.push(`<strong>Cyclical Price Volatility:</strong> Driven purely by global supply/demand imbalances, leading to sharp price reversals.`);
+        } else if (assetClass === "Real Estate") {
+            positives.push(`<strong>High Contractual Yields:</strong> Property REITs deliver high dividend yields of ${yieldVal.toFixed(1)}% backed by physical lease contracts.`);
+            positives.push(`<strong>Hard Asset Inflation Hedge:</strong> Commercial rent agreements typically escalate with CPI, acting as an inflation shield.`);
+            positives.push(`<strong>Liquid Property Access:</strong> Instantly trade commercial real estate without dealing with physical property transfer delays.`);
+
+            negatives.push(`<strong>Interest Rate Sensitivity:</strong> Highly sensitive to central bank monetary policy; rising interest rates increase financing costs and depress values.`);
+            negatives.push(`<strong>Office/Retail Vacancy Risk:</strong> Structural work-from-home shifts or economic downturns raise vacancy rates.`);
+            negatives.push(`<strong>Sector Concentration:</strong> High concentration in real estate exposes capital to structural sector headwinds.`);
+        } else {
+            positives.push(`<strong>Asset Class Exposure:</strong> Simple, liquid path to capture ${assetClass} index returns.`);
+            positives.push(`<strong>Regular Payouts:</strong> Yields ${yieldVal.toFixed(1)}% paid out on a regular ${etf.payoutFrequency} schedule.`);
+            negatives.push(`<strong>Index Tracking Error:</strong> Minor tracking deviations from the benchmark index under volatile markets.`);
+            negatives.push(`<strong>Passive Limit:</strong> Cannot outperform the underlying index; zero ability for active tactical alpha.`);
+        }
+
+        return `
+            <div class="analysis-grid">
+                <div class="analysis-column">
+                    <span class="analysis-column-title positive">
+                        <i data-lucide="plus-circle" style="width:12px; height:12px;"></i> Holdings Positives
+                    </span>
+                    <ul class="analysis-list">
+                        ${positives.map(p => `<li>${p}</li>`).join("")}
+                    </ul>
+                </div>
+                <div class="analysis-column">
+                    <span class="analysis-column-title negative">
+                        <i data-lucide="minus-circle" style="width:12px; height:12px;"></i> Holdings Negatives
+                    </span>
+                    <ul class="analysis-list">
+                        ${negatives.map(n => `<li>${n}</li>`).join("")}
+                    </ul>
+                </div>
+            </div>
+        `;
+    }
+
+    async function generateGeminiEtfHoldingsReport(etf, apiKey) {
+        const holdingsStr = (etf.holdings || []).map(h => `${h.name} (${h.weight.toFixed(2)}%)`).join(", ");
+        const prompt = `You are a highly experienced quantitative portfolio analyst.
+Analyze the holdings of the following JSE ETF:
+Ticker: ${etf.ticker}
+Name: ${etf.name}
+Asset Class: ${etf.assetClass}
+Risk Level: ${etf.risk}
+TER (Fees): ${etf.ter}%
+Dividend Yield: ${etf.yield}%
+Top Holdings: [${holdingsStr}]
+
+Provide a concise, professional assessment of the current holdings split into positive attributes and negative/risky attributes:
+1. **Positives (Pros)**: List 2-3 specific bullet points highlighting positive aspects of its current holdings (e.g. strong cash flows, diversification, defensive stability, high-growth tailwinds, low fee structure, currency hedge benefits).
+2. **Negatives (Cons)**: List 2-3 specific bullet points highlighting potential risks or negative aspects (e.g. concentration risk, exposure to volatile commodity prices, local political/infrastructure hurdles, high management fees, lack of dividend growth, currency drag).
+
+FORMATTING RULES:
+- Use clean, professional HTML.
+- Format the output EXACTLY inside a two-column grid. Do NOT include heading tags like <h4> or <h3>. Just write a container div with class "analysis-grid", containing two divs with class "analysis-column".
+- The first "analysis-column" must start with:
+  <span class="analysis-column-title positive"><i data-lucide="plus-circle" style="width:12px; height:12px;"></i> Holdings Positives</span>
+  followed by an HTML list <ul class="analysis-list"> containing <li> tags with brief, bold-prefixed explanations.
+- The second "analysis-column" must start with:
+  <span class="analysis-column-title negative"><i data-lucide="minus-circle" style="width:12px; height:12px;"></i> Holdings Negatives</span>
+  followed by an HTML list <ul class="analysis-list"> containing <li> tags with brief, bold-prefixed explanations.
+- Keep each bullet point short, punchy, and highly relevant.
+- Do NOT wrap the output in markdown block ticks like \`\`\`html or \`\`\$. Write raw HTML text only.
+- Write with professional, objective, and executive tone.`;
+
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{ text: prompt }]
+                    }]
+                })
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error?.message || `HTTP error ${response.status}`);
+            }
+
+            const data = await response.json();
+            let resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!resultText) {
+                throw new Error("Empty response received from Gemini LLM API.");
+            }
+
+            resultText = resultText.replace(/^\s*```html/i, "").replace(/^\s*```/i, "").replace(/```\s*$/i, "").trim();
+            return resultText;
+        } catch (err) {
+            console.error("Gemini API call failed for ETF holdings analysis:", err);
+            throw err;
+        }
+    }
+
+    function setupRegistryAiAnalyst(etf) {
+        const container = document.getElementById("etf-holdings-analysis-section");
+        if (!container) return;
+
+        container.innerHTML = `
+            <div class="sankey-ai-analyst-wrapper glass-box" id="registry-ai-analyst-wrapper" style="margin-top: 16px; padding: 24px; display:flex; flex-direction:column; gap:12px; width: 100%;">
+                <div class="ai-analyst-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div class="ai-analyst-title-group" style="display:flex; align-items:center; gap:8px;">
+                        <i data-lucide="sparkles" class="ai-sparkles-icon"></i>
+                        <h6 style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-primary); letter-spacing:0.5px; margin:0;">AI Holdings Analyst</h6>
+                    </div>
+                    <div class="ai-analyst-actions" style="display:flex; align-items:center; gap:8px;">
+                        <input type="password" class="gemini-key-input" id="registry-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
+                        <button type="button" class="ai-analyze-btn" id="registry-ai-btn">
+                            <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Holdings
+                        </button>
+                    </div>
+                </div>
+                <div class="ai-analyst-result-box" style="margin-top: 10px;">
+                    <div class="ai-result-placeholder">
+                        <i data-lucide="info" style="width: 13px; height: 13px;"></i>
+                        <span>Click 'Analyze Holdings' to generate an AI study of <strong>${etf.ticker}</strong> holdings, risk profile, and strategic outlook.</span>
+                    </div>
+                    <div class="ai-result-content hide"></div>
+                    <div class="ai-result-loading hide">
+                        <div class="sankey-spinner"></div>
+                        <span>AI Analyst is studying ${etf.ticker} holdings, expense ratios, and asset-class specific risks...</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        lucide.createIcons();
+
+        const keyInput = document.getElementById("registry-gemini-key");
+        const analyzeBtn = document.getElementById("registry-ai-btn");
+        const placeholder = container.querySelector(".ai-result-placeholder");
+        const content = container.querySelector(".ai-result-content");
+        const loading = container.querySelector(".ai-result-loading");
+
+        // Prepopulate key
+        const storedKey = localStorage.getItem("gemini_api_key");
+        if (storedKey && keyInput) {
+            keyInput.value = storedKey;
+        }
+
+        if (keyInput) {
+            keyInput.addEventListener("input", (e) => {
+                const value = e.target.value.trim();
+                localStorage.setItem("gemini_api_key", value);
+                const portInput = document.getElementById("portfolio-gemini-key");
+                if (portInput) portInput.value = value;
+                const buildInput = document.getElementById("builder-gemini-key");
+                if (buildInput) buildInput.value = value;
+            });
+        }
+
+        if (analyzeBtn) {
+            analyzeBtn.addEventListener("click", async () => {
+                const apiKey = keyInput.value.trim();
+                if (apiKey) {
+                    localStorage.setItem("gemini_api_key", apiKey);
+                    // Sync other key inputs
+                    const portInput = document.getElementById("portfolio-gemini-key");
+                    if (portInput) portInput.value = apiKey;
+                    const buildInput = document.getElementById("builder-gemini-key");
+                    if (buildInput) buildInput.value = apiKey;
+                } else {
+                    localStorage.removeItem("gemini_api_key");
+                    // Clear other inputs
+                    const portInput = document.getElementById("portfolio-gemini-key");
+                    if (portInput) portInput.value = "";
+                    const buildInput = document.getElementById("builder-gemini-key");
+                    if (buildInput) buildInput.value = "";
+                }
+
+                analyzeBtn.disabled = true;
+                placeholder.classList.add("hide");
+                content.classList.add("hide");
+                loading.classList.remove("hide");
+
+                try {
+                    let reportHtml = "";
+                    if (apiKey) {
+                        reportHtml = await generateGeminiEtfHoldingsReport(etf, apiKey);
+                        reportHtml = `
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.08); padding-bottom:8px; margin-bottom:10px;">
+                                <span style="font-size:10px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.5px;">AI Holdings Analyst Report</span>
+                                <span class="analysis-badge ai">Gemini AI</span>
+                            </div>
+                            ${reportHtml}
+                        `;
+                    } else {
+                        reportHtml = generateLocalHeuristicEtfReport(etf);
+                        reportHtml = `
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed rgba(255,255,255,0.08); padding-bottom:8px; margin-bottom:10px;">
+                                <span style="font-size:10px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.5px;">AI Holdings Analyst Report</span>
+                                <span class="analysis-badge heuristic">Local Analysis</span>
+                            </div>
+                            ${reportHtml}
+                        `;
+                    }
+
+                    content.innerHTML = reportHtml;
+                    loading.classList.add("hide");
+                    content.classList.remove("hide");
+                    lucide.createIcons();
+                } catch (err) {
+                    console.error("AI Holdings Analysis failed:", err);
+                    content.innerHTML = `
+                        <div style="color: var(--danger); font-size: 11px; display: flex; align-items: center; gap: 8px; padding: 10px 0;">
+                            <i data-lucide="alert-octagon" style="width: 16px; height: 16px;"></i>
+                            <span>AI Analysis Failed: ${err.message}. Please check your Gemini API key and connection, or clear the key to run the local analysis.</span>
+                        </div>
+                    `;
+                    loading.classList.add("hide");
+                    content.classList.remove("hide");
+                    lucide.createIcons();
+                } finally {
+                    analyzeBtn.disabled = false;
+                }
+            });
+        }
+    }
+
+    // --- MARKOWITZ FRONTIER OPTIMIZER ENGINE ---
+
+    function populateOptimizerChecklist() {
+        const container = document.getElementById("opt-checklist-container");
+        if (!container) return;
+
+        // Group or sort ETFs by assetClass, then by ticker
+        const sorted = [...etfs].sort((a, b) => {
+            const classA = a.assetClass || "Other";
+            const classB = b.assetClass || "Other";
+            if (classA !== classB) {
+                return classA.localeCompare(classB);
+            }
+            const tickA = a.ticker || "";
+            const tickB = b.ticker || "";
+            return tickA.localeCompare(tickB);
+        });
+
+        // Set of default selected tickers
+        const defaultSelected = ["STX40", "SYGP", "CSEOM", "NFEMOM", "STXIND"];
+        optimizerSelectedTickers = [...defaultSelected];
+        optimizerResultsTickers = [...defaultSelected];
+
+        container.innerHTML = sorted.map(etf => {
+            const isChecked = defaultSelected.includes(etf.ticker) ? "checked" : "";
+            const return1Y = etf.r250 !== undefined ? `${etf.r250.toFixed(1)}%` : "N/A";
+            
+            const assetClass = etf.assetClass || "Other";
+            let classBadge = "";
+            if (assetClass === "SA Equity") classBadge = "badge-sa";
+            else if (assetClass === "Global Equity") classBadge = "badge-global";
+            else if (assetClass === "Fixed Income") classBadge = "badge-bonds";
+            else if (assetClass === "Commodities") classBadge = "badge-commodities";
+            else if (assetClass === "Real Estate") classBadge = "badge-property";
+            else classBadge = "badge-other";
+
+            const displayClass = assetClass.replace(" Equity", "");
+
+            return `
+                <label class="opt-etf-row" style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid rgba(255,255,255,0.04); cursor:pointer; font-size:11px; transition:var(--transition); border-radius:var(--radius-sm); margin-bottom:2px;">
+                    <div style="display:flex; align-items:center; gap:8px; max-width:70%;">
+                        <input type="checkbox" class="opt-checkbox" data-ticker="${etf.ticker}" ${isChecked} style="cursor:pointer; accent-color:var(--accent);">
+                        <div style="display:flex; flex-direction:column;">
+                            <span style="font-weight:700; color:var(--text-primary);">${etf.ticker}</span>
+                            <span style="font-size:9px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px;">${etf.name}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="opt-class-tag ${classBadge}" style="font-size:8px; padding:2px 5px; border-radius:4px; font-weight:700; text-transform:uppercase;">${displayClass}</span>
+                        <span style="font-weight:600; color:${etf.r250 >= 0 ? 'var(--success)' : 'var(--danger)'}; min-width:35px; text-align:right;">${return1Y}</span>
+                    </div>
+                </label>
+            `;
+        }).join("");
+
+        // Bind checklist checkbox events
+        container.querySelectorAll(".opt-checkbox").forEach(chk => {
+            chk.addEventListener("change", (e) => {
+                const ticker = e.target.dataset.ticker;
+                if (e.target.checked) {
+                    if (!optimizerSelectedTickers.includes(ticker)) {
+                        optimizerSelectedTickers.push(ticker);
+                    }
+                } else {
+                    const idx = optimizerSelectedTickers.indexOf(ticker);
+                    if (idx > -1) {
+                        optimizerSelectedTickers.splice(idx, 1);
+                    }
+                }
+                updateSelectedCount();
+            });
+        });
+
+        // Set up filtering by search input, issuer and fund type (asset class)
+        const searchInput = document.getElementById("opt-search-input");
+        const optIssuerFilter = document.getElementById("opt-issuer-filter");
+        const optClassFilter = document.getElementById("opt-class-filter");
+
+        function filterOptimizerChecklist() {
+            const query = searchInput ? searchInput.value.toLowerCase().trim() : "";
+            const issuerVal = optIssuerFilter ? optIssuerFilter.value : "all";
+            const classVal = optClassFilter ? optClassFilter.value : "all";
+
+            container.querySelectorAll(".opt-etf-row").forEach(row => {
+                const chk = row.querySelector(".opt-checkbox");
+                if (!chk) return;
+                const ticker = chk.dataset.ticker;
+                const etf = etfs.find(e => e.ticker === ticker);
+                if (!etf) return;
+
+                const matchesIssuer = (issuerVal === "all") || (etf.issuer === issuerVal) || (issuerVal === "Other" && !["Satrix", "Sygnia", "1nvest", "10X", "FNB", "Absa", "NewFunds", "Stanlib", "Ashburton"].includes(etf.issuer));
+                const matchesClass = (classVal === "all") || (etf.assetClass === classVal);
+                const matchesQuery = !query || etf.ticker.toLowerCase().includes(query) || etf.name.toLowerCase().includes(query) || etf.issuer.toLowerCase().includes(query);
+
+                if (matchesIssuer && matchesClass && matchesQuery) {
+                    row.style.display = "flex";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+        }
+
+        if (searchInput) searchInput.addEventListener("input", filterOptimizerChecklist);
+        if (optIssuerFilter) optIssuerFilter.addEventListener("change", filterOptimizerChecklist);
+        if (optClassFilter) optClassFilter.addEventListener("change", filterOptimizerChecklist);
+
+        // Set up All/None buttons to operate on currently visible (filtered) items
+        const allBtn = document.getElementById("opt-select-all-btn");
+        if (allBtn) {
+            allBtn.addEventListener("click", () => {
+                container.querySelectorAll(".opt-etf-row").forEach(row => {
+                    if (row.style.display !== "none") {
+                        const chk = row.querySelector(".opt-checkbox");
+                        if (chk && !chk.checked) {
+                            chk.checked = true;
+                            if (!optimizerSelectedTickers.includes(chk.dataset.ticker)) {
+                                optimizerSelectedTickers.push(chk.dataset.ticker);
+                            }
+                        }
+                    }
+                });
+                updateSelectedCount();
+            });
+        }
+
+        const noneBtn = document.getElementById("opt-clear-all-btn");
+        if (noneBtn) {
+            noneBtn.addEventListener("click", () => {
+                container.querySelectorAll(".opt-etf-row").forEach(row => {
+                    if (row.style.display !== "none") {
+                        const chk = row.querySelector(".opt-checkbox");
+                        if (chk && chk.checked) {
+                            chk.checked = false;
+                            const idx = optimizerSelectedTickers.indexOf(chk.dataset.ticker);
+                            if (idx > -1) {
+                                optimizerSelectedTickers.splice(idx, 1);
+                            }
+                        }
+                    }
+                });
+                updateSelectedCount();
+            });
+        }
+
+        updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+        const countBadge = document.getElementById("opt-selected-count");
+        if (countBadge) {
+            countBadge.textContent = `${optimizerSelectedTickers.length} Selected`;
+        }
+    }
+
+    function formatPortfolioWeights(universe, weights) {
+        let totalPct = 0;
+        const items = universe.map((etf, idx) => {
+            const pct = Math.round(weights[idx] * 100);
+            totalPct += pct;
+            return { ticker: etf.ticker, pct: pct };
+        });
+
+        // Resolve rounding error to sum to 100%
+        if (totalPct !== 100 && items.length > 0) {
+            const diff = 100 - totalPct;
+            items[0].pct += diff;
+        }
+
+        // Sort descending by weight
+        items.sort((a, b) => b.pct - a.pct);
+
+        return items.filter(item => item.pct > 0).map(item => `
+            <div style="display:flex; flex-direction:column; gap:2px; font-size:10px; margin-bottom: 4px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-weight:600; color:var(--text-secondary);">${item.ticker}</span>
+                    <span style="font-weight:700; color:var(--text-primary);">${item.pct}%</span>
+                </div>
+                <div style="height:4px; background:rgba(255,255,255,0.04); border-radius:2px; overflow:hidden;">
+                    <div style="width:${item.pct}%; height:100%; background:linear-gradient(90deg, #00f2fe 0%, #7c3aed 100%); border-radius:2px;"></div>
+                </div>
+            </div>
+        `).join("");
+    }
+
+    function runMarkowitzOptimization() {
+        if (optimizerSelectedTickers.length < 2) {
+            alert("Markowitz Mean-Variance optimization requires at least 2 selected JSE ETFs to simulate portfolio covariance.");
+            return;
+        }
+
+        const universe = optimizerSelectedTickers.map(t => etfs.find(e => e.ticker === t)).filter(d => d !== undefined);
+        const n = universe.length;
+        if (n < 2) return;
+
+        // Display results container and hide placeholder
+        const placeholder = document.getElementById("opt-results-placeholder");
+        const resultsContainer = document.getElementById("opt-results-container");
+        if (placeholder) placeholder.classList.add("hide");
+        if (resultsContainer) resultsContainer.classList.remove("hide");
+
+        // 1. Calculate daily returns & expected returns (align lengths to prevent NaN covariance matrix)
+        const dailyReturns = [];
+        const meanReturns = [];
+        
+        const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
+        universe.forEach((etf) => {
+            const prices = etf.history ? etf.history.slice(-minLen) : [];
+            const returns = [];
+            let sum = 0;
+            for (let i = 1; i < prices.length; i++) {
+                const r = (prices[i] - prices[i - 1]) / prices[i - 1];
+                returns.push(r);
+                sum += r;
+            }
+            dailyReturns.push(returns);
+            meanReturns.push(returns.length > 0 ? sum / returns.length : 0);
+        });
+
+        // 2. Calculate Covariance Matrix
+        const covMatrix = [];
+        const len = dailyReturns.length > 0 ? dailyReturns[0].length : 0;
+        for (let i = 0; i < n; i++) {
+            covMatrix[i] = [];
+            for (let j = 0; j < n; j++) {
+                let covSum = 0;
+                const meanI = meanReturns[i];
+                const meanJ = meanReturns[j];
+                for (let t = 0; t < len; t++) {
+                    covSum += (dailyReturns[i][t] - meanI) * (dailyReturns[j][t] - meanJ);
+                }
+                covMatrix[i][j] = len > 1 ? covSum / (len - 1) : 0;
+            }
+        }
+
+        // 3. Monte Carlo Search
+        const rfInput = document.getElementById("opt-rf-rate");
+        const rfVal = rfInput ? parseFloat(rfInput.value) / 100 : 0.07;
+        const simInput = document.getElementById("opt-sim-count");
+        const simCount = simInput ? parseInt(simInput.value) : 3000;
+
+        let bestSharpe = -Infinity;
+        let msWeights = null;
+        let msReturn = 0;
+        let msVol = 0;
+
+        let minVol = Infinity;
+        let mvWeights = null;
+        let mvReturn = 0;
+        let mvVol = 0;
+
+        optimizerSimulations = [];
+        optimizerFrontierPoints = [];
+
+        // Dynamic deterministic RNG for reproducible results
+        const seed = "markowitz-frontier-simulation";
+        let hash = 0;
+        for (let i = 0; i < seed.length; i++) hash = seed.charCodeAt(i) + ((hash << 5) - hash);
+        function deterministicRng() {
+            let x = Math.sin(hash++) * 10000;
+            return x - Math.floor(x);
+        }
+
+        for (let sim = 0; sim < simCount; sim++) {
+            let rawWeights = [];
+            let sumWeights = 0;
+            for (let i = 0; i < n; i++) {
+                const w = deterministicRng();
+                rawWeights.push(w);
+                sumWeights += w;
+            }
+            const weights = rawWeights.map(w => w / sumWeights);
+
+            let portDailyReturn = 0;
+            for (let i = 0; i < n; i++) {
+                portDailyReturn += weights[i] * meanReturns[i];
+            }
+            const portReturnAnnual = portDailyReturn * 250;
+
+            let portVariance = 0;
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    portVariance += weights[i] * weights[j] * covMatrix[i][j];
+                }
+            }
+            const portVolDaily = Math.sqrt(Math.max(0, portVariance));
+            const portVolAnnual = portVolDaily * Math.sqrt(250);
+
+            const sharpe = portVolAnnual > 0.0001 ? (portReturnAnnual - rfVal) / portVolAnnual : -99;
+
+            const point = {
+                x: parseFloat((portVolAnnual * 100).toFixed(2)),
+                y: parseFloat((portReturnAnnual * 100).toFixed(2)),
+                weights: weights,
+                sharpe: sharpe
+            };
+
+            optimizerSimulations.push(point);
+
+            // Capture simulated coordinates for plotting (every N simulations to avoid crowding)
+            const sampleFactor = simCount >= 5000 ? 8 : 4;
+            if (sim % sampleFactor === 0 && portVolAnnual > 0) {
+                optimizerFrontierPoints.push({
+                    x: point.x,
+                    y: point.y
+                });
+            }
+
+            if (sharpe > bestSharpe) {
+                bestSharpe = sharpe;
+                msWeights = weights;
+                msReturn = portReturnAnnual;
+                msVol = portVolAnnual;
+            }
+
+            if (portVolAnnual < minVol) {
+                minVol = portVolAnnual;
+                mvWeights = weights;
+                mvReturn = portReturnAnnual;
+                mvVol = portVolAnnual;
+            }
+        }
+
+        // Store global optimal results
+        optimizerOptimalPoint = { x: parseFloat((msVol * 100).toFixed(2)), y: parseFloat((msReturn * 100).toFixed(2)), label: "Max Sharpe Ratio Optimal" };
+        optimizerMinVolPoint = { x: parseFloat((mvVol * 100).toFixed(2)), y: parseFloat((mvReturn * 100).toFixed(2)), label: "Minimum Risk Portfolio" };
+
+        optimizerOptimalWeights = msWeights;
+        optimizerMinVolWeights = mvWeights;
+        optimizerResultsTickers = universe.map(e => e.ticker);
+
+        // Render Outputs in UI
+        document.getElementById("opt-ms-return").textContent = `${(msReturn * 100).toFixed(1)}%`;
+        document.getElementById("opt-ms-vol").textContent = `${(msVol * 100).toFixed(1)}%`;
+        document.getElementById("opt-ms-sharpe").textContent = bestSharpe.toFixed(2);
+        document.getElementById("opt-ms-weights-container").innerHTML = formatPortfolioWeights(universe, msWeights);
+
+        document.getElementById("opt-mv-return").textContent = `${(mvReturn * 100).toFixed(1)}%`;
+        document.getElementById("opt-mv-vol").textContent = `${(mvVol * 100).toFixed(1)}%`;
+        document.getElementById("opt-mv-sharpe").textContent = (mvVol > 0.0001 ? (mvReturn - rfVal) / mvVol : -99).toFixed(2);
+        document.getElementById("opt-mv-weights-container").innerHTML = formatPortfolioWeights(universe, mvWeights);
+
+        // Set up Risk Sandbox Slider constraints
+        setupRiskSlider(mvVol * 100, Math.max(...optimizerSimulations.map(s => s.x)));
+
+        // Plot Efficient Frontier Chart
+        drawEfficientFrontier(optimizerFrontierPoints, optimizerOptimalPoint, null, optimizerMinVolPoint);
+    }
+
+    function setupRiskSlider(minVol, maxVol) {
+        const sliderSection = document.getElementById("opt-interactive-risk-section");
+        const slider = document.getElementById("opt-risk-slider");
+        const label = document.getElementById("opt-risk-slider-label");
+        const sandboxCard = document.getElementById("opt-sandbox-card");
+
+        if (!slider || !sliderSection) return;
+
+        sliderSection.classList.remove("hide");
+
+        // Map 0-100 range to minVol-maxVol
+        slider.min = 0;
+        slider.max = 100;
+        slider.value = 50;
+
+        const updateSandbox = () => {
+            const pct = parseInt(slider.value) / 100;
+            const targetVol = minVol + pct * (maxVol - minVol);
+            
+            label.textContent = `Target Annual Volatility: ${targetVol.toFixed(1)}%`;
+
+            // Locate simulation closest to target volatility
+            let closest = null;
+            let minDiff = Infinity;
+            optimizerSimulations.forEach(sim => {
+                const diff = Math.abs(sim.x - targetVol);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closest = sim;
+                }
+            });
+
+            if (closest) {
+                sandboxCard.style.display = "block";
+                document.getElementById("opt-sb-return").textContent = `${closest.y.toFixed(1)}%`;
+                document.getElementById("opt-sb-vol").textContent = `${closest.x.toFixed(1)}%`;
+                document.getElementById("opt-sb-sharpe").textContent = closest.sharpe.toFixed(2);
+
+                const universe = optimizerResultsTickers.map(t => etfs.find(e => e.ticker === t)).filter(d => d !== undefined);
+                document.getElementById("opt-sb-weights-container").innerHTML = formatPortfolioWeights(universe, closest.weights);
+                
+                optimizerCurrentPoint = { x: closest.x, y: closest.y, label: `Custom Target (Vol: ${closest.x.toFixed(1)}%)` };
+                optimizerCurrentWeights = closest.weights;
+
+                // Redraw Efficient Frontier with user's sandbox selection dot
+                drawEfficientFrontier(optimizerFrontierPoints, optimizerOptimalPoint, optimizerCurrentPoint, optimizerMinVolPoint);
+            }
+        };
+
+        // Remove previous event listener to avoid double bindings
+        slider.removeEventListener("input", updateSandbox);
+        slider.addEventListener("input", updateSandbox);
+        updateSandbox();
+    }
+
+    function loadOptimizerWeightsIntoBuilder(type) {
+        let weights = null;
+        let universe = optimizerResultsTickers.map(t => etfs.find(e => e.ticker === t)).filter(d => d !== undefined);
+        
+        if (type === "ms") {
+            weights = optimizerOptimalWeights;
+        } else if (type === "mv") {
+            weights = optimizerMinVolWeights;
+        } else if (type === "sb") {
+            weights = optimizerCurrentWeights;
+        }
+
+        if (!weights) return;
+
+        // Safeguard to prevent mismatching lengths if data state is out of sync
+        if (universe.length !== weights.length) {
+            console.error("Length mismatch between optimizer results universe and computed weights.");
+            return;
+        }
+
+        // Convert weights array to allocation dictionary
+        const allocations = {};
+        let totalPct = 0;
+        universe.forEach((etf, idx) => {
+            const pct = Math.round(weights[idx] * 100);
+            allocations[etf.ticker] = pct;
+            totalPct += pct;
+        });
+
+        // Resolve rounding error to sum to 100%
+        if (totalPct !== 100 && universe.length > 0) {
+            const diff = 100 - totalPct;
+            allocations[universe[0].ticker] += diff;
+        }
+
+        // Apply allocations to custom builder (including 0% weights, so they are not dropped)
+        customAllocations = {};
+        Object.entries(allocations).forEach(([ticker, pct]) => {
+            if (pct >= 0) {
+                customAllocations[ticker] = pct;
+            }
+        });
+        saveCustomAllocations();
+
+        // Refresh Builder UI elements
+        populateBuilderSelectOptions();
+        renderCustomSliders();
+        recalculateCustomPortfolio();
+
+        // Switch main navigation tab to portfolio
+        const portTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
+        if (portTab) {
+            portTab.classList.add("active");
+            document.querySelectorAll(".nav-tab").forEach(t => {
+                if (t !== portTab) t.classList.remove("active");
+            });
+            explorerPanel.classList.add("hide");
+            portfoliosPanel.classList.remove("hide");
+            if (optimizerPanel) optimizerPanel.classList.add("hide");
+            chartModeToggle.classList.remove("hide");
+            if (chartMode === "backtest" && rebalanceToggleWrapper) {
+                rebalanceToggleWrapper.classList.remove("hide");
+            }
+        }
+
+        // Switch portfolio tab view to custom
+        const customTab = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+        if (customTab) {
+            document.querySelectorAll(".portfolio-tab").forEach(t => t.classList.remove("active"));
+            customTab.classList.add("active");
+            activePortfolioId = "custom";
+            
+            // Show Custom Builder UI and hide standard portfolio details card
+            portfolioDetailsCard.classList.add("hide");
+            customBuilderCard.classList.remove("hide");
+
+            // Render panel details
+            renderPortfolioPanel("custom");
+        }
+
+        // Trigger custom backtest
+        backtestCustomPortfolio();
+
+        alert(`Successfully loaded optimization weights into the Custom Builder portfolio! Feel free to backtest, modify weights, or query the AI Overlap Analyst.`);
+    }
+
+    // --- COPY / PASTE OPTIMIZER WEIGHTS UTILITIES ---
+
+    function copyOptimizerWeights(type) {
+        let weights = null;
+        let universe = optimizerResultsTickers.map(t => etfs.find(e => e.ticker === t)).filter(d => d !== undefined);
+        
+        if (type === "ms") {
+            weights = optimizerOptimalWeights;
+        } else if (type === "mv") {
+            weights = optimizerMinVolWeights;
+        } else if (type === "sb") {
+            weights = optimizerCurrentWeights;
+        }
+
+        if (!weights) {
+            alert("No solved weights available to copy. Please run the Markowitz solver first.");
+            return;
+        }
+
+        // Convert weights array to allocation dictionary
+        const allocations = {};
+        let totalPct = 0;
+        universe.forEach((etf, idx) => {
+            const pct = Math.round(weights[idx] * 100);
+            allocations[etf.ticker] = pct;
+            totalPct += pct;
+        });
+
+        // Resolve rounding error to sum to 100%
+        if (totalPct !== 100 && universe.length > 0) {
+            const diff = 100 - totalPct;
+            allocations[universe[0].ticker] += diff;
+        }
+
+        // Keep only weights > 0
+        const cleanAllocations = {};
+        Object.entries(allocations).forEach(([ticker, pct]) => {
+            if (pct > 0) {
+                cleanAllocations[ticker] = pct;
+            }
+        });
+
+        // Format to string representation
+        const textToCopy = Object.entries(cleanAllocations).map(([ticker, pct]) => `${ticker}: ${pct}%`).join(", ");
+        const jsonStr = JSON.stringify(cleanAllocations);
+
+        // Copy to clipboard
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            // Save to localStorage
+            localStorage.setItem("jse_etf_copied_frontier_weights", jsonStr);
+            
+            // Show temporary success state on the copy button
+            const copyBtn = document.getElementById(`opt-${type}-copy-btn`);
+            if (copyBtn) {
+                const originalHtml = copyBtn.innerHTML;
+                copyBtn.innerHTML = `<i data-lucide="check" style="width: 11px; height: 11px; color: var(--success);"></i> Copied!`;
+                copyBtn.style.borderColor = "var(--success)";
+                copyBtn.style.color = "var(--success)";
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalHtml;
+                    copyBtn.style.borderColor = "";
+                    copyBtn.style.color = "";
+                    lucide.createIcons();
+                }, 2000);
+                lucide.createIcons();
+            }
+        }).catch(err => {
+            console.error("Failed to copy weights to clipboard:", err);
+            // Fallback: save to localStorage anyway
+            localStorage.setItem("jse_etf_copied_frontier_weights", jsonStr);
+            
+            // Still show visual indication
+            const copyBtn = document.getElementById(`opt-${type}-copy-btn`);
+            if (copyBtn) {
+                const originalHtml = copyBtn.innerHTML;
+                copyBtn.innerHTML = `<i data-lucide="check" style="width: 11px; height: 11px; color: var(--success);"></i> Copied!`;
+                copyBtn.style.borderColor = "var(--success)";
+                copyBtn.style.color = "var(--success)";
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalHtml;
+                    copyBtn.style.borderColor = "";
+                    copyBtn.style.color = "";
+                    lucide.createIcons();
+                }, 2000);
+                lucide.createIcons();
+            }
+        });
+    }
+
+    function parseWeightsText(text) {
+        if (!text) return null;
+        
+        // Try JSON first
+        try {
+            const parsed = JSON.parse(text);
+            if (parsed && typeof parsed === 'object') {
+                const allocations = {};
+                let isPercent = false;
+                // Check if values are fractions (e.g. 0.4) or percentages (e.g. 40)
+                for (const [ticker, val] of Object.entries(parsed)) {
+                    const num = parseFloat(val);
+                    if (isNaN(num)) continue;
+                    if (num > 1) isPercent = true;
+                }
+                for (const [ticker, val] of Object.entries(parsed)) {
+                    const cleanTicker = ticker.trim().toUpperCase();
+                    const num = parseFloat(val);
+                    if (isNaN(num)) continue;
+                    allocations[cleanTicker] = isPercent ? Math.round(num) : Math.round(num * 100);
+                }
+                if (Object.keys(allocations).length > 0) return allocations;
+            }
+        } catch (e) {}
+
+        // Try text line-by-line or separated by commas/bullets
+        const allocations = {};
+        const cleanText = text.replace(/[\n\r\t|•,]/g, ' ');
+        const tokens = cleanText.split(/\s+/);
+        for (let i = 0; i < tokens.length; i++) {
+            const token = tokens[i].trim().replace(/[^A-Z0-9]/gi, '');
+            if (/^[A-Z][A-Z0-9]{1,7}$/i.test(token)) {
+                // Look ahead for a number in the next few tokens
+                for (let j = i + 1; j <= Math.min(i + 3, tokens.length - 1); j++) {
+                    const nextToken = tokens[j].trim();
+                    const numMatch = nextToken.match(/^(\d+(?:\.\d+)?)(%)?$/);
+                    if (numMatch) {
+                        const num = parseFloat(numMatch[1]);
+                        const isPercent = numMatch[2] === '%' || num > 1;
+                        allocations[token.toUpperCase()] = isPercent ? Math.round(num) : Math.round(num * 100);
+                        i = j; // skip forward
+                        break;
+                    }
+                }
+            }
+        }
+        return Object.keys(allocations).length > 0 ? allocations : null;
+    }
+
+    function applyAllocationsToBuilder(allocations) {
+        // Clear previous allocations
+        customAllocations = {};
+        
+        // Load the new ones
+        Object.entries(allocations).forEach(([ticker, pct]) => {
+            const etf = etfs.find(e => e.ticker === ticker);
+            if (etf) {
+                customAllocations[ticker] = pct;
+            }
+        });
+
+        saveCustomAllocations();
+
+        // Refresh Builder UI elements
+        populateBuilderSelectOptions();
+        renderCustomSliders();
+        recalculateCustomPortfolio();
+
+        // Trigger custom backtest if weights sum to 100%
+        let total = 0;
+        Object.values(customAllocations).forEach(w => total += w);
+        if (total === 100) {
+            backtestCustomPortfolio();
+        }
+    }
+
+    function promptManualPaste() {
+        const text = prompt("No copied weights found. Please paste your weights text below (e.g. STX40: 40%, SYGP: 60%):");
+        if (text) {
+            const parsed = parseWeightsText(text);
+            if (parsed) {
+                applyAllocationsToBuilder(parsed);
+                alert("Successfully parsed and pasted manual weights!");
+            } else {
+                alert("Failed to parse weights. Please use the format 'TICKER: WEIGHT%' (e.g., STX40: 45%, SYGP: 55%).");
+            }
+        }
+    }
+
+    function pasteCopiedWeightsIntoBuilder() {
+        // 1. Try to read from localStorage first for an instant, seamless transfer
+        let savedData = localStorage.getItem("jse_etf_copied_frontier_weights");
+        let parsed = null;
+
+        if (savedData) {
+            try {
+                parsed = JSON.parse(savedData);
+            } catch (e) {
+                console.error("Failed to parse internally copied frontier weights:", e);
+            }
+        }
+
+        // 2. If available, try system clipboard paste, fallback to localStorage
+        if (navigator.clipboard && navigator.clipboard.readText) {
+            navigator.clipboard.readText().then(text => {
+                let parsedFromClipboard = parseWeightsText(text);
+                if (parsedFromClipboard) {
+                    applyAllocationsToBuilder(parsedFromClipboard);
+                    alert("Successfully pasted weights from clipboard into Custom Builder!");
+                } else if (parsed) {
+                    applyAllocationsToBuilder(parsed);
+                    alert("Successfully pasted internally copied weights into Custom Builder!");
+                } else {
+                    promptManualPaste();
+                }
+            }).catch(err => {
+                // Clipboard permission denied or failed, fallback to internal storage
+                if (parsed) {
+                    applyAllocationsToBuilder(parsed);
+                    alert("Successfully pasted internally copied weights into Custom Builder!");
+                } else {
+                    promptManualPaste();
+                }
+            });
+        } else {
+            // Clipboard API not supported, fallback to internal storage
+            if (parsed) {
+                applyAllocationsToBuilder(parsed);
+                alert("Successfully pasted internally copied weights into Custom Builder!");
+            } else {
+                promptManualPaste();
+            }
+        }
     }
 
     // --- CHART CONTROLLER ---
@@ -927,6 +2129,31 @@ document.addEventListener("DOMContentLoaded", () => {
         lucide.createIcons();
     }
 
+    function updateChartControls() {
+        if (!rebalanceToggleWrapper) return;
+        if (chartMode === "backtest") {
+            rebalanceToggleWrapper.classList.remove("hide");
+        } else {
+            rebalanceToggleWrapper.classList.add("hide");
+        }
+
+        // Toggle the Frontier Sandbox Sidebar next to the Chart
+        const sandboxSidebar = document.getElementById("chart-frontier-sandbox-sidebar");
+        if (sandboxSidebar) {
+            if (chartMode === "frontier") {
+                sandboxSidebar.classList.remove("hide");
+            } else {
+                sandboxSidebar.classList.add("hide");
+            }
+            // Trigger Chart.js resizing asynchronously to handle width changes cleanly
+            if (chartInstance) {
+                setTimeout(() => {
+                    chartInstance.resize();
+                }, 50);
+            }
+        }
+    }
+
     function drawDefaultChart() {
         chartMode = "comparison";
         selectedEtfs = [];
@@ -937,6 +2164,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function drawComparisonChart() {
         isolatedDatasetIndex = null;
         timeframeContainer.classList.remove("hide");
+        updateChartControls();
         const tickersToPlot = selectedEtfs.length > 0 ? selectedEtfs : ["STX40"]; // Fallback to JSE Top 40 benchmark
         const length = timeframeDays;
         const dateLabels = generateTradingDates(length);
@@ -949,8 +2177,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!etf) return null;
 
             // Extract price range
-            const rawPrices = etf.history.slice(-length);
-            const basePrice = rawPrices[0];
+            const rawPrices = etf.history ? etf.history.slice(-length) : [];
+            const basePrice = rawPrices.length > 0 ? rawPrices[0] : 1.0;
 
             // Pad with nulls at the beginning if ETF history is shorter than target length
             const pctReturns = [];
@@ -958,7 +2186,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 pctReturns.push(null);
             }
             rawPrices.forEach(price => {
-                pctReturns.push(parseFloat((((price - basePrice) / basePrice) * 100).toFixed(2)));
+                const val = basePrice !== 0 ? (((price - basePrice) / basePrice) * 100) : 0.0;
+                pctReturns.push(parseFloat(val.toFixed(2)));
             });
 
             // Get final return (ignoring nulls)
@@ -1097,11 +2326,11 @@ document.addEventListener("DOMContentLoaded", () => {
                                         const returnPct = ((finalVal - startingCapital) / startingCapital) * 100;
                                         const sign = returnPct >= 0 ? "+" : "";
                                         
-                                        if (dataset.type === 'portfolio') {
+                                        if (dataset.datasetType === 'portfolio') {
                                             returnLabels.push(`Portfolio: ${sign}${returnPct.toFixed(1)}%`);
-                                        } else if (dataset.type === 'custom_portfolio') {
+                                        } else if (dataset.datasetType === 'custom_portfolio') {
                                             returnLabels.push(`Custom Portfolio: ${sign}${returnPct.toFixed(1)}%`);
-                                        } else if (dataset.type === 'benchmark') {
+                                        } else if (dataset.datasetType === 'benchmark') {
                                             returnLabels.push(`Benchmark: ${sign}${returnPct.toFixed(1)}%`);
                                         }
                                     }
@@ -1228,16 +2457,22 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    function drawEfficientFrontier(frontierPoints, optimalPoint, currentPoint) {
+    function drawEfficientFrontier(frontierPoints, optimalPoint, currentPoint, minVolPoint) {
         chartMode = "frontier";
+        updateChartControls();
 
         // Hide standard timeframe buttons when viewing the frontier (since the frontier is calculated over full 250 days)
         timeframeContainer.classList.add("hide");
         clearChartBtn.classList.add("hide");
 
-        chartMainTitle.textContent = activePortfolioId === "ai"
-            ? "Modern Portfolio Theory: Efficient Frontier (AI)"
-            : "Modern Portfolio Theory: Efficient Frontier (Custom)";
+        const activeTab = document.querySelector(".nav-tab.active")?.dataset?.tab;
+        if (activeTab === "optimizer") {
+            chartMainTitle.textContent = "Modern Portfolio Theory: Efficient Frontier";
+        } else {
+            chartMainTitle.textContent = activePortfolioId === "ai"
+                ? "Modern Portfolio Theory: Efficient Frontier (AI)"
+                : "Modern Portfolio Theory: Efficient Frontier (Custom)";
+        }
         chartSubTitle.textContent = "Expected Annual Return vs Volatility (Risk) based on daily covariance metrics";
 
         const datasets = [];
@@ -1270,10 +2505,24 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
 
-        // 3. Current Portfolio dot (User's selection)
+        // 3. Minimum Volatility dot
+        if (minVolPoint) {
+            datasets.push({
+                label: "Minimum Risk (Min Vol)",
+                data: [minVolPoint],
+                backgroundColor: "#10b981", // Neon Green
+                borderColor: "#ffffff",     // White outline
+                borderWidth: 2,
+                pointRadius: 8,
+                pointHoverRadius: 10,
+                showLine: false
+            });
+        }
+
+        // 4. Current Portfolio dot (User's selection or Sandbox target)
         if (currentPoint) {
             datasets.push({
-                label: "My Current Allocation",
+                label: activeTab === "optimizer" ? "Sandbox Target" : "My Current Allocation",
                 data: [currentPoint],
                 backgroundColor: "#f59e0b", // Amber/Gold dot
                 borderColor: "#ffffff",     // White outline
@@ -1323,7 +2572,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dailyReturns = [];
         const meanReturns = [];
 
-        const minLen = Math.min(...universe.map(e => e.history.length));
+        const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
         universe.forEach((etf) => {
             const prices = etf.history.slice(-minLen);
             const returns = [];
@@ -1713,7 +2962,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const leftCount = leftNodes.length;
         const rightCount = rightNodes.length;
         const maxNodesCount = Math.max(leftCount, rightCount);
-        const H = Math.max(420, maxNodesCount * 42 + 90);
+        const H = Math.max(760, maxNodesCount * 65 + 120);
 
         const nodeWidth = 18;
 
@@ -1722,15 +2971,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const rightTotalWeight = rightNodes.reduce((a, b) => a + b.value, 0);
 
         // Calculate unified scale to ensure perfect flow conservation and ribbon alignment
-        const leftSpacing = 16;
-        const leftPaddingTop = 45;
-        const leftPaddingBottom = 45;
+        const leftSpacing = 28;
+        const leftPaddingTop = 50;
+        const leftPaddingBottom = 50;
         const leftTotalSpacing = (leftCount - 1) * leftSpacing;
         const leftAvailHeight = H - leftPaddingTop - leftPaddingBottom - leftTotalSpacing;
 
-        const rightSpacing = 12;
-        const rightPaddingTop = 45;
-        const rightPaddingBottom = 45;
+        const rightSpacing = 22;
+        const rightPaddingTop = 50;
+        const rightPaddingBottom = 50;
         const rightTotalSpacing = (rightCount - 1) * rightSpacing;
         const rightAvailHeight = H - rightPaddingTop - rightPaddingBottom - rightTotalSpacing;
 
@@ -1754,15 +3003,16 @@ document.addEventListener("DOMContentLoaded", () => {
             currentRightY += node.h + rightSpacing;
         });
 
+        const leftRequiredHeight = leftNodes.length > 0 ? (currentLeftY - leftSpacing + leftPaddingBottom) : 0;
+        const rightRequiredHeight = rightNodes.length > 0 ? (currentRightY - rightSpacing + rightPaddingBottom) : 0;
+        const finalH = Math.ceil(Math.max(H, leftRequiredHeight, rightRequiredHeight));
+
         // Keep track of flowing heights for each node to draw connections perfectly
         const leftOutOffsets = {};
         const rightInOffsets = {};
 
         leftNodes.forEach(node => { leftOutOffsets[node.ticker] = 0; });
         rightNodes.forEach(node => { rightInOffsets[node.name] = 0; });
-
-        // Render links (Bezier curved ribbons)
-        let linksHtml = "";
 
         // Map ETF tickers to standard chart colors for branding
         const chartColors = [
@@ -1773,6 +3023,26 @@ document.addEventListener("DOMContentLoaded", () => {
             "#ef4444", // Rose
             "#3b82f6"  // Sapphire Blue
         ];
+
+        // 4. Generate dynamic SVG definitions for horizontal gradients
+        let defsHtml = `<defs>`;
+        finalLinks.forEach(link => {
+            const etfIdx = universe.findIndex(e => e.ticker === link.from);
+            const flowColor = chartColors[etfIdx % chartColors.length];
+            const destColor = (link.to === "Other Underlying Assets") ? "#94a3b8" : "#a855f7";
+            const gradId = `grad-${link.from.replace(/[^a-zA-Z0-9]/g, '_')}-${link.to.replace(/[^a-zA-Z0-9]/g, '_')}`;
+
+            defsHtml += `
+                <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="${flowColor}"></stop>
+                    <stop offset="100%" stop-color="${destColor}"></stop>
+                </linearGradient>
+            `;
+        });
+        defsHtml += `</defs>`;
+
+        // Render links (Bezier curved ribbons)
+        let linksHtml = "";
 
         finalLinks.forEach(link => {
             const leftNode = leftNodes.find(n => n.ticker === link.from);
@@ -1800,14 +3070,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const cp1x = x1 - dx * 0.4;
             const cp1y = y1;
 
-            const etfIdx = universe.findIndex(e => e.ticker === link.from);
-            const flowColor = chartColors[etfIdx % chartColors.length];
-
-            // Descriptive tooltip text
-            const linkTooltip = `${link.from} Allocates ${link.value.toFixed(2)}% of Portfolio to ${link.to}`;
+            const gradId = `grad-${link.from.replace(/[^a-zA-Z0-9]/g, '_')}-${link.to.replace(/[^a-zA-Z0-9]/g, '_')}`;
 
             linksHtml += `<path class="sankey-link" d="M ${x0} ${y0} C ${cp0x} ${cp0y}, ${cp1x} ${cp1y}, ${x1} ${y1}" 
-                                stroke="${flowColor}" stroke-width="${strokeWidth}" opacity="0.18" title="${linkTooltip}"></path>`;
+                                stroke="url(#${gradId})" stroke-width="${strokeWidth}" opacity="0.18" 
+                                data-from="${link.from}" data-to="${link.to}" data-value="${link.value.toFixed(2)}"></path>`;
         });
 
         // Render Nodes & Labels
@@ -1817,7 +3084,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const nodeColor = chartColors[etfIdx % chartColors.length];
 
             leftNodesHtml += `
-                <g>
+                <g class="sankey-node-group" data-ticker="${node.ticker}">
                     <rect class="sankey-node sankey-node-left" x="${node.x}" y="${node.y}" width="${nodeWidth}" height="${node.h}" style="fill: ${nodeColor}; stroke: ${nodeColor}; fill-opacity: 0.15; stroke-width: 1.5;"></rect>
                     <text class="sankey-label sankey-label-left" x="${node.x - 12}" y="${node.y + (node.h / 2) + 4}">${node.ticker}</text>
                     <text class="sankey-value-sub sankey-label-left" x="${node.x - 12}" y="${node.y + (node.h / 2) + 15}">${node.weight}%</text>
@@ -1832,7 +3099,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const nodeFillColor = isOther ? "rgba(255,255,255,0.03)" : "rgba(168, 85, 247, 0.12)";
 
             rightNodesHtml += `
-                <g>
+                <g class="sankey-node-group" data-name="${node.name}">
                     <rect class="sankey-node sankey-node-right" x="${node.x}" y="${node.y}" width="${nodeWidth}" height="${node.h}" style="fill: ${nodeFillColor}; stroke: ${nodeStrokeColor}; stroke-width: 1.5;"></rect>
                     <text class="sankey-label sankey-label-right" x="${node.x + nodeWidth + 12}" y="${node.y + (node.h / 2) + 4}">${node.name.length > 32 ? node.name.substring(0, 29) + '...' : node.name}</text>
                     <text class="sankey-value-sub sankey-label-right" x="${node.x + nodeWidth + 12}" y="${node.y + (node.h / 2) + 15}">${node.value.toFixed(2)}% of port</text>
@@ -1842,7 +3109,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Assemble entire SVG element
         sankeyContainer.innerHTML = `
-            <svg class="sankey-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+            <svg class="sankey-svg" viewBox="0 0 ${W} ${finalH}" style="height: ${finalH}px; min-width: ${W}px; width: 100%;" xmlns="http://www.w3.org/2000/svg">
+                ${defsHtml}
                 <!-- Group of background links -->
                 <g>${linksHtml}</g>
                 <!-- Groups of left and right nodes -->
@@ -1850,6 +3118,158 @@ document.addEventListener("DOMContentLoaded", () => {
                 <g>${rightNodesHtml}</g>
             </svg>
         `;
+
+        // 5. Initialize/bind dynamic tooltips and connected highlighting logic
+        let tooltip = document.getElementById("sankey-tooltip");
+        if (!tooltip) {
+            tooltip = document.createElement("div");
+            tooltip.id = "sankey-tooltip";
+            tooltip.className = "sankey-tooltip";
+            document.body.appendChild(tooltip);
+        }
+
+        const svgElement = sankeyContainer.querySelector(".sankey-svg");
+        const allLinks = svgElement.querySelectorAll(".sankey-link");
+        const allNodeGroups = svgElement.querySelectorAll(".sankey-node-group");
+
+        function resetHighlight() {
+            allLinks.forEach(link => {
+                link.classList.remove("active", "dimmed");
+            });
+            allNodeGroups.forEach(group => {
+                const rect = group.querySelector(".sankey-node");
+                const label = group.querySelector(".sankey-label");
+                if (rect) rect.classList.remove("active", "dimmed");
+                if (label) label.classList.remove("active", "dimmed");
+            });
+        }
+
+        function moveTooltip(e) {
+            // Offset positioning slightly to avoid clipping the cursor
+            tooltip.style.left = `${e.clientX}px`;
+            tooltip.style.top = `${e.clientY}px`;
+        }
+
+        // Bind Link Hover Listeners
+        allLinks.forEach(link => {
+            const from = link.getAttribute("data-from");
+            const to = link.getAttribute("data-to");
+            const val = link.getAttribute("data-value");
+
+            link.addEventListener("mouseenter", () => {
+                allLinks.forEach(l => {
+                    if (l === link) {
+                        l.classList.add("active");
+                    } else {
+                        l.classList.add("dimmed");
+                    }
+                });
+
+                allNodeGroups.forEach(group => {
+                    const rect = group.querySelector(".sankey-node");
+                    const label = group.querySelector(".sankey-label");
+                    const ticker = group.getAttribute("data-ticker");
+                    const name = group.getAttribute("data-name");
+
+                    if (ticker === from || name === to) {
+                        if (rect) rect.classList.add("active");
+                        if (label) label.classList.add("active");
+                    } else {
+                        if (rect) rect.classList.add("dimmed");
+                        if (label) label.classList.add("dimmed");
+                    }
+                });
+
+                tooltip.innerHTML = `
+                    <div class="sankey-tooltip-header">Capital Flow Path</div>
+                    <div class="sankey-tooltip-body">
+                        <strong>${from}</strong> allocates <span class="sankey-tooltip-metric">${val}%</span> of total portfolio assets to <strong>${to}</strong>.
+                    </div>
+                `;
+                tooltip.classList.add("visible");
+            });
+
+            link.addEventListener("mousemove", moveTooltip);
+
+            link.addEventListener("mouseleave", () => {
+                resetHighlight();
+                tooltip.classList.remove("visible");
+            });
+        });
+
+        // Bind Node Hover Listeners
+        allNodeGroups.forEach(group => {
+            const ticker = group.getAttribute("data-ticker");
+            const name = group.getAttribute("data-name");
+
+            group.addEventListener("mouseenter", () => {
+                const isLeft = !!ticker;
+                const nodeKey = isLeft ? ticker : name;
+                const rect = group.querySelector(".sankey-node");
+                const label = group.querySelector(".sankey-label");
+
+                if (rect) rect.classList.add("active");
+                if (label) label.classList.add("active");
+
+                let totalFlowVal = 0;
+                const connectedKeys = new Set();
+
+                allLinks.forEach(link => {
+                    const from = link.getAttribute("data-from");
+                    const to = link.getAttribute("data-to");
+                    const val = parseFloat(link.getAttribute("data-value"));
+
+                    if ((isLeft && from === nodeKey) || (!isLeft && to === nodeKey)) {
+                        link.classList.add("active");
+                        totalFlowVal += val;
+                        connectedKeys.add(isLeft ? to : from);
+                    } else {
+                        link.classList.add("dimmed");
+                    }
+                });
+
+                allNodeGroups.forEach(g => {
+                    if (g === group) return;
+                    const gTicker = g.getAttribute("data-ticker");
+                    const gName = g.getAttribute("data-name");
+                    const gKey = gTicker || gName;
+                    const gRect = g.querySelector(".sankey-node");
+                    const gLabel = g.querySelector(".sankey-label");
+
+                    if (connectedKeys.has(gKey)) {
+                        if (gRect) gRect.classList.add("active");
+                        if (gLabel) gLabel.classList.add("active");
+                    } else {
+                        if (gRect) gRect.classList.add("dimmed");
+                        if (gLabel) gLabel.classList.add("dimmed");
+                    }
+                });
+
+                if (isLeft) {
+                    tooltip.innerHTML = `
+                        <div class="sankey-tooltip-header">ETF Node Exposure</div>
+                        <div class="sankey-tooltip-body">
+                            Fund <strong>${nodeKey}</strong> accounts for <span class="sankey-tooltip-metric">${totalFlowVal.toFixed(1)}%</span> of the overall portfolio allocations.
+                        </div>
+                    `;
+                } else {
+                    tooltip.innerHTML = `
+                        <div class="sankey-tooltip-header">Holding Node Exposure</div>
+                        <div class="sankey-tooltip-body">
+                            Asset <strong>${nodeKey}</strong> accounts for <span class="sankey-tooltip-metric">${totalFlowVal.toFixed(2)}%</span> of total portfolio assets.
+                        </div>
+                    `;
+                }
+                tooltip.classList.add("visible");
+            });
+
+            group.addEventListener("mousemove", moveTooltip);
+
+            group.addEventListener("mouseleave", () => {
+                resetHighlight();
+                tooltip.classList.remove("visible");
+            });
+        });
     }
 
     // --- PORTFOLIO ANALYSIS SUITE ---
@@ -1910,12 +3330,14 @@ document.addEventListener("DOMContentLoaded", () => {
         isolatedDatasetIndex = null;
         timeframeContainer.classList.remove("hide");
         chartMode = "backtest";
+        updateChartControls();
         const portfolio = portfolios.find(p => p.id === pId);
         if (!portfolio) return;
 
         const length = timeframeDays;
         const dateLabels = generateTradingDates(length);
         const startingCapital = 10000;
+        const doRebalance = rebalanceCheckbox && rebalanceCheckbox.checked;
 
         chartMainTitle.textContent = `Backtesting: ${portfolio.name}`;
 
@@ -1924,39 +3346,75 @@ document.addEventListener("DOMContentLoaded", () => {
         const benchmarkCurve = [];
 
         const stx40Benchmark = etfs.find(e => e.ticker === "STX40");
-        const benchmarkPrices = stx40Benchmark.history.slice(-length);
-        const benchmarkBase = benchmarkPrices[0];
+        const benchmarkPrices = stx40Benchmark && stx40Benchmark.history ? stx40Benchmark.history.slice(-length) : [];
+        const benchmarkBase = benchmarkPrices.length > 0 ? benchmarkPrices[0] : 1.0;
+        const benchmarkL = benchmarkPrices.length;
+
+        let lastRebalanceDay = 0;
+        let currentAssetValues = {};
+
+        // Initialize values on day 0
+        Object.entries(portfolio.allocations).forEach(([ticker, weight]) => {
+            currentAssetValues[ticker] = startingCapital * (weight / 100);
+        });
 
         // Loop daily intervals
         for (let d = 0; d < length; d++) {
             let dayValue = 0;
 
-            // Backtest Portfolio
-            Object.entries(portfolio.allocations).forEach(([ticker, weight]) => {
-                const etf = etfs.find(e => e.ticker === ticker);
-                if (!etf) return;
+            if (doRebalance) {
+                // Backtest Portfolio with Monthly Rebalancing (every 21 trading days)
+                Object.entries(portfolio.allocations).forEach(([ticker, weight]) => {
+                    const etf = etfs.find(e => e.ticker === ticker);
+                    if (!etf) return;
 
-                const assetPrices = etf.history.slice(-length);
-                const assetBase = assetPrices[0];
-                const L = assetPrices.length;
-                const assetVal = d < (length - L) ? assetBase : assetPrices[d - (length - L)];
+                    const assetPrices = etf.history ? etf.history.slice(-length) : [];
+                    const L = assetPrices.length;
 
-                // Growth of this portion of capital
-                const allocationCapital = startingCapital * (weight / 100);
-                dayValue += allocationCapital * (assetVal / assetBase);
-            });
+                    const priceToday = L === 0 ? 1.0 : (d < (length - L) ? (assetPrices[0] || 1.0) : assetPrices[d - (length - L)]);
+                    const priceAtRebalance = L === 0 ? 1.0 : (lastRebalanceDay < (length - L) ? (assetPrices[0] || 1.0) : assetPrices[lastRebalanceDay - (length - L)]);
 
-            portfolioCurve.push(parseFloat(dayValue.toFixed(2)));
+                    const growth = priceAtRebalance !== 0 ? (priceToday / priceAtRebalance) : 1.0;
+                    dayValue += currentAssetValues[ticker] * growth;
+                });
+
+                portfolioCurve.push(parseFloat(dayValue.toFixed(2)));
+
+                // Trigger rebalancing at the end of the day if it's a rebalance interval (and not the very last day)
+                const isRebalanceDay = (d > 0 && d % 21 === 0 && d < length - 1);
+                if (isRebalanceDay) {
+                    Object.entries(portfolio.allocations).forEach(([ticker, weight]) => {
+                        currentAssetValues[ticker] = dayValue * (weight / 100);
+                    });
+                    lastRebalanceDay = d;
+                }
+            } else {
+                // Standard buy-and-hold (original code)
+                Object.entries(portfolio.allocations).forEach(([ticker, weight]) => {
+                    const etf = etfs.find(e => e.ticker === ticker);
+                    if (!etf) return;
+
+                    const assetPrices = etf.history ? etf.history.slice(-length) : [];
+                    const assetBase = assetPrices.length > 0 ? assetPrices[0] : 1.0;
+                    const L = assetPrices.length;
+                    const assetVal = L === 0 ? 1.0 : (d < (length - L) ? assetBase : assetPrices[d - (length - L)]);
+
+                    const allocationCapital = startingCapital * (weight / 100);
+                    const assetGrowth = assetBase !== 0 ? (assetVal / assetBase) : 1.0;
+                    dayValue += allocationCapital * assetGrowth;
+                });
+                portfolioCurve.push(parseFloat(dayValue.toFixed(2)));
+            }
 
             // Backtest Benchmark (STX40 Index)
-            const benchmarkVal = startingCapital * (benchmarkPrices[d] / benchmarkBase);
+            const benchmarkVal = benchmarkBase !== 0 ? (startingCapital * ((benchmarkL === 0 || d < (length - benchmarkL)) ? benchmarkBase : benchmarkPrices[d - (length - benchmarkL)]) / benchmarkBase) : startingCapital;
             benchmarkCurve.push(parseFloat(benchmarkVal.toFixed(2)));
         }
 
         const datasets = [
             {
                 label: `${portfolio.name} (Active)`,
-                type: 'portfolio',
+                datasetType: 'portfolio',
                 data: portfolioCurve,
                 borderColor: "#a855f7", // Premium Purple
                 backgroundColor: "rgba(168, 85, 247, 0.04)",
@@ -1968,7 +3426,7 @@ document.addEventListener("DOMContentLoaded", () => {
             },
             {
                 label: "JSE Benchmark Index (STX40)",
-                type: 'benchmark',
+                datasetType: 'benchmark',
                 data: benchmarkCurve,
                 borderColor: "rgba(255,255,255,0.22)",
                 backgroundColor: "transparent",
@@ -1991,7 +3449,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const benchSign = benchmarkReturnPct >= 0 ? "+" : "";
 
         const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
-        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} — [ Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% • Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        const strategyLabel = doRebalance ? "Rebalanced Monthly" : "Buy-and-Hold";
+        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) — [ Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% • Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
 
         renderChart(dateLabels, datasets, "ZAR");
     }
@@ -2024,6 +3483,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Add with default 0% allocation
         customAllocations[ticker] = 0;
+        saveCustomAllocations();
 
         // Re-populate select dropdown to filter out added asset
         populateBuilderSelectOptions();
@@ -2037,6 +3497,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function removeEtfFromCustomPortfolio(ticker) {
         delete customAllocations[ticker];
+        saveCustomAllocations();
 
         populateBuilderSelectOptions();
         renderCustomSliders();
@@ -2095,6 +3556,7 @@ document.addEventListener("DOMContentLoaded", () => {
             slider.addEventListener("input", (e) => {
                 const newVal = parseInt(e.target.value);
                 customAllocations[ticker] = newVal;
+                saveCustomAllocations();
                 document.getElementById(`val-tag-${ticker}`).textContent = `${newVal}%`;
                 recalculateCustomPortfolio();
             });
@@ -2105,6 +3567,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (newVal < 0) newVal = 0;
                 slider.value = newVal;
                 customAllocations[ticker] = newVal;
+                saveCustomAllocations();
                 document.getElementById(`val-tag-${ticker}`).textContent = `${newVal}%`;
                 recalculateCustomPortfolio();
             });
@@ -2114,6 +3577,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (newVal > 100) newVal = 100;
                 slider.value = newVal;
                 customAllocations[ticker] = newVal;
+                saveCustomAllocations();
                 document.getElementById(`val-tag-${ticker}`).textContent = `${newVal}%`;
                 recalculateCustomPortfolio();
             });
@@ -2233,7 +3697,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const dailyReturns = [];
             const meanReturns = [];
 
-            const minLen = Math.min(...universe.map(e => e.history.length));
+            const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
             universe.forEach((etf) => {
                 const prices = etf.history.slice(-minLen);
                 const returns = [];
@@ -2354,7 +3818,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dailyReturns = [];
         const meanReturns = [];
 
-        const minLen = Math.min(...universe.map(e => e.history.length));
+        const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
         universe.forEach((etf) => {
             const prices = etf.history.slice(-minLen);
             const returns = [];
@@ -2466,6 +3930,8 @@ document.addEventListener("DOMContentLoaded", () => {
             customAllocations[firstTicker] += diff;
         }
 
+        saveCustomAllocations();
+
         // 6. Refresh custom sliders list & bar charts
         renderCustomSliders();
         recalculateCustomPortfolio();
@@ -2478,9 +3944,11 @@ document.addEventListener("DOMContentLoaded", () => {
         isolatedDatasetIndex = null;
         timeframeContainer.classList.remove("hide");
         chartMode = "backtest";
+        updateChartControls();
         const length = timeframeDays;
         const dateLabels = generateTradingDates(length);
         const startingCapital = 10000;
+        const doRebalance = rebalanceCheckbox && rebalanceCheckbox.checked;
 
         chartMainTitle.textContent = `Backtesting: Custom Portfolio`;
         // Subtitle is dynamically generated below based on actual returns
@@ -2490,39 +3958,75 @@ document.addEventListener("DOMContentLoaded", () => {
         const benchmarkCurve = [];
 
         const stx40Benchmark = etfs.find(e => e.ticker === "STX40");
-        const benchmarkPrices = stx40Benchmark.history.slice(-length);
-        const benchmarkBase = benchmarkPrices[0];
+        const benchmarkPrices = stx40Benchmark && stx40Benchmark.history ? stx40Benchmark.history.slice(-length) : [];
+        const benchmarkBase = benchmarkPrices.length > 0 ? benchmarkPrices[0] : 1.0;
+        const benchmarkL = benchmarkPrices.length;
+
+        let lastRebalanceDay = 0;
+        let currentAssetValues = {};
+
+        // Initialize values on day 0
+        Object.entries(customAllocations).forEach(([ticker, weight]) => {
+            currentAssetValues[ticker] = startingCapital * (weight / 100);
+        });
 
         // Loop daily intervals
         for (let d = 0; d < length; d++) {
             let dayValue = 0;
 
-            // Backtest Custom Allocations
-            Object.entries(customAllocations).forEach(([ticker, weight]) => {
-                const etf = etfs.find(e => e.ticker === ticker);
-                if (!etf) return;
+            if (doRebalance) {
+                // Backtest Portfolio with Monthly Rebalancing (every 21 trading days)
+                Object.entries(customAllocations).forEach(([ticker, weight]) => {
+                    const etf = etfs.find(e => e.ticker === ticker);
+                    if (!etf) return;
 
-                const assetPrices = etf.history.slice(-length);
-                const assetBase = assetPrices[0];
-                const L = assetPrices.length;
-                const assetVal = d < (length - L) ? assetBase : assetPrices[d - (length - L)];
+                    const assetPrices = etf.history ? etf.history.slice(-length) : [];
+                    const L = assetPrices.length;
 
-                // Growth of this portion of capital
-                const allocationCapital = startingCapital * (weight / 100);
-                dayValue += allocationCapital * (assetVal / assetBase);
-            });
+                    const priceToday = L === 0 ? 1.0 : (d < (length - L) ? (assetPrices[0] || 1.0) : assetPrices[d - (length - L)]);
+                    const priceAtRebalance = L === 0 ? 1.0 : (lastRebalanceDay < (length - L) ? (assetPrices[0] || 1.0) : assetPrices[lastRebalanceDay - (length - L)]);
 
-            portfolioCurve.push(parseFloat(dayValue.toFixed(2)));
+                    const growth = priceAtRebalance !== 0 ? (priceToday / priceAtRebalance) : 1.0;
+                    dayValue += currentAssetValues[ticker] * growth;
+                });
+
+                portfolioCurve.push(parseFloat(dayValue.toFixed(2)));
+
+                // Trigger rebalancing at the end of the day if it's a rebalance interval (and not the very last day)
+                const isRebalanceDay = (d > 0 && d % 21 === 0 && d < length - 1);
+                if (isRebalanceDay) {
+                    Object.entries(customAllocations).forEach(([ticker, weight]) => {
+                        currentAssetValues[ticker] = dayValue * (weight / 100);
+                    });
+                    lastRebalanceDay = d;
+                }
+            } else {
+                // Standard buy-and-hold (original code)
+                Object.entries(customAllocations).forEach(([ticker, weight]) => {
+                    const etf = etfs.find(e => e.ticker === ticker);
+                    if (!etf) return;
+
+                    const assetPrices = etf.history ? etf.history.slice(-length) : [];
+                    const assetBase = assetPrices.length > 0 ? assetPrices[0] : 1.0;
+                    const L = assetPrices.length;
+                    const assetVal = L === 0 ? 1.0 : (d < (length - L) ? assetBase : assetPrices[d - (length - L)]);
+
+                    const allocationCapital = startingCapital * (weight / 100);
+                    const assetGrowth = assetBase !== 0 ? (assetVal / assetBase) : 1.0;
+                    dayValue += allocationCapital * assetGrowth;
+                });
+                portfolioCurve.push(parseFloat(dayValue.toFixed(2)));
+            }
 
             // Backtest Benchmark (STX40 Index)
-            const benchmarkVal = startingCapital * (benchmarkPrices[d] / benchmarkBase);
+            const benchmarkVal = benchmarkBase !== 0 ? (startingCapital * ((benchmarkL === 0 || d < (length - benchmarkL)) ? benchmarkBase : benchmarkPrices[d - (length - benchmarkL)]) / benchmarkBase) : startingCapital;
             benchmarkCurve.push(parseFloat(benchmarkVal.toFixed(2)));
         }
 
         const datasets = [
             {
                 label: "My Custom Portfolio",
-                type: 'custom_portfolio',
+                datasetType: 'custom_portfolio',
                 data: portfolioCurve,
                 borderColor: "#a855f7", // Premium Purple
                 backgroundColor: "rgba(168, 85, 247, 0.04)",
@@ -2534,7 +4038,7 @@ document.addEventListener("DOMContentLoaded", () => {
             },
             {
                 label: "JSE Benchmark Index (STX40)",
-                type: 'benchmark',
+                datasetType: 'benchmark',
                 data: benchmarkCurve,
                 borderColor: "rgba(255,255,255,0.22)",
                 backgroundColor: "transparent",
@@ -2556,7 +4060,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const benchSign = benchmarkReturnPct >= 0 ? "+" : "";
 
         const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
-        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} — [ Custom Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% • Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        const strategyLabel = doRebalance ? "Rebalanced Monthly" : "Buy-and-Hold";
+        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) — [ Custom Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% • Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
 
         renderChart(dateLabels, datasets, "ZAR");
     }
@@ -2577,7 +4082,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (targetTab === "explorer") {
                     portfoliosPanel.classList.add("hide");
                     explorerPanel.classList.remove("hide");
+                    if (optimizerPanel) optimizerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
                     // Re-render chart to fit new width
                     if (chartMode === "comparison") {
@@ -2588,7 +4095,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 } else if (targetTab === "portfolios") {
                     explorerPanel.classList.add("hide");
                     portfoliosPanel.classList.remove("hide");
+                    if (optimizerPanel) optimizerPanel.classList.add("hide");
                     chartModeToggle.classList.remove("hide");
+                    if (chartMode === "backtest") {
+                        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
+                    }
 
                     // Reset toggle button highlights
                     btnModeBacktest.classList.add("active");
@@ -2605,6 +4116,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     } else {
                         renderPortfolioPanel(activePortfolioId);
                         backtestPortfolio(activePortfolioId);
+                    }
+                } else if (targetTab === "optimizer") {
+                    explorerPanel.classList.add("hide");
+                    portfoliosPanel.classList.add("hide");
+                    if (optimizerPanel) optimizerPanel.classList.remove("hide");
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+
+                    if (optimizerFrontierPoints && optimizerFrontierPoints.length > 0) {
+                        drawEfficientFrontier(optimizerFrontierPoints, optimizerOptimalPoint, optimizerCurrentPoint, optimizerMinVolPoint);
+                    } else {
+                        showChartOverlay("Efficient Frontier Sandbox", "Select ETFs from the list below and click 'Run Markowitz Solver' to compile their frontier scatter plot.");
                     }
                 }
             });
@@ -2627,6 +4150,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
             renderEtfCards();
         });
+
+        // Rebalance Checkbox change listener
+        if (rebalanceCheckbox) {
+            rebalanceCheckbox.addEventListener("change", () => {
+                if (chartMode === "backtest") {
+                    if (activePortfolioId === "custom") {
+                        backtestCustomPortfolio();
+                    } else {
+                        backtestPortfolio(activePortfolioId);
+                    }
+                }
+            });
+        }
 
         // Timeframe selector
         timeframeContainer.addEventListener("click", (e) => {
@@ -2660,6 +4196,11 @@ document.addEventListener("DOMContentLoaded", () => {
             portfolioTabs.querySelectorAll(".portfolio-tab").forEach(t => t.classList.remove("active"));
             tab.classList.add("active");
             activePortfolioId = tab.dataset.portfolio;
+
+            // Auto-check rebalancing for the AI Optimized Portfolio
+            if (activePortfolioId === "ai") {
+                if (rebalanceCheckbox) rebalanceCheckbox.checked = true;
+            }
 
             // Reset chart mode visual toggles to Backtest Returns Curve by default
             btnModeBacktest.classList.add("active");
@@ -2702,6 +4243,12 @@ document.addEventListener("DOMContentLoaded", () => {
             optimizeCustomWeights();
         });
 
+        // Paste custom weights click listener
+        const pasteCustomWeightsBtn = document.getElementById("paste-custom-weights-btn");
+        if (pasteCustomWeightsBtn) {
+            pasteCustomWeightsBtn.addEventListener("click", pasteCopiedWeightsIntoBuilder);
+        }
+
         // Backtest custom portfolio click
         backtestCustomBtn.addEventListener("click", backtestCustomPortfolio);
 
@@ -2709,6 +4256,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnModeBacktest.addEventListener("click", () => {
             btnModeBacktest.classList.add("active");
             btnModeFrontier.classList.remove("active");
+            if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
             if (activePortfolioId === "custom") {
                 backtestCustomPortfolio();
             } else {
@@ -2719,6 +4267,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnModeFrontier.addEventListener("click", () => {
             btnModeFrontier.classList.add("active");
             btnModeBacktest.classList.remove("active");
+            if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
             if (activePortfolioId === "ai") {
                 const aiPortfolio = portfolios.find(p => p.id === "ai");
@@ -2752,96 +4301,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const builderIssuerFilter = document.getElementById("builder-issuer-filter");
         builderIssuerFilter.addEventListener("change", populateBuilderSelectOptions);
 
-        // Toggle Register Custom ETF Form
-        const openRegisterFormBtn = document.getElementById("open-register-form-btn");
-        const registerFormContainer = document.getElementById("register-form-container");
-        const cancelRegisterBtn = document.getElementById("cancel-register-btn");
-        const customEtfForm = document.getElementById("custom-etf-form");
-
-        openRegisterFormBtn.addEventListener("click", () => {
-            registerFormContainer.classList.toggle("hide");
-            if (!registerFormContainer.classList.contains("hide")) {
-                document.getElementById("form-ticker").focus();
-            }
-        });
-
-        cancelRegisterBtn.addEventListener("click", () => {
-            registerFormContainer.classList.add("hide");
-            customEtfForm.reset();
-        });
-
-        customEtfForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-
-            const ticker = document.getElementById("form-ticker").value.trim().toUpperCase();
-            const name = document.getElementById("form-name").value.trim();
-            const issuer = document.getElementById("form-issuer").value;
-            const assetClass = document.getElementById("form-class").value;
-            const risk = document.getElementById("form-risk").value;
-            const ter = parseFloat(document.getElementById("form-ter").value);
-            const yieldVal = parseFloat(document.getElementById("form-yield").value);
-            const price = parseFloat(document.getElementById("form-price").value);
-            const desc = document.getElementById("form-desc").value.trim();
-
-            // Validate Ticker uniqueness
-            if (etfs.some(etf => etf.ticker === ticker)) {
-                alert(`Error: JSE ETF with ticker code '${ticker}' is already registered! Please use a unique ticker.`);
-                return;
-            }
-
-            // Construct new ETF
-            const newEtf = {
-                ticker,
-                name,
-                issuer,
-                assetClass,
-                risk,
-                ter,
-                yield: yieldVal,
-                inception: new Date().toISOString().split('T')[0],
-                startPrice: price,
-                description: desc
-            };
-
-            // Call pricing engine
-            newEtf.history = generatePriceHistory(newEtf);
-
-            // Compute statistics
-            const current = newEtf.history[newEtf.history.length - 1];
-            const d30 = newEtf.history[newEtf.history.length - 21] || newEtf.history[0];
-            const d90 = newEtf.history[newEtf.history.length - 63] || newEtf.history[0];
-            const d180 = newEtf.history[newEtf.history.length - 126] || newEtf.history[0];
-            const d250 = newEtf.history[0];
-
-            newEtf.r30 = parseFloat(((current - d30) / d30 * 100).toFixed(2));
-            newEtf.r90 = parseFloat(((current - d90) / d90 * 100).toFixed(2));
-            newEtf.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
-            newEtf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
-
-            // Enrich with custom dividend frequency and top 10 holdings
-            enrichEtfMetadata(newEtf);
-
-            // Push to memory
-            etfs.push(newEtf);
-
-            // Refresh UI components
-            populateIssuerDropdowns();
-            renderEtfCards();
-            populateBuilderSelectOptions();
-            showEtfDetails(ticker);
-
-            // Clear the chart and auto compare the newly created ETF
-            chartMode = "comparison";
-            selectedEtfs = [ticker];
-            updateComparisonChips();
-            drawComparisonChart();
-
-            // Close panel and reset inputs
-            customEtfForm.reset();
-            registerFormContainer.classList.add("hide");
-
-            alert(`JSE ETF '${ticker}' has been successfully registered and generated. It has been plotted on the chart and loaded in the Registry & Custom Builder!`);
-        });
 
         // Export Monthly Performance Matrix to Excel (CSV)
         const exportMatrixBtn = document.getElementById("export-matrix-excel-btn");
@@ -2880,6 +4339,369 @@ document.addEventListener("DOMContentLoaded", () => {
                 link.click();
                 document.body.removeChild(link);
             });
+        }
+
+        // Bind AI Analyst Click Listeners
+        const portfolioAiBtn = document.getElementById("portfolio-ai-btn");
+        if (portfolioAiBtn) {
+            portfolioAiBtn.addEventListener("click", () => triggerAiHoldingsAnalysis("portfolio"));
+        }
+
+        const builderAiBtn = document.getElementById("builder-ai-btn");
+        if (builderAiBtn) {
+            builderAiBtn.addEventListener("click", () => triggerAiHoldingsAnalysis("builder"));
+        }
+
+        const portfolioKeyInput = document.getElementById("portfolio-gemini-key");
+        const builderKeyInput = document.getElementById("builder-gemini-key");
+        
+        if (portfolioKeyInput) {
+            portfolioKeyInput.addEventListener("input", (e) => {
+                const value = e.target.value.trim();
+                localStorage.setItem("gemini_api_key", value);
+                const bKey = document.getElementById("builder-gemini-key");
+                if (bKey) bKey.value = value;
+                const rKey = document.getElementById("registry-gemini-key");
+                if (rKey) rKey.value = value;
+            });
+        }
+        
+        if (builderKeyInput) {
+            builderKeyInput.addEventListener("input", (e) => {
+                const value = e.target.value.trim();
+                localStorage.setItem("gemini_api_key", value);
+                const pKey = document.getElementById("portfolio-gemini-key");
+                if (pKey) pKey.value = value;
+                const rKey = document.getElementById("registry-gemini-key");
+                if (rKey) rKey.value = value;
+            });
+        }
+
+        // Markowitz Optimizer Event Listeners
+        const optRunBtn = document.getElementById("opt-run-btn");
+        if (optRunBtn) {
+            optRunBtn.addEventListener("click", runMarkowitzOptimization);
+        }
+
+        const optMsLoadBtn = document.getElementById("opt-ms-load-btn");
+        if (optMsLoadBtn) {
+            optMsLoadBtn.addEventListener("click", () => loadOptimizerWeightsIntoBuilder("ms"));
+        }
+
+        const optMsCopyBtn = document.getElementById("opt-ms-copy-btn");
+        if (optMsCopyBtn) {
+            optMsCopyBtn.addEventListener("click", () => copyOptimizerWeights("ms"));
+        }
+
+        const optMvLoadBtn = document.getElementById("opt-mv-load-btn");
+        if (optMvLoadBtn) {
+            optMvLoadBtn.addEventListener("click", () => loadOptimizerWeightsIntoBuilder("mv"));
+        }
+
+        const optMvCopyBtn = document.getElementById("opt-mv-copy-btn");
+        if (optMvCopyBtn) {
+            optMvCopyBtn.addEventListener("click", () => copyOptimizerWeights("mv"));
+        }
+
+        const optSbLoadBtn = document.getElementById("opt-sb-load-btn");
+        if (optSbLoadBtn) {
+            optSbLoadBtn.addEventListener("click", () => loadOptimizerWeightsIntoBuilder("sb"));
+        }
+
+        const optSbCopyBtn = document.getElementById("opt-sb-copy-btn");
+        if (optSbCopyBtn) {
+            optSbCopyBtn.addEventListener("click", () => copyOptimizerWeights("sb"));
+        }
+    }
+
+    // --- AI HOLDINGS SIMILARITY & OVERLAP ANALYST ---
+    function calculateHoldingsOverlap(universe, allocations) {
+        const holdingsMap = {}; // stock name -> { etfWeights: {}, portfolioWeights: {}, totalPortfolioWeight: 0 }
+
+        universe.forEach(etf => {
+            const etfWeight = allocations[etf.ticker] || 0;
+            if (etfWeight <= 0) return;
+
+            if (etf.holdings && etf.holdings.length > 0) {
+                let holdingSum = 0;
+                etf.holdings.forEach(h => {
+                    holdingSum += h.weight;
+                    const portWeight = etfWeight * (h.weight / 100);
+
+                    if (!holdingsMap[h.name]) {
+                        holdingsMap[h.name] = { etfWeights: {}, portfolioWeights: {}, totalPortfolioWeight: 0 };
+                    }
+                    holdingsMap[h.name].etfWeights[etf.ticker] = h.weight;
+                    holdingsMap[h.name].portfolioWeights[etf.ticker] = portWeight;
+                    holdingsMap[h.name].totalPortfolioWeight += portWeight;
+                });
+
+                const remainingWeight = 100 - holdingSum;
+                if (remainingWeight > 0.01) {
+                    const portWeight = etfWeight * (remainingWeight / 100);
+                    const name = "Other Underlying Assets (" + etf.ticker + ")";
+                    holdingsMap[name] = {
+                        etfWeights: { [etf.ticker]: remainingWeight },
+                        portfolioWeights: { [etf.ticker]: portWeight },
+                        totalPortfolioWeight: portWeight
+                    };
+                }
+            } else {
+                const name = "Other Underlying Assets (" + etf.ticker + ")";
+                holdingsMap[name] = {
+                    etfWeights: { [etf.ticker]: 100 },
+                    portfolioWeights: { [etf.ticker]: etfWeight },
+                    totalPortfolioWeight: etfWeight
+                };
+            }
+        });
+
+        // Filter for overlaps (assets held by > 1 ETF in the portfolio)
+        const overlaps = [];
+        let totalOverlapPct = 0;
+
+        Object.entries(holdingsMap).forEach(([name, data]) => {
+            const contributingEtfs = Object.keys(data.etfWeights);
+            if (contributingEtfs.length > 1) {
+                overlaps.push({
+                    name,
+                    ...data,
+                    contributingEtfs
+                });
+                totalOverlapPct += data.totalPortfolioWeight;
+            }
+        });
+
+        overlaps.sort((a, b) => b.totalPortfolioWeight - a.totalPortfolioWeight);
+
+        return {
+            overlaps,
+            totalOverlapPct,
+            allHoldings: holdingsMap
+        };
+    }
+
+    function generateLocalHeuristicReport(universe, allocations, overlapData) {
+        const { overlaps, totalOverlapPct } = overlapData;
+
+        let reportHtml = "";
+
+        reportHtml += `
+            <p style="font-size: 10px; color: var(--accent); font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 4px;">
+                <i data-lucide="check-circle" style="width:12px; height:12px; stroke-width:3;"></i> Rule-Based Local Analysis Complete (Unlock Full LLM reasoning with API key)
+            </p>
+            <h4>Portfolio Overlap & Similarities</h4>
+            <p>Studying the underlying constituents of the <strong>${universe.length} selected ETFs</strong> reveals a combined portfolio overlap of <span class="highlight-overlap">${totalOverlapPct.toFixed(2)}%</span>.</p>
+        `;
+
+        if (overlaps.length > 0) {
+            reportHtml += `<p>The following assets are shared across multiple ETFs in your portfolio, creating unintended concentration risk:</p><ul>`;
+            overlaps.forEach(o => {
+                const etfShares = Object.entries(o.etfWeights).map(([t, w]) => `<strong>${t}</strong> (${w.toFixed(1)}%)`).join(" and ");
+                reportHtml += `
+                    <li>
+                        <strong>${o.name}</strong> accounts for <span class="highlight-overlap">${o.totalPortfolioWeight.toFixed(2)}%</span> of your total portfolio, held in both ${etfShares}.
+                    </li>
+                `;
+            });
+            reportHtml += `</ul>`;
+        } else {
+            reportHtml += `<p class="highlight-ok"><i data-lucide="shield-check" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:4px;"></i> Zero direct underlying stock overlap detected! The selected funds have completely disjoint stock books.</p>`;
+        }
+
+        reportHtml += `<h4>Structural Differences & Divergences</h4>`;
+        reportHtml += `<p>Although they reside in the same portfolio, the selected funds have key differences in strategy and focus:</p><ul>`;
+
+        universe.forEach(etf => {
+            reportHtml += `
+                <li>
+                    <strong>${etf.ticker} (${etf.issuer})</strong>: Focuses on the <span class="highlight-info">${etf.assetClass}</span> asset class with a <span class="highlight-info">${etf.risk} Risk</span> profile and a fee (TER) of <strong>${etf.ter.toFixed(2)}%</strong>.
+                </li>
+            `;
+        });
+        reportHtml += `</ul>`;
+
+        let verdictClass = "highlight-ok";
+        let verdictText = "High Diversification Benefit";
+        let verdictDesc = "The portfolio contains funds with little to no holdings overlap and spans multiple distinct asset classes, providing excellent risk reduction.";
+
+        if (totalOverlapPct > 40) {
+            verdictClass = "highlight-overlap";
+            verdictText = "Low Diversification Benefit (High Concentration)";
+            verdictDesc = "More than 40% of your portfolio flows into identical underlying stocks. You may be paying double management fees for similar exposure. Consider swapping index funds with overlapping books.";
+        } else if (totalOverlapPct > 15) {
+            verdictClass = "highlight-info";
+            verdictText = "Medium Diversification Benefit";
+            verdictDesc = "There is minor overlap in core holdings, typical for portfolios combining general equity and sector-specific equity index funds. The portfolio is reasonably balanced.";
+        }
+
+        reportHtml += `
+            <div class="ai-verdict-box">
+                <span class="filter-label" style="font-size: 8px;">Diversification Verdict</span>
+                <h5 class="${verdictClass}" style="margin: 4px 0; font-size: 11px; font-weight: 800; text-transform: uppercase;">${verdictText}</h5>
+                <p style="margin: 0; font-size: 11px; line-height: 1.4; color: var(--text-secondary);">${verdictDesc}</p>
+            </div>
+        `;
+
+        return reportHtml;
+    }
+
+    async function generateGeminiLLMReport(universe, allocations, overlapData, apiKey) {
+        const { overlaps, totalOverlapPct } = overlapData;
+
+        const selectedEtfsDetails = universe.map(etf => {
+            const weight = allocations[etf.ticker];
+            const holdingsStr = (etf.holdings || []).map(h => `${h.name} (${h.weight.toFixed(1)}%)`).join(", ");
+            return `- ETF: ${etf.ticker} (${etf.name}) | Weight in Portfolio: ${weight}% | Asset Class: ${etf.assetClass} | Risk: ${etf.risk} | TER: ${etf.ter}% | Holdings: [${holdingsStr}]`;
+        }).join("\n");
+
+        const overlapsStr = overlaps.map(o => {
+            const etfDetails = Object.entries(o.etfWeights).map(([t, w]) => `${t}: ${w.toFixed(1)}% weight`).join(", ");
+            return `- Holding: ${o.name} | Total weighted portfolio exposure: ${o.totalPortfolioWeight.toFixed(2)}% | Held in ETFs: [${etfDetails}]`;
+        }).join("\n");
+
+        const prompt = `You are a highly experienced quantitative portfolio analyst and advisor.
+Analyze the following JSE ETF portfolio allocations and their underlying holdings to identify similarities and differences:
+
+ETFS IN PORTFOLIO:
+${selectedEtfsDetails}
+
+OVERLAPPING CONSTITUENTS (Stocks held by multiple selected ETFs):
+Combined portfolio weight overlap: ${totalOverlapPct.toFixed(2)}%
+${overlapsStr || "No overlapping stocks detected."}
+
+Generate a premium investment analysis report including:
+1. **Holdings Overlap & Concentration Risk (Similarities)**: Point out which stocks are shared between the ETFs, evaluate the concentration risk, and explain whether the overlap is healthy.
+2. **Structural Divergences (Differences)**: Contrast the investment philosophies, sectors, geography (SA vs global), asset classes, fees, and dividend schedules of the selected ETFs.
+3. **Actionable Diversification Verdict**: Assess the overall diversification quality. Provide specific, realistic recommendations (e.g. adding fixed income, gold, or sector-specific funds) to improve efficiency.
+
+FORMATTING RULES:
+- Use clean, professional HTML.
+- Write headings using <h4>, paragraphs in <p>, lists in <ul>/<li>.
+- Emphasize important terms using <strong>.
+- Highlight metrics, overlap alerts, or positive indicators using the following predefined CSS classes:
+  - Class "highlight-overlap" for high overlap/risk warnings (renders red).
+  - Class "highlight-ok" for positive diversification indicators (renders green).
+  - Class "highlight-info" for general portfolio statistics (renders teal).
+- Put your final recommendation inside a div with class "ai-verdict-box".
+- DO NOT wrap the output in markdown block ticks like \`\`\`html or \`\`\`. Write raw HTML text only.
+- Write with professional, objective, and executive tone.`;
+
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{ text: prompt }]
+                    }]
+                })
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error?.message || `HTTP error ${response.status}`);
+            }
+
+            const data = await response.json();
+            let resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!resultText) {
+                throw new Error("Empty response received from Gemini LLM API.");
+            }
+
+            resultText = resultText.replace(/^\s*```html/i, "").replace(/^\s*```/i, "").replace(/```\s*$/i, "").trim();
+
+            return resultText;
+        } catch (err) {
+            console.error("Gemini API call failed:", err);
+            throw err;
+        }
+    }
+
+    async function triggerAiHoldingsAnalysis(panelId) {
+        const isCustom = panelId === "builder";
+
+        const wrapper = document.getElementById(`${panelId}-ai-analyst-wrapper`);
+        const keyInput = document.getElementById(`${panelId}-gemini-key`);
+        const resultBox = wrapper.querySelector(".ai-analyst-result-box");
+        const placeholder = wrapper.querySelector(".ai-result-placeholder");
+        const content = wrapper.querySelector(".ai-result-content");
+        const loading = wrapper.querySelector(".ai-result-loading");
+        const analyzeBtn = wrapper.querySelector(".ai-analyze-btn");
+
+        const apiKey = keyInput.value.trim();
+        if (apiKey) {
+            localStorage.setItem("gemini_api_key", apiKey);
+            const otherId = isCustom ? "portfolio" : "builder";
+            const otherInput = document.getElementById(`${otherId}-gemini-key`);
+            if (otherInput) otherInput.value = apiKey;
+            const regInput = document.getElementById("registry-gemini-key");
+            if (regInput) regInput.value = apiKey;
+        } else {
+            localStorage.removeItem("gemini_api_key");
+            const otherId = isCustom ? "portfolio" : "builder";
+            const otherInput = document.getElementById(`${otherId}-gemini-key`);
+            if (otherInput) otherInput.value = "";
+            const regInput = document.getElementById("registry-gemini-key");
+            if (regInput) regInput.value = "";
+        }
+
+        let activeTickers = [];
+        let allocations = {};
+
+        if (isCustom) {
+            activeTickers = Object.keys(customAllocations);
+            allocations = customAllocations;
+        } else {
+            const portfolio = portfolios.find(p => p.id === activePortfolioId);
+            if (portfolio) {
+                activeTickers = Object.keys(portfolio.allocations);
+                allocations = portfolio.allocations;
+            }
+        }
+
+        if (activeTickers.length < 2) {
+            alert("AI diversification analysis requires at least 2 selected ETFs in the portfolio to compare similarities and overlaps.");
+            return;
+        }
+
+        const universe = activeTickers.map(t => etfs.find(e => e.ticker === t)).filter(d => d !== undefined);
+        if (universe.length < 2) return;
+
+        analyzeBtn.disabled = true;
+        placeholder.classList.add("hide");
+        content.classList.add("hide");
+        loading.classList.remove("hide");
+
+        try {
+            const overlapData = calculateHoldingsOverlap(universe, allocations);
+
+            let reportHtml = "";
+            if (apiKey) {
+                reportHtml = await generateGeminiLLMReport(universe, allocations, overlapData, apiKey);
+            } else {
+                reportHtml = generateLocalHeuristicReport(universe, allocations, overlapData);
+            }
+
+            content.innerHTML = reportHtml;
+            loading.classList.add("hide");
+            content.classList.remove("hide");
+            lucide.createIcons();
+        } catch (err) {
+            console.error("AI Analysis failed:", err);
+            content.innerHTML = `
+                <div style="color: var(--danger); font-size: 11px; display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="alert-octagon" style="width: 16px; height: 16px;"></i>
+                    <span>AI Analysis Failed: ${err.message}. Please check your Gemini API key and internet connection, or clear the key to run the local analysis.</span>
+                </div>
+            `;
+            loading.classList.add("hide");
+            content.classList.remove("hide");
+            lucide.createIcons();
+        } finally {
+            analyzeBtn.disabled = false;
         }
     }
 

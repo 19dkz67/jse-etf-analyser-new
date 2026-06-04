@@ -7,6 +7,101 @@ document.addEventListener("DOMContentLoaded", () => {
         window.lucide.createIcons();
     }
 
+    // --- DYNAMIC BACKTESTER DATE LABELS ---
+    const updateBacktestDates = (anchorDateStr) => {
+        const endDate = new Date(anchorDateStr);
+        if (isNaN(endDate.getTime())) return;
+
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        
+        const endLabel = `${months[endDate.getMonth()]} ${endDate.getFullYear()} (Live)`;
+        
+        const midDate = new Date(endDate);
+        midDate.setMonth(endDate.getMonth() - 6);
+        const midLabel = `${months[midDate.getMonth()]} ${midDate.getFullYear()}`;
+        
+        const startDate = new Date(endDate);
+        startDate.setFullYear(endDate.getFullYear() - 1);
+        const startLabel = `${months[startDate.getMonth()]} ${startDate.getFullYear()}`;
+
+        const startEl = document.getElementById("backtest-date-start");
+        const midEl = document.getElementById("backtest-date-mid");
+        const endEl = document.getElementById("backtest-date-end");
+
+        if (startEl) startEl.textContent = startLabel;
+        if (midEl) midEl.textContent = midLabel;
+        if (endEl) endEl.textContent = endLabel;
+    };
+
+    // Initialize with fallback date
+    updateBacktestDates("2026-05-24");
+
+    // --- DYNAMIC DATABASE ETF COUNT & DATES ---
+    const updateEtfsCount = async () => {
+        const SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
+        
+        let count = 0;
+        if (window.JSE_DATA && window.JSE_DATA.etfs) {
+            count = window.JSE_DATA.etfs.length;
+        }
+
+        const statEl = document.getElementById("stat-etfs-count");
+        const explorerEl = document.getElementById("explorer-etfs-count");
+
+        // Synchronously set initial target to local data array length (fallback)
+        if (statEl) {
+            statEl.setAttribute("data-target", count.toString());
+        }
+        if (explorerEl) {
+            explorerEl.textContent = count.toString();
+        }
+
+        try {
+            if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                
+                // Fetch ETF count and latest price date in parallel
+                const [countRes, dateRes] = await Promise.all([
+                    supabaseClient.from('etfs').select('*', { count: 'exact', head: true }),
+                    supabaseClient.from('etf_price_history').select('trading_date').order('trading_date', { ascending: false }).limit(1)
+                ]);
+                
+                if (!countRes.error && countRes.count !== null) {
+                    count = countRes.count;
+                    console.log(`Dynamic ETF count loaded from Supabase: ${count}`);
+                    
+                    // Update elements with the fresh live count
+                    if (statEl) {
+                        statEl.setAttribute("data-target", count.toString());
+                        if (statEl.textContent !== "0") {
+                            statEl.textContent = count.toString();
+                        }
+                    }
+                    if (explorerEl) {
+                        explorerEl.textContent = count.toString();
+                    }
+                } else if (countRes.error) {
+                    console.warn("Supabase count query error:", countRes.error);
+                }
+
+                if (!dateRes.error && dateRes.data && dateRes.data.length > 0) {
+                    const latestDate = dateRes.data[0].trading_date;
+                    updateBacktestDates(latestDate);
+                    console.log(`Dynamic backtest dates aligned to: ${latestDate}`);
+                } else if (dateRes.error) {
+                    console.warn("Supabase date query error:", dateRes.error);
+                }
+            } else {
+                console.warn("Supabase SDK not loaded or credentials missing.");
+            }
+        } catch (err) {
+            console.warn("Error fetching dynamic database details:", err);
+        }
+    };
+
+    updateEtfsCount();
+
     // --- DYNAMIC STATISTICS COUNTER ANIMATIONS ---
     const stats = document.querySelectorAll(".stat-num");
     
