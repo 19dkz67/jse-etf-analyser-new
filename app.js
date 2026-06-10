@@ -4660,7 +4660,15 @@ FORMATTING RULES:
 
         // --- LIVE TRANSACTION TRACKER LISTENERS ---
         if (autoFetchPriceBtn) {
-            autoFetchPriceBtn.addEventListener("click", handleAutoFetchPrice);
+            autoFetchPriceBtn.addEventListener("click", () => handleAutoFetchPrice(true));
+        }
+
+        if (tradeTickerSelect) {
+            tradeTickerSelect.addEventListener("change", () => handleAutoFetchPrice(false));
+        }
+
+        if (tradeDateInput) {
+            tradeDateInput.addEventListener("change", () => handleAutoFetchPrice(false));
         }
 
         if (recordTradeForm) {
@@ -4716,8 +4724,7 @@ FORMATTING RULES:
                 const success = await saveTrackerTransaction(tx);
                 if (success) {
                     recordTradeForm.reset();
-                    const today = new Date().toISOString().split('T')[0];
-                    tradeDateInput.value = today;
+                    tradeDateInput.value = chartAnchorDate || new Date().toISOString().split('T')[0];
                     tradeFeesInput.value = "0.00";
                     showTrackerStatus(`🎉 Trade successfully logged! <strong>${type}</strong> ${qty.toLocaleString(undefined, {maximumFractionDigits:4})} shares of <strong>${ticker}</strong> @ ${formatZar(price)} (Total: ${formatZar((qty * price) + (type === 'BUY' ? fees : -fees))}).`, "success");
                 }
@@ -4753,8 +4760,7 @@ FORMATTING RULES:
                 const success = await saveTrackerCashEntry(entry);
                 if (success) {
                     recordCashForm.reset();
-                    const today = new Date().toISOString().split('T')[0];
-                    cashDateInput.value = today;
+                    cashDateInput.value = chartAnchorDate || new Date().toISOString().split('T')[0];
                     showTrackerStatus(`🎉 Cash entry successfully logged! <strong>${type}</strong> of <strong>${formatZar(amount)}</strong>.`, "success");
                 }
             });
@@ -4810,6 +4816,14 @@ FORMATTING RULES:
                     console.error("Clipboard copy failed:", err);
                     alert("Failed to copy SQL code. Please select and copy manually.");
                 });
+            });
+        }
+
+        const closeTrackerStatusBtn = document.getElementById("btn-close-tracker-status");
+        if (closeTrackerStatusBtn) {
+            closeTrackerStatusBtn.addEventListener("click", () => {
+                const statusArea = document.getElementById("tracker-status-message-area");
+                if (statusArea) statusArea.classList.add("hide");
             });
         }
     }
@@ -5112,9 +5126,9 @@ FORMATTING RULES:
     async function initTrackerSyncMode() {
         populateTrackerTickerDropdown();
 
-        const today = new Date().toISOString().split('T')[0];
-        if (tradeDateInput) tradeDateInput.value = today;
-        if (cashDateInput) cashDateInput.value = today;
+        const defaultDate = chartAnchorDate || new Date().toISOString().split('T')[0];
+        if (tradeDateInput) tradeDateInput.value = defaultDate;
+        if (cashDateInput) cashDateInput.value = defaultDate;
 
         const savedDrip = localStorage.getItem("tracker_drip_enabled");
         if (savedDrip !== null) {
@@ -5238,7 +5252,7 @@ FORMATTING RULES:
                 if (error) throw error;
             } catch (err) {
                 console.error("Failed to save transaction to Supabase:", err);
-                alert("Cloud write failed! Transaction was not synced.");
+                showTrackerStatus(`❌ Cloud write failed! Transaction was not synced to Supabase. Error: ${err.message || err}`, "error");
                 return false;
             }
         }
@@ -5261,7 +5275,7 @@ FORMATTING RULES:
                 if (error) throw error;
             } catch (err) {
                 console.error("Failed to save cash entry to Supabase:", err);
-                alert("Cloud write failed! Cash event was not synced.");
+                showTrackerStatus(`❌ Cloud write failed! Cash event was not synced to Supabase. Error: ${err.message || err}`, "error");
                 return false;
             }
         }
@@ -5284,7 +5298,7 @@ FORMATTING RULES:
                 if (error) throw error;
             } catch (err) {
                 console.error("Failed to delete transaction from Supabase:", err);
-                alert("Failed to delete from cloud database.");
+                showTrackerStatus(`❌ Failed to delete transaction from cloud database. Error: ${err.message || err}`, "error");
                 return;
             }
         } else {
@@ -5302,7 +5316,7 @@ FORMATTING RULES:
                 if (error) throw error;
             } catch (err) {
                 console.error("Failed to delete cash ledger entry from Supabase:", err);
-                alert("Failed to delete from cloud database.");
+                showTrackerStatus(`❌ Failed to delete cash ledger entry from cloud database. Error: ${err.message || err}`, "error");
                 return;
             }
         } else {
@@ -5744,12 +5758,14 @@ FORMATTING RULES:
         });
     }
 
-    async function handleAutoFetchPrice() {
+    async function handleAutoFetchPrice(isManual = false) {
         const ticker = tradeTickerSelect.value;
         const dateStr = tradeDateInput.value;
 
         if (!ticker || !dateStr) {
-            alert("Please select an ETF and enter a trade date first.");
+            if (isManual) {
+                showTrackerStatus("⚠️ Please select an ETF and enter a trade date first.", "error");
+            }
             return;
         }
 
@@ -5796,12 +5812,17 @@ FORMATTING RULES:
             if (price !== null) {
                 tradePriceInput.value = price.toFixed(2);
                 console.log(`Fetched price for ${ticker} on ${dateStr}: R${price}`);
+                // Clear any previous error message if price fetching succeeded
+                const statusArea = document.getElementById("tracker-status-message-area");
+                if (statusArea && !statusArea.classList.contains("hide")) {
+                    statusArea.classList.add("hide");
+                }
             } else {
-                alert(`Could not retrieve price for ${ticker} on ${dateStr}. Please enter the share price manually.`);
+                showTrackerStatus(`⚠️ Could not retrieve price for <strong>${ticker}</strong> on ${dateStr}. Please enter the share price manually.`, "error");
             }
         } catch (err) {
             console.error("Auto fetch price failed:", err);
-            alert("Error fetching price. Please enter manually.");
+            showTrackerStatus(`⚠️ Error fetching price for <strong>${ticker}</strong> on ${dateStr}. Please enter manually.`, "error");
         } finally {
             autoFetchPriceBtn.disabled = false;
             autoFetchPriceBtn.innerHTML = originalText;
