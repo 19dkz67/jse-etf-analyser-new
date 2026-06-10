@@ -5373,7 +5373,7 @@ FORMATTING RULES:
                 cashSpentOnBuys += costBasis;
 
                 h.qty += qty;
-                h.totalCost += costBasis;
+                h.totalCost += qty * price; // Raw purchase cost (excluding fees) to base unrealized profit on asset price differences
                 h.avgPrice = h.qty > 0 ? (h.totalCost / h.qty) : 0;
             } else if (type === 'SELL') {
                 const revenue = (qty * price) - fees;
