@@ -38,9 +38,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // --- DYNAMIC DATABASE ETF COUNT & DATES ---
     const updateEtfsCount = async () => {
-        const SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
+        let SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
+        let SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
         
+        try {
+            const configRes = await fetch('/api/config');
+            if (configRes.ok) {
+                const configData = await configRes.json();
+                if (configData.SUPABASE_URL) SUPABASE_URL = configData.SUPABASE_URL;
+                if (configData.SUPABASE_KEY) SUPABASE_KEY = configData.SUPABASE_KEY;
+                console.log("📡 Loaded database credentials dynamically from Vercel config API on landing page.");
+            }
+        } catch (e) {
+            console.log("ℹ️ Could not load config API, using default database credentials.", e);
+        }
+
         let count = 0;
         if (window.JSE_DATA && window.JSE_DATA.etfs) {
             count = window.JSE_DATA.etfs.length;
@@ -61,11 +73,17 @@ document.addEventListener("DOMContentLoaded", () => {
             if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
                 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
                 
-                // Fetch ETF count and latest price date in parallel
-                const [countRes, dateRes] = await Promise.all([
+                // Fetch ETF count and latest price date in parallel wrapped in a 3-second timeout race
+                const fetchPromise = Promise.all([
                     supabaseClient.from('etfs').select('*', { count: 'exact', head: true }),
                     supabaseClient.from('etf_price_history').select('trading_date').order('trading_date', { ascending: false }).limit(1)
                 ]);
+
+                const timeoutPromise = new Promise((_, reject) => 
+                    setTimeout(() => reject(new Error("Landing page database fetch timed out after 3 seconds")), 3000)
+                );
+
+                const [countRes, dateRes] = await Promise.race([fetchPromise, timeoutPromise]);
                 
                 if (!countRes.error && countRes.count !== null) {
                     count = countRes.count;
@@ -96,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 console.warn("Supabase SDK not loaded or credentials missing.");
             }
         } catch (err) {
-            console.warn("Error fetching dynamic database details:", err);
+            console.warn("Error fetching dynamic database details:", err.message || err);
         }
     };
 

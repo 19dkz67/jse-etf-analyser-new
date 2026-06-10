@@ -934,7 +934,7 @@
                             <i data-lucide="plus-circle" class="form-header-icon" style="color: var(--accent); width: 16px; height: 16px;"></i>
                             <h3 style="font-size: 12px; font-weight: 700; margin: 0; text-transform: uppercase; color: var(--text-secondary);">Record a Trade</h3>
                         </div>
-                        <form id="record-trade-form" class="tracker-form" style="display: flex; flex-direction: column; gap: 10px;">
+                        <form id="record-trade-form" class="tracker-form" style="display: flex; flex-direction: column; gap: 10px; flex: 1;">
                             <div class="form-row" style="display: flex; gap: 12px;">
                                 <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
                                     <label for="trade-ticker" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Select JSE ETF</label>
@@ -979,7 +979,7 @@
                                     <input type="number" id="trade-fees" min="0.00" step="0.01" value="0.00" placeholder="R0.00" style="width: 100%; padding: 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
                                 </div>
                             </div>
-                            <div class="form-actions-row" style="margin-top: 6px;">
+                            <div class="form-actions-row" style="margin-top: auto; padding-top: 10px;">
                                 <button type="submit" class="submit-btn" id="btn-add-trade" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); border: none; color: #000; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
                                     <i data-lucide="check" style="width:14px; height:14px;"></i> Log Trade
                                 </button>
@@ -993,7 +993,7 @@
                             <i data-lucide="wallet" class="form-header-icon" style="color: var(--accent); width: 16px; height: 16px;"></i>
                             <h3 style="font-size: 12px; font-weight: 700; margin: 0; text-transform: uppercase; color: var(--text-secondary);">Manage Cash Ledger</h3>
                         </div>
-                        <form id="record-cash-form" class="tracker-form" style="display: flex; flex-direction: column; gap: 10px;">
+                        <form id="record-cash-form" class="tracker-form" style="display: flex; flex-direction: column; gap: 10px; flex: 1;">
                             <div class="form-row" style="display: flex; gap: 12px;">
                                 <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
                                     <label for="cash-type" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Operation</label>
@@ -1021,7 +1021,7 @@
                                     </label>
                                 </div>
                             </div>
-                            <div class="form-actions-row" style="margin-top: 14px;">
+                            <div class="form-actions-row" style="margin-top: auto; padding-top: 10px;">
                                 <button type="submit" class="submit-btn" id="btn-add-cash" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); border: none; color: #fff; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
                                     <i data-lucide="check" style="width:14px; height:14px;"></i> Log Cash Event
                                 </button>

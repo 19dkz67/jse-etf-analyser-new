@@ -2,6 +2,26 @@
 // Handles state, filters, UI rendering, Chart.js coordination, and mathematical backtesting
 
 document.addEventListener("DOMContentLoaded", () => {
+    // Safety fallback for Lucide icons library if CDN fails to load
+    if (typeof lucide === "undefined" || !window.lucide) {
+        window.lucide = {
+            createIcons: function() {
+                console.warn("⚠️ Lucide icons SDK failed to load. Skipping icon creation.");
+            }
+        };
+    }
+    
+    // Safety fallback for Chart.js if CDN fails to load
+    if (typeof Chart === "undefined" || !window.Chart) {
+        class DummyChart {
+            constructor() {
+                console.warn("⚠️ Chart.js failed to load. Chart instantiation skipped.");
+            }
+            destroy() {}
+        }
+        window.Chart = DummyChart;
+    }
+
     // Global Helper for Context Help Guides (referenced in HTML inline onclick)
     window.toggleHelpGuide = function(cardId) {
         const card = document.getElementById(cardId);
@@ -15,8 +35,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // --- DATABASE CREDENTIALS (SUPABASE CONFIG) ---
     // If you wish to connect to a live Supabase database, enter your credentials here:
-    const SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
+    let SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
+    let SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
 
     // --- APPLICATION STATE ---
     let etfs = []; // Loaded from database or local fallback
@@ -50,6 +70,47 @@ document.addEventListener("DOMContentLoaded", () => {
     let trackerSyncMode = "local"; // "local" OR "supabase"
     let dripEnabled = true;
     let chartAnchorDate = "2026-05-24"; // Dynamic calendar anchor defaulting to May 24, 2026
+
+    // --- LAZY LOAD PRICE HISTORY FROM SUPABASE ON DEMAND ---
+    async function ensureEtfHistoryLoaded(ticker) {
+        const etf = etfs.find(e => e.ticker === ticker);
+        if (!etf) return;
+        if (!etf.needsDbHistoryFetch) return;
+
+        try {
+            const hasDatabase = window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "";
+            if (hasDatabase) {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { data, error } = await supabaseClient
+                    .from('etf_price_history')
+                    .select('close_price')
+                    .eq('etf_ticker', ticker)
+                    .order('trading_date', { ascending: true });
+
+                if (error) throw error;
+
+                if (data && data.length > 0) {
+                    etf.history = data.map(p => parseFloat(p.close_price));
+                    etf.needsDbHistoryFetch = false;
+                    console.log(`📡 Lazy loaded live price history from Supabase for ${ticker} (${etf.history.length} records).`);
+                    
+                    // Recalculate statistics for this ETF based on fetched price history
+                    const current = etf.history[etf.history.length - 1];
+                    const d30 = etf.history[etf.history.length - 21] || etf.history[0];
+                    const d90 = etf.history[etf.history.length - 63] || etf.history[0];
+                    const d180 = etf.history[etf.history.length - 126] || etf.history[0];
+                    const d250 = etf.history[etf.history.length - 250] || etf.history[0];
+
+                    etf.r30 = parseFloat(((current - d30) / d30 * 100).toFixed(2));
+                    etf.r90 = parseFloat(((current - d90) / d90 * 100).toFixed(2));
+                    etf.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
+                    etf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+                }
+            }
+        } catch (err) {
+            console.warn(`⚠️ Failed to lazy-load price history from Supabase for ${ticker}:`, err.message || err);
+        }
+    }
 
     // --- UI ELEMENTS BINDING ---
     const searchInput = document.getElementById("search-input");
@@ -529,6 +590,19 @@ document.addEventListener("DOMContentLoaded", () => {
             if (appLoadingStatusText) appLoadingStatusText.textContent = text;
         }
 
+        setProgress(3, "Loading application configuration...");
+        try {
+            const configRes = await fetch('/api/config');
+            if (configRes.ok) {
+                const configData = await configRes.json();
+                if (configData.SUPABASE_URL) SUPABASE_URL = configData.SUPABASE_URL;
+                if (configData.SUPABASE_KEY) SUPABASE_KEY = configData.SUPABASE_KEY;
+                console.log("📡 Loaded database credentials dynamically from Vercel config API.");
+            }
+        } catch (e) {
+            console.log("ℹ️ Could not load config API, using default database credentials.", e);
+        }
+
         setProgress(5, "Establishing secure connection to Supabase cloud database...");
         showChartOverlay("Connecting to Database", "Loading live JSE ETF listings, top underlying constituents, and daily historical price arrays from Supabase...");
 
@@ -538,54 +612,86 @@ document.addEventListener("DOMContentLoaded", () => {
                 setProgress(15, "Connecting to PostgreSQL cloud database...");
                 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-                setProgress(35, "Fetching active JSE ETF catalog list...");
-                // Fetch registry and holdings in parallel
-                const [etfsRes, holdingsRes] = await Promise.all([
-                    supabaseClient.from('etfs').select('*'),
-                    supabaseClient.from('etf_holdings').select('*')
-                ]);
+                // Run the database fetch operations wrapped in a 3-second timeout race
+                const dbFetchPromise = (async () => {
+                    setProgress(35, "Fetching active JSE ETF catalog list...");
+                    // Fetch registry and holdings in parallel
+                    const [etfsRes, holdingsRes] = await Promise.all([
+                        supabaseClient.from('etfs').select('*'),
+                        supabaseClient.from('etf_holdings').select('*')
+                    ]);
 
-                if (etfsRes.error) throw etfsRes.error;
-                if (holdingsRes.error) throw holdingsRes.error;
+                    if (etfsRes.error) throw etfsRes.error;
+                    if (holdingsRes.error) throw holdingsRes.error;
 
-                const etfsData = etfsRes.data;
-                const holdingsData = holdingsRes.data;
+                    const etfsData = etfsRes.data;
+                    const holdingsData = holdingsRes.data;
 
-                setProgress(55, "Mapping relational constituent holdings weightings...");
+                    setProgress(55, "Mapping relational constituent holdings weightings...");
 
-                // Paginated fetch of all historical prices to bypass PostgREST's default 1,000-row API limit
-                let pricesData = [];
-                let page = 0;
-                let fetchMore = true;
-                const pageSize = 1000;
+                    // Scan local settings to build core tickers set for preloading on startup
+                    const coreTickersSet = new Set([
+                        "STX40", "SYG4IR", "SYG500", "STXRES", "STXINDY", 
+                        "STXIND", "PLT", "STXWDM", "STXDIV", "GLD", 
+                        "STGVI", "TRACI", "STXILB", "ETFUSD", "STXPRO", "SYGP"
+                    ]);
+                    
+                    // Add saved custom allocations tickers
+                    Object.keys(customAllocations).forEach(t => coreTickersSet.add(t));
 
-                setProgress(65, "Downloading closing price history...");
-
-                while (fetchMore) {
-                    const { data: pageData, error: pageErr } = await supabaseClient
-                        .from('etf_price_history')
-                        .select('*')
-                        .order('trading_date', { ascending: true })
-                        .range(page * pageSize, (page + 1) * pageSize - 1);
-
-                    if (pageErr) throw pageErr;
-
-                    if (pageData && pageData.length > 0) {
-                        pricesData = pricesData.concat(pageData);
-                        
-                        // Dynamically update progress from 65% to 85% based on downloaded row counts
-                        const loadedPct = Math.min(85, 65 + Math.round((pricesData.length / 170524) * 20));
-                        setProgress(loadedPct, "Downloading closing price history...");
-
-                        if (pageData.length < pageSize) {
-                            fetchMore = false;
-                        } else {
-                            page++;
+                    // Add saved tracker transactions tickers from localStorage
+                    try {
+                        const localTxs = localStorage.getItem("tracker_transactions");
+                        if (localTxs) {
+                            const parsed = JSON.parse(localTxs);
+                            parsed.forEach(tx => {
+                                if (tx.ticker) coreTickersSet.add(tx.ticker);
+                            });
                         }
-                    } else {
-                        fetchMore = false;
+                    } catch (e) {}
+
+                    const queryTickers = Array.from(coreTickersSet);
+
+                    setProgress(65, "Downloading closing price history...");
+
+                    // Fetch total count of core price history rows first
+                    const { count: pricesCount, error: countErr } = await supabaseClient
+                        .from('etf_price_history')
+                        .select('*', { count: 'exact', head: true })
+                        .in('etf_ticker', queryTickers);
+
+                    if (countErr) throw countErr;
+
+                    const pageSize = 1000;
+                    const numPages = Math.ceil(pricesCount / pageSize);
+                    const pagePromises = [];
+                    for (let p = 0; p < numPages; p++) {
+                        pagePromises.push(
+                            supabaseClient
+                                .from('etf_price_history')
+                                .select('etf_ticker, trading_date, close_price')
+                                .in('etf_ticker', queryTickers)
+                                .order('trading_date', { ascending: true })
+                                .range(p * pageSize, (p + 1) * pageSize - 1)
+                        );
                     }
-                }
+
+                    const pagesResults = await Promise.all(pagePromises);
+                    let pricesData = [];
+                    for (const res of pagesResults) {
+                        if (res.error) throw res.error;
+                        pricesData = pricesData.concat(res.data || []);
+                    }
+
+                    return { etfsData, holdingsData, pricesData };
+                })();
+
+                // Timeout after 6 seconds to fallback to preloaded local data
+                const timeoutPromise = new Promise((_, reject) => 
+                    setTimeout(() => reject(new Error("Database fetch timed out after 6 seconds")), 6000)
+                );
+
+                const { etfsData, holdingsData, pricesData } = await Promise.race([dbFetchPromise, timeoutPromise]);
 
                 if (etfsData && etfsData.length > 0) {
                     setProgress(90, "Aligning JSE trading calendars and computing indices...");
@@ -605,15 +711,20 @@ document.addEventListener("DOMContentLoaded", () => {
                                 weight: parseFloat(h.weight)
                             }));
 
-                        let etfHistory = pricesData
-                            .filter(p => p.etf_ticker === etf.ticker)
-                            .map(p => parseFloat(p.close_price));
+                        const hasDbHistory = pricesData.some(p => p.etf_ticker === etf.ticker);
+                        let etfHistory = [];
+                        let needsDbHistoryFetch = false;
 
-                        // Fallback to local price simulation if the database lacks price history for this ETF
-                        const localEtf = window.JSE_DATA && window.JSE_DATA.etfs.find(e => e.ticker === etf.ticker);
-                        const startPrice = localEtf ? localEtf.startPrice : 100.0;
+                        if (hasDbHistory) {
+                            etfHistory = pricesData
+                                .filter(p => p.etf_ticker === etf.ticker)
+                                .map(p => parseFloat(p.close_price));
+                        } else {
+                            needsDbHistoryFetch = true;
+                            // Fallback to local price simulation if the database lacks price history for this ETF
+                            const localEtf = window.JSE_DATA && window.JSE_DATA.etfs.find(e => e.ticker === etf.ticker);
+                            const startPrice = localEtf ? localEtf.startPrice : 100.0;
 
-                        if (!etfHistory || etfHistory.length === 0) {
                             const pricingFn = (window.JSE_DATA && window.JSE_DATA.generatePriceHistory) || (window.generatePriceHistory);
                             if (typeof pricingFn === "function") {
                                 etfHistory = pricingFn({
@@ -641,9 +752,10 @@ document.addEventListener("DOMContentLoaded", () => {
                             payoutFrequency: etf.payout_frequency,
                             payoutMonths: etf.payout_months,
                             holdings: etfHoldings,
-                            history: etfHistory
+                            history: etfHistory,
+                            needsDbHistoryFetch: needsDbHistoryFetch
                         };
-                        // Enrich statistics dynamically based on fetched price history
+                        // Enrich statistics dynamically based on fetched or simulated price history
                         if (obj.history && obj.history.length > 0) {
                             const current = obj.history[obj.history.length - 1];
                             const d30 = obj.history[obj.history.length - 21] || obj.history[0];
@@ -681,20 +793,74 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error("Supabase credentials not configured in app.js");
             }
         } catch (err) {
-            console.error("❌ Database Connection Critical Failure:", err.message);
+            const errMsg = err ? (err.message || String(err)) : "Unknown connection error";
+            console.error("❌ Database Connection Critical Failure:", errMsg);
 
-            // Update UI Database Badge to show error
+            // Check if we have local preloaded JSE dataset fallback available
+            if (window.JSE_DATA && window.JSE_DATA.etfs) {
+                console.warn("⚠️ Database connection failed. Falling back to local preloaded JSE dataset.");
+
+                // Update UI Database Badge to show offline fallback
+                const dbStatusBadge = document.getElementById("db-status-badge");
+                if (dbStatusBadge) {
+                    dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span> Local Sandbox`;
+                    dbStatusBadge.style.color = "#f59e0b";
+                }
+
+                // Load local preloaded data
+                etfs = window.JSE_DATA.etfs;
+                portfolios = window.JSE_DATA.portfolios;
+
+                // Continue initialization using local data
+                hideChartOverlay();
+                lucide.createIcons();
+                populateIssuerDropdowns();
+                renderEtfCards();
+                populateBuilderSelectOptions();
+                renderCustomSliders();
+                recalculateCustomPortfolio();
+                populateOptimizerChecklist();
+                renderPortfolioPanel("aggressive");
+                showEtfDetails("STX40");
+                drawDefaultChart();
+
+                // Initialize Live Transaction Tracker
+                await initTrackerSyncMode();
+
+                setupEventListeners();
+
+                // Load API key from localStorage if present
+                const savedKey = localStorage.getItem("gemini_api_key");
+                if (savedKey) {
+                    const pKeyInput = document.getElementById("portfolio-gemini-key");
+                    const bKeyInput = document.getElementById("builder-gemini-key");
+                    if (pKeyInput) pKeyInput.value = savedKey;
+                    if (bKeyInput) bKeyInput.value = savedKey;
+                }
+
+                // Dismiss the splash loading overlay smoothly
+                setProgress(100, "Initialisation complete (Local Sandbox Mode).");
+                setTimeout(() => {
+                    if (appLoadingOverlay) {
+                        appLoadingOverlay.classList.add("hide");
+                    }
+                    document.documentElement.style.cursor = "default";
+                }, 600);
+                return;
+            }
+
+            // Fallback when even local data is missing (show error screen)
             const dbStatusBadge = document.getElementById("db-status-badge");
             if (dbStatusBadge) {
                 dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #ef4444; box-shadow: 0 0 8px #ef4444;"></span> Connection Error`;
                 dbStatusBadge.style.color = "#ef4444";
             }
 
-            showChartOverlay("Database Connection Error", "Critical failure loading JSE exchange listings from PostgreSQL database: " + err.message + ". Please verify your internet connection or database configuration.");
+            showChartOverlay("Database Connection Error", "Critical failure loading JSE exchange listings from PostgreSQL database: " + errMsg + ". Please verify your internet connection or database configuration.");
             
             // Render error feedback inside the fullscreen splash screen loader
             if (appLoadingStatusText) {
-                appLoadingStatusText.innerHTML = `<span style="color:#ef4444; font-weight:700;">Critical Database Error:</span> ${err.message}<br><span style="font-size:10px; color:var(--text-muted); margin-top:6px; display:inline-block;">Verify your internet connection or Supabase settings.</span>`;
+                appLoadingStatusText.innerHTML = `<span style="color:#ef4444; font-weight:700;">Critical Database Error:</span> ${errMsg}<br><span style="font-size:10px; color:var(--text-muted); margin-top:6px; display:inline-block;">Verify your internet connection or Supabase settings.</span>`;
             }
             if (appLoadingProgressFill) {
                 appLoadingProgressFill.style.background = "#ef4444";
@@ -883,7 +1049,8 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
 
             // Attach row click toggle and details loading
-            row.addEventListener("click", () => {
+            row.addEventListener("click", async () => {
+                await ensureEtfHistoryLoaded(etf.ticker);
                 toggleEtfSelection(etf.ticker);
                 showEtfDetails(etf.ticker);
             });
@@ -1587,11 +1754,14 @@ FORMATTING RULES:
         `).join("");
     }
 
-    function runMarkowitzOptimization() {
+    async function runMarkowitzOptimization() {
         if (optimizerSelectedTickers.length < 2) {
             alert("Markowitz Mean-Variance optimization requires at least 2 selected JSE ETFs to simulate portfolio covariance.");
             return;
         }
+
+        // Preload any missing history from Supabase in parallel
+        await Promise.all(optimizerSelectedTickers.map(t => ensureEtfHistoryLoaded(t)));
 
         const universe = optimizerSelectedTickers.map(t => etfs.find(e => e.ticker === t)).filter(d => d !== undefined);
         const n = universe.length;
@@ -2307,6 +2477,12 @@ FORMATTING RULES:
     }
 
     function renderChart(labels, datasets, yUnit, chartType = 'line') {
+        if (typeof Chart === "undefined" || !window.Chart) {
+            console.error("❌ Chart.js SDK is not loaded.");
+            showChartOverlay("Chart Library Error", "The Chart.js library is not loaded. Please ensure you are connected to the internet or that your browser is not blocking external scripts.");
+            return;
+        }
+
         const ctx = document.getElementById("performanceChart").getContext("2d");
         hideChartOverlay();
 
@@ -3529,9 +3705,11 @@ FORMATTING RULES:
         });
     }
 
-    function addEtfToCustomPortfolio() {
+    async function addEtfToCustomPortfolio() {
         const ticker = builderAddSelect.value;
         if (!ticker) return;
+
+        await ensureEtfHistoryLoaded(ticker);
 
         // Add with default 0% allocation
         customAllocations[ticker] = 0;
@@ -4920,8 +5098,6 @@ FORMATTING RULES:
         }
     }
 
-    }
-
     // ==========================================
     // === LIVE TRANSACTION TRACKER ENGINE ===
     // ==========================================
@@ -5012,6 +5188,16 @@ FORMATTING RULES:
 
                 trackerTransactions = txRes.data || [];
                 trackerCashLedger = ledgerRes.data || [];
+
+                // Lazy-load history for any tickers in Supabase transactions that aren't loaded yet
+                const missingTickers = Array.from(new Set(trackerTransactions.map(tx => tx.ticker)))
+                    .filter(ticker => {
+                        const etf = etfs.find(e => e.ticker === ticker);
+                        return etf && etf.needsDbHistoryFetch;
+                    });
+                if (missingTickers.length > 0) {
+                    await Promise.all(missingTickers.map(t => ensureEtfHistoryLoaded(t)));
+                }
             } catch (err) {
                 console.error("Failed to load tracker data from Supabase:", err);
                 alert("Failed to sync with cloud. Falling back to local cache.");
