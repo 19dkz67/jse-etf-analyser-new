@@ -4812,8 +4812,7 @@ FORMATTING RULES:
                 });
             });
         }
-
-
+    }
 
     // --- AI HOLDINGS SIMILARITY & OVERLAP ANALYST ---
     function calculateHoldingsOverlap(universe, allocations) {
