@@ -4674,7 +4674,7 @@ FORMATTING RULES:
                 const fees = parseFloat(tradeFeesInput.value || 0);
 
                 if (!ticker || !type || !date || isNaN(qty) || isNaN(price)) {
-                    alert("Please fill in all required trade details.");
+                    showTrackerStatus("Please fill in all required trade details.", "error");
                     return;
                 }
 
@@ -4682,7 +4682,7 @@ FORMATTING RULES:
                 if (type === 'BUY') {
                     const requiredCash = (qty * price) + fees;
                     if (requiredCash > currentCashBalance) {
-                        alert(`Insufficient cash balance! This trade requires ${formatZar(requiredCash)} (including fees), but you only have ${formatZar(currentCashBalance)} in the cash register.`);
+                        showTrackerStatus(`Insufficient cash balance! This trade requires ${formatZar(requiredCash)} (including fees), but you only have ${formatZar(currentCashBalance)} in the cash register.`, "error");
                         return;
                     }
                 }
@@ -4698,7 +4698,7 @@ FORMATTING RULES:
                     });
 
                     if (qty > currentHeld + 0.01) {
-                        alert(`Insufficient holdings! You only own ${currentHeld.toFixed(2)} shares of ${ticker}.`);
+                        showTrackerStatus(`Insufficient holdings! You only own ${currentHeld.toFixed(2)} shares of ${ticker}.`, "error");
                         return;
                     }
                 }
@@ -4719,7 +4719,7 @@ FORMATTING RULES:
                     const today = new Date().toISOString().split('T')[0];
                     tradeDateInput.value = today;
                     tradeFeesInput.value = "0.00";
-                    alert("Trade successfully logged!");
+                    showTrackerStatus(`🎉 Trade successfully logged! <strong>${type}</strong> ${qty.toLocaleString(undefined, {maximumFractionDigits:4})} shares of <strong>${ticker}</strong> @ ${formatZar(price)} (Total: ${formatZar((qty * price) + (type === 'BUY' ? fees : -fees))}).`, "success");
                 }
             });
         }
@@ -4732,13 +4732,13 @@ FORMATTING RULES:
                 const amount = parseFloat(cashAmountInput.value);
 
                 if (!type || !date || isNaN(amount)) {
-                    alert("Please enter all required cash transaction details.");
+                    showTrackerStatus("Please enter all required cash transaction details.", "error");
                     return;
                 }
 
                 if (type === 'WITHDRAW') {
                     if (amount > currentCashBalance) {
-                        alert(`Insufficient cash balance! Available reserves: ${formatZar(currentCashBalance)}`);
+                        showTrackerStatus(`Insufficient cash balance! Available reserves: ${formatZar(currentCashBalance)}`, "error");
                         return;
                     }
                 }
@@ -4755,7 +4755,7 @@ FORMATTING RULES:
                     recordCashForm.reset();
                     const today = new Date().toISOString().split('T')[0];
                     cashDateInput.value = today;
-                    alert("Cash entry successfully logged!");
+                    showTrackerStatus(`🎉 Cash entry successfully logged! <strong>${type}</strong> of <strong>${formatZar(amount)}</strong>.`, "success");
                 }
             });
         }
@@ -5528,6 +5528,36 @@ FORMATTING RULES:
 
     function formatZar(val) {
         return "R" + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showTrackerStatus(message, statusType = 'info') {
+        const statusArea = document.getElementById("tracker-status-message-area");
+        const statusText = document.getElementById("tracker-status-text");
+        const statusIcon = document.getElementById("tracker-status-icon");
+
+        if (!statusArea || !statusText || !statusIcon) return;
+
+        statusText.innerHTML = message;
+        statusArea.classList.remove("hide");
+
+        if (statusType === 'success') {
+            statusArea.style.background = "rgba(16, 185, 129, 0.08)";
+            statusArea.style.borderColor = "rgba(16, 185, 129, 0.3)";
+            statusArea.style.color = "#34d399";
+            statusIcon.setAttribute("data-lucide", "check-circle");
+        } else if (statusType === 'error') {
+            statusArea.style.background = "rgba(239, 68, 68, 0.08)";
+            statusArea.style.borderColor = "rgba(239, 68, 68, 0.3)";
+            statusArea.style.color = "#f87171";
+            statusIcon.setAttribute("data-lucide", "alert-triangle");
+        } else {
+            statusArea.style.background = "rgba(0, 242, 254, 0.05)";
+            statusArea.style.borderColor = "rgba(0, 242, 254, 0.2)";
+            statusArea.style.color = "var(--accent)";
+            statusIcon.setAttribute("data-lucide", "info");
+        }
+
+        if (window.lucide) window.lucide.createIcons();
     }
 
     function renderHoldingsTable(holdings) {
