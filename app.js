@@ -70,6 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let trackerSyncMode = "local"; // "local" OR "supabase"
     let dripEnabled = true;
     let chartAnchorDate = "2026-05-24"; // Dynamic calendar anchor defaulting to May 24, 2026
+    let currentCashBalance = 0;
 
     // --- LAZY LOAD PRICE HISTORY FROM SUPABASE ON DEMAND ---
     async function ensureEtfHistoryLoaded(ticker) {
@@ -1285,9 +1286,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="selected-etf-holdings">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                         <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin: 0;">Top Underlying Holdings</h4>
-                        <button type="button" id="btn-sync-holdings-db" class="register-trigger-btn" style="font-size: 9px; padding: 4px 8px; display: flex; align-items: center; gap: 4px; cursor: pointer;" title="Synchronize database holdings with current local definitions">
-                            <i data-lucide="refresh-cw" style="width: 10px; height: 10px;"></i> Sync to Cloud
-                        </button>
                     </div>
                     <div class="holdings-list-wrapper" style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.15); padding: 14px; display:flex; flex-direction:column; gap:10px;">
                         ${holdingsHtml}
@@ -4680,6 +4678,15 @@ FORMATTING RULES:
                     return;
                 }
 
+                // Check cash balance limit for BUY
+                if (type === 'BUY') {
+                    const requiredCash = (qty * price) + fees;
+                    if (requiredCash > currentCashBalance) {
+                        alert(`Insufficient cash balance! This trade requires ${formatZar(requiredCash)} (including fees), but you only have ${formatZar(currentCashBalance)} in the cash register.`);
+                        return;
+                    }
+                }
+
                 // Check selling limit
                 if (type === 'SELL') {
                     let currentHeld = 0;
@@ -4730,13 +4737,8 @@ FORMATTING RULES:
                 }
 
                 if (type === 'WITHDRAW') {
-                    let totalCash = 0;
-                    trackerCashLedger.forEach(c => {
-                        if (c.type === 'DEPOSIT') totalCash += parseFloat(c.amount);
-                        else totalCash -= parseFloat(c.amount);
-                    });
-                    if (amount > totalCash) {
-                        alert(`Insufficient cash balance! Available reserves: ${formatZar(totalCash)}`);
+                    if (amount > currentCashBalance) {
+                        alert(`Insufficient cash balance! Available reserves: ${formatZar(currentCashBalance)}`);
                         return;
                     }
                 }
@@ -4811,88 +4813,7 @@ FORMATTING RULES:
             });
         }
 
-        // Delegate dynamic Holdings sync button inside details panel
-        if (detailsContent) {
-            detailsContent.addEventListener("click", async (e) => {
-                const syncBtn = e.target.closest("#btn-sync-holdings-db");
-                if (!syncBtn) return;
-                await handleHoldingsSync(syncBtn);
-            });
-        }
-    }
 
-    async function handleHoldingsSync(btn) {
-        const hasDb = window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "";
-        if (!hasDb) {
-            alert("Database connection is not configured or offline.");
-            return;
-        }
-
-        const originalHtml = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader" class="loading-icon-pulse" style="width: 10px; height: 10px; display:inline-block; vertical-align:middle; margin-right:2px; animation: spin 1s linear infinite;"></i> Syncing...`;
-        if (window.lucide) window.lucide.createIcons();
-
-        try {
-            const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            
-            // Loop through all ETFs in JSE_DATA to sync their holdings to the database
-            const localEtfs = window.JSE_DATA && window.JSE_DATA.etfs;
-            if (!localEtfs || localEtfs.length === 0) {
-                throw new Error("No local ETF data found in data.js to sync.");
-            }
-
-            let syncCount = 0;
-            for (const etf of localEtfs) {
-                if (etf.holdings && etf.holdings.length > 0) {
-                    const holdingsRecords = etf.holdings.map(h => ({
-                        etf_ticker: etf.ticker,
-                        holding_name: h.name,
-                        weight: h.weight
-                    }));
-
-                    // 1. Delete old holdings for this ETF
-                    await supabaseClient
-                        .from('etf_holdings')
-                        .delete()
-                        .eq('etf_ticker', etf.ticker);
-
-                    // 2. Insert new holdings
-                    const { error } = await supabaseClient
-                        .from('etf_holdings')
-                        .insert(holdingsRecords);
-
-                    if (error) throw error;
-                    syncCount += holdingsRecords.length;
-                }
-            }
-
-            // Sync in-memory metadata/holdings state as well
-            etfs.forEach(e => {
-                const localEtf = localEtfs.find(le => le.ticker === e.ticker);
-                if (localEtf) {
-                    e.holdings = [...localEtf.holdings];
-                }
-            });
-
-            alert(`🎉 Success! Synchronized holdings for all ${localEtfs.length} ETFs (${syncCount} holding items written to Supabase).`);
-            
-            // Refresh details view if an active ticker is selected
-            const activeRow = document.querySelector(".etf-row.active");
-            if (activeRow) {
-                const ticker = activeRow.dataset.ticker;
-                if (ticker) showEtfDetails(ticker);
-            }
-
-        } catch (err) {
-            console.error("Holdings sync error:", err);
-            alert("❌ Failed to synchronize holdings: " + (err.message || String(err)));
-        } finally {
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
-            if (window.lucide) window.lucide.createIcons();
-        }
-    }
 
     // --- AI HOLDINGS SIMILARITY & OVERLAP ANALYST ---
     function calculateHoldingsOverlap(universe, allocations) {
@@ -5575,6 +5496,7 @@ FORMATTING RULES:
             cashDividendsGained = totalDividends;
         }
         const finalCashBalance = initialCash - cashSpentOnBuys + cashEarnedFromSells + cashDividendsGained;
+        currentCashBalance = finalCashBalance;
         const totalAssetsValue = totalMarketValue + finalCashBalance;
 
         const totalUnrealizedPlVal = totalMarketValue - totalBookValue;
