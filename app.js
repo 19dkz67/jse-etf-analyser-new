@@ -5930,14 +5930,6 @@ FORMATTING RULES:
                     </div>
                 </div>
                 
-                <!-- --- AI DIAGNOSTICS --- -->
-                <div class="section-card" style="margin-top:24px;">
-                    <div class="section-card-title">4. AI Analyst Overlap & Similarity Study</div>
-                    <div class="ai-narrative">
-                        ${reportContent}
-                    </div>
-                </div>
-
                 <div class="page-break"></div>
 
                 <!-- --- HEADER PAGE 3 --- -->
@@ -5953,7 +5945,7 @@ FORMATTING RULES:
 
                 <!-- --- SANKEY FLOW DIAGRAM --- -->
                 <div class="section-card">
-                    <div class="section-card-title">5. Underlying Asset Holdings Flow (Sankey Diversification)</div>
+                    <div class="section-card-title">4. Underlying Asset Holdings Flow (Sankey Diversification)</div>
                     <div class="sankey-print-container" style="text-align:left; margin: 15px 0; overflow: visible;">
                         ${sankeySvg}
                     </div>
@@ -5967,6 +5959,27 @@ FORMATTING RULES:
                             <li><strong>Middle to Right (ETFs to Stocks):</strong> Shows the weighted exposure to the ETF's top underlying stock holdings. The flow thickness corresponds to the stock's weight inside the ETF multiplied by the ETF's portfolio allocation.</li>
                             <li><strong>Flow Convergence (Overlap Analysis):</strong> When multiple ETFs hold shares in the same underlying company (e.g., Naspers, FirstRand), their flows merge into a single stock node on the right. This visualizes overlap and helps you identify hidden concentration risks across your portfolio.</li>
                         </ul>
+                    </div>
+                </div>
+
+                <div class="page-break"></div>
+
+                <!-- --- HEADER PAGE 4 --- -->
+                <header class="report-header">
+                    <div class="logo-text">
+                        <h1>JSE ETF <span>Analyzer</span></h1>
+                        <span class="logo-sub">AI Holdings Overlap & Similarity Analyst Suite</span>
+                    </div>
+                    <div class="report-meta">
+                        <div>Portfolio: <strong>${pName}</strong></div>
+                    </div>
+                </header>
+
+                <!-- --- AI DIAGNOSTICS --- -->
+                <div class="section-card">
+                    <div class="section-card-title">5. AI Analyst Overlap & Similarity Study</div>
+                    <div class="ai-narrative">
+                        ${reportContent}
                     </div>
                 </div>
                 
