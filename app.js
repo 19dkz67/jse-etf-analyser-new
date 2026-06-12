@@ -5129,8 +5129,9 @@ FORMATTING RULES:
         };
     }
 
-    function generateLocalHeuristicReport(universe, allocations, overlapData) {
+    function generateLocalHeuristicReport(universe, allocations, overlapData, corrMatrix) {
         const { overlaps, totalOverlapPct } = overlapData;
+        const n = universe.length;
 
         let reportHtml = "";
 
@@ -5155,6 +5156,46 @@ FORMATTING RULES:
             reportHtml += `</ul>`;
         } else {
             reportHtml += `<p class="highlight-ok"><i data-lucide="shield-check" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:4px;"></i> Zero direct underlying stock overlap detected! The selected funds have completely disjoint stock books.</p>`;
+        }
+
+        // Return Correlation Matrix Analysis Section
+        reportHtml += `<h4>Historical Return Correlation Analysis (Pearson Matrix)</h4>`;
+        reportHtml += `<p>Based on historical daily returns, here is the correlation breakdown between your selected assets:</p><ul>`;
+        
+        let hasHighCorr = false;
+        let hasNegCorr = false;
+        
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                const r = corrMatrix[i][j];
+                const rText = r >= 0 ? `+${r.toFixed(2)}` : r.toFixed(2);
+                let interpretation = "";
+                
+                if (r > 0.75) {
+                    interpretation = `<span class="highlight-overlap">Highly correlated (r = ${rText})</span>. These assets move together, providing minimal diversification benefit.`;
+                    hasHighCorr = true;
+                } else if (r > 0.3) {
+                    interpretation = `<span class="highlight-info">Moderately correlated (r = ${rText})</span>. They offer reasonable balance and typical stock market exposure.`;
+                } else if (r < -0.05) {
+                    interpretation = `<span class="highlight-ok">Negatively correlated (r = ${rText})</span>. These assets act as a hedge, providing strong risk-offsetting benefits when markets fluctuate.`;
+                    hasNegCorr = true;
+                } else {
+                    interpretation = `<span>Uncorrelated (r = ${rText})</span>. They move independently, offering good diversification across distinct asset classes.`;
+                }
+                
+                reportHtml += `<li><strong>${universe[i].ticker} &amp; ${universe[j].ticker}</strong>: ${interpretation}</li>`;
+            }
+        }
+        reportHtml += `</ul>`;
+        
+        // Hierarchical Clustering (Dendrogram) Interpretation Section
+        reportHtml += `<h4>Hierarchical Clustering Interpretation (Dendrogram)</h4>`;
+        if (hasHighCorr && hasNegCorr) {
+            reportHtml += `<p>The hierarchical clustering tree groups your portfolio into highly-linked branches (such as overlapping equity funds) and distinct, long-distance branches (such as fixed income or hedges). Focus on increasing allocations in the distinct branches to reduce overall covariance.</p>`;
+        } else if (hasHighCorr) {
+            reportHtml += `<p>The dendrogram displays a short linkage distance between most assets in your portfolio, suggesting they belong to the same core cluster. Consider adding structurally distinct assets (like gold or foreign bonds) to form separate, high-distance branches.</p>`;
+        } else {
+            reportHtml += `<p>The dendrogram exhibits long linkage branches, confirming that your portfolio spans distinct asset groupings that behave independently. This hierarchical separation is a sign of robust asset class diversification.</p>`;
         }
 
         reportHtml += `<h4>Structural Differences & Divergences</h4>`;
@@ -5194,8 +5235,9 @@ FORMATTING RULES:
         return reportHtml;
     }
 
-    async function generateGeminiLLMReport(universe, allocations, overlapData, apiKey) {
+    async function generateGeminiLLMReport(universe, allocations, overlapData, corrMatrix, apiKey) {
         const { overlaps, totalOverlapPct } = overlapData;
+        const n = universe.length;
 
         const selectedEtfsDetails = universe.map(etf => {
             const weight = allocations[etf.ticker];
@@ -5208,8 +5250,17 @@ FORMATTING RULES:
             return `- Holding: ${o.name} | Total weighted portfolio exposure: ${o.totalPortfolioWeight.toFixed(2)}% | Held in ETFs: [${etfDetails}]`;
         }).join("\n");
 
+        let correlationLines = [];
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                const r = corrMatrix[i][j];
+                correlationLines.push(`- Correlation coefficient (r) between daily returns of ${universe[i].ticker} and ${universe[j].ticker}: ${r.toFixed(2)}`);
+            }
+        }
+        const correlationStr = correlationLines.join("\n");
+
         const prompt = `You are a highly experienced quantitative portfolio analyst and advisor.
-Analyze the following JSE ETF portfolio allocations and their underlying holdings to identify similarities and differences:
+Analyze the following JSE ETF portfolio allocations, daily return correlation matrix (Pearson coefficients), and underlying stock holdings to compile a comprehensive overlap and similarity audit:
 
 ETFS IN PORTFOLIO:
 ${selectedEtfsDetails}
@@ -5218,10 +5269,15 @@ OVERLAPPING CONSTITUENTS (Stocks held by multiple selected ETFs):
 Combined portfolio weight overlap: ${totalOverlapPct.toFixed(2)}%
 ${overlapsStr || "No overlapping stocks detected."}
 
+HISTORICAL DAILY RETURN CORRELATION COEFFICIENTS (r):
+${correlationStr || "Not enough assets to calculate cross-correlations."}
+
 Generate a premium investment analysis report including:
 1. **Holdings Overlap & Concentration Risk (Similarities)**: Point out which stocks are shared between the ETFs, evaluate the concentration risk, and explain whether the overlap is healthy.
-2. **Structural Divergences (Differences)**: Contrast the investment philosophies, sectors, geography (SA vs global), asset classes, fees, and dividend schedules of the selected ETFs.
-3. **Actionable Diversification Verdict**: Assess the overall diversification quality. Provide specific, realistic recommendations (e.g. adding fixed income, gold, or sector-specific funds) to improve efficiency.
+2. **Historical Return Correlations (Pearson Matrix)**: Interpret the provided daily return correlation coefficients (Pearson matrix). Explain which ETF pairs move together (high r > 0.70) offering low diversification, which are moderately/lowly correlated, and which (if any) move in opposite directions acting as hedges.
+3. **Hierarchical Clustering Analysis (Dendrogram)**: Explain how these correlation pairings would form a hierarchical clustering tree (dendrogram). Group the ETFs into similar branches versus distinct branches (e.g. bonds vs equities), and explain how allocating across separate branches reduces overall portfolio risk.
+4. **Structural Divergences (Differences)**: Contrast the investment philosophies, sectors, geography (SA vs global), asset classes, fees, and dividend schedules of the selected ETFs.
+5. **Actionable Diversification Verdict**: Assess the overall diversification quality. Provide specific, realistic recommendations (e.g. adding fixed income, gold, or sector-specific funds) to improve efficiency.
 
 FORMATTING RULES:
 - Use clean, professional HTML.
@@ -5331,14 +5387,65 @@ FORMATTING RULES:
         content.classList.add("hide");
         loading.classList.remove("hide");
 
+        // Calculate Pearson Daily Return Correlation Matrix (r) dynamically
+        const n = universe.length;
+        const dailyReturns = [];
+        const meanReturns = [];
+        const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
+        universe.forEach((etf) => {
+            const prices = etf.history.slice(-minLen);
+            const returns = [];
+            let sum = 0;
+            for (let i = 1; i < prices.length; i++) {
+                const r = (prices[i] - prices[i - 1]) / prices[i - 1];
+                returns.push(r);
+                sum += r;
+            }
+            dailyReturns.push(returns);
+            meanReturns.push(sum / returns.length);
+        });
+
+        const covMatrix = [];
+        const len = dailyReturns[0].length;
+        for (let i = 0; i < n; i++) {
+            covMatrix[i] = [];
+            for (let j = 0; j < n; j++) {
+                let covSum = 0;
+                const meanI = meanReturns[i];
+                const meanJ = meanReturns[j];
+                for (let t = 0; t < len; t++) {
+                    covSum += (dailyReturns[i][t] - meanI) * (dailyReturns[j][t] - meanJ);
+                }
+                covMatrix[i][j] = covSum / (len - 1);
+            }
+        }
+
+        const stdDevs = [];
+        const corrMatrix = [];
+        for (let i = 0; i < n; i++) {
+            stdDevs[i] = Math.sqrt(Math.max(0, covMatrix[i][i]));
+        }
+
+        for (let i = 0; i < n; i++) {
+            corrMatrix[i] = [];
+            for (let j = 0; j < n; j++) {
+                if (i === j) {
+                    corrMatrix[i][j] = 1.0;
+                } else {
+                    const den = stdDevs[i] * stdDevs[j];
+                    corrMatrix[i][j] = den > 1e-12 ? Math.min(1.0, Math.max(-1.0, covMatrix[i][j] / den)) : 0.0;
+                }
+            }
+        }
+
         try {
             const overlapData = calculateHoldingsOverlap(universe, allocations);
 
             let reportHtml = "";
             if (apiKey) {
-                reportHtml = await generateGeminiLLMReport(universe, allocations, overlapData, apiKey);
+                reportHtml = await generateGeminiLLMReport(universe, allocations, overlapData, corrMatrix, apiKey);
             } else {
-                reportHtml = generateLocalHeuristicReport(universe, allocations, overlapData);
+                reportHtml = generateLocalHeuristicReport(universe, allocations, overlapData, corrMatrix);
             }
 
             if (currentRequestNum !== aiAnalysisRequestCount) {
