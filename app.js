@@ -5725,11 +5725,13 @@ FORMATTING RULES:
 
                     /* Sankey Flow Styles */
                     .sankey-svg {
-                        display: block;
-                        margin: 0;
-                        width: 100%;
-                        height: auto;
-                        max-height: 480px; /* Constrain vertical height for printing to single page */
+                        display: block !important;
+                        margin: 0 !important;
+                        width: 100% !important;
+                        min-width: 0 !important;
+                        max-width: 100% !important;
+                        height: auto !important;
+                        max-height: 480px !important;
                         user-select: none;
                     }
                     .sankey-link {
