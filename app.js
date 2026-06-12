@@ -2852,27 +2852,28 @@ FORMATTING RULES:
             return;
         }
 
-        // 1. Calculate daily returns & expected returns for all assets in the selected set
-        const dailyReturns = [];
+        // 1. Calculate monthly returns & expected returns for all assets in the selected set
+        const monthlyReturns = [];
         const meanReturns = [];
 
-        const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
+        const minLen = Math.max(21, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
         universe.forEach((etf) => {
             const prices = etf.history.slice(-minLen);
             const returns = [];
             let sum = 0;
-            for (let i = 1; i < prices.length; i++) {
-                const r = (prices[i] - prices[i - 1]) / prices[i - 1];
-                returns.push(r);
+            // Calculate monthly returns using 21-day steps from the end of the price history
+            for (let i = prices.length - 1; i >= 21; i -= 21) {
+                const r = (prices[i] - prices[i - 21]) / prices[i - 21];
+                returns.unshift(r);
                 sum += r;
             }
-            dailyReturns.push(returns);
-            meanReturns.push(sum / returns.length);
+            monthlyReturns.push(returns);
+            meanReturns.push(returns.length > 0 ? sum / returns.length : 0);
         });
 
-        // 2. Solve the Covariance Matrix diagonals and off-diagonals
+        // 2. Solve the Covariance Matrix diagonals and off-diagonals (based on monthly returns)
         const covMatrix = [];
-        const len = dailyReturns[0].length;
+        const len = monthlyReturns[0].length;
         for (let i = 0; i < n; i++) {
             covMatrix[i] = [];
             for (let j = 0; j < n; j++) {
@@ -2880,9 +2881,9 @@ FORMATTING RULES:
                 const meanI = meanReturns[i];
                 const meanJ = meanReturns[j];
                 for (let t = 0; t < len; t++) {
-                    covSum += (dailyReturns[i][t] - meanI) * (dailyReturns[j][t] - meanJ);
+                    covSum += (monthlyReturns[i][t] - meanI) * (monthlyReturns[j][t] - meanJ);
                 }
-                covMatrix[i][j] = covSum / (len - 1);
+                covMatrix[i][j] = len > 1 ? covSum / (len - 1) : 0;
             }
         }
 
@@ -5254,13 +5255,13 @@ FORMATTING RULES:
         for (let i = 0; i < n; i++) {
             for (let j = i + 1; j < n; j++) {
                 const r = corrMatrix[i][j];
-                correlationLines.push(`- Correlation coefficient (r) between daily returns of ${universe[i].ticker} and ${universe[j].ticker}: ${r.toFixed(2)}`);
+                correlationLines.push(`- Correlation coefficient (r) between monthly returns of ${universe[i].ticker} and ${universe[j].ticker}: ${r.toFixed(2)}`);
             }
         }
         const correlationStr = correlationLines.join("\n");
 
         const prompt = `You are a highly experienced quantitative portfolio analyst and advisor.
-Analyze the following JSE ETF portfolio allocations, daily return correlation matrix (Pearson coefficients), and underlying stock holdings to compile a comprehensive overlap and similarity audit:
+Analyze the following JSE ETF portfolio allocations, monthly return correlation matrix (Pearson coefficients), and underlying stock holdings to compile a comprehensive overlap and similarity audit:
 
 ETFS IN PORTFOLIO:
 ${selectedEtfsDetails}
@@ -5269,12 +5270,12 @@ OVERLAPPING CONSTITUENTS (Stocks held by multiple selected ETFs):
 Combined portfolio weight overlap: ${totalOverlapPct.toFixed(2)}%
 ${overlapsStr || "No overlapping stocks detected."}
 
-HISTORICAL DAILY RETURN CORRELATION COEFFICIENTS (r):
+HISTORICAL MONTHLY RETURN CORRELATION COEFFICIENTS (r):
 ${correlationStr || "Not enough assets to calculate cross-correlations."}
 
 Generate a premium investment analysis report including:
 1. **Holdings Overlap & Concentration Risk (Similarities)**: Point out which stocks are shared between the ETFs, evaluate the concentration risk, and explain whether the overlap is healthy.
-2. **Historical Return Correlations (Pearson Matrix)**: Interpret the provided daily return correlation coefficients (Pearson matrix). Explain which ETF pairs move together (high r > 0.70) offering low diversification, which are moderately/lowly correlated, and which (if any) move in opposite directions acting as hedges.
+2. **Historical Return Correlations (Pearson Matrix)**: Interpret the provided monthly return correlation coefficients (Pearson matrix). Explain which ETF pairs move together (high r > 0.70) offering low diversification, which are moderately/lowly correlated, and which (if any) move in opposite directions acting as hedges.
 3. **Hierarchical Clustering Analysis (Dendrogram)**: Explain how these correlation pairings would form a hierarchical clustering tree (dendrogram). Group the ETFs into similar branches versus distinct branches (e.g. bonds vs equities), and explain how allocating across separate branches reduces overall portfolio risk.
 4. **Structural Divergences (Differences)**: Contrast the investment philosophies, sectors, geography (SA vs global), asset classes, fees, and dividend schedules of the selected ETFs.
 5. **Actionable Diversification Verdict**: Assess the overall diversification quality. Provide specific, realistic recommendations (e.g. adding fixed income, gold, or sector-specific funds) to improve efficiency.
@@ -5387,26 +5388,27 @@ FORMATTING RULES:
         content.classList.add("hide");
         loading.classList.remove("hide");
 
-        // Calculate Pearson Daily Return Correlation Matrix (r) dynamically
+        // Calculate Pearson Monthly Return Correlation Matrix (r) dynamically
         const n = universe.length;
-        const dailyReturns = [];
+        const monthlyReturns = [];
         const meanReturns = [];
-        const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
+        const minLen = Math.max(21, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
         universe.forEach((etf) => {
             const prices = etf.history.slice(-minLen);
             const returns = [];
             let sum = 0;
-            for (let i = 1; i < prices.length; i++) {
-                const r = (prices[i] - prices[i - 1]) / prices[i - 1];
-                returns.push(r);
+            // Calculate returns over 21-day intervals
+            for (let i = prices.length - 1; i >= 21; i -= 21) {
+                const r = (prices[i] - prices[i - 21]) / prices[i - 21];
+                returns.unshift(r);
                 sum += r;
             }
-            dailyReturns.push(returns);
-            meanReturns.push(sum / returns.length);
+            monthlyReturns.push(returns);
+            meanReturns.push(returns.length > 0 ? sum / returns.length : 0);
         });
 
         const covMatrix = [];
-        const len = dailyReturns[0].length;
+        const len = monthlyReturns[0].length;
         for (let i = 0; i < n; i++) {
             covMatrix[i] = [];
             for (let j = 0; j < n; j++) {
@@ -5414,9 +5416,9 @@ FORMATTING RULES:
                 const meanI = meanReturns[i];
                 const meanJ = meanReturns[j];
                 for (let t = 0; t < len; t++) {
-                    covSum += (dailyReturns[i][t] - meanI) * (dailyReturns[j][t] - meanJ);
+                    covSum += (monthlyReturns[i][t] - meanI) * (monthlyReturns[j][t] - meanJ);
                 }
-                covMatrix[i][j] = covSum / (len - 1);
+                covMatrix[i][j] = len > 1 ? covSum / (len - 1) : 0;
             }
         }
 
