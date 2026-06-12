@@ -4945,6 +4945,97 @@ FORMATTING RULES:
             });
         }
 
+        // Sync SENS via Modal button
+        const btnSyncSensModal = document.getElementById("btn-sync-sens-modal");
+        if (btnSyncSensModal) {
+            btnSyncSensModal.addEventListener("click", async () => {
+                if (btnSyncSensModal.disabled) return;
+                
+                btnSyncSensModal.disabled = true;
+                const originalHtml = btnSyncSensModal.innerHTML;
+                btnSyncSensModal.innerHTML = `<i data-lucide="refresh-cw" class="loading-icon-pulse" style="width: 12px; height: 12px;"></i> Syncing...`;
+                if (window.lucide) window.lucide.createIcons();
+                
+                try {
+                    const response = await fetch("https://19dkz67--sens-historical-aggregator.modal.run");
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    
+                    const data = await response.json();
+                    
+                    let importedCount = 0;
+                    const activeIds = new Set(dividendRegistry.map(d => d.dividend_id));
+                    
+                    // Filter matching ETFs only
+                    const validTickers = new Set(etfs.map(e => e.ticker.toUpperCase()));
+                    
+                    for (const story of data) {
+                        if (story.dividend && story.companyTicker) {
+                            const ticker = story.companyTicker.toUpperCase();
+                            if (validTickers.has(ticker)) {
+                                const divId = story.id;
+                                if (!activeIds.has(divId)) {
+                                    const entry = {
+                                        dividend_id: divId,
+                                        ticker: ticker,
+                                        dividend_type: story.dividend.type || "Final",
+                                        rate_cents: parseFloat(story.dividend.amountCents),
+                                        declaration_date: story.dividend.declarationDate,
+                                        last_day_to_trade: story.dividend.ldt,
+                                        ex_date: story.dividend.exDate,
+                                        record_date: story.dividend.recordDate,
+                                        payment_date: story.dividend.paymentDate
+                                    };
+                                    
+                                    if (dividendSyncMode === "supabase") {
+                                        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                                        const { error } = await supabaseClient
+                                            .from('etf_dividends')
+                                            .upsert({
+                                                dividend_id: entry.dividend_id,
+                                                ticker: entry.ticker,
+                                                dividend_type: entry.dividend_type,
+                                                rate_cents: entry.rate_cents,
+                                                declaration_date: entry.declaration_date,
+                                                last_day_to_trade: entry.last_day_to_trade,
+                                                ex_date: entry.ex_date,
+                                                record_date: entry.record_date,
+                                                payment_date: entry.payment_date
+                                            });
+                                        if (error) throw error;
+                                    } else {
+                                        dividendRegistry.push(entry);
+                                    }
+                                    activeIds.add(divId);
+                                    importedCount++;
+                                }
+                            }
+                        }
+                    }
+                    
+                    if (!dividendSyncMode || dividendSyncMode !== "supabase") {
+                        localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+                    }
+                    
+                    await loadDividendRegistry();
+                    calculateAndRenderTracker();
+                    
+                    if (importedCount > 0) {
+                        showTrackerStatus(`⚡ Successfully synced <strong>${importedCount}</strong> new ETF dividend announcements via Modal Serverless!`, "success");
+                    } else {
+                        showTrackerStatus("✓ Synced complete: Local ETF database is already up to date.", "success");
+                    }
+                    
+                } catch (err) {
+                    console.error("Modal sync failed:", err);
+                    showTrackerStatus(`❌ Modal sync failed: ${err.message || err}`, "error");
+                } finally {
+                    btnSyncSensModal.disabled = false;
+                    btnSyncSensModal.innerHTML = originalHtml;
+                    if (window.lucide) window.lucide.createIcons();
+                }
+            });
+        }
+
         // Filter tabs clicking (All Declared, Upcoming Trade Window, LDT Closes Today, Ex-Dividend / Paid)
         const divTabs = document.querySelectorAll(".div-tab");
         divTabs.forEach(tab => {
