@@ -63,13 +63,17 @@ document.addEventListener("DOMContentLoaded", () => {
     let chartInstance = null;
     let chartMode = "comparison"; // "comparison" (multiple % returns) OR "backtest" (ZAR portfolio value) OR "frontier" (scatter)
     let isolatedDatasetIndex = null; // Track index of dataset isolated in the subtitle
+    let aiAnalysisRequestCount = 0; // Prevent race conditions on fast tab switching
 
-    // --- LIVE TRANSACTION TRACKER STATE ---
+    // --- TRANSACTION TRACKER STATE ---
     let trackerTransactions = [];
     let trackerCashLedger = [];
     let trackerSyncMode = "local"; // "local" OR "supabase"
+    let pricesData = [];
+    let dividendRegistry = [];
+    let dividendSyncMode = "local"; // "local" OR "supabase"
     let dripEnabled = true;
-    let chartAnchorDate = "2026-05-24"; // Dynamic calendar anchor defaulting to May 24, 2026
+    let chartAnchorDate = "2026-06-10"; // Dynamic calendar anchor defaulting to June 10, 2026
     let currentCashBalance = 0;
 
     // --- LAZY LOAD PRICE HISTORY FROM SUPABASE ON DEMAND ---
@@ -190,9 +194,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const portfoliosPanel = document.querySelector(".portfolios-panel");
     const optimizerPanel = document.querySelector(".optimizer-panel");
     const trackerPanel = document.getElementById("tracker-panel");
+    const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
     const appMainNav = document.getElementById("app-main-nav");
 
-    // Live Transaction Tracker Elements
+    // Transaction Tracker Elements
     const trackerSyncStatus = document.getElementById("tracker-sync-status");
     const recordTradeForm = document.getElementById("record-trade-form");
     const recordCashForm = document.getElementById("record-cash-form");
@@ -212,8 +217,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const holdingsTableBody = document.getElementById("holdings-table-body");
     const tradesTableBody = document.getElementById("trades-table-body");
     const cashTableBody = document.getElementById("cash-table-body");
-    const dividendsTableBody = document.getElementById("dividends-table-body");
-
     // KPI fields
     const trPortfolioVal = document.getElementById("tr-portfolio-val");
     const trPortfolioSub = document.getElementById("tr-portfolio-sub");
@@ -692,7 +695,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     setTimeout(() => reject(new Error("Database fetch timed out after 6 seconds")), 6000)
                 );
 
-                const { etfsData, holdingsData, pricesData } = await Promise.race([dbFetchPromise, timeoutPromise]);
+                const dbResult = await Promise.race([dbFetchPromise, timeoutPromise]);
+                const etfsData = dbResult.etfsData;
+                const holdingsData = dbResult.holdingsData;
+                pricesData = dbResult.pricesData;
 
                 if (etfsData && etfsData.length > 0) {
                     setProgress(90, "Aligning JSE trading calendars and computing indices...");
@@ -825,7 +831,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 showEtfDetails("STX40");
                 drawDefaultChart();
 
-                // Initialize Live Transaction Tracker
+                // Update JSE market status dynamically
+                updateJseMarketStatus();
+                setInterval(updateJseMarketStatus, 30000);
+
+                // Initialize Transaction Tracker
                 await initTrackerSyncMode();
 
                 setupEventListeners();
@@ -886,7 +896,11 @@ document.addEventListener("DOMContentLoaded", () => {
         showEtfDetails("STX40");
         drawDefaultChart();
 
-        // Initialize Live Transaction Tracker
+        // Update JSE market status dynamically
+        updateJseMarketStatus();
+        setInterval(updateJseMarketStatus, 30000);
+
+        // Initialize Transaction Tracker
         await initTrackerSyncMode();
 
         setupEventListeners();
@@ -908,6 +922,43 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             document.documentElement.style.cursor = "default";
         }, 600);
+    }
+
+    // --- DYNAMIC JSE MARKET STATUS ---
+    function updateJseMarketStatus() {
+        const statusEl = document.getElementById("market-status");
+        if (!statusEl) return;
+
+        // Get current time in Johannesburg (SAST = UTC+2)
+        const now = new Date();
+        const joburgTime = new Date(now.toLocaleString("en-US", { timeZone: "Africa/Johannesburg" }));
+        const day = joburgTime.getDay();
+        const hour = joburgTime.getHours();
+        const minute = joburgTime.getMinutes();
+        const timeStr = joburgTime.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Johannesburg" });
+
+        const isWeekday = day >= 1 && day <= 5;
+        const isPreMarket = isWeekday && hour >= 7 && hour < 9;
+        const isMarketOpen = isWeekday && ((hour === 9 && minute >= 0) || (hour > 9 && hour < 17) || (hour === 17 && minute === 0));
+        const isAfterHours = isWeekday && hour >= 17 && hour < 19;
+
+        if (isMarketOpen) {
+            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #10b981; box-shadow: 0 0 6px #10b981;"></span>Open · ${timeStr} SAST`;
+            statusEl.className = "stat-val status-open";
+            statusEl.style.color = "#10b981";
+        } else if (isPreMarket) {
+            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #f59e0b; box-shadow: 0 0 6px #f59e0b;"></span>Pre-Market · ${timeStr}`;
+            statusEl.className = "stat-val";
+            statusEl.style.color = "#f59e0b";
+        } else if (isAfterHours) {
+            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #8b5cf6; box-shadow: 0 0 6px #8b5cf6;"></span>After Hours · ${timeStr}`;
+            statusEl.className = "stat-val";
+            statusEl.style.color = "#8b5cf6";
+        } else {
+            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #ef4444;"></span>Closed`;
+            statusEl.className = "stat-val";
+            statusEl.style.color = "#ef4444";
+        }
     }
 
     // --- ETF EXPLORER RENDERING ---
@@ -2038,6 +2089,8 @@ FORMATTING RULES:
             explorerPanel.classList.add("hide");
             portfoliosPanel.classList.remove("hide");
             if (optimizerPanel) optimizerPanel.classList.add("hide");
+            if (trackerPanel) trackerPanel.classList.add("hide");
+            if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
             chartModeToggle.classList.remove("hide");
             if (chartMode === "backtest" && rebalanceToggleWrapper) {
                 rebalanceToggleWrapper.classList.remove("hide");
@@ -3826,6 +3879,23 @@ FORMATTING RULES:
     }
 
     function recalculateCustomPortfolio() {
+        // Clear custom builder AI analyst view!
+        const builderWrapper = document.getElementById("builder-ai-analyst-wrapper");
+        if (builderWrapper) {
+            const placeholder = builderWrapper.querySelector(".ai-result-placeholder");
+            const content = builderWrapper.querySelector(".ai-result-content");
+            const loading = builderWrapper.querySelector(".ai-result-loading");
+            const downloadBtn = builderWrapper.querySelector(".ai-download-btn");
+
+            if (placeholder) placeholder.classList.remove("hide");
+            if (content) {
+                content.classList.add("hide");
+                content.innerHTML = "";
+            }
+            if (loading) loading.classList.add("hide");
+            if (downloadBtn) downloadBtn.classList.add("hide");
+        }
+
         const tickers = Object.keys(customAllocations);
         let totalAllocated = 0;
         let weightedTer = 0;
@@ -4317,6 +4387,7 @@ FORMATTING RULES:
                     explorerPanel.classList.remove("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
                     if (trackerPanel) trackerPanel.classList.add("hide");
+                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
@@ -4326,11 +4397,24 @@ FORMATTING RULES:
                     } else {
                         drawDefaultChart();
                     }
+                } else if (targetTab === "dividend-explorer") {
+                    explorerPanel.classList.add("hide");
+                    portfoliosPanel.classList.add("hide");
+                    if (optimizerPanel) optimizerPanel.classList.add("hide");
+                    if (trackerPanel) trackerPanel.classList.add("hide");
+                    if (dividendExplorerPanel) dividendExplorerPanel.classList.remove("hide");
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+
+                    renderDividendRegistry();
+                    drawDefaultChart();
+                    if (window.lucide) window.lucide.createIcons();
                 } else if (targetTab === "portfolios") {
                     explorerPanel.classList.add("hide");
                     portfoliosPanel.classList.remove("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
                     if (trackerPanel) trackerPanel.classList.add("hide");
+                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                     chartModeToggle.classList.remove("hide");
                     if (chartMode === "backtest") {
                         if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
@@ -4357,6 +4441,7 @@ FORMATTING RULES:
                     portfoliosPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.remove("hide");
                     if (trackerPanel) trackerPanel.classList.add("hide");
+                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
@@ -4370,6 +4455,7 @@ FORMATTING RULES:
                     portfoliosPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
                     if (trackerPanel) trackerPanel.classList.remove("hide");
+                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
@@ -4472,6 +4558,9 @@ FORMATTING RULES:
 
                 // Auto trigger backtest for selected standard portfolio
                 backtestPortfolio(activePortfolioId);
+
+                // Auto trigger AI holdings analysis for predefined portfolios!
+                triggerAiHoldingsAnalysis("portfolio");
             }
         });
 
@@ -4597,6 +4686,16 @@ FORMATTING RULES:
             builderAiBtn.addEventListener("click", () => triggerAiHoldingsAnalysis("builder"));
         }
 
+        const portfolioAiDownloadBtn = document.getElementById("portfolio-ai-download-btn");
+        if (portfolioAiDownloadBtn) {
+            portfolioAiDownloadBtn.addEventListener("click", () => downloadAiReport("portfolio"));
+        }
+
+        const builderAiDownloadBtn = document.getElementById("builder-ai-download-btn");
+        if (builderAiDownloadBtn) {
+            builderAiDownloadBtn.addEventListener("click", () => downloadAiReport("builder"));
+        }
+
         const portfolioKeyInput = document.getElementById("portfolio-gemini-key");
         const builderKeyInput = document.getElementById("builder-gemini-key");
         
@@ -4658,7 +4757,7 @@ FORMATTING RULES:
             optSbCopyBtn.addEventListener("click", () => copyOptimizerWeights("sb"));
         }
 
-        // --- LIVE TRANSACTION TRACKER LISTENERS ---
+        // --- TRANSACTION TRACKER LISTENERS ---
         if (autoFetchPriceBtn) {
             autoFetchPriceBtn.addEventListener("click", () => handleAutoFetchPrice(true));
         }
@@ -4772,6 +4871,8 @@ FORMATTING RULES:
             });
         }
 
+
+
         if (trackerListTabs) {
             trackerListTabs.addEventListener("click", (e) => {
                 const tab = e.target.closest(".list-tab");
@@ -4824,6 +4925,139 @@ FORMATTING RULES:
             closeTrackerStatusBtn.addEventListener("click", () => {
                 const statusArea = document.getElementById("tracker-status-message-area");
                 if (statusArea) statusArea.classList.add("hide");
+            });
+        }
+
+        // --- ETF DIVIDEND REGISTRY CONTROLS ---
+
+        // Toggle registry parser sidebar drawer
+        const btnToggleRegistryParser = document.getElementById("btn-toggle-registry-parser");
+        const splitContainer = document.getElementById("div-registry-content-split");
+        if (btnToggleRegistryParser && splitContainer) {
+            btnToggleRegistryParser.addEventListener("click", () => {
+                splitContainer.classList.toggle("parser-closed");
+                const isOpen = !splitContainer.classList.contains("parser-closed");
+                btnToggleRegistryParser.innerHTML = isOpen ? 
+                    `<i data-lucide="minus-circle" style="width: 12px; height: 12px;"></i> Close Parser` : 
+                    `<i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add / Parse Announcement`;
+                if (window.lucide) window.lucide.createIcons();
+            });
+        }
+
+        // Filter tabs clicking (All Declared, Upcoming Trade Window, LDT Closes Today, Ex-Dividend / Paid)
+        const divTabs = document.querySelectorAll(".div-tab");
+        divTabs.forEach(tab => {
+            tab.addEventListener("click", (e) => {
+                divTabs.forEach(t => t.classList.remove("active"));
+                e.currentTarget.classList.add("active");
+                activeDividendFilter = e.currentTarget.dataset.divFilter;
+                renderDividendRegistry();
+            });
+        });
+
+        // Search registry by ticker or name
+        const divSearchInput = document.getElementById("div-registry-search");
+        if (divSearchInput) {
+            divSearchInput.addEventListener("input", (e) => {
+                divSearchQuery = e.target.value.trim();
+                renderDividendRegistry();
+            });
+        }
+
+        // Toggle raw parser input visibility
+        const btnToggleSensInput = document.getElementById("btn-toggle-sens-input");
+        const parserInputWrapper = document.getElementById("parser-input-wrapper");
+        if (btnToggleSensInput && parserInputWrapper) {
+            btnToggleSensInput.addEventListener("click", () => {
+                parserInputWrapper.classList.toggle("collapsed");
+            });
+        }
+
+        // SENS Parse button action
+        const btnParseSens = document.getElementById("btn-parse-sens");
+        const sensRawTextarea = document.getElementById("sens-raw-text");
+        if (btnParseSens && sensRawTextarea) {
+            btnParseSens.addEventListener("click", () => {
+                const text = sensRawTextarea.value.trim();
+                if (!text) {
+                    alert("Please paste some SENS announcement text first.");
+                    return;
+                }
+                const parsed = parseMoneywebSens(text);
+                
+                // Populate the inputs
+                const fTicker = document.getElementById("div-form-ticker");
+                const fType = document.getElementById("div-form-type");
+                const fRate = document.getElementById("div-form-rate");
+                const fDecl = document.getElementById("div-form-decl");
+                const fLdt = document.getElementById("div-form-ldt");
+                const fEx = document.getElementById("div-form-ex");
+                const fRec = document.getElementById("div-form-rec");
+                const fPay = document.getElementById("div-form-pay");
+
+                if (parsed.ticker) fTicker.value = parsed.ticker;
+                if (parsed.dividend_type && fType) fType.value = parsed.dividend_type;
+                if (parsed.rate_cents !== null) fRate.value = parsed.rate_cents;
+                if (parsed.declaration_date) fDecl.value = parsed.declaration_date;
+                if (parsed.last_day_to_trade) fLdt.value = parsed.last_day_to_trade;
+                if (parsed.ex_date) fEx.value = parsed.ex_date;
+                if (parsed.record_date) fRec.value = parsed.record_date;
+                if (parsed.payment_date) fPay.value = parsed.payment_date;
+
+                showTrackerStatus("🤖 Parsed SENS text. Please review the details below before saving.", "info");
+            });
+        }
+
+        // Save entry form submission
+        const divEntryForm = document.getElementById("div-entry-form");
+        if (divEntryForm) {
+            divEntryForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                
+                const fTicker = document.getElementById("div-form-ticker").value;
+                const fType = document.getElementById("div-form-type").value;
+                const fRate = parseFloat(document.getElementById("div-form-rate").value);
+                const fDecl = document.getElementById("div-form-decl").value;
+                const fLdt = document.getElementById("div-form-ldt").value;
+                const fEx = document.getElementById("div-form-ex").value;
+                const fRec = document.getElementById("div-form-rec").value;
+                const fPay = document.getElementById("div-form-pay").value;
+
+                if (!fTicker || !fType || isNaN(fRate) || !fLdt || !fEx || !fRec || !fPay) {
+                    alert("Please fill in all required fields.");
+                    return;
+                }
+
+                // Generate a local or sample ID
+                const id = 'local_div_' + Math.random().toString(36).substr(2, 9);
+                const newEntry = {
+                    dividend_id: id,
+                    ticker: fTicker,
+                    dividend_type: fType,
+                    rate_cents: fRate,
+                    declaration_date: fDecl,
+                    last_day_to_trade: fLdt,
+                    ex_date: fEx,
+                    record_date: fRec,
+                    payment_date: fPay
+                };
+
+                saveDividendRegistryEntry(newEntry);
+                divEntryForm.reset();
+                const fTypeEl = document.getElementById("div-form-type");
+                if (fTypeEl) fTypeEl.value = "Final";
+                if (sensRawTextarea) sensRawTextarea.value = "";
+            });
+        }
+
+        // Clear entry form
+        const btnClearDivForm = document.getElementById("btn-clear-div-form");
+        if (btnClearDivForm && divEntryForm) {
+            btnClearDivForm.addEventListener("click", () => {
+                divEntryForm.reset();
+                const fType = document.getElementById("div-form-type");
+                if (fType) fType.value = "Final";
+                if (sensRawTextarea) sensRawTextarea.value = "";
             });
         }
     }
@@ -5037,6 +5271,9 @@ FORMATTING RULES:
     async function triggerAiHoldingsAnalysis(panelId) {
         const isCustom = panelId === "builder";
 
+        aiAnalysisRequestCount++;
+        const currentRequestNum = aiAnalysisRequestCount;
+
         const wrapper = document.getElementById(`${panelId}-ai-analyst-wrapper`);
         const keyInput = document.getElementById(`${panelId}-gemini-key`);
         const resultBox = wrapper.querySelector(".ai-analyst-result-box");
@@ -5044,6 +5281,11 @@ FORMATTING RULES:
         const content = wrapper.querySelector(".ai-result-content");
         const loading = wrapper.querySelector(".ai-result-loading");
         const analyzeBtn = wrapper.querySelector(".ai-analyze-btn");
+        const downloadBtn = wrapper.querySelector(".ai-download-btn");
+
+        if (downloadBtn) {
+            downloadBtn.classList.add("hide");
+        }
 
         const apiKey = keyInput.value.trim();
         if (apiKey) {
@@ -5099,11 +5341,21 @@ FORMATTING RULES:
                 reportHtml = generateLocalHeuristicReport(universe, allocations, overlapData);
             }
 
+            if (currentRequestNum !== aiAnalysisRequestCount) {
+                return;
+            }
+
             content.innerHTML = reportHtml;
             loading.classList.add("hide");
             content.classList.remove("hide");
+            if (downloadBtn) {
+                downloadBtn.classList.remove("hide");
+            }
             lucide.createIcons();
         } catch (err) {
+            if (currentRequestNum !== aiAnalysisRequestCount) {
+                return;
+            }
             console.error("AI Analysis failed:", err);
             content.innerHTML = `
                 <div style="color: var(--danger); font-size: 11px; display: flex; align-items: center; gap: 8px;">
@@ -5113,15 +5365,1128 @@ FORMATTING RULES:
             `;
             loading.classList.add("hide");
             content.classList.remove("hide");
+            if (downloadBtn) {
+                downloadBtn.classList.add("hide");
+            }
             lucide.createIcons();
         } finally {
-            analyzeBtn.disabled = false;
+            if (currentRequestNum === aiAnalysisRequestCount) {
+                analyzeBtn.disabled = false;
+            }
         }
     }
 
+    function downloadAiReport(panelId) {
+        const isCustom = panelId === "builder";
+        
+        let pName = "";
+        let allocations = {};
+        if (isCustom) {
+            pName = "Custom Portfolio";
+            allocations = customAllocations;
+        } else {
+            const p = portfolios.find(x => x.id === activePortfolioId);
+            pName = p ? p.name : "Portfolio";
+            allocations = p ? p.allocations : {};
+        }
+
+        // Get the generated AI Report text from DOM
+        const wrapper = document.getElementById(`${panelId}-ai-analyst-wrapper`);
+        const reportContent = wrapper ? wrapper.querySelector(".ai-result-content").innerHTML : "";
+
+        // Get Pearson Correlation Heatmap HTML table from DOM
+        const heatmapId = isCustom ? "builder-heatmap-container" : "portfolio-heatmap-container";
+        const heatmapContainer = document.getElementById(heatmapId);
+        const heatmapHtml = heatmapContainer ? heatmapContainer.innerHTML : "";
+
+        // Get Dendrogram SVG from DOM
+        const dendrogramId = isCustom ? "builder-dendrogram-container" : "portfolio-dendrogram-container";
+        const dendrogramContainer = document.getElementById(dendrogramId);
+        const dendrogramSvg = dendrogramContainer ? dendrogramContainer.innerHTML : "";
+
+        // Get Sankey SVG from DOM
+        const sankeyId = isCustom ? "builder-sankey-container" : "portfolio-sankey-container";
+        const sankeyContainer = document.getElementById(sankeyId);
+        const sankeySvg = sankeyContainer ? sankeyContainer.innerHTML : "";
+
+        // Create tabular portfolio details at start
+        let constituentsRows = "";
+        let totalTer = 0;
+        let totalYield = 0;
+        let total1yRet = 0;
+        
+        Object.entries(allocations).forEach(([ticker, weight]) => {
+            const etf = etfs.find(e => e.ticker === ticker);
+            if (!etf) return;
+            const allocWeightDecimal = weight / 100;
+            totalTer += etf.ter * allocWeightDecimal;
+            totalYield += etf.yield * allocWeightDecimal;
+            total1yRet += etf.r250 * allocWeightDecimal;
+            
+            constituentsRows += `
+                <tr>
+                    <td><span style="font-weight:bold; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:10px; background:#f8fafc; color:#334155;">${etf.ticker}</span></td>
+                    <td><strong>${etf.name}</strong></td>
+                    <td>${etf.assetClass}</td>
+                    <td style="color:#7c3aed; font-weight:bold;">${weight}%</td>
+                    <td style="color:${etf.r250 >= 0 ? '#10b981' : '#ef4444'}; font-weight:bold;">${etf.r250 >= 0 ? '+' : ''}${etf.r250.toFixed(1)}%</td>
+                </tr>
+            `;
+        });
+
+        const dateStr = new Date().toLocaleDateString("en-ZA", { day: 'numeric', month: 'short', year: 'numeric' });
+
+        const printWindow = window.open("", "_blank", "width=850,height=900");
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>AI Holdings Overlap & Similarity Analyst Report</title>
+                <link rel="preconnect" href="https://fonts.googleapis.com">
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+                <style>
+                    body {
+                        font-family: 'Outfit', sans-serif;
+                        background: #fff;
+                        color: #1e293b;
+                        margin: 0;
+                        padding: 40px;
+                        line-height: 1.5;
+                        font-size: 13px;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    
+                    .report-header {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        border-bottom: 2px solid #7c3aed;
+                        padding-bottom: 20px;
+                        margin-bottom: 30px;
+                    }
+                    
+                    .logo-text h1 {
+                        font-size: 24px;
+                        font-weight: 800;
+                        margin: 0;
+                        color: #0f172a;
+                    }
+                    
+                    .logo-text h1 span {
+                        color: #7c3aed;
+                    }
+                    
+                    .logo-sub {
+                        font-size: 10px;
+                        color: #64748b;
+                        text-transform: uppercase;
+                        letter-spacing: 1px;
+                        font-weight: 600;
+                    }
+                    
+                    .report-meta {
+                        text-align: right;
+                        font-size: 11px;
+                        color: #64748b;
+                    }
+                    
+                    .report-title-section {
+                        margin-bottom: 24px;
+                    }
+                    
+                    .report-title-section h2 {
+                        font-size: 20px;
+                        font-weight: 800;
+                        margin: 0 0 6px 0;
+                        color: #0f172a;
+                    }
+                    
+                    .report-tagline {
+                        font-size: 12px;
+                        color: #7c3aed;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                    }
+                    
+                    .section-card {
+                        border: 1px solid #e2e8f0;
+                        border-radius: 8px;
+                        padding: 20px;
+                        margin-bottom: 24px;
+                        page-break-inside: avoid;
+                        background: #f8fafc;
+                    }
+                    
+                    .section-card-title {
+                        font-size: 12px;
+                        font-weight: 800;
+                        text-transform: uppercase;
+                        color: #0f172a;
+                        border-bottom: 1px solid #e2e8f0;
+                        padding-bottom: 8px;
+                        margin-bottom: 14px;
+                        letter-spacing: 0.5px;
+                    }
+                    
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        font-size: 11px;
+                        margin-bottom: 10px;
+                    }
+                    
+                    th, td {
+                        padding: 8px 12px;
+                        text-align: left;
+                        border-bottom: 1px solid #e2e8f0;
+                    }
+                    
+                    th {
+                        background: #f1f5f9;
+                        color: #475569;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                    }
+                    
+                    td {
+                        color: #334155;
+                    }
+                    
+                    /* Pearson table styling */
+                    .heatmap-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-top: 10px;
+                    }
+                    .heatmap-table th {
+                        font-size: 9px;
+                        color: #475569;
+                        text-align: center;
+                        padding: 4px;
+                    }
+                    .heatmap-table td {
+                        text-align: center;
+                        font-size: 10px;
+                        font-weight: bold;
+                        padding: 8px 4px;
+                        border: 1px solid #e2e8f0;
+                        color: #1e293b;
+                    }
+                    .heatmap-row-label {
+                        font-size: 10px;
+                        font-weight: bold;
+                        color: #475569;
+                        text-align: right !important;
+                        padding-right: 8px !important;
+                    }
+                    
+                    /* Dendrogram styling */
+                    .dendrogram-svg {
+                        display: block;
+                        margin: 0 auto;
+                        max-width: 350px;
+                        height: auto;
+                    }
+                    .dendrogram-line {
+                        fill: none;
+                        stroke: #7c3aed;
+                        stroke-width: 1.5px;
+                    }
+                    .dendrogram-label {
+                        font-size: 9px;
+                        font-weight: bold;
+                        fill: #475569;
+                        font-family: 'Outfit', sans-serif;
+                    }
+                    .dendrogram-node-circle {
+                        fill: #7c3aed;
+                    }
+                    
+                    .print-grid {
+                        display: grid;
+                        grid-template-columns: 1fr 1fr;
+                        gap: 20px;
+                    }
+                    
+                    .page-break {
+                        page-break-before: always;
+                    }
+
+                    /* Sankey Flow Styles */
+                    .sankey-svg {
+                        display: block;
+                        margin: 0;
+                        width: 100%;
+                        height: auto;
+                        max-height: 480px; /* Constrain vertical height for printing to single page */
+                        user-select: none;
+                    }
+                    .sankey-link {
+                        fill: none;
+                        opacity: 0.35 !important;
+                    }
+                    .sankey-node {
+                        stroke-width: 1.5;
+                    }
+                    rect.sankey-node-left {
+                        fill-opacity: 0.25 !important;
+                    }
+                    rect.sankey-node-right {
+                        fill-opacity: 0.25 !important;
+                    }
+                    /* Ensure hidden/Other node is visible in print */
+                    rect.sankey-node-right[style*="rgba(255, 255, 255,"] ,
+                    rect.sankey-node-right[style*="rgba(255,255,255,"] {
+                        fill: #f1f5f9 !important;
+                        stroke: #cbd5e1 !important;
+                        fill-opacity: 1 !important;
+                    }
+                    .sankey-label {
+                        font-family: 'Outfit', sans-serif;
+                        fill: #0f172a !important;
+                        font-size: 12px;
+                        font-weight: 700;
+                    }
+                    .sankey-label-left {
+                        text-anchor: end;
+                    }
+                    .sankey-label-right {
+                        text-anchor: start;
+                        font-size: 11px;
+                        font-weight: 600;
+                    }
+                    .sankey-value-sub {
+                        fill: #475569 !important;
+                        font-weight: 500;
+                    }
+                    .sankey-value-sub.sankey-label-left {
+                        font-size: 10px;
+                    }
+                    .sankey-value-sub.sankey-label-right {
+                        font-size: 9px;
+                    }
+                    .analytics-interpretation-guide {
+                        margin-top: 14px;
+                        padding: 12px 14px;
+                        background: #f8fafc;
+                        border-left: 3px solid #3b82f6;
+                        border-radius: 4px;
+                        font-size: 11px;
+                        line-height: 1.5;
+                        color: #475569;
+                    }
+                    
+                    .footer-disclaimer {
+                        font-size: 9px;
+                        color: #94a3b8;
+                        border-top: 1px solid #e2e8f0;
+                        padding-top: 15px;
+                        margin-top: 30px;
+                        text-align: center;
+                    }
+
+                    /* AI Result HTML styles in report */
+                    .ai-verdict-box {
+                        border-radius: 6px;
+                        padding: 12px 16px;
+                        font-size: 11px;
+                        margin-top: 14px;
+                        border: 1px solid #e2e8f0;
+                        background: #f8fafc;
+                        color: #334155;
+                    }
+                    .ai-verdict-box h5 {
+                        margin: 0 0 6px 0;
+                        font-size: 12px;
+                        font-weight: 800;
+                        text-transform: uppercase;
+                    }
+                    /* Legible high-contrast highlight colors for white print background */
+                    .highlight-overlap {
+                        color: #b91c1c !important; /* Rich deep red */
+                        font-weight: bold;
+                    }
+                    .highlight-ok {
+                        color: #166534 !important; /* Rich deep green */
+                        font-weight: bold;
+                    }
+                    .highlight-info {
+                        color: #0369a1 !important; /* Rich deep blue */
+                        font-weight: bold;
+                    }
+
+                    /* Dynamic high-contrast verdict box colors based on content */
+                    .ai-verdict-box:has(.highlight-overlap) {
+                        background: #fef2f2 !important;
+                        border-color: #fecaca !important;
+                        color: #7f1d1d !important;
+                    }
+                    .ai-verdict-box:has(.highlight-ok) {
+                        background: #f0fdf4 !important;
+                        border-color: #bbf7d0 !important;
+                        color: #14532d !important;
+                    }
+                    .ai-verdict-box:has(.highlight-info) {
+                        background: #f0f9ff !important;
+                        border-color: #bae6fd !important;
+                        color: #0c4a6e !important;
+                    }
+                    /* Specific overrides inside verdict box to ensure contrast */
+                    .ai-verdict-box .highlight-overlap {
+                        color: #991b1b !important;
+                    }
+                    .ai-verdict-box .highlight-ok {
+                        color: #15803d !important;
+                    }
+                    .ai-verdict-box .highlight-info {
+                        color: #0369a1 !important;
+                    }
+                </style>
+            </head>
+            <body>
+                <!-- --- HEADER --- -->
+                <header class="report-header">
+                    <div class="logo-text">
+                        <h1>JSE ETF <span>Analyzer</span></h1>
+                        <span class="logo-sub">AI Holdings Overlap & Similarity Analyst Suite</span>
+                    </div>
+                    <div class="report-meta">
+                        <div>Generated: <strong>${dateStr}</strong></div>
+                        <div>Report Type: <strong>Diversification Audit</strong></div>
+                        <div>Base Currency: <strong>ZAR (R)</strong></div>
+                    </div>
+                </header>
+                
+                <!-- --- TITLE --- -->
+                <div class="report-title-section">
+                    <h2>${pName} — Diagnostic Audit</h2>
+                    <div class="report-tagline">Diversification, Overlap & Clustering Analysis</div>
+                </div>
+                
+                <!-- --- PORTFOLIO SUMMARY --- -->
+                <div class="section-card">
+                    <div class="section-card-title">1. Portfolio Constituents & Summary Metrics</div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-size:11px; color:#475569;">
+                        <div>Aggregated TER: <strong>${totalTer.toFixed(2)}%</strong></div>
+                        <div>Aggregated Dividend Yield: <strong>${totalYield.toFixed(2)}%</strong></div>
+                        <div>1-Year Return: <strong style="color:${total1yRet >= 0 ? '#10b981' : '#ef4444'}">${total1yRet >= 0 ? '+' : ''}${total1yRet.toFixed(1)}%</strong></div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ticker</th>
+                                <th>Fund Name</th>
+                                <th>Asset Class</th>
+                                <th>Weight</th>
+                                <th>1Y Return</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${constituentsRows}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="page-break"></div>
+
+                <!-- --- HEADER PAGE 2 --- -->
+                <header class="report-header">
+                    <div class="logo-text">
+                        <h1>JSE ETF <span>Analyzer</span></h1>
+                        <span class="logo-sub">AI Holdings Overlap & Similarity Analyst Suite</span>
+                    </div>
+                    <div class="report-meta">
+                        <div>Portfolio: <strong>${pName}</strong></div>
+                    </div>
+                </header>
+
+                <!-- --- CORRELATION DIAGRAMS --- -->
+                <div class="print-grid">
+                    <div class="section-card" style="padding:15px; margin-bottom:0;">
+                        <div class="section-card-title">2. Pearson Correlation Heatmap</div>
+                        <div style="margin: 10px 0;">
+                            ${heatmapHtml}
+                        </div>
+                    </div>
+
+                    <div class="section-card" style="padding:15px; margin-bottom:0;">
+                        <div class="section-card-title">3. Hierarchical Clustering Dendrogram</div>
+                        <div style="text-align:center; margin: 15px 0;">
+                            ${dendrogramSvg}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- --- AI DIAGNOSTICS --- -->
+                <div class="section-card" style="margin-top:24px;">
+                    <div class="section-card-title">4. AI Analyst Overlap & Similarity Study</div>
+                    <div class="ai-narrative">
+                        ${reportContent}
+                    </div>
+                </div>
+
+                <div class="page-break"></div>
+
+                <!-- --- HEADER PAGE 3 --- -->
+                <header class="report-header">
+                    <div class="logo-text">
+                        <h1>JSE ETF <span>Analyzer</span></h1>
+                        <span class="logo-sub">AI Holdings Overlap & Similarity Analyst Suite</span>
+                    </div>
+                    <div class="report-meta">
+                        <div>Portfolio: <strong>${pName}</strong></div>
+                    </div>
+                </header>
+
+                <!-- --- SANKEY FLOW DIAGRAM --- -->
+                <div class="section-card">
+                    <div class="section-card-title">5. Underlying Asset Holdings Flow (Sankey Diversification)</div>
+                    <div class="sankey-print-container" style="text-align:left; margin: 15px 0; overflow: visible;">
+                        ${sankeySvg}
+                    </div>
+                    <div class="analytics-interpretation-guide" style="margin-top: 14px; padding: 12px 14px; background: #f8fafc; border-left: 3px solid #3b82f6; border-radius: 4px; font-size: 11px; line-height: 1.5; color: #475569;">
+                        <div style="font-weight: 700; color: #0f172a; margin-bottom: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
+                            Understanding the Holdings Flow (Sankey Diagram)
+                        </div>
+                        This diagram maps the flow of capital from the portfolio level down to the top underlying stock holdings:
+                        <ul style="margin: 6px 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 4px;">
+                            <li><strong>Left to Middle (Portfolio to ETFs):</strong> The width of each path represents your target allocation weight for that ETF. A thicker flow indicates a larger capital allocation.</li>
+                            <li><strong>Middle to Right (ETFs to Stocks):</strong> Shows the weighted exposure to the ETF's top underlying stock holdings. The flow thickness corresponds to the stock's weight inside the ETF multiplied by the ETF's portfolio allocation.</li>
+                            <li><strong>Flow Convergence (Overlap Analysis):</strong> When multiple ETFs hold shares in the same underlying company (e.g., Naspers, FirstRand), their flows merge into a single stock node on the right. This visualizes overlap and helps you identify hidden concentration risks across your portfolio.</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="footer-disclaimer">
+                    <strong>Disclaimer:</strong> Financial analytics tools are provided for demonstration purposes only. Historical ETF correlations and holding overlap ratios do not guarantee future returns. Always read the Minimum Disclosure Document (MDD) before investing.
+                </div>
+            </body>
+            </html>
+        `);
+        
+        printWindow.document.close();
+        printWindow.focus();
+        
+        setTimeout(() => {
+            printWindow.print();
+        }, 800);
+    }
+
     // ==========================================
-    // === LIVE TRANSACTION TRACKER ENGINE ===
+    // === TRANSACTION TRACKER ENGINE ===
     // ==========================================
+
+    // ==========================================
+    // === ETF DIVIDEND REGISTRY ENGINE & CRUD ===
+    // ==========================================
+
+    const DEFAULT_DIVIDENDS = [
+        {
+            dividend_id: "sample_div_1",
+            ticker: "STXDIV",
+            dividend_type: "Final",
+            rate_cents: 240.00,
+            declaration_date: "2026-05-27",
+            last_day_to_trade: "2026-06-16",
+            ex_date: "2026-06-17",
+            record_date: "2026-06-19",
+            payment_date: "2026-06-22"
+        },
+        {
+            dividend_id: "sample_div_2",
+            ticker: "CSPROP",
+            dividend_type: "Interim",
+            rate_cents: 280.00,
+            declaration_date: "2026-05-26",
+            last_day_to_trade: "2026-06-09",
+            ex_date: "2026-06-10",
+            record_date: "2026-06-12",
+            payment_date: "2026-06-15"
+        },
+        {
+            dividend_id: "sample_div_3",
+            ticker: "ETFBND",
+            dividend_type: "Final",
+            rate_cents: 1150.00,
+            declaration_date: "2026-05-26",
+            last_day_to_trade: "2026-06-16",
+            ex_date: "2026-06-17",
+            record_date: "2026-06-19",
+            payment_date: "2026-06-22"
+        },
+        {
+            dividend_id: "sample_div_4",
+            ticker: "GLODIV",
+            dividend_type: "Interim",
+            rate_cents: 210.00,
+            declaration_date: "2026-04-23",
+            last_day_to_trade: "2026-06-02",
+            ex_date: "2026-06-03",
+            record_date: "2026-06-05",
+            payment_date: "2026-06-08"
+        },
+        {
+            dividend_id: "sample_div_5",
+            ticker: "STXGOV",
+            dividend_type: "Final",
+            rate_cents: 3250.00,
+            declaration_date: "2026-04-14",
+            last_day_to_trade: "2026-05-12",
+            ex_date: "2026-05-13",
+            record_date: "2026-05-15",
+            payment_date: "2026-05-26"
+        },
+        {
+            dividend_id: "sample_div_6",
+            ticker: "STX40",
+            dividend_type: "Interim",
+            rate_cents: 32.45,
+            declaration_date: "2026-05-15",
+            last_day_to_trade: "2026-06-09",
+            ex_date: "2026-06-10",
+            record_date: "2026-06-12",
+            payment_date: "2026-06-15"
+        },
+        {
+            dividend_id: "sample_div_7",
+            ticker: "SYG4IR",
+            dividend_type: "Final",
+            rate_cents: 8.50,
+            declaration_date: "2026-06-02",
+            last_day_to_trade: "2026-06-16",
+            ex_date: "2026-06-17",
+            record_date: "2026-06-19",
+            payment_date: "2026-06-22"
+        },
+        {
+            dividend_id: "sample_div_8",
+            ticker: "STXPRO",
+            dividend_type: "Final",
+            rate_cents: 42.10,
+            declaration_date: "2026-06-10",
+            last_day_to_trade: "2026-06-23",
+            ex_date: "2026-06-24",
+            record_date: "2026-06-26",
+            payment_date: "2026-06-29"
+        },
+        {
+            dividend_id: "sample_div_9",
+            ticker: "TRACI",
+            dividend_type: "Interim",
+            rate_cents: 68.20,
+            declaration_date: "2026-06-08",
+            last_day_to_trade: "2026-06-10",
+            ex_date: "2026-06-11",
+            record_date: "2026-06-12",
+            payment_date: "2026-06-15"
+        },
+        {
+            dividend_id: "sample_div_10",
+            ticker: "STXWDM",
+            dividend_type: "Interim",
+            rate_cents: 18.60,
+            declaration_date: "2026-06-01",
+            last_day_to_trade: "2026-06-12",
+            ex_date: "2026-06-15",
+            record_date: "2026-06-17",
+            payment_date: "2026-06-22"
+        },
+        {
+            dividend_id: "sample_div_11",
+            ticker: "FNBT40",
+            dividend_type: "Interim",
+            rate_cents: 29.50,
+            declaration_date: "2026-05-10",
+            last_day_to_trade: "2026-05-24",
+            ex_date: "2026-05-25",
+            record_date: "2026-05-27",
+            payment_date: "2026-05-30"
+        },
+        {
+            dividend_id: "sample_div_12",
+            ticker: "DIVTRX",
+            dividend_type: "Interim",
+            rate_cents: 35.80,
+            declaration_date: "2026-05-12",
+            last_day_to_trade: "2026-05-26",
+            ex_date: "2026-05-27",
+            record_date: "2026-05-29",
+            payment_date: "2026-06-01"
+        },
+        {
+            dividend_id: "sample_div_13",
+            ticker: "STANREIT",
+            dividend_type: "Final",
+            rate_cents: 55.40,
+            declaration_date: "2026-05-18",
+            last_day_to_trade: "2026-06-01",
+            ex_date: "2026-06-02",
+            record_date: "2026-06-04",
+            payment_date: "2026-06-07"
+        },
+        {
+            dividend_id: "sample_div_14",
+            ticker: "ONEPRI",
+            dividend_type: "Final",
+            rate_cents: 44.10,
+            declaration_date: "2026-05-22",
+            last_day_to_trade: "2026-06-05",
+            ex_date: "2026-06-06",
+            record_date: "2026-06-08",
+            payment_date: "2026-06-11"
+        },
+        {
+            dividend_id: "sample_div_15",
+            ticker: "STGVI",
+            dividend_type: "Final",
+            rate_cents: 202.50,
+            declaration_date: "2026-05-14",
+            last_day_to_trade: "2026-05-28",
+            ex_date: "2026-05-29",
+            record_date: "2026-05-31",
+            payment_date: "2026-06-03"
+        },
+        {
+            dividend_id: "sample_div_16",
+            ticker: "SYG500",
+            dividend_type: "Interim",
+            rate_cents: 12.30,
+            declaration_date: "2026-05-20",
+            last_day_to_trade: "2026-06-02",
+            ex_date: "2026-06-03",
+            record_date: "2026-06-05",
+            payment_date: "2026-06-08"
+        },
+        {
+            dividend_id: "sample_div_17",
+            ticker: "CTOP50",
+            dividend_type: "Interim",
+            rate_cents: 15.20,
+            declaration_date: "2026-04-10",
+            last_day_to_trade: "2026-04-24",
+            ex_date: "2026-04-25",
+            record_date: "2026-04-27",
+            payment_date: "2026-05-02"
+        },
+        {
+            dividend_id: "sample_div_18",
+            ticker: "SYGT40",
+            dividend_type: "Interim",
+            rate_cents: 18.40,
+            declaration_date: "2026-04-15",
+            last_day_to_trade: "2026-04-29",
+            ex_date: "2026-04-30",
+            record_date: "2026-05-02",
+            payment_date: "2026-05-08"
+        },
+        {
+            dividend_id: "sample_div_19",
+            ticker: "SYGSWX",
+            dividend_type: "Interim",
+            rate_cents: 14.10,
+            declaration_date: "2026-04-12",
+            last_day_to_trade: "2026-04-26",
+            ex_date: "2026-04-27",
+            record_date: "2026-04-29",
+            payment_date: "2026-05-05"
+        },
+        {
+            dividend_id: "sample_div_20",
+            ticker: "ETFT40",
+            dividend_type: "Final",
+            rate_cents: 22.50,
+            declaration_date: "2026-04-18",
+            last_day_to_trade: "2026-05-02",
+            ex_date: "2026-05-03",
+            record_date: "2026-05-05",
+            payment_date: "2026-05-12"
+        },
+        {
+            dividend_id: "sample_div_21",
+            ticker: "STXSWX",
+            dividend_type: "Final",
+            rate_cents: 16.80,
+            declaration_date: "2026-04-20",
+            last_day_to_trade: "2026-05-04",
+            ex_date: "2026-05-05",
+            record_date: "2026-05-07",
+            payment_date: "2026-05-14"
+        }
+    ];
+
+    function getCompanyFullName(ticker) {
+        const found = etfs.find(e => e.ticker.toUpperCase() === ticker.toUpperCase());
+        return found ? found.name : ticker;
+    }
+
+    function ensurePricesDataFromHistory() {
+        if (!pricesData || pricesData.length === 0) {
+            pricesData = [];
+            etfs.forEach(etf => {
+                if (etf.history && etf.history.length > 0) {
+                    const dates = generateTradingDates(etf.history.length);
+                    etf.history.forEach((price, idx) => {
+                        const parsedDate = new Date(dates[idx]);
+                        if (!isNaN(parsedDate.getTime())) {
+                            const dateStr = parsedDate.toISOString().split('T')[0];
+                            pricesData.push({
+                                etf_ticker: etf.ticker,
+                                trading_date: dateStr,
+                                close_price: price
+                            });
+                        }
+                    });
+                }
+            });
+            console.log(`📡 Reconstructed pricesData array from local history (${pricesData.length} records).`);
+        }
+    }
+
+    async function loadDividendRegistry() {
+        if (dividendSyncMode === "supabase") {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { data, error } = await supabaseClient
+                    .from('etf_dividends')
+                    .select('*')
+                    .order('payment_date', { ascending: true });
+
+                if (error) throw error;
+                dividendRegistry = data || [];
+            } catch (err) {
+                console.error("Failed to load dividend registry from Supabase:", err);
+                showTrackerStatus(`⚠️ Failed to load dividend registry from cloud database: ${err.message || err}. Falling back to local storage.`, "error");
+                dividendSyncMode = "local";
+                loadDividendRegistryLocal();
+            }
+        } else {
+            loadDividendRegistryLocal();
+        }
+    }
+
+    function loadDividendRegistryLocal() {
+        try {
+            const stored = localStorage.getItem("etf_dividend_registry");
+            if (stored) {
+                dividendRegistry = JSON.parse(stored);
+            } else {
+                dividendRegistry = [...DEFAULT_DIVIDENDS];
+                localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+            }
+        } catch (err) {
+            console.error("Failed to load local dividend registry:", err);
+            dividendRegistry = [...DEFAULT_DIVIDENDS];
+        }
+    }
+
+    async function saveDividendRegistryEntry(entry) {
+        if (dividendSyncMode === "supabase") {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const dbEntry = {
+                    ticker: entry.ticker,
+                    dividend_type: entry.dividend_type || 'Final',
+                    rate_cents: entry.rate_cents,
+                    declaration_date: entry.declaration_date || null,
+                    last_day_to_trade: entry.last_day_to_trade,
+                    ex_date: entry.ex_date,
+                    record_date: entry.record_date || null,
+                    payment_date: entry.payment_date
+                };
+                
+                // If it is an update and not a sample or local UUID
+                if (entry.dividend_id && !entry.dividend_id.startsWith("local_") && !entry.dividend_id.startsWith("sample_")) {
+                    dbEntry.dividend_id = entry.dividend_id;
+                }
+
+                const { error } = await supabaseClient
+                    .from('etf_dividends')
+                    .upsert(dbEntry);
+
+                if (error) throw error;
+                showTrackerStatus("✅ Dividend announcement saved to cloud database.", "success");
+            } catch (err) {
+                console.error("Failed to save dividend to Supabase:", err);
+                showTrackerStatus(`❌ Failed to save dividend entry to database: ${err.message || err}. Saving locally instead.`, "error");
+                saveDividendRegistryEntryLocal(entry);
+            }
+        } else {
+            saveDividendRegistryEntryLocal(entry);
+        }
+        await loadDividendRegistry();
+        calculateAndRenderTracker();
+    }
+
+    function saveDividendRegistryEntryLocal(entry) {
+        const idx = dividendRegistry.findIndex(d => d.dividend_id === entry.dividend_id);
+        if (idx !== -1) {
+            dividendRegistry[idx] = entry;
+        } else {
+            dividendRegistry.push(entry);
+        }
+        localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+        showTrackerStatus("✅ Dividend announcement saved locally.", "success");
+    }
+
+    async function deleteDividendRegistryEntry(id) {
+        if (dividendSyncMode === "supabase" && !id.startsWith("local_") && !id.startsWith("sample_")) {
+            try {
+                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const { error } = await supabaseClient
+                    .from('etf_dividends')
+                    .delete()
+                    .eq('dividend_id', id);
+
+                if (error) throw error;
+                showTrackerStatus("✅ Dividend entry deleted from database.", "success");
+            } catch (err) {
+                console.error("Failed to delete dividend from Supabase:", err);
+                showTrackerStatus(`❌ Failed to delete dividend entry: ${err.message || err}`, "error");
+                return;
+            }
+        } else {
+            dividendRegistry = dividendRegistry.filter(d => d.dividend_id !== id);
+            localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+            showTrackerStatus("✅ Dividend entry deleted locally.", "success");
+        }
+        await loadDividendRegistry();
+        calculateAndRenderTracker();
+    }
+
+    function parseMoneywebSens(text) {
+        const result = {
+            ticker: "",
+            dividend_type: "Final",
+            rate_cents: null,
+            declaration_date: null,
+            last_day_to_trade: null,
+            ex_date: null,
+            record_date: null,
+            payment_date: null
+        };
+
+        // Detect dividend type from SENS announcement text
+        if (/interim/i.test(text)) {
+            result.dividend_type = "Interim";
+        } else if (/special/i.test(text)) {
+            result.dividend_type = "Special";
+        } else if (/interest/i.test(text)) {
+            result.dividend_type = "Interest";
+        }
+
+        const found = etfs.find(e => {
+            const t = e.ticker.toUpperCase();
+            const regex = new RegExp("\\b" + t + "\\b", "i");
+            return regex.test(text);
+        });
+        
+        if (found) {
+            result.ticker = found.ticker;
+        } else {
+            const match = text.match(/(?:JSE [Cc]ode|Share [Cc]ode|JSE [Ss]hare [Cc]ode|Ticker):\s*([A-Z0-9]{3,6})/i);
+            if (match) result.ticker = match[1].toUpperCase();
+        }
+
+        const centsMatch = text.match(/(?:distribution of|amount of|aggregate distribution of|distribution of aggregate|declaring)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:cents|c)/i) ||
+                           text.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:cents per security|cents per share|cents per unit|c per security)/i) ||
+                           text.match(/distribution\s+of\s+([0-9]+(?:\.[0-9]+)?)\s+cents/i);
+        if (centsMatch) {
+            result.rate_cents = parseFloat(centsMatch[1]);
+        } else {
+            const randMatch = text.match(/R\s*([0-9]+\.[0-9]+)/) || text.match(/([0-9]+\.[0-9]+)\s*Rand/i);
+            if (randMatch) {
+                result.rate_cents = parseFloat(randMatch[1]) * 100;
+            }
+        }
+
+        function parseSensDate(dateText) {
+            if (!dateText) return null;
+            let clean = dateText.replace(/(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|cum|distribution|ex-distribution|record|payment),?/gi, "").trim();
+            clean = clean.split(/[(\"\r\n]/)[0].trim();
+            const parsed = new Date(clean);
+            if (!isNaN(parsed.getTime())) {
+                return parsed.toISOString().split('T')[0];
+            }
+            return null;
+        }
+
+        const ldtRegex = /(?:Last day to trade|LDT|Last day to trade "cum" distribution|Last day to trade cum):?\s*([A-Za-z0-9, \"]+)/i;
+        const exDateRegex = /(?:Ex-distribution date|Ex-date|Ex-dividend date|Ex-distribution):?\s*([A-Za-z0-9, ]+)/i;
+        const recordDateRegex = /(?:Record date|Record):?\s*([A-Za-z0-9, ]+)/i;
+        const paymentDateRegex = /(?:Payment date|Pay date|Payment|Payable date):?\s*([A-Za-z0-9, ]+)/i;
+        const declDateRegex = /(?:declared a distribution to holders|declared on|declared a dividend on|declaration date):?\s*([A-Za-z0-9, ]+)/i;
+
+        const ldtMatch = text.match(ldtRegex);
+        const exMatch = text.match(exDateRegex);
+        const recMatch = text.match(recordDateRegex);
+        const payMatch = text.match(paymentDateRegex);
+        const declMatch = text.match(declDateRegex);
+
+        if (ldtMatch) result.last_day_to_trade = parseSensDate(ldtMatch[1]);
+        if (exMatch) result.ex_date = parseSensDate(exMatch[1]);
+        if (recMatch) result.record_date = parseSensDate(recMatch[1]);
+        if (payMatch) result.payment_date = parseSensDate(payMatch[1]);
+        if (declMatch) result.declaration_date = parseSensDate(declMatch[1]);
+
+        if (!result.ex_date && result.last_day_to_trade) {
+            const date = new Date(result.last_day_to_trade);
+            const day = date.getDay();
+            const offset = (day === 5) ? 3 : (day === 6) ? 2 : 1;
+            date.setDate(date.getDate() + offset);
+            result.ex_date = date.toISOString().split('T')[0];
+        }
+        if (!result.record_date && result.ex_date) {
+            const date = new Date(result.ex_date);
+            const day = date.getDay();
+            const offset = (day === 5) ? 3 : (day === 6) ? 2 : 1;
+            date.setDate(date.getDate() + offset);
+            result.record_date = date.toISOString().split('T')[0];
+        }
+        if (!result.payment_date && result.record_date) {
+            const date = new Date(result.record_date);
+            const day = date.getDay();
+            const offset = (day === 5) ? 3 : (day === 6) ? 2 : 1;
+            date.setDate(date.getDate() + offset);
+            result.payment_date = date.toISOString().split('T')[0];
+        }
+
+        return result;
+    }
+
+    function populateDividendFormDropdown() {
+        const dropdown = document.getElementById("div-form-ticker");
+        if (!dropdown) return;
+        dropdown.innerHTML = '<option value="" disabled selected>Select...</option>';
+        const sortedEtfs = [...etfs].sort((a,b) => a.ticker.localeCompare(b.ticker));
+        sortedEtfs.forEach(etf => {
+            const opt = document.createElement("option");
+            opt.value = etf.ticker;
+            opt.textContent = `${etf.ticker} - ${etf.name}`;
+            dropdown.appendChild(opt);
+        });
+    }
+
+    let activeDividendFilter = "all";
+    let divSearchQuery = "";
+
+    function renderDividendRegistry() {
+        const tableBody = document.getElementById("div-registry-table-body");
+        if (!tableBody) return;
+        tableBody.innerHTML = "";
+
+        const anchor = chartAnchorDate || new Date().toISOString().split('T')[0];
+
+        // Update KPI card metrics
+        // 1. Highest Declared Payout
+        let highestEntry = null;
+        if (dividendRegistry.length > 0) {
+            highestEntry = dividendRegistry.reduce((max, entry) => 
+                (parseFloat(entry.rate_cents) > parseFloat(max.rate_cents)) ? entry : max, 
+                dividendRegistry[0]
+            );
+        }
+        const highestValEl = document.getElementById("div-kpi-highest-val");
+        const highestSubEl = document.getElementById("div-kpi-highest-sub");
+        if (highestValEl && highestSubEl) {
+            if (highestEntry) {
+                const randAmt = (parseFloat(highestEntry.rate_cents) / 100).toFixed(2);
+                highestValEl.textContent = `R ${randAmt}`;
+                highestSubEl.textContent = `${getCompanyFullName(highestEntry.ticker)} (${highestEntry.dividend_type || 'Final'} Dividend, Paid ${highestEntry.payment_date})`;
+            } else {
+                highestValEl.textContent = "R 0.00";
+                highestSubEl.textContent = "No declared payouts tracked yet.";
+            }
+        }
+
+        // 2. Active Trade Windows
+        const activeList = dividendRegistry.filter(d => d.last_day_to_trade >= anchor);
+        const uniqueActiveTickers = new Set(activeList.map(d => d.ticker));
+        const activeValEl = document.getElementById("div-kpi-active-val");
+        const activeSubEl = document.getElementById("div-kpi-active-sub");
+        if (activeValEl && activeSubEl) {
+            const count = uniqueActiveTickers.size;
+            activeValEl.textContent = `${count} ${count === 1 ? 'Fund' : 'Funds'}`;
+            activeSubEl.textContent = `JSE ETFs currently cum-dividend (LDT yet to pass).`;
+        }
+
+        // Apply filters
+        let list = dividendRegistry.filter(d => 
+            d.ticker.toUpperCase().includes(divSearchQuery.toUpperCase()) ||
+            getCompanyFullName(d.ticker).toUpperCase().includes(divSearchQuery.toUpperCase())
+        );
+        
+        if (activeDividendFilter === "upcoming") {
+            list = list.filter(d => d.last_day_to_trade > anchor);
+        } else if (activeDividendFilter === "closes-today") {
+            list = list.filter(d => d.last_day_to_trade === anchor);
+        } else if (activeDividendFilter === "paid") {
+            list = list.filter(d => d.last_day_to_trade < anchor);
+        }
+
+        if (list.length === 0) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                        No announcements found for this filter.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        list.sort((a,b) => new Date(b.payment_date) - new Date(a.payment_date));
+
+        list.forEach(d => {
+            const row = document.createElement("tr");
+
+            let statusTagHtml = "";
+            const ldtDate = new Date(d.last_day_to_trade);
+            const anchorDate = new Date(anchor);
+            const diffTime = ldtDate - anchorDate;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays > 0) {
+                statusTagHtml = `<span class="div-status-tag upcoming">Upcoming (${diffDays} days left)</span>`;
+            } else if (diffDays === 0) {
+                statusTagHtml = `<span class="div-status-tag closes-today">Closes Today</span>`;
+            } else {
+                statusTagHtml = `<span class="div-status-tag paid">Ex-Div / Paid</span>`;
+            }
+
+            const randAmt = (parseFloat(d.rate_cents) / 100).toFixed(2);
+
+            row.innerHTML = `
+                <td>
+                    <div style="display: flex; align-items: center;">
+                        <span class="ticker-badge">${d.ticker}</span>
+                        <span style="font-weight: 600; color: var(--text-primary);">${getCompanyFullName(d.ticker)}</span>
+                    </div>
+                </td>
+                <td>${d.dividend_type || 'Final'}</td>
+                <td>${d.declaration_date || '-'}</td>
+                <td><strong>${d.last_day_to_trade}</strong></td>
+                <td>${d.record_date || '-'}</td>
+                <td>${d.payment_date || '-'}</td>
+                <td style="font-weight: 700; color: var(--text-primary);">R ${randAmt}</td>
+                <td>${statusTagHtml}</td>
+                <td>
+                    <button type="button" class="div-delete-btn" data-delete-id="${d.dividend_id}" title="Delete announcement">&times;</button>
+                </td>
+            `;
+            tableBody.appendChild(row);
+        });
+
+        tableBody.querySelectorAll(".div-delete-btn").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                const id = e.currentTarget.getAttribute("data-delete-id");
+                if (confirm("Are you sure you want to delete this dividend announcement?")) {
+                    deleteDividendRegistryEntry(id);
+                }
+            });
+        });
+    }
 
     async function initTrackerSyncMode() {
         populateTrackerTickerDropdown();
@@ -5136,24 +6501,22 @@ FORMATTING RULES:
         }
         dripEnabled = dripToggle.checked;
 
+        ensurePricesDataFromHistory();
+
         const hasDb = window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "";
         if (hasDb) {
             try {
                 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
                 
-                const { error: txErr } = await supabaseClient
-                    .from('user_transactions')
-                    .select('*')
-                    .limit(1);
+                const [txRes, ledgerRes, divRes] = await Promise.all([
+                    supabaseClient.from('user_transactions').select('*').limit(1),
+                    supabaseClient.from('user_cash_ledger').select('*').limit(1),
+                    supabaseClient.from('etf_dividends').select('*').limit(1)
+                ]);
 
-                const { error: ledgerErr } = await supabaseClient
-                    .from('user_cash_ledger')
-                    .select('*')
-                    .limit(1);
-
-                if (!txErr && !ledgerErr) {
+                if (!txRes.error && !ledgerRes.error) {
                     trackerSyncMode = "supabase";
-                    console.log("⚡ Live Transaction Tracker synced with Supabase cloud database.");
+                    console.log("⚡ Transaction Tracker synced with Supabase cloud database.");
                     
                     if (trackerSyncStatus) {
                         trackerSyncStatus.innerHTML = `
@@ -5163,13 +6526,21 @@ FORMATTING RULES:
                         `;
                     }
                 }
+                
+                if (!divRes.error) {
+                    dividendSyncMode = "supabase";
+                    console.log("⚡ ETF Dividend Registry synced with Supabase cloud database.");
+                } else {
+                    dividendSyncMode = "local";
+                    console.log("⚠️ ETF Dividend Registry using localStorage (etf_dividends table not queryable).");
+                }
             } catch (err) {
-                console.warn("Notice: Failed to query Supabase transaction tables. Falling back to local storage.", err);
+                console.warn("Notice: Failed to query Supabase tables. Falling back to local storage.", err);
             }
         }
 
         if (trackerSyncMode === "local") {
-            console.log("🔒 Live Transaction Tracker running in Local Sandbox Mode.");
+            console.log("🔒 Transaction Tracker running in Local Sandbox Mode.");
             if (trackerSyncStatus) {
                 trackerSyncStatus.innerHTML = `
                     <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
@@ -5179,6 +6550,25 @@ FORMATTING RULES:
             }
         }
 
+        const divSyncStatus = document.getElementById("div-sync-status");
+        if (divSyncStatus) {
+            if (dividendSyncMode === "supabase") {
+                divSyncStatus.innerHTML = `
+                    <span class="status-indicator synced" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                        <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.5s infinite;"></span> Cloud Synced (Supabase)
+                    </span>
+                `;
+            } else {
+                divSyncStatus.innerHTML = `
+                    <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                        <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
+                    </span>
+                `;
+            }
+        }
+
+        await loadDividendRegistry();
+        populateDividendFormDropdown();
         await loadTrackerData();
     }
 
@@ -5186,12 +6576,34 @@ FORMATTING RULES:
         if (!tradeTickerSelect) return;
         tradeTickerSelect.innerHTML = "<option value='' disabled selected>Select ETF...</option>";
         
-        const sortedEtfs = [...etfs].sort((a, b) => a.ticker.localeCompare(b.ticker));
-        sortedEtfs.forEach(etf => {
-            const opt = document.createElement("option");
-            opt.value = etf.ticker;
-            opt.textContent = `${etf.ticker} - ${etf.name}`;
-            tradeTickerSelect.appendChild(opt);
+        // Group ETFs by issuer
+        const grouped = {};
+        etfs.forEach(etf => {
+            const issuer = etf.issuer || "Other";
+            if (!grouped[issuer]) {
+                grouped[issuer] = [];
+            }
+            grouped[issuer].push(etf);
+        });
+        
+        // Sort issuer names alphabetically
+        const sortedIssuers = Object.keys(grouped).sort((a, b) => a.localeCompare(b));
+        
+        sortedIssuers.forEach(issuer => {
+            const optGroup = document.createElement("optgroup");
+            optGroup.label = issuer === "10X" ? "10X / CoreShares" : issuer;
+            
+            // Sort ETFs within the group by ticker
+            const groupEtfs = grouped[issuer].sort((a, b) => a.ticker.localeCompare(b.ticker));
+            
+            groupEtfs.forEach(etf => {
+                const opt = document.createElement("option");
+                opt.value = etf.ticker;
+                opt.textContent = `${etf.ticker} - ${etf.name}`;
+                optGroup.appendChild(opt);
+            });
+            
+            tradeTickerSelect.appendChild(optGroup);
         });
     }
 
@@ -5399,78 +6811,87 @@ FORMATTING RULES:
         let totalDividends = 0;
         const simulatedDividends = [];
 
-        const activeTickers = Object.keys(holdings).filter(t => holdings[t].qty > 0 || txs.some(tx => tx.ticker === t));
+        // Ensure we have rebuilt pricesData from local histories if running locally
+        ensurePricesDataFromHistory();
 
-        activeTickers.forEach(ticker => {
-            const etf = etfs.find(e => e.ticker === ticker);
-            if (!etf || !etf.yield || etf.yield <= 0) return;
+        // 1. Gather all registered dividends
+        const activeDividends = [...dividendRegistry];
+        // Sort chronologically by payment date
+        activeDividends.sort((a, b) => new Date(a.payment_date) - new Date(b.payment_date));
 
-            const payoutMonths = (etf.payoutMonths || "").split(",").map(m => parseInt(m.trim())).filter(m => !isNaN(m));
-            if (payoutMonths.length === 0) return;
+        // Keep a running tracker of DRIP reinvestment shares per ticker
+        const dripShares = {}; // ticker -> cumulative reinvested shares
 
-            let payoutsPerYear = payoutMonths.length;
-            if (etf.payoutFrequency === "Monthly") payoutsPerYear = 12;
-            else if (etf.payoutFrequency === "Quarterly") payoutsPerYear = 4;
-            else if (etf.payoutFrequency === "Bi-Annually" || etf.payoutFrequency === "Bi-annually") payoutsPerYear = 2;
-            else if (etf.payoutFrequency === "Annually") payoutsPerYear = 1;
+        activeDividends.forEach(div => {
+            const ticker = div.ticker;
+            const ldt = div.last_day_to_trade;
+            const payDate = div.payment_date;
+            const rate = parseFloat(div.rate_cents) / 100; // convert cents to ZAR
 
-            const priceHistory = pricesData.filter(p => p.etf_ticker === ticker).sort((a,b) => new Date(a.trading_date) - new Date(b.trading_date));
-            if (priceHistory.length === 0) return;
-
-            let processedMonths = new Set();
-
-            priceHistory.forEach(pricePoint => {
-                const date = new Date(pricePoint.trading_date);
-                const year = date.getFullYear();
-                const month = date.getMonth() + 1;
-                const day = date.getDate();
-
-                if (payoutMonths.includes(month) && !processedMonths.has(`${year}-${month}`)) {
-                    if (day >= 15) {
-                        processedMonths.add(`${year}-${month}`);
-
-                        let sharesHeldOnDate = 0;
-                        txs.forEach(tx => {
-                            if (tx.ticker === ticker && new Date(tx.trade_date) <= date) {
-                                if (tx.type === 'BUY') {
-                                    sharesHeldOnDate += parseFloat(tx.quantity);
-                                } else {
-                                    sharesHeldOnDate -= parseFloat(tx.quantity);
-                                }
-                            }
-                        });
-
-                        simulatedDividends.forEach(div => {
-                            if (div.ticker === ticker && div.drip && new Date(div.date) < date) {
-                                sharesHeldOnDate += div.reinvestedShares;
-                            }
-                        });
-
-                        if (sharesHeldOnDate > 0.0001) {
-                            const closePrice = parseFloat(pricePoint.close_price);
-                            const divRate = closePrice * (etf.yield / payoutsPerYear);
-                            const payoutVal = sharesHeldOnDate * divRate;
-
-                            totalDividends += payoutVal;
-
-                            let reinvestedShares = 0;
-                            if (dripEnabled) {
-                                reinvestedShares = payoutVal / closePrice;
-                            }
-
-                            simulatedDividends.push({
-                                date: pricePoint.trading_date,
-                                ticker: ticker,
-                                sharesHeld: sharesHeldOnDate,
-                                divRate: divRate,
-                                amount: payoutVal,
-                                drip: dripEnabled,
-                                reinvestedShares: reinvestedShares
-                            });
-                        }
+            // Calculate shares held on LDT from transactions
+            let sharesHeldOnLdt = 0;
+            txs.forEach(tx => {
+                if (tx.ticker === ticker && tx.trade_date <= ldt) {
+                    if (tx.type === 'BUY') {
+                        sharesHeldOnLdt += parseFloat(tx.quantity);
+                    } else if (tx.type === 'SELL') {
+                        sharesHeldOnLdt -= parseFloat(tx.quantity);
                     }
                 }
             });
+
+            // Add any reinvested shares from prior dividends paid before or on LDT
+            if (dripShares[ticker]) {
+                sharesHeldOnLdt += dripShares[ticker];
+            }
+
+            if (sharesHeldOnLdt > 0.0001) {
+                const payoutVal = sharesHeldOnLdt * rate;
+                totalDividends += payoutVal;
+
+                // Look up close price on payment date for reinvestment
+                const tickerPrices = pricesData.filter(p => p.etf_ticker === ticker);
+                let closePrice = 0;
+                if (tickerPrices.length > 0) {
+                    const exactPrice = tickerPrices.find(p => p.trading_date === payDate);
+                    if (exactPrice) {
+                        closePrice = parseFloat(exactPrice.close_price);
+                    } else {
+                        const priorPrices = tickerPrices
+                            .filter(p => p.trading_date <= payDate)
+                            .sort((a, b) => new Date(b.trading_date) - new Date(a.trading_date));
+                        if (priorPrices.length > 0) {
+                            closePrice = parseFloat(priorPrices[0].close_price);
+                        } else {
+                            closePrice = parseFloat(tickerPrices[0].close_price);
+                        }
+                    }
+                } else {
+                    const etf = etfs.find(e => e.ticker === ticker);
+                    if (etf && etf.history && etf.history.length > 0) {
+                        closePrice = etf.history[etf.history.length - 1];
+                    } else {
+                        closePrice = 100.0;
+                    }
+                }
+
+                let reinvestedShares = 0;
+                if (dripEnabled && closePrice > 0) {
+                    reinvestedShares = payoutVal / closePrice;
+                    dripShares[ticker] = (dripShares[ticker] || 0) + reinvestedShares;
+                }
+
+                simulatedDividends.push({
+                    date: payDate,
+                    ticker: ticker,
+                    sharesHeld: sharesHeldOnLdt,
+                    divRate: rate,
+                    amount: payoutVal,
+                    closePrice: closePrice,
+                    drip: dripEnabled,
+                    reinvestedShares: reinvestedShares
+                });
+            }
         });
 
         simulatedDividends.sort((a,b) => new Date(a.date) - new Date(b.date));
@@ -5535,9 +6956,8 @@ FORMATTING RULES:
         trDividendsSub.textContent = `${dripReinvestedPct}% DRIP reinvested`;
 
         renderHoldingsTable(holdings);
-        renderTradesTable(txs);
+        renderTradesTable(txs, simulatedDividends);
         renderCashTable(cashLogs);
-        renderDividendsTable(simulatedDividends);
     }
 
     function formatZar(val) {
@@ -5625,11 +7045,46 @@ FORMATTING RULES:
         });
     }
 
-    function renderTradesTable(txs) {
+    function renderTradesTable(txs, simulatedDivs = []) {
         if (!tradesTableBody) return;
         tradesTableBody.innerHTML = "";
 
-        if (txs.length === 0) {
+        // Build a unified event list: real trades + DRIP reinvestment entries
+        const allEvents = [];
+
+        // Add real BUY / SELL transactions
+        txs.forEach(t => {
+            allEvents.push({
+                _type: 'trade',
+                date: t.trade_date,
+                ticker: t.ticker,
+                type: t.type,
+                quantity: parseFloat(t.quantity),
+                price: parseFloat(t.price_per_share),
+                fees: parseFloat(t.brokerage_fees || 0),
+                transaction_id: t.transaction_id
+            });
+        });
+
+        // Add DRIP reinvestment entries (only when DRIP was active and shares were reinvested)
+        simulatedDivs.forEach(d => {
+            if (d.drip && d.reinvestedShares > 0.00001) {
+                allEvents.push({
+                    _type: 'drip',
+                    date: d.date,
+                    ticker: d.ticker,
+                    type: 'DRIP',
+                    quantity: d.reinvestedShares,
+                    price: d.closePrice || 0,
+                    dividendAmount: d.amount,
+                    sharesHeld: d.sharesHeld,
+                    divRate: d.divRate,
+                    fees: 0
+                });
+            }
+        });
+
+        if (allEvents.length === 0) {
             tradesTableBody.innerHTML = `
                 <tr>
                     <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 20px;">
@@ -5640,41 +7095,79 @@ FORMATTING RULES:
             return;
         }
 
-        const reversedTxs = [...txs].reverse();
+        // Sort newest first
+        allEvents.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-        reversedTxs.forEach(t => {
-            const qty = parseFloat(t.quantity);
-            const price = parseFloat(t.price_per_share);
-            const fees = parseFloat(t.brokerage_fees || 0);
-            const totalValue = t.type === 'BUY' ? (qty * price + fees) : (qty * price - fees);
-
+        allEvents.forEach(t => {
             const row = document.createElement("tr");
             row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
-            row.innerHTML = `
-                <td style="padding: 8px 10px; color: var(--text-secondary);">${t.trade_date}</td>
-                <td style="padding: 8px 10px; font-weight: 700; color: var(--text-primary);">${t.ticker}</td>
-                <td style="padding: 8px 10px;">
-                    <span class="badge-${t.type.toLowerCase()}" style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${t.type === 'BUY' ? 'background:rgba(16,185,129,0.1); color:#10b981; border-color:rgba(16,185,129,0.2);' : 'background:rgba(239,68,68,0.1); color:#ef4444; border-color:rgba(239,68,68,0.2);'}">${t.type}</span>
-                </td>
-                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${qty.toLocaleString(undefined, {maximumFractionDigits: 4})}</td>
-                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(price)}</td>
-                <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${formatZar(fees)}</td>
-                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(totalValue)}</td>
-                <td style="padding: 8px 10px; text-align: center;">
-                    <button class="tr-remove-row-btn" data-id="${t.transaction_id}">
-                        <i data-lucide="trash-2" style="width: 10px; height: 10px;"></i> Delete
-                    </button>
-                </td>
-            `;
 
-            row.querySelector(".tr-remove-row-btn").addEventListener("click", () => {
-                if (confirm(`Are you sure you want to delete this ${t.type} transaction for ${t.ticker}?`)) {
-                    deleteTrackerTransaction(t.transaction_id);
-                }
-            });
+            if (t._type === 'drip') {
+                // ── DRIP reinvestment row ──────────────────────────────────────────
+                // Quantity  = shares held on LDT (qualifying shares)
+                // Price col = dividend rate per share from the registry
+                // "Fees"col = reinvested shares count (new units acquired via DRIP)
+                // Total     = sharesHeld × divRate  (= total dividend payout)
+                const totalValue = t.dividendAmount; // sharesHeld × divRate
+                const reinvestPrice = t.price > 0 ? formatZar(t.price) : 'est.';
+                row.style.background = 'rgba(0, 242, 254, 0.025)';
+                row.innerHTML = `
+                    <td style="padding: 8px 10px; color: var(--text-secondary);">${t.date}</td>
+                    <td style="padding: 8px 10px; font-weight: 700; color: var(--accent);">${t.ticker}</td>
+                    <td style="padding: 8px 10px;">
+                        <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,242,254,0.35); background:rgba(0,242,254,0.1); color:var(--accent); display:inline-flex; align-items:center; gap:4px;">
+                            <svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='23 4 23 10 17 10'/><polyline points='1 20 1 14 7 14'/><path d='M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'/></svg>
+                            DRIP
+                        </span>
+                    </td>
+                    <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight:700;"
+                        title="Total ${t.ticker} shares held on Last Day to Trade — these units qualified for the dividend">
+                        ${t.sharesHeld.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:4})}
+                    </td>
+                    <td style="padding: 8px 10px; text-align: right; color: #f59e0b; font-weight:700;"
+                        title="Dividend rate per share as declared in the ETF Dividend Registry">
+                        ${formatZar(t.divRate)}
+                    </td>
+                    <td style="padding: 8px 10px; text-align: right; color: var(--accent); font-size:9px; font-weight:600;"
+                        title="New shares reinvested via DRIP at ${reinvestPrice}/share">
+                        +${t.quantity.toLocaleString(undefined, {minimumFractionDigits:4, maximumFractionDigits:6})} units
+                    </td>
+                    <td style="padding: 8px 10px; text-align: right; color: #f59e0b; font-weight: 700;"
+                        title="${t.sharesHeld.toLocaleString(undefined,{maximumFractionDigits:2})} shares × R${t.divRate.toFixed(4)}/share = total dividend payout">
+                        ${formatZar(totalValue)}
+                    </td>
+                    <td style="padding: 8px 10px; text-align: center; color: var(--text-muted); font-size:9px; font-style:italic;">Auto</td>
+                `;
+            } else {
+                // ── Regular BUY / SELL row ─────────────────────────────────────────
+                const totalValue = t.type === 'BUY' ? (t.quantity * t.price + t.fees) : (t.quantity * t.price - t.fees);
+                row.innerHTML = `
+                    <td style="padding: 8px 10px; color: var(--text-secondary);">${t.date}</td>
+                    <td style="padding: 8px 10px; font-weight: 700; color: var(--text-primary);">${t.ticker}</td>
+                    <td style="padding: 8px 10px;">
+                        <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${t.type === 'BUY' ? 'background:rgba(16,185,129,0.1); color:#10b981; border-color:rgba(16,185,129,0.2);' : 'background:rgba(239,68,68,0.1); color:#ef4444; border-color:rgba(239,68,68,0.2);'}">${t.type}</span>
+                    </td>
+                    <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${t.quantity.toLocaleString(undefined, {maximumFractionDigits: 4})}</td>
+                    <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(t.price)}</td>
+                    <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${formatZar(t.fees)}</td>
+                    <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(totalValue)}</td>
+                    <td style="padding: 8px 10px; text-align: center;">
+                        <button class="tr-remove-row-btn" data-id="${t.transaction_id}">
+                            <i data-lucide="trash-2" style="width: 10px; height: 10px;"></i> Delete
+                        </button>
+                    </td>
+                `;
+
+                row.querySelector(".tr-remove-row-btn").addEventListener("click", () => {
+                    if (confirm(`Are you sure you want to delete this ${t.type} transaction for ${t.ticker}?`)) {
+                        deleteTrackerTransaction(t.transaction_id);
+                    }
+                });
+            }
 
             tradesTableBody.appendChild(row);
         });
+
         lucide.createIcons();
     }
 
@@ -5724,39 +7217,7 @@ FORMATTING RULES:
         lucide.createIcons();
     }
 
-    function renderDividendsTable(divs) {
-        if (!dividendsTableBody) return;
-        dividendsTableBody.innerHTML = "";
 
-        if (divs.length === 0) {
-            dividendsTableBody.innerHTML = `
-                <tr>
-                    <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">
-                        No dividends earned yet. Hold dividend-paying ETFs over their ex-dividend months to accumulate logs.
-                    </td>
-                </tr>
-            `;
-            return;
-        }
-
-        const reversedDivs = [...divs].reverse();
-
-        reversedDivs.forEach(d => {
-            const row = document.createElement("tr");
-            row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
-            row.innerHTML = `
-                <td style="padding: 8px 10px; color: var(--text-secondary);">${d.date}</td>
-                <td style="padding: 8px 10px; font-weight: 700; color: var(--text-primary);">${d.ticker}</td>
-                <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${d.sharesHeld.toLocaleString(undefined, {maximumFractionDigits:2})}</td>
-                <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${formatZar(d.divRate)}</td>
-                <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(d.amount)}</td>
-                <td style="padding: 8px 10px; text-align: center;">
-                    <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${d.drip ? 'background:rgba(0,242,254,0.1); color:var(--accent); border-color:rgba(0,242,254,0.2);' : 'background:rgba(255,255,255,0.05); color:var(--text-muted); border-color:rgba(255,255,255,0.1);'}">${d.drip ? `YES (+${d.reinvestedShares.toLocaleString(undefined, {maximumFractionDigits: 4})} shares)` : 'NO (Paid to Cash)'}</span>
-                </td>
-            `;
-            dividendsTableBody.appendChild(row);
-        });
-    }
 
     async function handleAutoFetchPrice(isManual = false) {
         const ticker = tradeTickerSelect.value;

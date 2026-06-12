@@ -137,8 +137,8 @@ async function runActualSeed() {
 
     console.log(`📦 Found ${etfs.length} JSE ETFs in database catalog.`);
 
-    const anchorDate = "2026-05-24";
-    const fiveYearsAgoStr = "2021-05-24";
+    const anchorDate = "2026-06-10";
+    const fiveYearsAgoStr = "2021-06-10";
 
     for (let i = 0; i < etfs.length; i++) {
         const etf = etfs[i];

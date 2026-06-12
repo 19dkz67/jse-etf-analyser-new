@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // Initialize with fallback date
-    updateBacktestDates("2026-05-24");
+    updateBacktestDates("2026-06-10");
 
     // --- DYNAMIC DATABASE ETF COUNT & DATES ---
     const updateEtfsCount = async () => {

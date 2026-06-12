@@ -165,6 +165,9 @@
             <button class="nav-tab active" data-tab="explorer">
                 <i data-lucide="compass"></i> ETF Registry Explorer
             </button>
+            <button class="nav-tab" data-tab="dividend-explorer">
+                <i data-lucide="award"></i> ETF Dividend Explorer
+            </button>
             <button class="nav-tab" data-tab="optimizer">
                 <i data-lucide="cpu"></i> AI Frontier Optimizer
             </button>
@@ -172,7 +175,7 @@
                 <i data-lucide="briefcase"></i> Portfolio Backtester & Suite
             </button>
             <button class="nav-tab" data-tab="tracker">
-                <i data-lucide="line-chart"></i> Live Transaction Tracker
+                <i data-lucide="line-chart"></i> Transaction Tracker
             </button>
         </nav>
 
@@ -333,6 +336,162 @@
                         <table class="returns-matrix-table" id="returns-matrix-table">
                             <!-- Injected dynamically -->
                         </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- --- ETF DIVIDEND EXPLORER PANEL --- -->
+            <section class="panel dividend-explorer-panel hide" id="dividend-explorer-panel">
+                <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div class="panel-title-group" style="display: flex; align-items: center; gap: 10px;">
+                        <i data-lucide="award" class="panel-title-icon" style="color: var(--accent); width: 22px; height: 22px;"></i>
+                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">ETF Dividend Explorer</h2>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" id="btn-toggle-registry-parser" class="register-trigger-btn" style="background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(124, 58, 237, 0.3); color: #c084fc; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition);" title="Toggle SENS Parser & Entry Form">
+                            <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add / Parse Announcement
+                        </button>
+                        <div class="tracker-sync-status" id="div-sync-status">
+                            <span class="status-indicator local" id="div-sync-badge" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                                <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI Cards Row -->
+                <div class="div-registry-kpi-row" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px;">
+                    <!-- Card 1: Highest Declared Payout -->
+                    <div class="div-kpi-card kpi-highest" style="position: relative; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); border-top: 3px solid #10b981; background: rgba(15, 23, 42, 0.45); box-shadow: var(--shadow-glass); transition: all 0.3s ease;">
+                        <span style="font-size: 10px; font-weight: 700; color: #34d399; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 8px;">Highest Declared Payout</span>
+                        <h3 id="div-kpi-highest-val" style="font-size: 26px; font-weight: 800; color: #10b981; margin: 0 0 6px 0;">R 0.00</h3>
+                        <span id="div-kpi-highest-sub" style="font-size: 10px; color: var(--text-muted); line-height: 1.4; display: block;">No declared payouts tracked yet.</span>
+                    </div>
+                    <!-- Card 2: Active Trade Windows -->
+                    <div class="div-kpi-card kpi-active" style="position: relative; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); border-top: 3px solid #3b82f6; background: rgba(15, 23, 42, 0.45); box-shadow: var(--shadow-glass); transition: all 0.3s ease;">
+                        <span style="font-size: 10px; font-weight: 700; color: #60a5fa; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 8px;">Active Trade Windows</span>
+                        <h3 id="div-kpi-active-val" style="font-size: 26px; font-weight: 800; color: #ffffff; margin: 0 0 6px 0;">0 Funds</h3>
+                        <span id="div-kpi-active-sub" style="font-size: 10px; color: var(--text-muted); line-height: 1.4; display: block;">JSE ETFs currently cum-dividend (LDT yet to pass).</span>
+                    </div>
+                </div>
+
+                <!-- Tabs Filters (matching the graphic) -->
+                <div class="div-registry-tabs-container" style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div class="div-registry-tabs" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="div-tab active" data-div-filter="all">All Declared</button>
+                        <button class="div-tab" data-div-filter="upcoming">Upcoming Trade Window</button>
+                        <button class="div-tab" data-div-filter="closes-today">LDT Closes Today</button>
+                        <button class="div-tab" data-div-filter="paid">Ex-Dividend / Paid</button>
+                    </div>
+                    <div class="search-box" style="max-width: 280px; margin-bottom: 0;">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="div-registry-search" placeholder="Search Company or Ticker...">
+                    </div>
+                </div>
+
+                <!-- Content Area: List and Form Split -->
+                <div class="div-registry-content-split parser-closed" id="div-registry-content-split">
+                    <!-- Left: List Table -->
+                    <div class="div-registry-list-section">
+                        <div class="registry-table-wrapper">
+                            <table class="registry-table">
+                                <thead>
+                                    <tr>
+                                        <th>Company / Fund</th>
+                                        <th>Dividend Type</th>
+                                        <th>Declaration Date</th>
+                                        <th style="font-weight: 800; color: var(--text-primary);">Last Day to Trade (LDT)</th>
+                                        <th>Record Date</th>
+                                        <th>Payment Date</th>
+                                        <th>Amount Per Share</th>
+                                        <th>Trade Status</th>
+                                        <th style="width: 30px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="div-registry-table-body">
+                                    <!-- Dynamic rows injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: SENS Paste & Parse Tool -->
+                    <div class="div-registry-parser-section">
+                        <div class="parser-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <h4 style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; margin: 0;">SENS Parser</h4>
+                            <button type="button" class="register-trigger-btn" id="btn-toggle-sens-input" style="font-size: 9px; padding: 3px 8px;">
+                                <i data-lucide="clipboard" style="width: 10px; height: 10px;"></i> Toggle Input
+                            </button>
+                        </div>
+
+                        <!-- Collapsible Raw Text Area -->
+                        <div class="parser-input-wrapper" id="parser-input-wrapper">
+                            <p style="font-size: 10px; color: var(--text-muted); margin: 0 0 8px 0; line-height: 1.4;">
+                                Paste raw SENS distribution text to auto-populate the registry fields.
+                            </p>
+                            <textarea id="sens-raw-text" placeholder="Paste SENS announcement here..." style="width: 100%; height: 120px; font-family: monospace; font-size: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px; color: var(--text-primary); outline: none; resize: none; margin-bottom: 8px;"></textarea>
+                            <button type="button" class="form-btn-primary" id="btn-parse-sens" style="width: 100%; font-size: 11px; padding: 6px 12px; justify-content: center; display: flex; align-items: center; gap: 6px;">
+                                <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Parse Announcement
+                            </button>
+                        </div>
+
+                        <!-- Review / Manual Input Form -->
+                        <div class="parser-form-wrapper" id="parser-form-wrapper" style="margin-top: 12px; border-top: 1px dashed var(--border-color); padding-top: 12px;">
+                            <h5 style="font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin: 0 0 10px 0;">Registry Entry Details</h5>
+                            <form id="div-entry-form" class="custom-etf-form" style="gap: 8px;">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-ticker">ETF Ticker</label>
+                                        <select id="div-form-ticker" required style="padding: 6px; font-size: 11px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); outline: none;">
+                                            <option value="" disabled selected>Select...</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-type">Dividend Type</label>
+                                        <select id="div-form-type" required style="padding: 6px; font-size: 11px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); outline: none;">
+                                            <option value="Final" selected>Final</option>
+                                            <option value="Interim">Interim</option>
+                                            <option value="Special">Special</option>
+                                            <option value="Interest">Interest Payout</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-rate">Rate (cents)</label>
+                                        <input type="number" id="div-form-rate" step="0.00001" required placeholder="e.g. 14.80" style="padding: 6px; font-size: 11px;">
+                                    </div>
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-decl">Declared Date</label>
+                                        <input type="date" id="div-form-decl" style="padding: 5px; font-size: 11px;">
+                                    </div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-ldt">Last Day to Trade</label>
+                                        <input type="date" id="div-form-ldt" required style="padding: 5px; font-size: 11px;">
+                                    </div>
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-ex">Ex-Dividend Date</label>
+                                        <input type="date" id="div-form-ex" required style="padding: 5px; font-size: 11px;">
+                                    </div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-rec">Record Date</label>
+                                        <input type="date" id="div-form-rec" required style="padding: 5px; font-size: 11px;">
+                                    </div>
+                                    <div class="form-input-wrapper">
+                                        <label for="div-form-pay">Payment Date</label>
+                                        <input type="date" id="div-form-pay" required style="padding: 5px; font-size: 11px;">
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 6px; margin-top: 6px;">
+                                    <button type="button" class="form-btn-secondary" id="btn-clear-div-form" style="flex: 1; font-size: 11px; padding: 6px;">Clear</button>
+                                    <button type="submit" class="form-btn-primary" style="flex: 2; font-size: 11px; padding: 6px;">Save to Registry</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -502,6 +661,15 @@
                                 <div class="analytics-container" id="portfolio-heatmap-container">
                                     <!-- Dynamic Heatmap table injected here -->
                                 </div>
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(0, 242, 254, 0.02); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
+                                        <i data-lucide="info" style="width: 12px; height: 12px; color: var(--accent);"></i> How to Interpret
+                                    </div>
+                                    Pearson coefficients (r) measure correlation between daily returns. 
+                                    <strong>Cyan cells (r &gt; 0.7)</strong> show highly correlated assets (e.g., Satrix 40 vs. Top 40) that move together, offering minimal diversification. 
+                                    <strong>Gray cells (r near 0)</strong> indicate unrelated movement. 
+                                    <strong>Red cells (r &lt; 0)</strong> act as hedges, moving in opposite directions (e.g., Gold vs. Equities).
+                                </div>
                             </div>
                             <!-- Dendrogram Clustering Card -->
                             <div class="glass-box analytics-box">
@@ -509,12 +677,31 @@
                                 <div class="analytics-container" id="portfolio-dendrogram-container">
                                     <!-- Dynamic SVG dendrogram injected here -->
                                 </div>
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(168, 85, 247, 0.02); border-left: 3px solid var(--purple); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
+                                        <i data-lucide="git-branch" style="width: 12px; height: 12px; color: var(--purple);"></i> How to Interpret
+                                    </div>
+                                    This tree clusters ETFs based on returns similarity. 
+                                    <strong>Horizontal branches</strong> connect similar assets; the shorter the branch (further right), the more closely related the ETFs. 
+                                    ETFs joining at a **high linkage distance (further left)** are structurally distinct asset classes. Allocate across distinct branches to reduce risk.
+                                </div>
                             </div>
                             <!-- Portfolio Holdings Flow Sankey Card -->
                             <div class="glass-box analytics-box sankey-analytics-box">
                                 <h5>Underlying Asset Holdings Flow (Sankey Diversification)</h5>
                                 <div class="analytics-container" id="portfolio-sankey-container">
                                     <!-- Dynamic SVG Sankey diagram injected here -->
+                                </div>
+                                <div class="analytics-interpretation-guide" style="margin-top: 14px; padding: 12px 14px; background: rgba(59, 130, 246, 0.02); border-left: 3px solid #3b82f6; border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 14px;">
+                                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
+                                        <i data-lucide="help-circle" style="width: 12px; height: 12px; color: #3b82f6;"></i> Understanding the Holdings Flow (Sankey Diagram)
+                                    </div>
+                                    This diagram maps the flow of capital from the portfolio level down to the top underlying stock holdings:
+                                    <ul style="margin: 6px 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 4px;">
+                                        <li><strong>Left to Middle (Portfolio to ETFs):</strong> The width of each path represents your target allocation weight for that ETF. A thicker flow indicates a larger capital allocation.</li>
+                                        <li><strong>Middle to Right (ETFs to Stocks):</strong> Shows the weighted exposure to the ETF's top underlying stock holdings. The flow thickness corresponds to the stock's weight inside the ETF multiplied by the ETF's portfolio allocation.</li>
+                                        <li><strong>Flow Convergence (Overlap Analysis):</strong> When multiple ETFs hold shares in the same underlying company (e.g., Naspers, FirstRand), their flows merge into a single stock node on the right. This visualizes overlap and helps you identify hidden concentration risks across your portfolio.</li>
+                                    </ul>
                                 </div>
                                 <!-- AI Overlap Analyst Panel -->
                                 <div class="sankey-ai-analyst-wrapper" id="portfolio-ai-analyst-wrapper">
@@ -527,6 +714,9 @@
                                             <input type="password" class="gemini-key-input" id="portfolio-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
                                             <button type="button" class="ai-analyze-btn" id="portfolio-ai-btn">
                                                 <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Overlap
+                                            </button>
+                                            <button type="button" class="ai-download-btn hide" id="portfolio-ai-download-btn" style="display:inline-flex; align-items:center; gap:6px; background:rgba(16, 185, 129, 0.15); border:1px solid #10b981; color:#34d399; font-family:inherit; font-weight:700; font-size:11px; padding:6px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); margin-left:8px;" title="Download PDF Report">
+                                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Download PDF
                                             </button>
                                         </div>
                                     </div>
@@ -675,6 +865,15 @@
                                 <div class="analytics-container" id="builder-heatmap-container">
                                     <!-- Dynamic Heatmap table injected here -->
                                 </div>
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(0, 242, 254, 0.02); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
+                                        <i data-lucide="info" style="width: 12px; height: 12px; color: var(--accent);"></i> How to Interpret
+                                    </div>
+                                    Pearson coefficients (r) measure correlation between daily returns. 
+                                    <strong>Cyan cells (r &gt; 0.7)</strong> show highly correlated assets (e.g., Satrix 40 vs. Top 40) that move together, offering minimal diversification. 
+                                    <strong>Gray cells (r near 0)</strong> indicate unrelated movement. 
+                                    <strong>Red cells (r &lt; 0)</strong> act as hedges, moving in opposite directions (e.g., Gold vs. Equities).
+                                </div>
                             </div>
                             <!-- Dendrogram Clustering Card -->
                             <div class="glass-box analytics-box">
@@ -682,12 +881,31 @@
                                 <div class="analytics-container" id="builder-dendrogram-container">
                                     <!-- Dynamic SVG dendrogram injected here -->
                                 </div>
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(168, 85, 247, 0.02); border-left: 3px solid var(--purple); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
+                                        <i data-lucide="git-branch" style="width: 12px; height: 12px; color: var(--purple);"></i> How to Interpret
+                                    </div>
+                                    This tree clusters ETFs based on returns similarity. 
+                                    <strong>Horizontal branches</strong> connect similar assets; the shorter the branch (further right), the more closely related the ETFs. 
+                                    ETFs joining at a **high linkage distance (further left)** are structurally distinct asset classes. Allocate across distinct branches to reduce risk.
+                                </div>
                             </div>
                             <!-- Custom Portfolio Holdings Flow Sankey Card -->
                             <div class="glass-box analytics-box sankey-analytics-box">
                                 <h5>Underlying Asset Holdings Flow (Sankey Diversification)</h5>
                                 <div class="analytics-container" id="builder-sankey-container">
                                     <!-- Dynamic SVG Sankey diagram injected here -->
+                                </div>
+                                <div class="analytics-interpretation-guide" style="margin-top: 14px; padding: 12px 14px; background: rgba(59, 130, 246, 0.02); border-left: 3px solid #3b82f6; border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 14px;">
+                                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
+                                        <i data-lucide="help-circle" style="width: 12px; height: 12px; color: #3b82f6;"></i> Understanding the Holdings Flow (Sankey Diagram)
+                                    </div>
+                                    This diagram maps the flow of capital from the portfolio level down to the top underlying stock holdings:
+                                    <ul style="margin: 6px 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 4px;">
+                                        <li><strong>Left to Middle (Portfolio to ETFs):</strong> The width of each path represents your target allocation weight for that ETF. A thicker flow indicates a larger capital allocation.</li>
+                                        <li><strong>Middle to Right (ETFs to Stocks):</strong> Shows the weighted exposure to the ETF's top underlying stock holdings. The flow thickness corresponds to the stock's weight inside the ETF multiplied by the ETF's portfolio allocation.</li>
+                                        <li><strong>Flow Convergence (Overlap Analysis):</strong> When multiple ETFs hold shares in the same underlying company (e.g., Naspers, FirstRand), their flows merge into a single stock node on the right. This visualizes overlap and helps you identify hidden concentration risks across your portfolio.</li>
+                                    </ul>
                                 </div>
                                 <!-- AI Overlap Analyst Panel -->
                                 <div class="sankey-ai-analyst-wrapper" id="builder-ai-analyst-wrapper">
@@ -700,6 +918,9 @@
                                             <input type="password" class="gemini-key-input" id="builder-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
                                             <button type="button" class="ai-analyze-btn" id="builder-ai-btn">
                                                 <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Overlap
+                                            </button>
+                                            <button type="button" class="ai-download-btn hide" id="builder-ai-download-btn" style="display:inline-flex; align-items:center; gap:6px; background:rgba(16, 185, 129, 0.15); border:1px solid #10b981; color:#34d399; font-family:inherit; font-weight:700; font-size:11px; padding:6px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); margin-left:8px;" title="Download PDF Report">
+                                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Download PDF
                                             </button>
                                         </div>
                                     </div>
@@ -878,12 +1099,14 @@
                 <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div class="panel-title-group" style="display: flex; align-items: center; gap: 10px;">
                         <i data-lucide="line-chart" class="panel-title-icon" style="color: var(--accent); width: 22px; height: 22px;"></i>
-                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Live Transaction Tracker</h2>
+                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Transaction Tracker</h2>
                     </div>
-                    <div class="tracker-sync-status" id="tracker-sync-status">
-                        <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
-                            <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
-                        </span>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div class="tracker-sync-status" id="tracker-sync-status">
+                            <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                                <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -1028,6 +1251,7 @@
                             </div>
                         </form>
                     </div>
+
                 </div>
 
                 <!-- Live Transaction Status Message Area -->
@@ -1050,9 +1274,6 @@
                         </button>
                         <button class="list-tab" data-view="cash" style="font-size: 10px; font-weight: 700; padding: 6px 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; text-transform: uppercase; display: flex; align-items: center; gap: 6px; transition: var(--transition);">
                             <i data-lucide="wallet" style="width:12px; height:12px;"></i> Cash Ledger
-                        </button>
-                        <button class="list-tab" data-view="dividends" style="font-size: 10px; font-weight: 700; padding: 6px 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; text-transform: uppercase; display: flex; align-items: center; gap: 6px; transition: var(--transition);">
-                            <i data-lucide="award" style="width:12px; height:12px;"></i> Dividends Log
                         </button>
                     </div>
 
@@ -1088,10 +1309,10 @@
                                         <th>Date</th>
                                         <th>Ticker</th>
                                         <th>Type</th>
-                                        <th>Quantity</th>
-                                        <th>Price</th>
-                                        <th>Fees</th>
-                                        <th>Total Value</th>
+                                        <th title="BUY/SELL: units traded | DRIP: shares held on Last Day to Trade">Qty / Shares Held</th>
+                                        <th title="BUY/SELL: price per share | DRIP: dividend rate per share from registry">Price / Div Rate</th>
+                                        <th title="BUY/SELL: brokerage fees | DRIP: new shares reinvested">Fees / Reinvested</th>
+                                        <th title="BUY/SELL: trade total | DRIP: total dividend payout (shares held × div rate)">Total Value</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -1121,26 +1342,7 @@
                         </div>
                     </div>
 
-                    <!-- Dividends Table view -->
-                    <div class="tracker-list-view hide" id="view-dividends">
-                        <div class="table-scroll-area" style="max-height: 300px; overflow-y: auto;">
-                            <table class="etf-registry-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Ticker</th>
-                                        <th>Shares Held</th>
-                                        <th>Div Rate / Share</th>
-                                        <th>Payout Amount</th>
-                                        <th>Reinvested?</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="dividends-table-body">
-                                    <!-- Dynamic dividend rows go here -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+
                 </div>
 
                 <!-- Database Setup SQL Banner -->
@@ -1175,6 +1377,19 @@ CREATE TABLE IF NOT EXISTS user_cash_ledger (
     type VARCHAR(8) CHECK (type IN ('DEPOSIT', 'WITHDRAW')) NOT NULL,
     amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS etf_dividends (
+    dividend_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ticker VARCHAR(10) NOT NULL REFERENCES etfs(ticker) ON DELETE CASCADE,
+    rate_cents NUMERIC(12, 4) NOT NULL,
+    declaration_date DATE,
+    last_day_to_trade DATE NOT NULL,
+    ex_date DATE NOT NULL,
+    record_date DATE,
+    payment_date DATE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE(ticker, payment_date)
 );</code></pre>
                             <button type="button" class="register-trigger-btn" id="btn-copy-tracker-sql" style="position:absolute; top:8px; right:8px; font-size:9px; padding:4px 8px; background:rgba(0,0,0,0.4); border-color:var(--border-color); cursor:pointer;">
                                 <i data-lucide="copy" style="width:10px; height:10px;"></i> Copy SQL
@@ -1191,6 +1406,8 @@ CREATE TABLE IF NOT EXISTS user_cash_ledger (
             <span class="footer-right">© 2026 JSE ETF Investment Dashboard</span>
         </footer>
     </div>
+
+
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

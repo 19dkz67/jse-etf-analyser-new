@@ -3255,7 +3255,7 @@ body {
     }
 }
 
-/* --- LIVE TRANSACTION TRACKER PANEL STYLES --- */
+/* --- TRANSACTION TRACKER PANEL STYLES --- */
 .tracker-panel {
     grid-column: 1 / -1; /* Span full split grid width */
     margin: 0 20px 20px 20px !important;
@@ -3359,4 +3359,290 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 input[type="date"]::-webkit-calendar-picker-indicator:hover {
     opacity: 1;
 }
+
+/* --- ETF DIVIDEND REGISTRY MODAL STYLES --- */
+.div-registry-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(7, 10, 19, 0.85);
+    backdrop-filter: blur(12px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.div-registry-modal-overlay.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.div-registry-modal {
+    width: 90%;
+    max-width: 1020px;
+    height: 80vh;
+    max-height: 700px;
+    background: rgba(15, 23, 42, 0.75) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 2px rgba(0, 242, 254, 0.2);
+    animation: modalSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalSlideIn {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.div-registry-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 12px;
+}
+
+.close-modal-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.close-modal-btn:hover {
+    color: var(--text-primary);
+}
+
+.div-registry-tabs-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.div-registry-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.div-tab {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.div-tab:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.div-tab.active {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: transparent !important;
+    box-shadow: 0 2px 10px rgba(255,255,255,0.15);
+}
+
+.div-registry-content-split {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    flex: 1;
+    min-height: 0;
+}
+
+@media (max-width: 850px) {
+    .div-registry-content-split {
+        grid-template-columns: 1fr;
+    }
+    .div-registry-modal {
+        height: 95vh;
+        max-height: none;
+    }
+    .div-registry-parser-section {
+        border-top: 1px solid var(--border-color);
+        padding-top: 16px;
+    }
+}
+
+.div-registry-list-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.registry-table-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: rgba(0,0,0,0.15);
+}
+
+.registry-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    text-align: left;
+}
+
+.registry-table th {
+    background: rgba(15, 23, 42, 0.5);
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.registry-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.02);
+    color: var(--text-secondary);
+}
+
+.registry-table tr:hover td {
+    background: rgba(255, 255, 255, 0.01);
+    color: var(--text-primary);
+}
+
+.div-registry-parser-section {
+    display: flex;
+    flex-direction: column;
+    background: rgba(0,0,0,0.12);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    overflow-y: auto;
+}
+
+.parser-input-wrapper {
+    transition: max-height 0.3s ease;
+    overflow: hidden;
+}
+
+.parser-input-wrapper.collapsed {
+    max-height: 0;
+    margin-bottom: 0 !important;
+}
+
+.div-status-tag {
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+    border-width: 1px;
+    border-style: solid;
+}
+
+.div-status-tag.closes-today {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.25);
+}
+
+.div-status-tag.upcoming {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.25);
+}
+
+.div-status-tag.paid {
+    background: rgba(139, 92, 246, 0.12);
+    color: #a78bfa;
+    border-color: rgba(139, 92, 246, 0.25);
+}
+
+.div-delete-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px 6px;
+    font-size: 12px;
+    transition: var(--transition);
+}
+
+.div-delete-btn:hover {
+    color: var(--danger);
+}
+
+/* Revamped ETF Dividend Registry Styles */
+.div-registry-content-split.parser-closed {
+    grid-template-columns: 1fr !important;
+}
+
+.div-registry-content-split.parser-closed .div-registry-parser-section {
+    display: none !important;
+}
+
+.div-kpi-card {
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.div-kpi-card:hover {
+    transform: translateY(-2px);
+    background: rgba(15, 23, 42, 0.65) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.div-kpi-card.kpi-highest:hover {
+    box-shadow: 0 8px 30px rgba(16, 185, 129, 0.12), var(--shadow-glass);
+}
+
+.div-kpi-card.kpi-active:hover {
+    box-shadow: 0 8px 30px rgba(59, 130, 246, 0.12), var(--shadow-glass);
+}
+
+.ticker-badge {
+    background: rgba(59, 130, 246, 0.08) !important;
+    color: #60a5fa !important;
+    border: 1px solid rgba(59, 130, 246, 0.22) !important;
+    font-weight: 700;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-right: 10px;
+    font-family: monospace;
+    display: inline-block;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* Style LDT Column headers and cells specifically */
+.registry-table td strong {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+
 
