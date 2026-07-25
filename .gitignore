@@ -18,6 +18,10 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 
-# Test scripts
+# Test & scratch scripts
 check_prices.js
+check_*.js
+test_*.js
+debug_*.js
+scratch/
 

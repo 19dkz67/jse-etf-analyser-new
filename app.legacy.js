@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (typeof lucide === "undefined" || !window.lucide) {
         window.lucide = {
             createIcons: function() {
-                console.warn("⚠️ Lucide icons SDK failed to load. Skipping icon creation.");
+                console.warn("[warning] Lucide icons SDK failed to load. Skipping icon creation.");
             }
         };
     }
@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (typeof Chart === "undefined" || !window.Chart) {
         class DummyChart {
             constructor() {
-                console.warn("⚠️ Chart.js failed to load. Chart instantiation skipped.");
+                console.warn("[warning] Chart.js failed to load. Chart instantiation skipped.");
             }
             destroy() {}
         }
@@ -34,17 +34,43 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // --- DATABASE CREDENTIALS (SUPABASE CONFIG) ---
-    // If you wish to connect to a live Supabase database, enter your credentials here:
+    // Loaded dynamically from /api/config on startup. Hardcoded values are fallbacks only.
     let SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
     let SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
+
+    // --- SUPABASE SINGLETON ---
+    // The Supabase JS client is stateless and safe to reuse. Creating it once avoids
+    // redundant constructor calls that were previously scattered across 20+ functions.
+    let _supabaseClient = null;
+    let isDbOffline = false;
+
+    /** Returns true when Supabase credentials are available and the SDK is loaded. */
+    function isDbAvailable() {
+        return !isDbOffline && !!(window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "");
+    }
+
+    /** Returns the shared Supabase client, constructing it lazily on first call. */
+    function getSupabaseClient() {
+        if (!_supabaseClient && isDbAvailable()) {
+            _supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        }
+        return _supabaseClient;
+    }
+
+    /** Call whenever SUPABASE_URL or SUPABASE_KEY is updated so the singleton is recreated. */
+    function resetSupabaseClient() {
+        _supabaseClient = null;
+    }
 
     // --- APPLICATION STATE ---
     let etfs = []; // Loaded from database or local fallback
     let portfolios = []; // Loaded from database or local fallback
     let selectedEtfs = []; // Tickers selected in comparison mode
+    let historicalHoldings = []; // Cached factsheets and quarterly historical holdings
     let activePortfolioId = "aggressive"; // Active tab
     let timeframeDays = 250; // Active timeframe (1M: 21, 3M: 63, 6M: 126, 1Y: 250)
     let customAllocations = {}; // Custom portfolio state: { TICKER: weight }
+    let currentUser = null; // Currently logged in user (Supabase session or local mock storage)
     try {
         const savedAllocations = localStorage.getItem("jse_etf_custom_allocations");
         if (savedAllocations) {
@@ -61,6 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let customOptimalPoint = null; // MPT optimal point
     let customCurrentPoint = null; // MPT current point
     let chartInstance = null;
+    let miniChartInstance = null;
     let chartMode = "comparison"; // "comparison" (multiple % returns) OR "backtest" (ZAR portfolio value) OR "frontier" (scatter)
     let isolatedDatasetIndex = null; // Track index of dataset isolated in the subtitle
     let aiAnalysisRequestCount = 0; // Prevent race conditions on fast tab switching
@@ -76,6 +103,63 @@ document.addEventListener("DOMContentLoaded", () => {
     let chartAnchorDate = "2026-06-10"; // Dynamic calendar anchor defaulting to June 10, 2026
     let currentCashBalance = 0;
 
+    // --- PRICE OUTLIER FILTER (rolling median, window=5) ---
+    // Removes anomalous Yahoo Finance data points (e.g. currency scale flips causing 99% drops)
+    // by replacing values that deviate from the rolling median by a factor > 3 with linear interpolation.
+    function filterPriceOutliers(prices) {
+        if (!prices || prices.length < 5) return prices;
+        const result = prices.slice();
+        const window = 5;
+        for (let i = 0; i < result.length; i++) {
+            const start = Math.max(0, i - Math.floor(window / 2));
+            const end = Math.min(result.length - 1, i + Math.floor(window / 2));
+            const slice = result.slice(start, end + 1).slice().sort((a, b) => a - b);
+            const median = slice[Math.floor(slice.length / 2)];
+            if (median > 0 && (result[i] > median * 3 || result[i] < median / 3)) {
+                result[i] = null; // mark for interpolation
+            }
+        }
+        // Linear interpolation to fill nulls
+        for (let i = 0; i < result.length; i++) {
+            if (result[i] === null) {
+                let prev = null, next = null;
+                for (let j = i - 1; j >= 0; j--) { if (result[j] !== null) { prev = { idx: j, val: result[j] }; break; } }
+                for (let j = i + 1; j < result.length; j++) { if (result[j] !== null) { next = { idx: j, val: result[j] }; break; } }
+                if (prev && next) {
+                    result[i] = parseFloat((prev.val + (next.val - prev.val) * (i - prev.idx) / (next.idx - prev.idx)).toFixed(2));
+                } else if (prev) {
+                    result[i] = prev.val;
+                } else if (next) {
+                    result[i] = next.val;
+                }
+            }
+        }
+        return result;
+    }
+
+    // --- YEAR-TO-DATE (YTD) PRICE RETURN CALCULATOR ---
+    function calculateYtdReturn(etf) {
+        if (!etf || !etf.history || !etf.historyDates || etf.history.length === 0 || etf.historyDates.length === 0) {
+            return null;
+        }
+        const latestPrice = etf.history[etf.history.length - 1];
+        const latestDate = etf.historyDates[etf.historyDates.length - 1];
+        if (!latestDate) return null;
+        
+        const latestYear = latestDate.split('-')[0];
+        const startOfYearStr = `${latestYear}-01-01`;
+        
+        const startIdx = etf.historyDates.findIndex(date => date >= startOfYearStr);
+        if (startIdx === -1 || startIdx >= etf.history.length) {
+            return null;
+        }
+        
+        const baselinePrice = etf.history[startIdx];
+        if (!baselinePrice || baselinePrice === 0) return null;
+        
+        return parseFloat(((latestPrice - baselinePrice) / baselinePrice * 100).toFixed(2));
+    }
+
     // --- LAZY LOAD PRICE HISTORY FROM SUPABASE ON DEMAND ---
     async function ensureEtfHistoryLoaded(ticker) {
         const etf = etfs.find(e => e.ticker === ticker);
@@ -83,37 +167,44 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!etf.needsDbHistoryFetch) return;
 
         try {
-            const hasDatabase = window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "";
-            if (hasDatabase) {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            if (isDbAvailable()) {
+                const supabaseClient = getSupabaseClient();
                 const { data, error } = await supabaseClient
                     .from('etf_price_history')
-                    .select('close_price')
+                    .select('trading_date, close_price')
                     .eq('etf_ticker', ticker)
-                    .order('trading_date', { ascending: true });
+                    .order('trading_date', { ascending: true })
+                    .range(0, 2999);
 
                 if (error) throw error;
 
                 if (data && data.length > 0) {
-                    etf.history = data.map(p => parseFloat(p.close_price));
+                    const rawPrices = data.map(p => parseFloat(p.close_price));
+                    etf.history = filterPriceOutliers(rawPrices);
+                    etf.historyDates = data.map(p => p.trading_date);
                     etf.needsDbHistoryFetch = false;
-                    console.log(`📡 Lazy loaded live price history from Supabase for ${ticker} (${etf.history.length} records).`);
+                    console.log(`[sync] Lazy loaded live price history from Supabase for ${ticker} (${etf.history.length} records).`);
                     
                     // Recalculate statistics for this ETF based on fetched price history
                     const current = etf.history[etf.history.length - 1];
                     const d30 = etf.history[etf.history.length - 21] || etf.history[0];
                     const d90 = etf.history[etf.history.length - 63] || etf.history[0];
                     const d180 = etf.history[etf.history.length - 126] || etf.history[0];
-                    const d250 = etf.history[etf.history.length - 250] || etf.history[0];
 
                     etf.r30 = parseFloat(((current - d30) / d30 * 100).toFixed(2));
                     etf.r90 = parseFloat(((current - d90) / d90 * 100).toFixed(2));
                     etf.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
-                    etf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+                    etf.rYtd = calculateYtdReturn(etf);
+                    if (etf.history.length >= 250) {
+                        const d250 = etf.history[etf.history.length - 250];
+                        etf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+                    } else {
+                        etf.r250 = null;
+                    }
                 }
             }
         } catch (err) {
-            console.warn(`⚠️ Failed to lazy-load price history from Supabase for ${ticker}:`, err.message || err);
+            console.warn(`[warning] Failed to lazy-load price history from Supabase for ${ticker}:`, err.message || err);
         }
     }
 
@@ -187,7 +278,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // Selected ETF Details and Price Feed Panel Elements
     const selectedEtfDetailsPanel = document.getElementById("selected-etf-details-panel");
     const detailsPlaceholder = document.getElementById("details-placeholder");
+    const detailsSkeleton = document.getElementById("details-skeleton");
     const detailsContent = document.getElementById("details-content");
+    let activeDetailTicker = null; // tracks which row has the detail panel open
 
     // SPA Panel Switcher Elements
     const explorerPanel = document.querySelector(".explorer-panel");
@@ -196,6 +289,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const trackerPanel = document.getElementById("tracker-panel");
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
     const appMainNav = document.getElementById("app-main-nav");
+    const strategiesPanel = document.getElementById("strategies-panel");
 
     // Transaction Tracker Elements
     const trackerSyncStatus = document.getElementById("tracker-sync-status");
@@ -384,7 +478,7 @@ document.addEventListener("DOMContentLoaded", () => {
             tagline: "Markowitz Tangency Strategy",
             risk: "High",
             description: `Constructed dynamically via the **Markowitz Efficient Frontier optimizer** from database price streams. The engine simulated 3,000 portfolio boundary iterations over our top performing universe (${universe.map(e => e.ticker).join(", ")}) to maximize risk-adjusted yields.`,
-            rationale: `Efficient Frontier Solved! **Max Sharpe Ratio: ${bestSharpe.toFixed(2)}** (Expected Return: **${(bestReturnAnnual * 100).toFixed(1)}%**, Annualized Volatility: **${(bestVolAnnual * 100).toFixed(1)}%**). Restructured allocations are: ${universe.map(e => `${e.ticker} (${allocations[e.ticker]}%)`).join(" • ")}.`,
+            rationale: `Efficient Frontier Solved! **Max Sharpe Ratio: ${bestSharpe.toFixed(2)}** (Expected Return: **${(bestReturnAnnual * 100).toFixed(1)}%**, Annualized Volatility: **${(bestVolAnnual * 100).toFixed(1)}%**). Restructured allocations are: ${universe.map(e => `${e.ticker} (${allocations[e.ticker]}%)`).join(" | ")}.`,
             allocations: allocations,
             optimalPoint: {
                 x: parseFloat((bestVolAnnual * 100).toFixed(2)),
@@ -421,7 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 risk: "High",
                 description: "Optimised for aggressive wealth compounding. Heavily exposes capital to global disruptive tech indices, high-growth emerging markets, and volatile JSE commodity assets.",
                 rationale: "Designed for investors with long-term horizons who seek high-beta growth assets.",
-                allocations: { "SYG4IR": 30, "SYG500": 20, "STXRES": 15, "STXINDY": 15, "STXIND": 10, "PLT": 10 }
+                allocations: { "SYG4IR": 30, "SYG500": 20, "STXRES": 15, "STXNDA": 15, "STXIND": 10, "NGPLT": 10 }
             },
             {
                 id: "growth",
@@ -439,7 +533,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 risk: "Low-Medium",
                 description: "Emphasizes capital preservation, income safety, and purchasing-power defense. Balanced heavily toward high-yielding SA government bonds, cash, and global sovereigns.",
                 rationale: "Perfect for pre-retirement planning or capital storage, prioritizing stable fixed-income assets.",
-                allocations: { "STGVI": 25, "TRACI": 25, "STXILB": 20, "ETFUSD": 15, "STX40": 10, "GLD": 5 }
+                allocations: { "STXGVI": 25, "STXTRA": 25, "STXILB": 20, "ETFUSD": 15, "STX40": 10, "GLD": 5 }
             },
             {
                 id: "income",
@@ -448,12 +542,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 risk: "Medium",
                 description: "Specially formulated to maximize regular, liquid payouts. Spreads capital across high-yield JSE dividend equities, local property trusts, sovereign bonds, and cash.",
                 rationale: "Tailored for income-focused individuals requiring steady cash distributions.",
-                allocations: { "STXDIV": 30, "STXPRO": 25, "STGVI": 25, "TRACI": 15, "SYGP": 5 }
+                allocations: { "STXDIV": 30, "STXPRO": 25, "STXGVI": 25, "STXTRA": 15, "SYGP": 5 }
             }
         ];
 
         if (!etfs || etfs.length < 4) {
-            console.warn("⚠️ ETF universe too small for dynamic portfolio compilation. Using static fallbacks.");
+            console.warn("[warning] ETF universe too small for dynamic portfolio compilation. Using static fallbacks.");
             portfolios = fallbackPortfolios;
             return;
         }
@@ -517,7 +611,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // 3. COMPILING STABLE PORTFOLIO
         const stableBonds = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("STG") || e.name.toLowerCase().includes("gov")), "yield", 1, generalPool);
-        const stableCash = selectEtf(e => e.ticker === "TRACI" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
+        const stableCash = selectEtf(e => e.ticker === "STXTRA" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
         const stableIlb = selectEtf(e => e.assetClass === "Fixed Income" && e.ticker.includes("ILB"), "yield", 1, generalPool);
         const stableGlobalDebt = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("USD") || e.ticker.includes("WGB")), "r250", 1, generalPool);
         const stableDefEquities = selectEtf(e => e.ticker === "STX40" || e.ticker === "CTOP50" || (e.assetClass === "SA Equity" && e.risk !== "High"), "r250", 1, generalPool);
@@ -553,7 +647,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const incomeDiv = selectEtf(e => e.assetClass === "SA Equity" && e.ticker.includes("DIV"), "yield", 1, generalPool);
         const incomeProp = selectEtf(e => e.assetClass === "Real Estate", "yield", 2, generalPool);
         const incomeBonds = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("STG") || e.name.toLowerCase().includes("gov")), "yield", 1, generalPool);
-        const incomeCash = selectEtf(e => e.ticker === "TRACI" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
+        const incomeCash = selectEtf(e => e.ticker === "STXTRA" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
 
         const incomeSet = new Set([incomeDiv[0].ticker, incomeProp[0].ticker, incomeProp[1].ticker, incomeBonds[0].ticker, incomeCash[0].ticker]);
         const incomeRemainingCount = 5 - incomeSet.size;
@@ -601,20 +695,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 const configData = await configRes.json();
                 if (configData.SUPABASE_URL) SUPABASE_URL = configData.SUPABASE_URL;
                 if (configData.SUPABASE_KEY) SUPABASE_KEY = configData.SUPABASE_KEY;
-                console.log("📡 Loaded database credentials dynamically from Vercel config API.");
+                resetSupabaseClient(); // Invalidate singleton so it rebuilds with fresh credentials
+                console.log("[sync] Loaded database credentials dynamically from Vercel config API.");
             }
+            
+            setProgress(4, "Initializing user session and auth portals...");
+            await initAuth();
         } catch (e) {
-            console.log("ℹ️ Could not load config API, using default database credentials.", e);
+            console.log("[info] Could not load config API, using default database credentials.", e);
         }
 
         setProgress(5, "Establishing secure connection to Supabase cloud database...");
         showChartOverlay("Connecting to Database", "Loading live JSE ETF listings, top underlying constituents, and daily historical price arrays from Supabase...");
 
         try {
-            const hasDatabase = window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "";
+            const hasDatabase = isDbAvailable();
             if (hasDatabase) {
                 setProgress(15, "Connecting to PostgreSQL cloud database...");
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
 
                 // Run the database fetch operations wrapped in a 3-second timeout race
                 const dbFetchPromise = (async () => {
@@ -635,9 +733,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     // Scan local settings to build core tickers set for preloading on startup
                     const coreTickersSet = new Set([
-                        "STX40", "SYG4IR", "SYG500", "STXRES", "STXINDY", 
-                        "STXIND", "PLT", "STXWDM", "STXDIV", "GLD", 
-                        "STGVI", "TRACI", "STXILB", "ETFUSD", "STXPRO", "SYGP"
+                        "STX40", "SYG4IR", "SYG500", "STXRES", "STXNDA", 
+                        "STXIND", "NGPLT", "STXWDM", "STXDIV", "GLD", 
+                        "STXGVI", "STXTRA", "STXILB", "ETFUSD", "STXPRO", "SYGP"
                     ]);
                     
                     // Add saved custom allocations tickers
@@ -652,47 +750,30 @@ document.addEventListener("DOMContentLoaded", () => {
                                 if (tx.ticker) coreTickersSet.add(tx.ticker);
                             });
                         }
-                    } catch (e) {}
+                    } catch (e) {
+                        console.debug('[init] Could not parse saved tracker transactions from localStorage:', e);
+                    }
 
                     const queryTickers = Array.from(coreTickersSet);
 
                     setProgress(65, "Downloading closing price history...");
 
-                    // Fetch total count of core price history rows first
-                    const { count: pricesCount, error: countErr } = await supabaseClient
-                        .from('etf_price_history')
-                        .select('*', { count: 'exact', head: true })
-                        .in('etf_ticker', queryTickers);
-
-                    if (countErr) throw countErr;
-
-                    const pageSize = 1000;
-                    const numPages = Math.ceil(pricesCount / pageSize);
-                    const pagePromises = [];
-                    for (let p = 0; p < numPages; p++) {
-                        pagePromises.push(
-                            supabaseClient
-                                .from('etf_price_history')
-                                .select('etf_ticker, trading_date, close_price')
-                                .in('etf_ticker', queryTickers)
-                                .order('trading_date', { ascending: true })
-                                .range(p * pageSize, (p + 1) * pageSize - 1)
-                        );
-                    }
-
-                    const pagesResults = await Promise.all(pagePromises);
-                    let pricesData = [];
-                    for (const res of pagesResults) {
-                        if (res.error) throw res.error;
-                        pricesData = pricesData.concat(res.data || []);
-                    }
+                    // Fetch via local server-side proxy - bypasses the 1000-row Supabase anon RLS cap
+                    const priceRes = await fetch('/api/price-history', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ tickers: queryTickers })
+                    });
+                    if (!priceRes.ok) throw new Error(`Price history proxy failed: ${priceRes.status}`);
+                    const pricesData = await priceRes.json();
+                    console.log(`[sync] Loaded ${pricesData.length} price records via server proxy.`);
 
                     return { etfsData, holdingsData, pricesData };
                 })();
 
-                // Timeout after 6 seconds to fallback to preloaded local data
+                // Timeout after 20 seconds - enough for sequential pagination of ~20k rows
                 const timeoutPromise = new Promise((_, reject) => 
-                    setTimeout(() => reject(new Error("Database fetch timed out after 6 seconds")), 6000)
+                    setTimeout(() => reject(new Error("Database fetch timed out after 20 seconds")), 20000)
                 );
 
                 const dbResult = await Promise.race([dbFetchPromise, timeoutPromise]);
@@ -706,7 +787,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     // Align the chart's date labels anchor to the latest date found in the database
                     if (pricesData && pricesData.length > 0) {
                         chartAnchorDate = pricesData[pricesData.length - 1].trading_date;
-                        console.log(`📅 Chart calendar anchor dynamically aligned to latest DB date: ${chartAnchorDate}`);
+                        console.log(`[date] Chart calendar anchor dynamically aligned to latest DB date: ${chartAnchorDate}`);
                     }
 
                     // Map relational rows back to standard client schema
@@ -720,12 +801,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         const hasDbHistory = pricesData.some(p => p.etf_ticker === etf.ticker);
                         let etfHistory = [];
+                        let etfHistoryDates = [];
                         let needsDbHistoryFetch = false;
 
                         if (hasDbHistory) {
-                            etfHistory = pricesData
+                            const rawHistory = pricesData
                                 .filter(p => p.etf_ticker === etf.ticker)
                                 .map(p => parseFloat(p.close_price));
+                            etfHistory = filterPriceOutliers(rawHistory);
+                            etfHistoryDates = pricesData
+                                .filter(p => p.etf_ticker === etf.ticker)
+                                .map(p => p.trading_date);
                         } else {
                             needsDbHistoryFetch = true;
                             // Fallback to local price simulation if the database lacks price history for this ETF
@@ -744,6 +830,14 @@ document.addEventListener("DOMContentLoaded", () => {
                             } else {
                                 etfHistory = Array(250).fill(startPrice);
                             }
+
+                            // Generate mock dates backwards from anchorDate
+                            const anchor = (pricesData && pricesData.length > 0) ? pricesData[pricesData.length - 1].trading_date : "2026-06-10";
+                            etfHistoryDates = Array(etfHistory.length).fill(null).map((_, idx) => {
+                                const d = new Date(anchor);
+                                d.setDate(d.getDate() - (etfHistory.length - 1 - idx) * 1.4);
+                                return d.toISOString().split('T')[0];
+                            });
                         }
 
                         const obj = {
@@ -760,6 +854,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             payoutMonths: etf.payout_months,
                             holdings: etfHoldings,
                             history: etfHistory,
+                            historyDates: etfHistoryDates,
                             needsDbHistoryFetch: needsDbHistoryFetch
                         };
                         // Enrich statistics dynamically based on fetched or simulated price history
@@ -768,16 +863,23 @@ document.addEventListener("DOMContentLoaded", () => {
                             const d30 = obj.history[obj.history.length - 21] || obj.history[0];
                             const d90 = obj.history[obj.history.length - 63] || obj.history[0];
                             const d180 = obj.history[obj.history.length - 126] || obj.history[0];
-                            const d250 = obj.history[obj.history.length - 250] || obj.history[0];
 
                             obj.r30 = parseFloat(((current - d30) / d30 * 100).toFixed(2));
                             obj.r90 = parseFloat(((current - d90) / d90 * 100).toFixed(2));
                             obj.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
-                            obj.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+                            obj.rYtd = calculateYtdReturn(obj);
+                            if (obj.history.length >= 250) {
+                                const d250 = obj.history[obj.history.length - 250];
+                                obj.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+                            } else {
+                                obj.r250 = null;
+                            }
                         }
 
                         return obj;
                     });
+
+                    loadCustomLocalRegistryEtfs();
 
                     setProgress(95, "Compiling predefined risk portfolios & MPT boundary matrices...");
 
@@ -800,12 +902,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error("Supabase credentials not configured in app.js");
             }
         } catch (err) {
+            isDbOffline = true;
             const errMsg = err ? (err.message || String(err)) : "Unknown connection error";
-            console.error("❌ Database Connection Critical Failure:", errMsg);
+            console.error("[error] Database Connection Critical Failure:", errMsg);
 
             // Check if we have local preloaded JSE dataset fallback available
             if (window.JSE_DATA && window.JSE_DATA.etfs) {
-                console.warn("⚠️ Database connection failed. Falling back to local preloaded JSE dataset.");
+                console.warn("[warning] Database connection failed. Falling back to local preloaded JSE dataset.");
 
                 // Update UI Database Badge to show offline fallback
                 const dbStatusBadge = document.getElementById("db-status-badge");
@@ -818,10 +921,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 etfs = window.JSE_DATA.etfs;
                 portfolios = window.JSE_DATA.portfolios;
 
+                loadCustomLocalRegistryEtfs();
+
                 // Continue initialization using local data
                 hideChartOverlay();
                 lucide.createIcons();
                 populateIssuerDropdowns();
+                await loadLocalHistoricalHoldings();
                 renderEtfCards();
                 populateBuilderSelectOptions();
                 renderCustomSliders();
@@ -829,7 +935,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 populateOptimizerChecklist();
                 renderPortfolioPanel("aggressive");
                 showEtfDetails("STX40");
-                drawDefaultChart();
+
+                // Pre-load top 3 ETFs by 1-year return into the chart on startup
+                (function preloadTopPerformers() {
+                    const ranked = etfs
+                        .filter(e => e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.history && e.history.length >= 100)
+                        .sort((a, b) => b.r250 - a.r250)
+                        .slice(0, 3);
+                    if (ranked.length > 0) {
+                        chartMode = "comparison";
+                        selectedEtfs = ranked.map(e => e.ticker);
+                        updateComparisonChips();
+                        chartMainTitle.textContent = "Top 3 Best-Performing ETFs (1-Year)";
+                        drawComparisonChart();
+                    } else {
+                        drawDefaultChart();
+                    }
+                })();
 
                 // Update JSE market status dynamically
                 updateJseMarketStatus();
@@ -890,6 +1012,7 @@ document.addEventListener("DOMContentLoaded", () => {
         hideChartOverlay();
         lucide.createIcons();
         populateIssuerDropdowns();
+        await loadLocalHistoricalHoldings();
         renderEtfCards();
         populateBuilderSelectOptions();
         renderCustomSliders();
@@ -897,7 +1020,23 @@ document.addEventListener("DOMContentLoaded", () => {
         populateOptimizerChecklist();
         renderPortfolioPanel("aggressive");
         showEtfDetails("STX40");
-        drawDefaultChart();
+
+        // Pre-load top 3 ETFs by 1-year return into the chart on startup
+        (function preloadTopPerformers() {
+            const ranked = etfs
+                .filter(e => e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.history && e.history.length >= 100)
+                .sort((a, b) => b.r250 - a.r250)
+                .slice(0, 3);
+            if (ranked.length > 0) {
+                chartMode = "comparison";
+                selectedEtfs = ranked.map(e => e.ticker);
+                updateComparisonChips();
+                chartMainTitle.textContent = "Top 3 Best-Performing ETFs (1-Year)";
+                drawComparisonChart();
+            } else {
+                drawDefaultChart();
+            }
+        })();
 
         // Update JSE market status dynamically
         updateJseMarketStatus();
@@ -949,15 +1088,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const isAfterHours = isWeekday && hour >= 17 && hour < 19;
 
         if (isMarketOpen) {
-            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #10b981; box-shadow: 0 0 6px #10b981;"></span>Open · ${timeStr} SAST`;
+            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #10b981; box-shadow: 0 0 6px #10b981;"></span>Open - ${timeStr} SAST`;
             statusEl.className = "stat-val status-open";
             statusEl.style.color = "#10b981";
         } else if (isPreMarket) {
-            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #f59e0b; box-shadow: 0 0 6px #f59e0b;"></span>Pre-Market · ${timeStr}`;
+            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #f59e0b; box-shadow: 0 0 6px #f59e0b;"></span>Pre-Market - ${timeStr}`;
             statusEl.className = "stat-val";
             statusEl.style.color = "#f59e0b";
         } else if (isAfterHours) {
-            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #8b5cf6; box-shadow: 0 0 6px #8b5cf6;"></span>After Hours · ${timeStr}`;
+            statusEl.innerHTML = `<span class="pulse-dot" style="background-color: #8b5cf6; box-shadow: 0 0 6px #8b5cf6;"></span>After Hours - ${timeStr}`;
             statusEl.className = "stat-val";
             statusEl.style.color = "#8b5cf6";
         } else {
@@ -967,11 +1106,24 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function loadCustomLocalRegistryEtfs() {
+        try {
+            const localCustoms = JSON.parse(localStorage.getItem("custom_registry_etfs") || "[]");
+            localCustoms.forEach(newEtf => {
+                if (!etfs.some(e => e.ticker === newEtf.ticker)) {
+                    etfs.push(newEtf);
+                }
+            });
+        } catch (e) {
+            console.error("Failed to load custom local registry ETFs:", e);
+        }
+    }
+
     // --- ETF EXPLORER RENDERING ---
     let activeClassFilter = "all";
 
     function populateIssuerDropdowns() {
-        const uniqueIssuers = [...new Set(etfs.map(e => e.issuer).filter(Boolean))];
+        const uniqueIssuers = [...new Set(etfs.map(e => e.issuer).filter(Boolean))].filter(i => i !== "Other");
         uniqueIssuers.sort((a, b) => a.localeCompare(b));
 
         // 1. ETF Explorer Issuer select
@@ -1024,7 +1176,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderEtfCards() {
-        const query = searchInput.value.toLowerCase();
+        const query = searchInput ? searchInput.value.toLowerCase() : "";
         const riskVal = riskSelect.value;
         const issuerVal = issuerSelect.value;
         const sortVal = sortSelect.value;
@@ -1044,15 +1196,29 @@ document.addEventListener("DOMContentLoaded", () => {
         // Sort ETFs
         filtered.sort((a, b) => {
             if (sortVal === "ticker-asc") return a.ticker.localeCompare(b.ticker);
+            if (sortVal === "ticker-desc") return b.ticker.localeCompare(a.ticker);
             if (sortVal === "yield-desc") return b.yield - a.yield;
+            if (sortVal === "yield-asc") return a.yield - b.yield;
             if (sortVal === "ter-asc") return a.ter - b.ter;
-            if (sortVal === "r250-desc") return b.r250 - a.r250;
-            if (sortVal === "r30-desc") return b.r30 - a.r30;
+            if (sortVal === "ter-desc") return b.ter - a.ter;
+            if (sortVal === "r30-desc") return (b.r30 ?? -Infinity) - (a.r30 ?? -Infinity);
+            if (sortVal === "r30-asc") return (a.r30 ?? -Infinity) - (b.r30 ?? -Infinity);
+            if (sortVal === "r90-desc") return (b.r90 ?? -Infinity) - (a.r90 ?? -Infinity);
+            if (sortVal === "r90-asc") return (a.r90 ?? -Infinity) - (b.r90 ?? -Infinity);
+            if (sortVal === "r180-desc") return (b.r180 ?? -Infinity) - (a.r180 ?? -Infinity);
+            if (sortVal === "r180-asc") return (a.r180 ?? -Infinity) - (b.r180 ?? -Infinity);
+            if (sortVal === "rYtd-desc") return (b.rYtd ?? -Infinity) - (a.rYtd ?? -Infinity);
+            if (sortVal === "rYtd-asc") return (a.rYtd ?? -Infinity) - (b.rYtd ?? -Infinity);
+            if (sortVal === "r250-desc") return (b.r250 ?? -Infinity) - (a.r250 ?? -Infinity);
+            if (sortVal === "r250-asc") return (a.r250 ?? -Infinity) - (b.r250 ?? -Infinity);
             return 0;
         });
 
         // Update badge counter
         filteredCount.textContent = `${filtered.length} / ${etfs.length} ETFs`;
+
+        // Update dynamic AI Issuer Rating panel
+        updateIssuerAiRatingPanel(issuerVal);
 
         // Clear and inject HTML
         cardsContainer.innerHTML = "";
@@ -1060,7 +1226,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (filtered.length === 0) {
             cardsContainer.innerHTML = `
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px 20px;">
+                    <td colspan="11" style="text-align: center; padding: 40px 20px;">
                         <div class="empty-sliders-msg" style="display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--text-muted);">
                             <i data-lucide="filter-x" class="empty-icon" style="width:24px; height:24px;"></i>
                             <p style="font-size:12px; margin:0;">No ETFs match your search filters. Try clearing inputs or selecting another asset class.</p>
@@ -1080,8 +1246,40 @@ document.addEventListener("DOMContentLoaded", () => {
             row.className = isSelected ? 'selected' : '';
             row.dataset.ticker = etf.ticker;
 
-            const returnClass = etf.r250 >= 0 ? "pos-change" : "neg-change";
-            const sign = etf.r250 >= 0 ? "+" : "";
+            let monthlyReturnHtml = `<span class="etf-value-cell">-</span>`;
+            if (etf.r30 !== undefined && etf.r30 !== null && !isNaN(etf.r30)) {
+                const returnClass = etf.r30 >= 0 ? "pos-change" : "neg-change";
+                const sign = etf.r30 >= 0 ? "+" : "";
+                monthlyReturnHtml = `<span class="etf-value-cell ${returnClass}">${sign}${etf.r30.toFixed(1)}%</span>`;
+            }
+
+            let threeMonthReturnHtml = `<span class="etf-value-cell">-</span>`;
+            if (etf.r90 !== undefined && etf.r90 !== null && !isNaN(etf.r90)) {
+                const returnClass = etf.r90 >= 0 ? "pos-change" : "neg-change";
+                const sign = etf.r90 >= 0 ? "+" : "";
+                threeMonthReturnHtml = `<span class="etf-value-cell ${returnClass}">${sign}${etf.r90.toFixed(1)}%</span>`;
+            }
+
+            let sixMonthReturnHtml = `<span class="etf-value-cell">-</span>`;
+            if (etf.r180 !== undefined && etf.r180 !== null && !isNaN(etf.r180)) {
+                const returnClass = etf.r180 >= 0 ? "pos-change" : "neg-change";
+                const sign = etf.r180 >= 0 ? "+" : "";
+                sixMonthReturnHtml = `<span class="etf-value-cell ${returnClass}">${sign}${etf.r180.toFixed(1)}%</span>`;
+            }
+
+            let ytdReturnHtml = `<span class="etf-value-cell">-</span>`;
+            if (etf.rYtd !== undefined && etf.rYtd !== null && !isNaN(etf.rYtd)) {
+                const returnClass = etf.rYtd >= 0 ? "pos-change" : "neg-change";
+                const sign = etf.rYtd >= 0 ? "+" : "";
+                ytdReturnHtml = `<span class="etf-value-cell ${returnClass}">${sign}${etf.rYtd.toFixed(1)}%</span>`;
+            }
+
+            let yearlyReturnHtml = `<span class="etf-value-cell">-</span>`;
+            if (etf.r250 !== undefined && etf.r250 !== null && !isNaN(etf.r250)) {
+                const returnClass = etf.r250 >= 0 ? "pos-change" : "neg-change";
+                const sign = etf.r250 >= 0 ? "+" : "";
+                yearlyReturnHtml = `<span class="etf-value-cell ${returnClass}">${sign}${etf.r250.toFixed(1)}%</span>`;
+            }
 
             // Mapping asset class badges
             let badgeClass = "badge-other";
@@ -1091,8 +1289,10 @@ document.addEventListener("DOMContentLoaded", () => {
             else if (etf.assetClass === "Commodities") badgeClass = "badge-commodities";
             else if (etf.assetClass === "Real Estate") badgeClass = "badge-property";
 
+            let tickerCellHtml = `<span class="etf-ticker-cell">${etf.ticker}</span>`;
+
             row.innerHTML = `
-                <td><span class="etf-ticker-cell">${etf.ticker}</span></td>
+                <td>${tickerCellHtml}</td>
                 <td>
                     <div class="etf-name-issuer-cell">
                         <span class="etf-name-cell">${etf.name}</span>
@@ -1102,18 +1302,41 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td><span class="badge ${badgeClass}">${etf.assetClass}</span></td>
                 <td><span class="etf-value-cell">${etf.ter.toFixed(2)}%</span></td>
                 <td><span class="etf-value-cell">${etf.yield.toFixed(1)}%</span></td>
-                <td><span class="etf-value-cell ${returnClass}">${sign}${etf.r250.toFixed(1)}%</span></td>
+                <td class="col-optional">${monthlyReturnHtml}</td>
+                <td class="col-optional">${threeMonthReturnHtml}</td>
+                <td class="col-optional">${sixMonthReturnHtml}</td>
+                <td class="col-optional">${ytdReturnHtml}</td>
+                <td class="col-optional">${yearlyReturnHtml}</td>
                 <td><span class="risk-badge risk-${etf.risk.toLowerCase()}">${etf.risk}</span></td>
             `;
 
             // Attach row click toggle and details loading
             row.addEventListener("click", async () => {
+                // Mark this row as active-detail and clear previous
+                document.querySelectorAll(".etf-registry-table tbody tr.detail-active").forEach(r => r.classList.remove("detail-active"));
+                row.classList.add("detail-active");
+                activeDetailTicker = etf.ticker;
+
+                // Show skeleton immediately while data loads
+                detailsPlaceholder.classList.add("hide");
+                detailsContent.classList.add("hide");
+                if (detailsSkeleton) detailsSkeleton.classList.remove("hide");
+
                 await ensureEtfHistoryLoaded(etf.ticker);
+
+                // Hide skeleton — showEtfDetails will reveal detailsContent
+                if (detailsSkeleton) detailsSkeleton.classList.add("hide");
+
                 toggleEtfSelection(etf.ticker);
                 showEtfDetails(etf.ticker);
             });
 
             cardsContainer.appendChild(row);
+
+            // Restore detail-active highlight if this row's ETF is currently open
+            if (activeDetailTicker && etf.ticker === activeDetailTicker) {
+                row.classList.add("detail-active");
+            }
         });
 
         // Dynamically update the monthly performance returns matrix for the filtered ETFs
@@ -1124,7 +1347,6 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderMonthlyReturnsMatrix(filteredEtfs) {
         const matrixTable = document.getElementById("returns-matrix-table");
         const badge = document.getElementById("returns-filtered-badge");
-        const exportBtn = document.getElementById("export-matrix-excel-btn");
         if (!matrixTable) return;
 
         // Update badge text to show active class selection
@@ -1133,11 +1355,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (!filteredEtfs || filteredEtfs.length === 0) {
-            if (exportBtn) {
-                exportBtn.disabled = true;
-                exportBtn.style.opacity = "0.4";
-                exportBtn.style.cursor = "not-allowed";
-            }
             matrixTable.innerHTML = `
                 <tr>
                     <td style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 11px;">
@@ -1150,22 +1367,16 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (exportBtn) {
-            exportBtn.disabled = false;
-            exportBtn.style.opacity = "1";
-            exportBtn.style.cursor = "pointer";
-        }
-
         // Build Table Header (fixed hardcoded labels represent the last 12 calendar periods)
-        const headerLabels = ["Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026"];
+        const headerLabels = ["Jun '25", "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26", "Mar '26", "Apr '26", "May '26"];
         let headerHtml = `<thead>
             <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.02);">
-                <th style="text-align: left; padding: 10px 14px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 9px; width: 80px;">Ticker</th>
-                <th style="text-align: left; padding: 10px 14px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 9px; min-width: 160px;">Fund Name</th>
-                <th style="padding: 10px 14px; color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 9px; text-align: center; width: 95px; background: rgba(0, 242, 254, 0.03); border-left: 1px solid rgba(255,255,255,0.04); border-right: 1px solid rgba(255,255,255,0.04);">1-Yr Return</th>`;
+                <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 8.5px; width: 60px;">Ticker</th>
+                <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 8.5px; max-width: 120px; min-width: 100px;">Fund Name</th>
+                <th style="padding: 6px 4px; color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 8.5px; text-align: center; width: 75px; background: rgba(0, 242, 254, 0.03); border-left: 1px solid rgba(255,255,255,0.04); border-right: 2px solid rgba(255,255,255,0.15);">1-Yr Return</th>`;
 
         headerLabels.forEach(label => {
-            headerHtml += `<th style="padding: 10px 14px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 9px;">${label}</th>`;
+            headerHtml += `<th style="padding: 6px 4px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 8.5px; text-align: center;">${label}</th>`;
         });
         headerHtml += `</tr></thead><tbody>`;
 
@@ -1178,18 +1389,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const L = prices.length;
             // Define monthly bounds dynamically based on this specific ETF's history length L
             const monthsData = [
-                { label: "Jun 2025", start: Math.max(0, L - 252), end: Math.max(0, L - 231) },
-                { label: "Jul 2025", start: Math.max(0, L - 231), end: Math.max(0, L - 210) },
-                { label: "Aug 2025", start: Math.max(0, L - 210), end: Math.max(0, L - 189) },
-                { label: "Sep 2025", start: Math.max(0, L - 189), end: Math.max(0, L - 168) },
-                { label: "Oct 2025", start: Math.max(0, L - 168), end: Math.max(0, L - 147) },
-                { label: "Nov 2025", start: Math.max(0, L - 147), end: Math.max(0, L - 126) },
-                { label: "Dec 2025", start: Math.max(0, L - 126), end: Math.max(0, L - 105) },
-                { label: "Jan 2026", start: Math.max(0, L - 105), end: Math.max(0, L - 84) },
-                { label: "Feb 2026", start: Math.max(0, L - 84), end: Math.max(0, L - 63) },
-                { label: "Mar 2026", start: Math.max(0, L - 63), end: Math.max(0, L - 42) },
-                { label: "Apr 2026", start: Math.max(0, L - 42), end: Math.max(0, L - 21) },
-                { label: "May 2026", start: Math.max(0, L - 21), end: L - 1 }
+                { label: "Jun '25", start: Math.max(0, L - 252), end: Math.max(0, L - 231) },
+                { label: "Jul '25", start: Math.max(0, L - 231), end: Math.max(0, L - 210) },
+                { label: "Aug '25", start: Math.max(0, L - 210), end: Math.max(0, L - 189) },
+                { label: "Sep '25", start: Math.max(0, L - 189), end: Math.max(0, L - 168) },
+                { label: "Oct '25", start: Math.max(0, L - 168), end: Math.max(0, L - 147) },
+                { label: "Nov '25", start: Math.max(0, L - 147), end: Math.max(0, L - 126) },
+                { label: "Dec '25", start: Math.max(0, L - 126), end: Math.max(0, L - 105) },
+                { label: "Jan '26", start: Math.max(0, L - 105), end: Math.max(0, L - 84) },
+                { label: "Feb '26", start: Math.max(0, L - 84), end: Math.max(0, L - 63) },
+                { label: "Mar '26", start: Math.max(0, L - 63), end: Math.max(0, L - 42) },
+                { label: "Apr '26", start: Math.max(0, L - 42), end: Math.max(0, L - 21) },
+                { label: "May '26", start: Math.max(0, L - 21), end: L - 1 }
             ];
             if (!prices || prices.length < 250) return;
 
@@ -1214,10 +1425,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const yTooltip = `ETF Ticker: ${etf.ticker}\nFund Name: ${etf.name}\n1-Year Cumulative Return: ${yChangeText}`;
 
             rowsHtml += `<tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.03); transition: background 0.12s ease;">
-                <td style="text-align: left; padding: 8px 14px;"><span class="c-ticker-chip" style="font-size: 10px; font-weight: 800; border-radius: 4px; padding: 2px 6px; display: inline-block;">${etf.ticker}</span></td>
-                <td style="text-align: left; padding: 8px 14px; font-weight: 500; color: var(--text-primary); max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px;" title="${etf.name}">${etf.name}</td>
-                <td style="padding: 6px 8px; background: rgba(0, 242, 254, 0.015); border-left: 1px solid rgba(255,255,255,0.02); border-right: 1px solid rgba(255,255,255,0.02);">
-                    <div style="padding: 6px 10px; cursor: help; text-align: center; font-size: 10px; transition: all 0.12s ease; ${yStyle}" title="${yTooltip}" onmouseover="this.style.filter='brightness(1.2)'" onmouseout="this.style.filter='none'">
+                <td style="text-align: left; padding: 4px 6px;"><span class="c-ticker-chip" style="font-size: 9px; font-weight: 800; border-radius: 4px; padding: 1px 4px; display: inline-block;">${etf.ticker}</span></td>
+                <td style="text-align: left; padding: 4px 6px; font-weight: 500; color: var(--text-primary); max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px;" title="${etf.name}">${etf.name}</td>
+                <td style="padding: 4px 3px; background: rgba(0, 242, 254, 0.015); border-left: 1px solid rgba(255,255,255,0.02); border-right: 2px solid rgba(255,255,255,0.15);">
+                    <div style="padding: 3px 4px; cursor: help; text-align: center; font-size: 8.5px; transition: all 0.12s ease; ${yStyle}" title="${yTooltip}" onmouseover="this.style.filter='brightness(1.2)'" onmouseout="this.style.filter='none'">
                         ${yChangeText}
                     </div>
                 </td>`;
@@ -1234,21 +1445,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (ret > 0) {
                     const opacity = Math.min(0.35, 0.05 + (ret * 0.05));
                     cellStyle = `background: rgba(16, 185, 129, ${opacity}); border: 1px solid rgba(16, 185, 129, 0.25); color: #34d399; font-weight: 700; border-radius: var(--radius-sm);`;
-                    changeText = `+${ret.toFixed(2)}%`;
+                    changeText = `+${ret.toFixed(1)}%`;
                 } else if (ret < 0) {
                     const absRet = Math.abs(ret);
                     const opacity = Math.min(0.35, 0.05 + (absRet * 0.05));
                     cellStyle = `background: rgba(239, 68, 68, ${opacity}); border: 1px solid rgba(239, 68, 68, 0.25); color: #f87171; font-weight: 700; border-radius: var(--radius-sm);`;
-                    changeText = `${ret.toFixed(2)}%`;
+                    changeText = `${ret.toFixed(1)}%`;
                 } else {
                     cellStyle = `background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: var(--radius-sm);`;
-                    changeText = "0.00%";
+                    changeText = "0.0%";
                 }
 
-                const cellTooltip = `ETF Ticker: ${etf.ticker}\nMonth: ${m.label}\nMonthly Return: ${changeText}\nPrice Interval: R${startPrice.toFixed(2)} ➔ R${endPrice.toFixed(2)}`;
+                const cellTooltip = `ETF Ticker: ${etf.ticker}\nMonth: ${m.label}\nMonthly Return: ${changeText}\nPrice Interval: R${startPrice.toFixed(2)} -> R${endPrice.toFixed(2)}`;
 
-                rowsHtml += `<td style="padding: 6px 8px;">
-                    <div style="padding: 6px 10px; cursor: help; text-align: center; font-size: 10px; transition: all 0.12s ease; ${cellStyle}" title="${cellTooltip}" onmouseover="this.style.filter='brightness(1.2)'" onmouseout="this.style.filter='none'">
+                rowsHtml += `<td style="padding: 4px 3px;">
+                    <div style="padding: 3px 4px; cursor: help; text-align: center; font-size: 8.5px; transition: all 0.12s ease; ${cellStyle}" title="${cellTooltip}" onmouseover="this.style.filter='brightness(1.2)'" onmouseout="this.style.filter='none'">
                         ${changeText}
                     </div>
                 </td>`;
@@ -1261,8 +1472,72 @@ document.addEventListener("DOMContentLoaded", () => {
         lucide.createIcons();
     }
 
+    // --- HOLDINGS HISTORICAL SYNC AND FALLBACK HELPERS ---
+    async function loadLocalHistoricalHoldings() {
+        try {
+            console.log("Fetching local historical holdings JSON...");
+            const res = await fetch('/local_historical_holdings.json');
+            if (res.ok) {
+                historicalHoldings = await res.json();
+                console.log(`[sync] Loaded ${historicalHoldings.length} historical holdings from local fallback JSON.`);
+                
+                // Merge factsheet_url and holdings into local etfs
+                historicalHoldings.forEach(item => {
+                    const matchedEtf = etfs.find(e => e.ticker === item.ticker);
+                    if (matchedEtf) {
+                        if (!matchedEtf.factsheet_url) {
+                            matchedEtf.factsheet_url = item.factsheet_url;
+                        }
+                    }
+                });
+            }
+        } catch (e) {
+            console.warn("[warning] Failed to load local historical holdings fallback file:", e);
+        }
+    }
+
+    function cleanHoldingName(name) {
+        if (!name) return "";
+        return name
+            .replace(/\s+(?:Ltd|Plc|Group|Corp|Co|Incorporated|Inc|Holding|Holdings|Limited|Ord Shs|Ord|Shs)\b/gi, '')
+            .replace(/\b(?:Class A|Class C|Ordinary Shares)\b/gi, '')
+            .trim();
+    }
+
+    // Historical holdings comparison removed as per requirements
+
+    async function getFactsheetUrlForTicker(ticker) {
+        const etf = etfs.find(e => e.ticker === ticker);
+        if (etf && etf.factsheet_url) return etf.factsheet_url;
+        
+        try {
+            if (isDbAvailable()) {
+                const supabaseClient = getSupabaseClient();
+                const { data, error } = await supabaseClient
+                    .from('etfs')
+                    .select('factsheet_url')
+                    .eq('ticker', ticker)
+                    .single();
+                if (!error && data && data.factsheet_url) {
+                    if (etf) etf.factsheet_url = data.factsheet_url;
+                    return data.factsheet_url;
+                }
+            }
+        } catch (e) {
+            console.debug("Failed to get factsheet_url for ticker:", ticker, e);
+        }
+        
+        // Fallback to local historicalHoldings
+        const matched = historicalHoldings.find(h => h.ticker === ticker);
+        if (matched && matched.factsheet_url) {
+            if (etf) etf.factsheet_url = matched.factsheet_url;
+            return matched.factsheet_url;
+        }
+        return null;
+    }
+
     // --- DETAILED SELECTED ETF PRICE ACTION LOG CARD ---
-    function showEtfDetails(ticker) {
+    async function showEtfDetails(ticker) {
         const etf = etfs.find(e => e.ticker === ticker);
         if (!etf) return;
 
@@ -1280,8 +1555,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const changeSign = isPositive ? "+" : "";
         const changeClass = isPositive ? "pos-change" : "neg-change";
 
-        // Build holdings rows
+        // Build holdings rows with visual progress bars
         let holdingsHtml = "";
+        
         if (etf.holdings && etf.holdings.length > 0) {
             etf.holdings.forEach(holding => {
                 holdingsHtml += `
@@ -1305,6 +1581,32 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
         }
 
+        const r30Val = etf.r30 ?? 0;
+        const r90Val = etf.r90 ?? 0;
+        const r180Val = etf.r180 ?? 0;
+        const rYtdVal = etf.rYtd ?? null;
+        const r250Val = etf.r250 ?? 0;
+
+        const r30Class = r30Val >= 0 ? "pos-change" : "neg-change";
+        const r30Sign = r30Val >= 0 ? "+" : "";
+
+        const r90Class = r90Val >= 0 ? "pos-change" : "neg-change";
+        const r90Sign = r90Val >= 0 ? "+" : "";
+
+        const r180Class = r180Val >= 0 ? "pos-change" : "neg-change";
+        const r180Sign = r180Val >= 0 ? "+" : "";
+
+        const rYtdClass = rYtdVal !== null && rYtdVal >= 0 ? "pos-change" : "neg-change";
+        const rYtdSign = rYtdVal !== null && rYtdVal >= 0 ? "+" : "";
+        const rYtdDisplay = rYtdVal !== null ? `${rYtdSign}${rYtdVal.toFixed(1)}%` : "N/A";
+
+        // Approximate trading days elapsed since Jan 1 for clickable YTD chart slice
+        const now = new Date();
+        const ytdDays = Math.round((now - new Date(now.getFullYear(), 0, 1)) / (1000 * 60 * 60 * 24) * 5 / 7);
+
+        const r250Class = r250Val >= 0 ? "pos-change" : "neg-change";
+        const r250Sign = r250Val >= 0 ? "+" : "";
+
         // Inject content
         detailsContent.innerHTML = `
             <div class="selected-etf-grid">
@@ -1312,7 +1614,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="selected-etf-profile">
                     <div class="detail-head-row" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px;">
                         <div class="detail-title-block">
-                            <span class="detail-sub-issuer">${etf.issuer} • ${etf.assetClass} • ${etf.risk} Risk</span>
+                            <span class="detail-sub-issuer">${etf.issuer} | ${etf.assetClass} | ${etf.risk} Risk</span>
                             <h4 style="font-size: 16px; font-weight: 800; color: var(--text-primary);">[${etf.ticker}] ${etf.name}</h4>
                         </div>
                         <div class="detail-price-change-row">
@@ -1337,6 +1639,38 @@ document.addEventListener("DOMContentLoaded", () => {
                             <span class="e-val" style="font-size:12px; font-weight:700; color:var(--text-primary);">${etf.payoutFrequency} (${etf.payoutMonths})</span>
                         </div>
                     </div>
+
+                    <!-- Clickable Returns Block -->
+                    <div style="margin-top: 15px; margin-bottom: 10px;">
+                        <span style="display:block; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin-bottom:8px;">Performance Returns (Click to chart price)</span>
+                        <div class="mini-returns-grid" style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px;">
+                            <div class="mini-return-card clickable-timeframe" data-timeframe="21" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px; text-align: center; cursor: pointer; transition: all 0.2s ease;">
+                                <span class="mini-card-label" style="display:block; font-size:9px; color:var(--text-muted); text-transform:uppercase; margin-bottom:2px;">1-Month</span>
+                                <span class="mini-card-val ${r30Class}" style="font-size:13px; font-weight:700;">${r30Sign}${r30Val.toFixed(1)}%</span>
+                            </div>
+                            <div class="mini-return-card clickable-timeframe" data-timeframe="63" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px; text-align: center; cursor: pointer; transition: all 0.2s ease;">
+                                <span class="mini-card-label" style="display:block; font-size:9px; color:var(--text-muted); text-transform:uppercase; margin-bottom:2px;">3-Month</span>
+                                <span class="mini-card-val ${r90Class}" style="font-size:13px; font-weight:700;">${r90Sign}${r90Val.toFixed(1)}%</span>
+                            </div>
+                            <div class="mini-return-card clickable-timeframe" data-timeframe="126" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px; text-align: center; cursor: pointer; transition: all 0.2s ease;">
+                                <span class="mini-card-label" style="display:block; font-size:9px; color:var(--text-muted); text-transform:uppercase; margin-bottom:2px;">6-Month</span>
+                                <span class="mini-card-val ${r180Class}" style="font-size:13px; font-weight:700;">${r180Sign}${r180Val.toFixed(1)}%</span>
+                            </div>
+                            <div class="mini-return-card clickable-timeframe" data-timeframe="${ytdDays}" style="background: rgba(245,158,11,0.04); border: 1px solid rgba(245,158,11,0.25); border-radius: var(--radius-sm); padding: 8px; text-align: center; cursor: pointer; transition: all 0.2s ease;" title="Year-to-Date return from 1 Jan ${new Date().getFullYear()}">
+                                <span class="mini-card-label" style="display:block; font-size:9px; color:#f59e0b; text-transform:uppercase; margin-bottom:2px; font-weight:700;">YTD ${new Date().getFullYear()}</span>
+                                <span class="mini-card-val ${rYtdClass}" style="font-size:13px; font-weight:700;">${rYtdDisplay}</span>
+                            </div>
+                            <div class="mini-return-card clickable-timeframe" data-timeframe="250" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px; text-align: center; cursor: pointer; transition: all 0.2s ease;">
+                                <span class="mini-card-label" style="display:block; font-size:9px; color:var(--text-muted); text-transform:uppercase; margin-bottom:2px;">1-Year</span>
+                                <span class="mini-card-val ${r250Class}" style="font-size:13px; font-weight:700;">${r250Sign}${r250Val.toFixed(1)}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Chart Container -->
+                    <div class="mini-chart-panel glass-box" style="height: 185px; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(0,0,0,0.15); display: flex; flex-direction: column; position: relative; margin-bottom: 12px;">
+                        <canvas id="miniPerformanceChart" style="max-height: 100%; max-width: 100%;"></canvas>
+                    </div>
                 </div>
                 
                 <!-- RIGHT SIDE: Top 10 Underlying Holdings -->
@@ -1352,6 +1686,136 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         lucide.createIcons();
+
+        // Mini Chart Implementation
+
+        const renderLineChartForTimeframe = (days) => {
+            if (miniChartInstance) {
+                miniChartInstance.destroy();
+            }
+
+            const miniCtx = document.getElementById("miniPerformanceChart").getContext("2d");
+            const subset = (etf.history || []).slice(-days);
+            
+            if (subset.length === 0) {
+                return;
+            }
+
+            const labels = generateTradingDates(subset.length);
+            const startVal = subset[0];
+            const endVal = subset[subset.length - 1];
+            const isPos = endVal >= startVal;
+            const lineColor = isPos ? '#10b981' : '#ef4444';
+            
+            const gradient = miniCtx.createLinearGradient(0, 0, 0, 140);
+            gradient.addColorStop(0, isPos ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)');
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+            miniChartInstance = new Chart(miniCtx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Price (ZAR)',
+                        data: subset,
+                        borderColor: lineColor,
+                        borderWidth: 1.5,
+                        fill: true,
+                        backgroundColor: gradient,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        tension: 0.2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            left: 10,
+                            right: 10,
+                            bottom: 5,
+                            top: 5
+                        }
+                    },
+                    plugins: {
+                        legend: { 
+                            display: true,
+                            labels: {
+                                color: '#cbd5e1',
+                                font: { family: 'Outfit', size: 9, weight: 600 }
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return "Price: R" + context.raw.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            display: true,
+                            grid: { display: false },
+                            ticks: {
+                                color: '#cbd5e1',
+                                font: { size: 8 },
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 4
+                            },
+                            title: {
+                                display: true,
+                                text: 'Date',
+                                color: '#8492a6',
+                                font: { family: 'Outfit', size: 8, weight: 600 }
+                            }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.03)' },
+                            ticks: { 
+                                color: '#cbd5e1', 
+                                font: { size: 9 },
+                                callback: function(value) { return "R" + value.toFixed(1); }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Price (ZAR)',
+                                color: '#8492a6',
+                                font: { family: 'Outfit', size: 8, weight: 600 }
+                            }
+                        }
+                    }
+                }
+            });
+        };
+
+        // Auto-render 1-Month chart by default and highlight 1-Month card
+        const cards = detailsContent.querySelectorAll(".mini-return-card");
+        const oneMonthCard = detailsContent.querySelector(".mini-return-card[data-timeframe='21']");
+        if (oneMonthCard) {
+            oneMonthCard.style.borderColor = "var(--accent)";
+            oneMonthCard.style.background = "rgba(0, 242, 254, 0.05)";
+        }
+        renderLineChartForTimeframe(21);
+
+        cards.forEach(card => {
+            card.addEventListener("click", () => {
+                cards.forEach(c => {
+                    c.style.borderColor = "var(--border-color)";
+                    c.style.background = "rgba(255,255,255,0.02)";
+                });
+                card.style.borderColor = "var(--accent)";
+                card.style.background = "rgba(0, 242, 254, 0.05)";
+
+                const tf = parseInt(card.dataset.timeframe);
+                renderLineChartForTimeframe(tf);
+            });
+        });
+
         setupRegistryAiAnalyst(etf);
     }
 
@@ -1655,7 +2119,7 @@ FORMATTING RULES:
 
         container.innerHTML = sorted.map(etf => {
             const isChecked = defaultSelected.includes(etf.ticker) ? "checked" : "";
-            const return1Y = etf.r250 !== undefined ? `${etf.r250.toFixed(1)}%` : "N/A";
+            const return1Y = (etf.r250 !== undefined && etf.r250 !== null && !isNaN(etf.r250)) ? `${etf.r250.toFixed(1)}%` : "N/A";
             
             const assetClass = etf.assetClass || "Other";
             let classBadge = "";
@@ -1679,7 +2143,7 @@ FORMATTING RULES:
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span class="opt-class-tag ${classBadge}" style="font-size:8px; padding:2px 5px; border-radius:4px; font-weight:700; text-transform:uppercase;">${displayClass}</span>
-                        <span style="font-weight:600; color:${etf.r250 >= 0 ? 'var(--success)' : 'var(--danger)'}; min-width:35px; text-align:right;">${return1Y}</span>
+                        <span style="font-weight:600; color:${(etf.r250 !== null && etf.r250 !== undefined && etf.r250 >= 0) ? 'var(--success)' : (etf.r250 !== null && etf.r250 !== undefined) ? 'var(--danger)' : 'var(--text-muted)'}; min-width:35px; text-align:right;">${return1Y}</span>
                     </div>
                 </label>
             `;
@@ -2236,11 +2700,13 @@ FORMATTING RULES:
                 }
                 if (Object.keys(allocations).length > 0) return allocations;
             }
-        } catch (e) {}
+        } catch (e) {
+            console.debug('[ai-parser] JSON allocation extraction failed, falling back to line parser:', e);
+        }
 
         // Try text line-by-line or separated by commas/bullets
         const allocations = {};
-        const cleanText = text.replace(/[\n\r\t|•,]/g, ' ');
+        const cleanText = text.replace(/[\n\r\t||,]/g, ' ');
         const tokens = cleanText.split(/\s+/);
         for (let i = 0; i < tokens.length; i++) {
             const token = tokens[i].trim().replace(/[^A-Z0-9]/gi, '');
@@ -2466,12 +2932,15 @@ FORMATTING RULES:
 
             // Pad with nulls at the beginning if ETF history is shorter than target length
             const pctReturns = [];
+            const paddedPrices = [];
             for (let i = 0; i < length - rawPrices.length; i++) {
                 pctReturns.push(null);
+                paddedPrices.push(null);
             }
             rawPrices.forEach(price => {
                 const val = basePrice !== 0 ? (((price - basePrice) / basePrice) * 100) : 0.0;
                 pctReturns.push(parseFloat(val.toFixed(2)));
+                paddedPrices.push(price);
             });
 
             // Get final return (ignoring nulls)
@@ -2514,6 +2983,7 @@ FORMATTING RULES:
                 label: `${etf.ticker} (${etf.name})`,
                 ticker: etf.ticker,
                 data: pctReturns,
+                rawPrices: paddedPrices,
                 borderColor: chartColors[index % chartColors.length],
                 backgroundColor: "transparent",
                 borderWidth: 2,
@@ -2531,7 +3001,7 @@ FORMATTING RULES:
         const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
         let subtitleText = `Cumulative return (%) over the last ${timeframeLabel}`;
         if (returnLabels.length > 0) {
-            subtitleText += ` — [ ${returnLabels.join(" • ")} ]`;
+            subtitleText += ` - [ ${returnLabels.join(" | ")} ]`;
         }
         chartSubTitle.textContent = subtitleText;
 
@@ -2540,7 +3010,7 @@ FORMATTING RULES:
 
     function renderChart(labels, datasets, yUnit, chartType = 'line') {
         if (typeof Chart === "undefined" || !window.Chart) {
-            console.error("❌ Chart.js SDK is not loaded.");
+            console.error("[error] Chart.js SDK is not loaded.");
             showChartOverlay("Chart Library Error", "The Chart.js library is not loaded. Please ensure you are connected to the internet or that your browser is not blocking external scripts.");
             return;
         }
@@ -2603,7 +3073,7 @@ FORMATTING RULES:
                                 const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
                                 let subtitleText = `Cumulative return (%) over the last ${timeframeLabel}`;
                                 if (returnLabels.length > 0) {
-                                    subtitleText += ` — [ ${returnLabels.join(" • ")} ]`;
+                                    subtitleText += ` - [ ${returnLabels.join(" | ")} ]`;
                                 }
                                 chartSubTitle.textContent = subtitleText;
                             } else if (chartMode === "backtest") {
@@ -2630,7 +3100,7 @@ FORMATTING RULES:
                                 const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
                                 let subtitleText = `Growth of R10,000 invested over the last ${timeframeLabel}`;
                                 if (returnLabels.length > 0) {
-                                    subtitleText += ` — [ ${returnLabels.join(" • ")} ]`;
+                                    subtitleText += ` - [ ${returnLabels.join(" | ")} ]`;
                                 }
                                 chartSubTitle.textContent = subtitleText;
                             }
@@ -2667,7 +3137,12 @@ FORMATTING RULES:
                                 // Check if this index represents a highlighted inception point
                                 const dataset = context.dataset;
                                 if (dataset.pointRadius && Array.isArray(dataset.pointRadius) && dataset.pointRadius[context.dataIndex] > 0) {
-                                    label += " ⭐ [INCEPTION DATE - Fund Launched]";
+                                    label += " * [INCEPTION DATE - Fund Launched]";
+                                }
+                                // Display actual ETF share price if available in dataset
+                                if (dataset.rawPrices && dataset.rawPrices[context.dataIndex] !== undefined && dataset.rawPrices[context.dataIndex] !== null) {
+                                    const rawPrice = dataset.rawPrices[context.dataIndex];
+                                    label += ` (Price: R${rawPrice.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`;
                                 }
                                 return label;
                             }
@@ -3591,7 +4066,16 @@ FORMATTING RULES:
             const allocWeightDecimal = weight / 100;
             totalTer += etf.ter * allocWeightDecimal;
             totalYield += etf.yield * allocWeightDecimal;
-            total1yRet += etf.r250 * allocWeightDecimal;
+            
+            const r250 = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
+            total1yRet += r250 * allocWeightDecimal;
+
+            let ret1yText = "-";
+            let retClass = "";
+            if (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) {
+                retClass = etf.r250 >= 0 ? 'pos-change' : 'neg-change';
+                ret1yText = `${etf.r250 >= 0 ? '+' : ''}${etf.r250.toFixed(1)}%`;
+            }
 
             // Render asset row in constituents table
             const row = document.createElement("tr");
@@ -3600,7 +4084,7 @@ FORMATTING RULES:
                 <td><strong>${etf.name}</strong></td>
                 <td>${etf.assetClass}</td>
                 <td><span class="c-weight-val">${weight}%</span></td>
-                <td class="${etf.r250 >= 0 ? 'pos-change' : 'neg-change'}">${etf.r250 >= 0 ? '+' : ''}${etf.r250.toFixed(1)}%</td>
+                <td class="${retClass}">${ret1yText}</td>
             `;
             portfolioConstituentsBody.appendChild(row);
         });
@@ -3640,6 +4124,14 @@ FORMATTING RULES:
         const benchmarkPrices = stx40Benchmark && stx40Benchmark.history ? stx40Benchmark.history.slice(-length) : [];
         const benchmarkBase = benchmarkPrices.length > 0 ? benchmarkPrices[0] : 1.0;
         const benchmarkL = benchmarkPrices.length;
+
+        const paddedBenchmarkPrices = [];
+        for (let i = 0; i < length - benchmarkPrices.length; i++) {
+            paddedBenchmarkPrices.push(null);
+        }
+        benchmarkPrices.forEach(price => {
+            paddedBenchmarkPrices.push(price);
+        });
 
         let lastRebalanceDay = 0;
         let currentAssetValues = {};
@@ -3719,6 +4211,7 @@ FORMATTING RULES:
                 label: "JSE Benchmark Index (STX40)",
                 datasetType: 'benchmark',
                 data: benchmarkCurve,
+                rawPrices: paddedBenchmarkPrices,
                 borderColor: "rgba(255,255,255,0.22)",
                 backgroundColor: "transparent",
                 borderWidth: 1.5,
@@ -3741,7 +4234,7 @@ FORMATTING RULES:
 
         const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
         const strategyLabel = doRebalance ? "Rebalanced Monthly" : "Buy-and-Hold";
-        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) — [ Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% • Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) - [ Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% | Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
 
         renderChart(dateLabels, datasets, "ZAR");
     }
@@ -3761,7 +4254,7 @@ FORMATTING RULES:
                 if (issuerFilter === "all" || etf.issuer === issuerFilter) {
                     const option = document.createElement("option");
                     option.value = etf.ticker;
-                    option.textContent = `${etf.ticker} - ${etf.name} (${etf.issuer} • ${etf.risk} Risk • ${etf.assetClass})`;
+                    option.textContent = `${etf.ticker} - ${etf.name} (${etf.issuer} | ${etf.risk} Risk | ${etf.assetClass})`;
                     builderAddSelect.appendChild(option);
                 }
             }
@@ -3925,7 +4418,8 @@ FORMATTING RULES:
             const decimalWeight = weight / 100;
             weightedTer += etf.ter * decimalWeight;
             weightedYield += etf.yield * decimalWeight;
-            weighted1yRet += etf.r250 * decimalWeight;
+            const r250 = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
+            weighted1yRet += r250 * decimalWeight;
 
             if (etf.risk === "High") highRiskCount += weight;
             if (etf.risk === "Medium") medRiskCount += weight;
@@ -4272,6 +4766,14 @@ FORMATTING RULES:
         const benchmarkBase = benchmarkPrices.length > 0 ? benchmarkPrices[0] : 1.0;
         const benchmarkL = benchmarkPrices.length;
 
+        const paddedBenchmarkPrices = [];
+        for (let i = 0; i < length - benchmarkPrices.length; i++) {
+            paddedBenchmarkPrices.push(null);
+        }
+        benchmarkPrices.forEach(price => {
+            paddedBenchmarkPrices.push(price);
+        });
+
         let lastRebalanceDay = 0;
         let currentAssetValues = {};
 
@@ -4350,6 +4852,7 @@ FORMATTING RULES:
                 label: "JSE Benchmark Index (STX40)",
                 datasetType: 'benchmark',
                 data: benchmarkCurve,
+                rawPrices: paddedBenchmarkPrices,
                 borderColor: "rgba(255,255,255,0.22)",
                 backgroundColor: "transparent",
                 borderWidth: 1.5,
@@ -4371,14 +4874,526 @@ FORMATTING RULES:
 
         const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
         const strategyLabel = doRebalance ? "Rebalanced Monthly" : "Buy-and-Hold";
-        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) — [ Custom Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% • Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) - [ Custom Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% | Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
 
         renderChart(dateLabels, datasets, "ZAR");
+    }
+
+    // --- HISTORICAL DATA CSV EXPORT UTILITIES ---
+
+    function generateISOTradingDates(count) {
+        const dates = [];
+        let current = new Date(chartAnchorDate);
+        while (dates.length < count) {
+            const day = current.getDay();
+            if (day !== 0 && day !== 6) { // Skip Sat and Sun
+                const yyyy = current.getFullYear();
+                const mm = String(current.getMonth() + 1).padStart(2, '0');
+                const dd = String(current.getDate()).padStart(2, '0');
+                dates.push(`${yyyy}-${mm}-${dd}`);
+            }
+            current.setDate(current.getDate() - 1);
+        }
+        return dates.reverse();
+    }
+
+    function getFilteredSortedEtfs() {
+        const query = searchInput ? searchInput.value.toLowerCase() : "";
+        const riskVal = riskSelect.value;
+        const issuerVal = issuerSelect.value;
+        const sortVal = sortSelect.value;
+
+        const filtered = etfs.filter(etf => {
+            const matchesQuery = etf.ticker.toLowerCase().includes(query) ||
+                etf.name.toLowerCase().includes(query) ||
+                etf.issuer.toLowerCase().includes(query);
+            const matchesClass = activeClassFilter === "all" || etf.assetClass === activeClassFilter;
+            const matchesRisk = riskVal === "all" || etf.risk === riskVal;
+            const matchesIssuer = issuerVal === "all" || etf.issuer === issuerVal;
+
+            return matchesQuery && matchesClass && matchesRisk && matchesIssuer;
+        });
+
+        filtered.sort((a, b) => {
+            if (sortVal === "ticker-asc") return a.ticker.localeCompare(b.ticker);
+            if (sortVal === "yield-desc") return b.yield - a.yield;
+            if (sortVal === "ter-asc") return a.ter - b.ter;
+            if (sortVal === "r30-desc") return (b.r30 ?? -Infinity) - (a.r30 ?? -Infinity);
+            if (sortVal === "r90-desc") return (b.r90 ?? -Infinity) - (a.r90 ?? -Infinity);
+            if (sortVal === "r180-desc") return (b.r180 ?? -Infinity) - (a.r180 ?? -Infinity);
+            if (sortVal === "rYtd-desc") return (b.rYtd ?? -Infinity) - (a.rYtd ?? -Infinity);
+            if (sortVal === "r250-desc") return (b.r250 ?? -Infinity) - (a.r250 ?? -Infinity);
+            return 0;
+        });
+
+        return filtered;
+    }
+
+    async function downloadHistoricalData(granularity) {
+        const filteredList = getFilteredSortedEtfs();
+        
+        if (filteredList.length === 0) {
+            alert(`No ETFs match the active asset class: ${activeClassFilter === 'all' ? 'All' : activeClassFilter}.`);
+            return;
+        }
+
+        const btnId = granularity === "daily" ? "download-daily-btn" : "download-monthly-btn";
+        const btn = document.getElementById(btnId);
+        const originalHtml = btn ? btn.innerHTML : "";
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="spinner" style="display:inline-block; width:12px; height:12px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; margin-right:6px;"></i> Loading...`;
+        }
+
+        try {
+            await Promise.all(filteredList.map(etf => ensureEtfHistoryLoaded(etf.ticker)));
+
+            const targetEtfs = filteredList.filter(etf => etf.history && etf.history.length >= 250);
+
+            if (targetEtfs.length === 0) {
+                alert(`No ETFs with sufficient history (>= 250 days) match the active asset class: ${activeClassFilter === 'all' ? 'All' : activeClassFilter}.`);
+                return;
+            }
+
+            const length = 252; // 12 months of trading days (inline with Filtered ETF Monthly Performance Matrix)
+            const dateLabels = generateISOTradingDates(length);
+
+            let csvContent = "Date," + targetEtfs.map(e => e.ticker).join(",") + "\n";
+
+            if (granularity === "daily") {
+                for (let d = 0; d < length; d++) {
+                    const rowDate = dateLabels[d];
+                    const rowPrices = targetEtfs.map(etf => {
+                        const histIdx = Math.max(0, etf.history.length - length + d);
+                        const price = etf.history[histIdx];
+                        return price !== undefined && !isNaN(price) ? price.toFixed(2) : "0.00";
+                    });
+                    csvContent += rowDate + "," + rowPrices.join(",") + "\n";
+                }
+            } else if (granularity === "monthly") {
+                // Align monthly export prices exactly with the monthly intervals used in the performance matrix
+                // The performance matrix uses 12 hardcoded periods corresponding to indices:
+                // Jun 2025 (d = 21), Jul 2025 (d = 42), ..., May 2026 (d = 251)
+                // We also include index 0 (start of Jun 2025 / end of May 2025) as the baseline start price,
+                // so that returns can be calculated relative to it.
+                const monthsDataIndices = [0, 21, 42, 63, 84, 105, 126, 147, 168, 189, 210, 231, 251];
+                monthsDataIndices.forEach(idx => {
+                    const rowDate = dateLabels[idx];
+                    const rowPrices = targetEtfs.map(etf => {
+                        const histIdx = Math.max(0, etf.history.length - length + idx);
+                        const price = etf.history[histIdx];
+                        return price !== undefined && !isNaN(price) ? price.toFixed(2) : "0.00";
+                    });
+                    csvContent += rowDate + "," + rowPrices.join(",") + "\n";
+                });
+            }
+
+            const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `jse_etf_historical_${granularity}_12m.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (err) {
+            console.error("Historical export failed:", err);
+            alert("An error occurred while exporting historical data.");
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+    }
+
+    async function downloadPerformanceMatrix() {
+        const filteredList = getFilteredSortedEtfs();
+        
+        if (filteredList.length === 0) {
+            alert("No ETFs match the current filters.");
+            return;
+        }
+
+        const btn = document.getElementById("download-matrix-btn");
+        const originalHtml = btn ? btn.innerHTML : "";
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="spinner" style="display:inline-block; width:12px; height:12px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; margin-right:6px;"></i> Loading...`;
+        }
+
+        try {
+            await Promise.all(filteredList.map(etf => ensureEtfHistoryLoaded(etf.ticker)));
+
+            const targetEtfs = filteredList.filter(etf => etf.history && etf.history.length >= 250);
+
+            if (targetEtfs.length === 0) {
+                alert("No ETFs with sufficient history (>= 250 days) match the current filters.");
+                return;
+            }
+
+            const headerLabels = ["Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026"];
+            
+            let csvContent = "Ticker,Fund Name,Asset Class,Issuer,1-Yr Return," + headerLabels.join(",") + "\n";
+            
+            targetEtfs.forEach(etf => {
+                const prices = etf.history;
+                const L = prices.length;
+                const monthsData = [
+                    { start: Math.max(0, L - 252), end: Math.max(0, L - 231) },
+                    { start: Math.max(0, L - 231), end: Math.max(0, L - 210) },
+                    { start: Math.max(0, L - 210), end: Math.max(0, L - 189) },
+                    { start: Math.max(0, L - 189), end: Math.max(0, L - 168) },
+                    { start: Math.max(0, L - 168), end: Math.max(0, L - 147) },
+                    { start: Math.max(0, L - 147), end: Math.max(0, L - 126) },
+                    { start: Math.max(0, L - 126), end: Math.max(0, L - 105) },
+                    { start: Math.max(0, L - 105), end: Math.max(0, L - 84) },
+                    { start: Math.max(0, L - 84), end: Math.max(0, L - 63) },
+                    { start: Math.max(0, L - 63), end: Math.max(0, L - 42) },
+                    { start: Math.max(0, L - 42), end: Math.max(0, L - 21) },
+                    { start: Math.max(0, L - 21), end: L - 1 }
+                ];
+
+                const yRet = etf.r250;
+                const yChangeText = yRet !== null && yRet !== undefined ? `${yRet > 0 ? '+' : ''}${yRet.toFixed(1)}%` : "-";
+                
+                let row = `"${etf.ticker}","${etf.name.replace(/"/g, '""')}","${etf.assetClass}","${etf.issuer}","${yChangeText}"`;
+                
+                monthsData.forEach(m => {
+                    const startPrice = prices[m.start];
+                    const endPrice = prices[m.end];
+                    const ret = ((endPrice - startPrice) / startPrice) * 100;
+                    const changeText = `${ret > 0 ? '+' : ''}${ret.toFixed(2)}%`;
+                    row += `,"${changeText}"`;
+                });
+                
+                csvContent += row + "\n";
+            });
+
+            const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `jse_etf_performance_matrix.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (err) {
+            console.error("Matrix export failed:", err);
+            alert("An error occurred while exporting the performance matrix.");
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+    }
+
+    // ============================================================
+    //  ETF STRATEGIES PANEL
+    // ============================================================
+
+    const STRATEGIES = [
+        {
+            id: "core-satellite",
+            name: "Core-Satellite",
+            icon: "target",
+            accentColor: "#00f2fe",
+            tagline: "Low-cost index core with specialist satellites",
+            risk: "Medium",
+            horizon: "5+ years",
+            investor: "Long-term accumulators",
+            description: "Place ~60% of capital in a broad JSE index ETF (the 'core') to capture market beta cheaply. Surround it with smaller 'satellite' positions in themes — global equity, property, gold — to tilt the portfolio toward higher alpha without abandoning diversification.",
+            rationale: "The core dampens volatility while satellites provide upside participation. Total weighted TER stays low because the dominant position is a cheap index tracker.",
+            allocations: [
+                { ticker: "STX40",   label: "Satrix 40",   weight: 55, color: "#00f2fe" },
+                { ticker: "STXWDM",  label: "MSCI World",  weight: 20, color: "#a78bfa" },
+                { ticker: "STXPRO",  label: "SA Property", weight: 15, color: "#34d399" },
+                { ticker: "GLD",     label: "Gold",        weight: 10, color: "#f59e0b" }
+            ]
+        },
+        {
+            id: "all-weather",
+            name: "All-Weather",
+            icon: "sun",
+            accentColor: "#f59e0b",
+            tagline: "Balanced across all economic seasons",
+            risk: "Low-Medium",
+            horizon: "3+ years",
+            investor: "Conservative, capital preservers",
+            description: "Inspired by Ray Dalio's All-Weather framework, this strategy divides capital across four economic environments: rising growth, falling growth, rising inflation, falling inflation. No single regime destroys the portfolio.",
+            rationale: "Bonds and gold provide ballast in downturns. Equities drive growth in bull markets. Property and ILBs hedge unexpected inflation. The result is a smoother ride with fewer deep drawdowns.",
+            allocations: [
+                { ticker: "STX40",   label: "SA Equity",      weight: 30, color: "#00f2fe" },
+                { ticker: "STXWDM",  label: "Global Equity",  weight: 15, color: "#818cf8" },
+                { ticker: "STXGOV",  label: "SA Govt Bonds",  weight: 25, color: "#34d399" },
+                { ticker: "GLD",     label: "Gold",           weight: 15, color: "#f59e0b" },
+                { ticker: "STXPRO",  label: "Property",       weight: 15, color: "#fb923c" }
+            ]
+        },
+        {
+            id: "dividend-growth",
+            name: "Dividend Growth",
+            icon: "trending-up",
+            accentColor: "#34d399",
+            tagline: "Compounding income through high-yield JSE ETFs",
+            risk: "Medium",
+            horizon: "3+ years",
+            investor: "Income seekers, near-retirement",
+            description: "Focuses on ETFs with consistently high dividend yields. Distributions are reinvested to compound at an accelerating rate. Property ETFs contribute rental income; dividend-screened equity ETFs provide growing distributions from blue-chip companies.",
+            rationale: "Dividend compounding is mathematically powerful over a decade. South Africa's dividend withholding tax (20%) is partially offset by the natural tax-efficiency of ETF wrappers and retirement accounts.",
+            allocations: [
+                { ticker: "STXDIV",  label: "SA Dividends",    weight: 35, color: "#34d399" },
+                { ticker: "STXPRO",  label: "Property",        weight: 30, color: "#fb923c" },
+                { ticker: "STX40",   label: "Satrix 40",        weight: 20, color: "#00f2fe" },
+                { ticker: "STXGOV",  label: "Bonds (income)",  weight: 15, color: "#a78bfa" }
+            ]
+        },
+        {
+            id: "global-growth",
+            name: "Global Growth",
+            icon: "globe",
+            accentColor: "#818cf8",
+            tagline: "ZAR-hedge through offshore diversification",
+            risk: "High",
+            horizon: "7+ years",
+            investor: "Growth-oriented, FX diversifiers",
+            description: "Maximises international exposure to hedge against rand weakness and access faster-growing economies. Global ETFs on the JSE give full ZAR-offshore exposure without a SARS Section 9C restriction if held in a TFSA.",
+            rationale: "The ZAR has depreciated significantly over the long run. Offshore ETFs both benefit from this depreciation and provide access to global technology, healthcare, and consumer sectors absent from the JSE.",
+            allocations: [
+                { ticker: "STXWDM",  label: "MSCI World",      weight: 40, color: "#818cf8" },
+                { ticker: "SYGWD",   label: "Sygnia World",    weight: 25, color: "#a78bfa" },
+                { ticker: "STXEMG",  label: "Emerging Mkts",  weight: 20, color: "#fb923c" },
+                { ticker: "STX40",   label: "SA Anchor",       weight: 15, color: "#00f2fe" }
+            ]
+        },
+        {
+            id: "inflation-hedge",
+            name: "Inflation Hedge",
+            icon: "shield",
+            accentColor: "#fb923c",
+            tagline: "Wealth preservation against rising CPI",
+            risk: "Low-Medium",
+            horizon: "3+ years",
+            investor: "Wealth preservers, retirees",
+            description: "Targets real assets and instruments that historically outperform nominal bonds when inflation surprises to the upside. Gold, inflation-linked bonds and property form the core, with a modest equity allocation for growth.",
+            rationale: "SARB's inflation target of 3–6% erodes purchasing power of cash. This portfolio keeps at least 60% of assets in real-return instruments. Gold in particular has a century-long track record of preserving ZAR purchasing power.",
+            allocations: [
+                { ticker: "GLD",     label: "Gold",              weight: 35, color: "#f59e0b" },
+                { ticker: "STXILB",  label: "Inflation-Linked", weight: 25, color: "#fb923c" },
+                { ticker: "STXPRO",  label: "SA Property",      weight: 25, color: "#34d399" },
+                { ticker: "STX40",   label: "Equity anchor",    weight: 15, color: "#00f2fe" }
+            ]
+        },
+        {
+            id: "momentum",
+            name: "Momentum",
+            icon: "zap",
+            accentColor: "#ef4444",
+            tagline: "Dynamic allocation to recent top performers",
+            risk: "High",
+            horizon: "1–3 years",
+            investor: "Active-leaning, higher risk tolerance",
+            description: "Periodically rotates into ETFs that have shown the strongest recent momentum (typically trailing 6–12 months) and reduces exposure to laggards. Requires quarterly rebalancing discipline.",
+            rationale: "The momentum factor (trend-following) has been documented across global markets for decades. On the JSE, sector rotation between SA equity, global equity, gold and bonds can capture meaningful alpha over passive hold.",
+            allocations: [] // Dynamically filled from live data top-5 by r250
+        }
+    ];
+
+    let activeStrategyId = null;
+
+    function renderStrategiesPanel() {
+        const grid = document.getElementById("strategies-grid");
+        if (!grid) return;
+
+        // Fill momentum allocations dynamically from live ETF data
+        const momentumStrategy = STRATEGIES.find(s => s.id === "momentum");
+        if (momentumStrategy && etfs && etfs.length > 0) {
+            const top5 = etfs
+                .filter(e => e.r250 !== null && !isNaN(e.r250))
+                .sort((a, b) => b.r250 - a.r250)
+                .slice(0, 5);
+            const momentumColors = ["#ef4444", "#f97316", "#f59e0b", "#84cc16", "#10b981"];
+            momentumStrategy.allocations = top5.map((e, i) => ({
+                ticker: e.ticker,
+                label: e.name.length > 18 ? e.name.substring(0, 18) + "…" : e.name,
+                weight: i === 0 ? 35 : i === 1 ? 25 : i === 2 ? 20 : i === 3 ? 12 : 8,
+                color: momentumColors[i]
+            }));
+        }
+
+        grid.innerHTML = STRATEGIES.map(strategy => {
+            // Resolve ETF names from live data for allocation chips
+            const allocationBars = strategy.allocations.map(a => {
+                const etf = etfs.find(e => e.ticker === a.ticker);
+                const name = etf ? (etf.name.length > 16 ? etf.name.substring(0, 16) + "…" : etf.name) : a.label;
+                return `<div class="strategy-alloc-bar-row">
+                    <span class="strategy-alloc-ticker" style="color:${a.color};">${a.ticker}</span>
+                    <div class="strategy-alloc-bar-track">
+                        <div class="strategy-alloc-bar-fill" style="width:${a.weight}%; background:${a.color};"></div>
+                    </div>
+                    <span class="strategy-alloc-pct">${a.weight}%</span>
+                </div>`;
+            }).join("");
+
+            const riskColor = strategy.risk === "High" ? "#ef4444" : strategy.risk === "Medium" ? "#f59e0b" : strategy.risk === "Low-Medium" ? "#34d399" : "#818cf8";
+
+            return `
+            <div class="strategy-card glass-box" data-strategy-id="${strategy.id}" style="--s-accent: ${strategy.accentColor};">
+                <div class="strategy-card-header">
+                    <div class="strategy-icon-wrap" style="background: rgba(${hexToRgb(strategy.accentColor)}, 0.12); border: 1px solid rgba(${hexToRgb(strategy.accentColor)}, 0.3);">
+                        <i data-lucide="${strategy.icon}" style="color:${strategy.accentColor}; width:18px; height:18px;"></i>
+                    </div>
+                    <div class="strategy-title-group">
+                        <h3 class="strategy-name">${strategy.name}</h3>
+                        <p class="strategy-tagline">${strategy.tagline}</p>
+                    </div>
+                </div>
+
+                <div class="strategy-meta-row">
+                    <span class="strategy-badge" style="background: rgba(${hexToRgb(riskColor)}, 0.12); color: ${riskColor}; border: 1px solid rgba(${hexToRgb(riskColor)}, 0.3);">${strategy.risk} Risk</span>
+                    <span class="strategy-badge" style="background: rgba(255,255,255,0.04); color: var(--text-secondary); border: 1px solid var(--border-color);"><i data-lucide="clock" style="width:9px;height:9px;"></i> ${strategy.horizon}</span>
+                    <span class="strategy-badge" style="background: rgba(255,255,255,0.04); color: var(--text-secondary); border: 1px solid var(--border-color);"><i data-lucide="user" style="width:9px;height:9px;"></i> ${strategy.investor}</span>
+                </div>
+
+                <p class="strategy-desc">${strategy.description}</p>
+
+                <div class="strategy-alloc-section">
+                    <span class="strategy-alloc-label">Target Allocation</span>
+                    ${allocationBars}
+                </div>
+
+                <div class="strategy-card-footer">
+                    <button class="strategy-expand-btn" data-strategy-id="${strategy.id}" style="border-color: rgba(${hexToRgb(strategy.accentColor)}, 0.4); color: ${strategy.accentColor};">
+                        <i data-lucide="info"></i> Rationale
+                    </button>
+                    <button class="strategy-load-btn" data-strategy-id="${strategy.id}" style="background: rgba(${hexToRgb(strategy.accentColor)}, 0.15); border-color: rgba(${hexToRgb(strategy.accentColor)}, 0.4); color: ${strategy.accentColor};">
+                        <i data-lucide="play-circle"></i> Load into Backtester
+                    </button>
+                </div>
+            </div>`;
+        }).join("");
+
+        // Wire buttons after render
+        grid.querySelectorAll(".strategy-expand-btn").forEach(btn => {
+            btn.addEventListener("click", e => {
+                e.stopPropagation();
+                showStrategyDetail(btn.dataset.strategyId);
+            });
+        });
+        grid.querySelectorAll(".strategy-load-btn").forEach(btn => {
+            btn.addEventListener("click", e => {
+                e.stopPropagation();
+                loadStrategyIntoBuilder(btn.dataset.strategyId);
+            });
+        });
+    }
+
+    function showStrategyDetail(id) {
+        const strategy = STRATEGIES.find(s => s.id === id);
+        const drawer = document.getElementById("strategy-detail-drawer");
+        const content = document.getElementById("strategy-detail-content");
+        if (!strategy || !drawer || !content) return;
+
+        const isOpen = activeStrategyId === id && !drawer.classList.contains("hide");
+        if (isOpen) {
+            drawer.classList.add("hide");
+            activeStrategyId = null;
+            return;
+        }
+        activeStrategyId = id;
+        content.innerHTML = `
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <span style="font-size:12px; font-weight:700; color:${strategy.accentColor}; text-transform:uppercase; letter-spacing:0.5px;">${strategy.name} — Investment Rationale</span>
+            </div>
+            <p style="font-size:12px; color:var(--text-secondary); line-height:1.6; margin:0;">${strategy.rationale}</p>
+        `;
+        drawer.classList.remove("hide");
+        drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function loadStrategyIntoBuilder(id) {
+        const strategy = STRATEGIES.find(s => s.id === id);
+        if (!strategy || strategy.allocations.length === 0) return;
+
+        // Show the portfolios tab
+        const portfoliosTab = document.querySelector(".nav-tab[data-tab='portfolios']");
+        if (portfoliosTab) portfoliosTab.click();
+
+        // Wait for panel to render, then switch to custom builder sub-tab
+        await new Promise(r => setTimeout(r, 120));
+        const customTab = document.querySelector(".portfolio-tab[data-portfolio='custom']");
+        if (customTab) customTab.click();
+
+        await new Promise(r => setTimeout(r, 80));
+
+        // Clear existing custom allocations
+        Object.keys(customAllocations).forEach(k => delete customAllocations[k]);
+
+        // Add each ETF and set weight
+        for (const alloc of strategy.allocations) {
+            const etfExists = etfs.find(e => e.ticker === alloc.ticker);
+            if (!etfExists) continue;
+            await ensureEtfHistoryLoaded(alloc.ticker);
+            customAllocations[alloc.ticker] = alloc.weight;
+        }
+        saveCustomAllocations();
+        populateBuilderSelectOptions();
+        renderCustomSliders();
+        recalculateCustomPortfolio();
+
+        // Show a brief toast notification
+        showStrategyToast(strategy.name);
+    }
+
+    function showStrategyToast(name) {
+        let toast = document.getElementById("strategy-toast");
+        if (!toast) {
+            toast = document.createElement("div");
+            toast.id = "strategy-toast";
+            toast.style.cssText = `
+                position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+                background: rgba(10,16,32,0.96); border: 1px solid rgba(167,139,250,0.4);
+                color: #a78bfa; font-size: 12px; font-weight: 700; font-family: 'Outfit', sans-serif;
+                padding: 10px 20px; border-radius: 50px; z-index: 99999;
+                box-shadow: 0 4px 24px rgba(0,0,0,0.4); display:flex; align-items:center; gap:8px;
+                transition: opacity 0.3s ease;
+            `;
+            document.body.appendChild(toast);
+        }
+        toast.innerHTML = `<span style="font-size:14px;">✓</span> <strong>${name}</strong> strategy loaded into Custom Builder!`;
+        toast.style.opacity = "1";
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => { toast.style.opacity = "0"; }, 3200);
+    }
+
+    function hexToRgb(hex) {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `${r},${g},${b}`;
     }
 
     // --- EVENT LISTENERS REGISTRY ---
 
     function setupEventListeners() {
+        // Helper: toggle chart between sidebar & full-width banner
+        const dashContainer = document.querySelector(".dashboard-main-container");
+        function setChartExpanded(expanded) {
+            if (!dashContainer) return;
+            if (expanded) {
+                dashContainer.classList.add("chart-expanded");
+            } else {
+                dashContainer.classList.remove("chart-expanded");
+            }
+            // Give browser a frame to apply layout, then resize the Chart.js instance
+            requestAnimationFrame(() => {
+                if (typeof chartInstance !== "undefined" && chartInstance) chartInstance.resize();
+            });
+        }
+
         // SPA App Main Nav Tabs Switcher
         if (appMainNav) {
             appMainNav.addEventListener("click", (e) => {
@@ -4397,6 +5412,7 @@ FORMATTING RULES:
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(true);
 
                     // Re-render chart to fit new width
                     if (chartMode === "comparison") {
@@ -4412,6 +5428,7 @@ FORMATTING RULES:
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.remove("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(true);
 
                     renderDividendRegistry();
                     drawDefaultChart();
@@ -4426,6 +5443,7 @@ FORMATTING RULES:
                     if (chartMode === "backtest") {
                         if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
                     }
+                    setChartExpanded(true);
 
                     // Reset toggle button highlights
                     btnModeBacktest.classList.add("active");
@@ -4451,12 +5469,25 @@ FORMATTING RULES:
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(true);
 
                     if (optimizerFrontierPoints && optimizerFrontierPoints.length > 0) {
                         drawEfficientFrontier(optimizerFrontierPoints, optimizerOptimalPoint, optimizerCurrentPoint, optimizerMinVolPoint);
                     } else {
                         showChartOverlay("Efficient Frontier Sandbox", "Select ETFs from the list below and click 'Run Markowitz Solver' to compile their frontier scatter plot.");
                     }
+                } else if (targetTab === "strategies") {
+                    explorerPanel.classList.add("hide");
+                    portfoliosPanel.classList.add("hide");
+                    if (optimizerPanel) optimizerPanel.classList.add("hide");
+                    if (trackerPanel) trackerPanel.classList.add("hide");
+                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
+                    if (strategiesPanel) strategiesPanel.classList.remove("hide");
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(true);
+                    renderStrategiesPanel();
+                    if (window.lucide) window.lucide.createIcons();
                 } else if (targetTab === "tracker") {
                     explorerPanel.classList.add("hide");
                     portfoliosPanel.classList.add("hide");
@@ -4465,17 +5496,114 @@ FORMATTING RULES:
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(true);
 
-                    renderTrackerDashboard();
+                    loadTrackerData();
                 }
             });
         }
 
         // Explorer filters inputs
-        searchInput.addEventListener("input", renderEtfCards);
+        if (searchInput) {
+            searchInput.addEventListener("input", () => {
+                renderEtfCards();
+                const clearBtn = document.getElementById("search-clear-btn");
+                if (clearBtn) clearBtn.classList.toggle("hide", searchInput.value === "");
+            });
+        }
+        const searchClearBtn = document.getElementById("search-clear-btn");
+        if (searchClearBtn) {
+            searchClearBtn.addEventListener("click", () => {
+                if (searchInput) { searchInput.value = ""; searchInput.focus(); }
+                searchClearBtn.classList.add("hide");
+                renderEtfCards();
+            });
+        }
         riskSelect.addEventListener("change", renderEtfCards);
         issuerSelect.addEventListener("change", renderEtfCards);
         sortSelect.addEventListener("change", renderEtfCards);
+
+        // Bind table header clicks for sorting
+        const headers = document.querySelectorAll(".etf-registry-table thead th[data-sort-key]");
+        
+        function updateHeaderSortingIndicators(activeKey, activeVal) {
+            headers.forEach(th => {
+                const indicator = th.querySelector(".sort-indicator");
+                if (indicator) {
+                    if (th.dataset.sortKey === activeKey) {
+                        const isAsc = activeVal.endsWith("-asc");
+                        indicator.textContent = isAsc ? " ▲" : " ▼";
+                        indicator.style.opacity = "1";
+                        indicator.style.color = "var(--accent)";
+                    } else {
+                        indicator.textContent = " ↕";
+                        indicator.style.opacity = "0.3";
+                        indicator.style.color = "inherit";
+                    }
+                }
+            });
+        }
+
+        headers.forEach(th => {
+            th.style.cursor = "pointer";
+            th.addEventListener("click", () => {
+                const key = th.dataset.sortKey;
+                const currentVal = sortSelect.value;
+                let newVal = "";
+                
+                // Toggle sorting direction or set default direction
+                if (key === "ticker") {
+                    newVal = currentVal === "ticker-asc" ? "ticker-desc" : "ticker-asc";
+                } else if (key === "ter") {
+                    newVal = currentVal === "ter-asc" ? "ter-desc" : "ter-asc";
+                } else if (key === "yield") {
+                    newVal = currentVal === "yield-desc" ? "yield-asc" : "yield-desc";
+                } else if (key === "r30") {
+                    newVal = currentVal === "r30-desc" ? "r30-asc" : "r30-desc";
+                } else if (key === "r90") {
+                    newVal = currentVal === "r90-desc" ? "r90-asc" : "r90-desc";
+                } else if (key === "r180") {
+                    newVal = currentVal === "r180-desc" ? "r180-asc" : "r180-desc";
+                } else if (key === "rYtd") {
+                    newVal = currentVal === "rYtd-desc" ? "rYtd-asc" : "rYtd-desc";
+                } else if (key === "r250") {
+                    newVal = currentVal === "r250-desc" ? "r250-asc" : "r250-desc";
+                }
+                
+                sortSelect.value = newVal;
+                // Dispatch event to trigger renderEtfCards and sort indicators
+                sortSelect.dispatchEvent(new Event("change"));
+            });
+        });
+
+        // Whenever sortSelect changes, update indicators as well
+        sortSelect.addEventListener("change", () => {
+            const val = sortSelect.value;
+            const dashIndex = val.lastIndexOf("-");
+            if (dashIndex !== -1) {
+                const key = val.substring(0, dashIndex);
+                updateHeaderSortingIndicators(key, val);
+            }
+        });
+
+        // Backtester quickstart banner dismiss
+        const qsBanner = document.getElementById("backtest-quickstart-banner");
+        const qsDismissBtn = document.getElementById("backtest-qs-dismiss");
+        if (qsBanner) {
+            // Hide if previously dismissed
+            if (localStorage.getItem("bt_qs_dismissed") === "1") {
+                qsBanner.classList.add("hide");
+            }
+            if (qsDismissBtn) {
+                qsDismissBtn.addEventListener("click", () => {
+                    qsBanner.style.transition = "opacity 0.3s ease, transform 0.3s ease";
+                    qsBanner.style.opacity = "0";
+                    qsBanner.style.transform = "translateY(-8px)";
+                    setTimeout(() => qsBanner.classList.add("hide"), 320);
+                    localStorage.setItem("bt_qs_dismissed", "1");
+                });
+            }
+        }
 
         // Class Chips click handlers
         classChips.addEventListener("click", (e) => {
@@ -4643,42 +5771,20 @@ FORMATTING RULES:
         builderIssuerFilter.addEventListener("change", populateBuilderSelectOptions);
 
 
-        // Export Monthly Performance Matrix to Excel (CSV)
-        const exportMatrixBtn = document.getElementById("export-matrix-excel-btn");
-        if (exportMatrixBtn) {
-            exportMatrixBtn.addEventListener("click", () => {
-                const table = document.getElementById("returns-matrix-table");
-                if (!table) return;
 
-                const csv = [];
-                // 1. Get Headers
-                const headers = Array.from(table.querySelectorAll("thead th")).map(th => {
-                    return `"${th.innerText.replace(/"/g, '""').trim()}"`;
-                });
-                csv.push(headers.join(","));
 
-                // 2. Get Rows
-                const rows = table.querySelectorAll("tbody tr");
-                rows.forEach(row => {
-                    const cells = Array.from(row.querySelectorAll("td")).map(td => {
-                        let text = td.innerText.trim();
-                        // Escape double quotes
-                        return `"${text.replace(/"/g, '""')}"`;
-                    });
-                    csv.push(cells.join(","));
-                });
+        // Download Daily & Monthly Historical price logs
+        const downloadDailyBtn = document.getElementById("download-daily-btn");
+        if (downloadDailyBtn) {
+            downloadDailyBtn.addEventListener("click", () => {
+                downloadHistoricalData("daily");
+            });
+        }
 
-                // 3. Download CSV file with BOM for Excel UTF-8 compliance
-                const csvContent = "\uFEFF" + csv.join("\n");
-                const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement("a");
-                link.setAttribute("href", url);
-                link.setAttribute("download", `JSE_ETF_Performance_Matrix_${new Date().toISOString().split('T')[0]}.csv`);
-                link.style.visibility = 'hidden';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+        const downloadMonthlyBtn = document.getElementById("download-monthly-btn");
+        if (downloadMonthlyBtn) {
+            downloadMonthlyBtn.addEventListener("click", () => {
+                downloadHistoricalData("monthly");
             });
         }
 
@@ -4832,7 +5938,7 @@ FORMATTING RULES:
                     recordTradeForm.reset();
                     tradeDateInput.value = chartAnchorDate || new Date().toISOString().split('T')[0];
                     tradeFeesInput.value = "0.00";
-                    showTrackerStatus(`🎉 Trade successfully logged! <strong>${type}</strong> ${qty.toLocaleString(undefined, {maximumFractionDigits:4})} shares of <strong>${ticker}</strong> @ ${formatZar(price)} (Total: ${formatZar((qty * price) + (type === 'BUY' ? fees : -fees))}).`, "success");
+                    showTrackerStatus(`[success] Trade successfully logged! <strong>${type}</strong> ${qty.toLocaleString(undefined, {maximumFractionDigits:4})} shares of <strong>${ticker}</strong> @ ${formatZar(price)} (Total: ${formatZar((qty * price) + (type === 'BUY' ? fees : -fees))}).`, "success");
                 }
             });
         }
@@ -4867,7 +5973,7 @@ FORMATTING RULES:
                 if (success) {
                     recordCashForm.reset();
                     cashDateInput.value = chartAnchorDate || new Date().toISOString().split('T')[0];
-                    showTrackerStatus(`🎉 Cash entry successfully logged! <strong>${type}</strong> of <strong>${formatZar(amount)}</strong>.`, "success");
+                    showTrackerStatus(`[success] Cash entry successfully logged! <strong>${type}</strong> of <strong>${formatZar(amount)}</strong>.`, "success");
                 }
             });
         }
@@ -4940,15 +6046,39 @@ FORMATTING RULES:
         // Toggle registry parser sidebar drawer
         const btnToggleRegistryParser = document.getElementById("btn-toggle-registry-parser");
         const splitContainer = document.getElementById("div-registry-content-split");
+        const parserBackdrop = document.getElementById("parser-drawer-backdrop");
+        const btnCloseParserDrawer = document.getElementById("btn-close-parser-drawer");
+
+        function closeParserDrawer() {
+            if (splitContainer) splitContainer.classList.add("parser-closed");
+            if (parserBackdrop) parserBackdrop.classList.add("hide");
+            if (btnToggleRegistryParser) {
+                btnToggleRegistryParser.innerHTML = `<i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add / Parse Announcement`;
+                if (window.lucide) window.lucide.createIcons();
+            }
+        }
+
         if (btnToggleRegistryParser && splitContainer) {
             btnToggleRegistryParser.addEventListener("click", () => {
                 splitContainer.classList.toggle("parser-closed");
                 const isOpen = !splitContainer.classList.contains("parser-closed");
-                btnToggleRegistryParser.innerHTML = isOpen ? 
-                    `<i data-lucide="minus-circle" style="width: 12px; height: 12px;"></i> Close Parser` : 
-                    `<i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add / Parse Announcement`;
+                if (isOpen) {
+                    if (parserBackdrop) parserBackdrop.classList.remove("hide");
+                    btnToggleRegistryParser.innerHTML = `<i data-lucide="minus-circle" style="width: 12px; height: 12px;"></i> Close Parser`;
+                } else {
+                    if (parserBackdrop) parserBackdrop.classList.add("hide");
+                    btnToggleRegistryParser.innerHTML = `<i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add / Parse Announcement`;
+                }
                 if (window.lucide) window.lucide.createIcons();
             });
+        }
+
+        if (parserBackdrop) {
+            parserBackdrop.addEventListener("click", closeParserDrawer);
+        }
+
+        if (btnCloseParserDrawer) {
+            btnCloseParserDrawer.addEventListener("click", closeParserDrawer);
         }
 
         // Sync SENS via Modal button
@@ -5019,7 +6149,7 @@ FORMATTING RULES:
                 if (parsed.record_date) fRec.value = parsed.record_date;
                 if (parsed.payment_date) fPay.value = parsed.payment_date;
 
-                showTrackerStatus("🤖 Parsed SENS text. Please review the details below before saving.", "info");
+                showTrackerStatus("[AI] Parsed SENS text. Please review the details below before saving.", "info");
             });
         }
 
@@ -5073,6 +6203,546 @@ FORMATTING RULES:
                 const fType = document.getElementById("div-form-type");
                 if (fType) fType.value = "Final";
                 if (sensRawTextarea) sensRawTextarea.value = "";
+            });
+        }
+
+        // --- Custom ETF Modal & Matrix Download Event Listeners ---
+        const downloadMatrixBtn = document.getElementById("download-matrix-btn");
+        if (downloadMatrixBtn) {
+            downloadMatrixBtn.addEventListener("click", () => {
+                downloadPerformanceMatrix();
+            });
+        }
+
+        const addEtfTriggerBtn = document.getElementById("add-etf-trigger-btn");
+        const addEtfModal = document.getElementById("add-etf-modal");
+        const btnCloseAddEtf = document.getElementById("btn-close-add-etf");
+        const formAddEtf = document.getElementById("form-add-etf");
+        const addEtfStatus = document.getElementById("add-etf-status");
+
+        if (addEtfTriggerBtn && addEtfModal) {
+            addEtfTriggerBtn.addEventListener("click", () => {
+                addEtfModal.classList.remove("hide");
+                if (addEtfStatus) addEtfStatus.style.display = "none";
+                if (formAddEtf) formAddEtf.reset();
+            });
+        }
+
+        if (btnCloseAddEtf && addEtfModal) {
+            btnCloseAddEtf.addEventListener("click", () => {
+                addEtfModal.classList.add("hide");
+            });
+        }
+
+        if (addEtfModal) {
+            addEtfModal.addEventListener("click", (e) => {
+                if (e.target === addEtfModal) {
+                    addEtfModal.classList.add("hide");
+                }
+            });
+        }
+
+        if (formAddEtf) {
+            formAddEtf.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (addEtfStatus) {
+                    addEtfStatus.style.display = "block";
+                    addEtfStatus.className = "auth-status-msg info";
+                    addEtfStatus.style.background = "rgba(14, 165, 233, 0.1)";
+                    addEtfStatus.style.border = "1px solid rgba(14, 165, 233, 0.3)";
+                    addEtfStatus.style.color = "#38bdf8";
+                    addEtfStatus.textContent = "Processing and seeding price history... Please wait.";
+                }
+
+                const ticker = document.getElementById("new-etf-ticker").value.trim().toUpperCase();
+                const name = document.getElementById("new-etf-name").value.trim();
+                const issuer = document.getElementById("new-etf-issuer").value.trim();
+                const assetClass = document.getElementById("new-etf-class").value;
+                const risk = document.getElementById("new-etf-risk").value;
+                const ter = parseFloat(document.getElementById("new-etf-ter").value);
+                const yieldVal = parseFloat(document.getElementById("new-etf-yield").value);
+                const inception = document.getElementById("new-etf-inception").value;
+                const startPrice = parseFloat(document.getElementById("new-etf-startprice").value);
+                const desc = document.getElementById("new-etf-desc").value.trim();
+
+                if (!ticker || !name || !issuer || isNaN(ter) || isNaN(yieldVal) || !inception || isNaN(startPrice)) {
+                    if (addEtfStatus) {
+                        addEtfStatus.style.background = "rgba(239, 68, 68, 0.1)";
+                        addEtfStatus.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+                        addEtfStatus.style.color = "#f87171";
+                        addEtfStatus.textContent = "Please fill in all required fields with valid values.";
+                    }
+                    return;
+                }
+
+                if (etfs.some(x => x.ticker === ticker)) {
+                    if (addEtfStatus) {
+                        addEtfStatus.style.background = "rgba(239, 68, 68, 0.1)";
+                        addEtfStatus.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+                        addEtfStatus.style.color = "#f87171";
+                        addEtfStatus.textContent = `An ETF with ticker ${ticker} already exists.`;
+                    }
+                    return;
+                }
+
+                // Generate Mock Holdings
+                const mockHoldings = [
+                    { name: "Holding A", weight: 25.0 },
+                    { name: "Holding B", weight: 18.0 },
+                    { name: "Holding C", weight: 15.0 },
+                    { name: "Holding D", weight: 12.0 },
+                    { name: "Holding E", weight: 10.0 },
+                    { name: "Holding F", weight: 8.0 },
+                    { name: "Holding G", weight: 5.0 },
+                    { name: "Holding H", weight: 4.0 },
+                    { name: "Holding I", weight: 2.0 },
+                    { name: "Holding J", weight: 1.0 }
+                ];
+
+                // Generate weekday trading price history
+                const history = [];
+                const historyDates = [];
+                let price = startPrice;
+                const today = new Date();
+                const inceptionDate = new Date(inception);
+                let current = new Date(inceptionDate);
+                
+                while (current <= today) {
+                    const day = current.getDay();
+                    if (day !== 0 && day !== 6) {
+                        history.push(parseFloat(price.toFixed(2)));
+                        historyDates.push(current.toISOString().split('T')[0]);
+                        price = price * (1 + 0.0005 + (Math.random() - 0.5) * 0.01);
+                    }
+                    current.setDate(current.getDate() + 1);
+                }
+
+                const newEtfObj = {
+                    ticker,
+                    name,
+                    issuer,
+                    assetClass,
+                    risk,
+                    ter,
+                    yield: yieldVal,
+                    inception,
+                    startPrice,
+                    description: desc || `Custom fund tracking ${assetClass} benchmark index.`,
+                    holdings: mockHoldings,
+                    history: history,
+                    historyDates: historyDates,
+                    needsDbHistoryFetch: false
+                };
+
+                const currentP = history[history.length - 1] || startPrice;
+                const d30 = history[history.length - 21] || startPrice;
+                const d90 = history[history.length - 63] || startPrice;
+                const d180 = history[history.length - 126] || startPrice;
+
+                newEtfObj.r30 = parseFloat(((currentP - d30) / d30 * 100).toFixed(2));
+                newEtfObj.r90 = parseFloat(((currentP - d90) / d90 * 100).toFixed(2));
+                newEtfObj.r180 = parseFloat(((currentP - d180) / d180 * 100).toFixed(2));
+                newEtfObj.rYtd = calculateYtdReturn(newEtfObj);
+                if (history.length >= 250) {
+                    const d250 = history[history.length - 250];
+                    newEtfObj.r250 = parseFloat(((currentP - d250) / d250 * 100).toFixed(2));
+                } else {
+                    newEtfObj.r250 = null;
+                }
+
+                let cloudSaveSuccess = false;
+                if (isDbAvailable()) {
+                    try {
+                        const supabaseClient = getSupabaseClient();
+                        const { error: metaError } = await supabaseClient
+                            .from('etfs')
+                            .insert([{
+                                ticker,
+                                name,
+                                issuer,
+                                asset_class: assetClass,
+                                risk,
+                                ter,
+                                yield: yieldVal,
+                                inception,
+                                description: newEtfObj.description,
+                                payout_frequency: "Quarterly",
+                                payout_months: "Mar | Jun | Sep | Dec"
+                            }]);
+
+                        if (metaError) throw metaError;
+
+                        const dbHoldings = mockHoldings.map(h => ({
+                            etf_ticker: ticker,
+                            holding_name: h.name,
+                            weight: h.weight
+                        }));
+                        const { error: holdError } = await supabaseClient
+                            .from('etf_holdings')
+                            .insert(dbHoldings);
+
+                        if (holdError) throw holdError;
+
+                        const priceRecords = [];
+                        let pCurrent = new Date(inceptionDate);
+                        let pIdx = 0;
+                        while (pCurrent <= today) {
+                            const day = pCurrent.getDay();
+                            if (day !== 0 && day !== 6) {
+                                if (pIdx < history.length) {
+                                    priceRecords.push({
+                                        etf_ticker: ticker,
+                                        trading_date: pCurrent.toISOString().split('T')[0],
+                                        close_price: history[pIdx]
+                                    });
+                                    pIdx++;
+                                }
+                            }
+                            pCurrent.setDate(pCurrent.getDate() + 1);
+                        }
+
+                        for (let i = 0; i < priceRecords.length; i += 200) {
+                            const batch = priceRecords.slice(i, i + 200);
+                            const { error: priceError } = await supabaseClient
+                                .from('etf_price_history')
+                                .insert(batch);
+                            if (priceError) throw priceError;
+                        }
+
+                        cloudSaveSuccess = true;
+                    } catch (err) {
+                        console.warn("[warning] Failed to sync custom ETF to cloud database:", err.message || err);
+                    }
+                }
+
+                etfs.push(newEtfObj);
+
+                const localCustoms = JSON.parse(localStorage.getItem("custom_registry_etfs") || "[]");
+                localCustoms.push(newEtfObj);
+                localStorage.setItem("custom_registry_etfs", JSON.stringify(localCustoms));
+
+                populateIssuerDropdowns();
+                populateBuilderSelectOptions();
+                
+                const statEl = document.getElementById("stat-etfs-count");
+                const explorerEl = document.getElementById("explorer-etfs-count");
+                if (statEl) statEl.setAttribute("data-target", etfs.length.toString());
+                if (explorerEl) explorerEl.textContent = etfs.length.toString();
+
+                if (addEtfStatus) {
+                    addEtfStatus.style.background = "rgba(16, 185, 129, 0.1)";
+                    addEtfStatus.style.border = "1px solid rgba(16, 185, 129, 0.3)";
+                    addEtfStatus.style.color = "#34d399";
+                    addEtfStatus.textContent = cloudSaveSuccess 
+                        ? `Success! ${ticker} was successfully saved and synced to the cloud database.`
+                        : `Success! ${ticker} was saved locally in your sandbox registry.`;
+                }
+
+                setTimeout(() => {
+                    addEtfModal.classList.add("hide");
+                    renderEtfCards();
+                }, 1500);
+            });
+        }
+    }
+
+    async function fetchIssuerRatingsFromGemini(apiKey, issuerVal, issuerEtfs) {
+        const etfListText = issuerEtfs.map(e => {
+            return `Ticker: ${e.ticker} | Name: ${e.name} | Asset Class: ${e.assetClass} | TER Fee: ${e.ter}% | Yield: ${e.yield}% | 1-Yr Return: ${e.r250 !== null ? e.r250 + '%' : 'N/A'} | Risk: ${e.risk}`;
+        }).join("\n");
+
+        const prompt = `You are a professional JSE financial investment analyst.
+Analyze and rate the following JSE ETFs issued by ${issuerVal}:
+
+${etfListText}
+
+Generate a premium, professional report rating these specific tickers. Follow these structural guidelines:
+1. Provide a general summary paragraph evaluating the issuer's product suite (e.g., pricing, tracking efficiency, and unique strengths/weaknesses).
+2. For each ETF, assign a clear grade rating (e.g., A+, A, B, C+, C, D) and write a single highly compelling evidence statement (max 40 words) justifying that grade based on its TER fee, distribution yield, risk level, or 1-year cumulative return.
+
+FORMATTING RULES:
+- Use clean, structured HTML.
+- Do NOT use markdown code ticks like \`\`\`html or \`\`\`. Output raw HTML content directly.
+- The summary evaluation must be enclosed in a div with class "ratings-summary-box" style="margin-bottom:18px; padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:12px; line-height:1.6; color:var(--text-secondary);".
+- Wrap the ticker rating cards in a CSS grid with class "ratings-grid" (two columns on large viewports).
+- Each ticker card should be a div with class "rating-card glass-box" style="padding:16px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:rgba(0,0,0,0.1); display:flex; flex-direction:column; gap:8px;".
+- Card Title structure:
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+     <strong style="color:var(--text-primary); font-size:12px;">TICKER - Fund Name</strong>
+     <span class="rating-grade-badge" style="padding:2px 8px; border-radius:4px; font-weight:800; font-size:11px; background:[gradient based on grade]; color:[color matching grade];">GRADE</span>
+  </div>
+  - Use these background/color pairings for grades:
+    - A+/A: background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;
+    - B+/B: background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa;
+    - C+/C: background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;
+    - D: background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171;
+- In each card, provide the "Compelling Evidence" as a paragraph style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;" starting with a bold prefix "Compelling Evidence:".
+- Keep the writing extremely professional, factual, and quantitative.`;
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [{ text: prompt }]
+                }]
+            })
+        });
+
+        if (!response.ok) {
+            const errData = await response.json();
+            throw new Error(errData.error?.message || `HTTP error ${response.status}`);
+        }
+
+        const data = await response.json();
+        let resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!resultText) {
+            throw new Error("Empty response received from Gemini.");
+        }
+
+        resultText = resultText.replace(/^\s*```html/i, "").replace(/^\s*```/i, "").replace(/```\s*$/i, "").trim();
+        return resultText;
+    }
+
+    function generateLocalHeuristicIssuerRatings(issuerVal, issuerEtfs) {
+        let cardsHtml = "";
+        let totalScore = 0;
+
+        issuerEtfs.forEach(etf => {
+            let score = 6.0; // base score
+            
+            // Fee adjustment
+            const ter = etf.ter || 0.3;
+            if (ter < 0.25) score += 1.5;
+            else if (ter < 0.5) score += 0.5;
+            else if (ter > 0.8) score -= 1.5;
+
+            // Yield adjustment
+            const yld = etf.yield || 0.0;
+            if (yld > 5.0) score += 1.5;
+            else if (yld > 3.0) score += 0.8;
+
+            // Performance adjustment
+            const r250 = etf.r250;
+            if (r250 !== null && r250 !== undefined) {
+                if (r250 > 15.0) score += 1.5;
+                else if (r250 > 5.0) score += 0.5;
+                else if (r250 < -5.0) score -= 1.5;
+            }
+
+            // Bound score
+            score = Math.max(1.0, Math.min(10.0, score));
+            totalScore += score;
+
+            // Determine Grade
+            let grade = "C";
+            let colorStyle = "background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24;";
+            if (score >= 9.0) {
+                grade = "A+";
+                colorStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;";
+            } else if (score >= 8.0) {
+                grade = "A";
+                colorStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;";
+            } else if (score >= 7.0) {
+                grade = "B+";
+                colorStyle = "background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa;";
+            } else if (score >= 6.0) {
+                grade = "B";
+                colorStyle = "background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa;";
+            } else if (score >= 5.0) {
+                grade = "C+";
+                colorStyle = "background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24;";
+            } else if (score < 4.0) {
+                grade = "D";
+                colorStyle = "background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171;";
+            }
+
+            // Evidence construction
+            let evidence = "";
+            if (grade.startsWith("A")) {
+                evidence = `Backed by highly competitive annual management fees (TER: ${ter.toFixed(2)}%) and a solid 1-year cumulative return of ${r250 !== null ? r250.toFixed(1) + '%' : 'stable price performance'}, providing cost-efficient exposure to JSE ${etf.assetClass} benchmarks.`;
+            } else if (grade.startsWith("B")) {
+                evidence = `Offers healthy diversification across ${etf.assetClass} holdings, delivering a solid yield of ${yld.toFixed(2)}% that supports stable capital generation with moderate risk characteristics.`;
+            } else if (grade.startsWith("C")) {
+                evidence = `Moderate risk-return profile with TER fee of ${ter.toFixed(2)}% and annual dividend yield of ${yld.toFixed(2)}%. Performance is constrained by recent macro conditions in the underlying constituents.`;
+            } else {
+                evidence = `Constrained by higher operating expense ratios (TER: ${ter.toFixed(2)}%) and high volatility in 1-year return margins. Diversification offsets are recommended to manage downside risk.`;
+            }
+
+            cardsHtml += `
+                <div class="rating-card glass-box" style="padding:16px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:rgba(0,0,0,0.1); display:flex; flex-direction:column; gap:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="color:var(--text-primary); font-size:12px;">${etf.ticker} - ${etf.name}</strong>
+                        <span class="rating-grade-badge" style="padding:2px 8px; border-radius:4px; font-weight:800; font-size:11px; ${colorStyle}">${grade}</span>
+                    </div>
+                    <p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;">
+                        <strong>Compelling Evidence:</strong> ${evidence}
+                    </p>
+                </div>
+            `;
+        });
+
+        // Summary box evaluation
+        const avgScore = totalScore / issuerEtfs.length;
+        let avgGrade = "B";
+        if (avgScore >= 8.5) avgGrade = "A";
+        else if (avgScore >= 6.5) avgGrade = "B";
+        else if (avgScore >= 4.5) avgGrade = "C";
+        else avgGrade = "D";
+
+        const summaryHtml = `
+            <div class="ratings-summary-box" style="margin-bottom:18px; padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:12px; line-height:1.6; color:var(--text-secondary);">
+                <i data-lucide="shield-check" style="width:16px; height:16px; color:var(--accent); display:inline-block; vertical-align:middle; margin-right:6px;"></i>
+                <strong>Issuer evaluation audit:</strong> ${issuerVal} holds a computed average grade of <strong>${avgGrade}</strong> across its suite of ${issuerEtfs.length} funds. These rankings represent automated risk-adjusted audits of fees, payouts, and trailing historical growth patterns.
+            </div>
+        `;
+
+        return `
+            ${summaryHtml}
+            <div class="ratings-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px; margin-top:12px;">
+                ${cardsHtml}
+            </div>
+        `;
+    }
+
+    function updateIssuerAiRatingPanel(issuerVal) {
+        const ratingSection = document.getElementById("issuer-ai-rating-section");
+        if (!ratingSection) return;
+
+        if (!issuerVal || issuerVal === "all") {
+            ratingSection.innerHTML = "";
+            ratingSection.style.display = "none";
+            return;
+        }
+
+        ratingSection.style.display = "block";
+
+        // Get all ETFs matching this issuer (irrespective of asset class)
+        const issuerEtfs = etfs.filter(e => e.issuer.toLowerCase() === issuerVal.toLowerCase());
+        
+        if (issuerEtfs.length === 0) {
+            ratingSection.innerHTML = `
+                <div class="sankey-ai-analyst-wrapper glass-box" style="margin-top: 16px; padding: 24px; display:flex; flex-direction:column; gap:12px; width: 100%;">
+                    <p style="color:var(--text-muted); font-size:11px; text-align:center; margin:0;">
+                        No ETFs found for issuer: ${issuerVal}
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        // Render basic panel container
+        ratingSection.innerHTML = `
+            <div class="sankey-ai-analyst-wrapper glass-box" id="issuer-ai-rating-wrapper" style="margin-top: 16px; padding: 24px; display:flex; flex-direction:column; gap:12px; width: 100%;">
+                <div class="ai-analyst-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div class="ai-analyst-title-group" style="display:flex; align-items:center; gap:8px;">
+                        <i data-lucide="sparkles" class="ai-sparkles-icon"></i>
+                        <h6 style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-primary); letter-spacing:0.5px; margin:0;">Issuer Ticker AI Ratings: ${issuerVal}</h6>
+                    </div>
+                    <div class="ai-analyst-actions" style="display:flex; align-items:center; gap:8px;">
+                        <input type="password" class="gemini-key-input" id="issuer-rating-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
+                        <button type="button" class="ai-analyze-btn" id="issuer-rating-ai-btn">
+                            <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Rate Tickers
+                        </button>
+                    </div>
+                </div>
+                <div class="ai-analyst-result-box" style="margin-top: 10px;">
+                    <div class="ai-result-placeholder" id="issuer-rating-placeholder">
+                        <i data-lucide="info" style="width: 13px; height: 13px;"></i>
+                        <span>Click 'Rate Tickers' to analyze and rate all ${issuerEtfs.length} funds managed by ${issuerVal} using AI recommendations.</span>
+                    </div>
+                    <div class="ai-result-content hide" id="issuer-rating-content"></div>
+                    <div class="ai-result-loading hide" id="issuer-rating-loading">
+                        <div class="sankey-spinner"></div>
+                        <span>AI Rater is grading ${issuerVal} ETFs and analyzing performance drivers...</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        lucide.createIcons();
+
+        const keyInput = document.getElementById("issuer-rating-gemini-key");
+        const rateBtn = document.getElementById("issuer-rating-ai-btn");
+        const placeholder = document.getElementById("issuer-rating-placeholder");
+        const content = document.getElementById("issuer-rating-content");
+        const loading = document.getElementById("issuer-rating-loading");
+
+        // Sync stored key
+        const storedKey = localStorage.getItem("gemini_api_key");
+        if (storedKey && keyInput) {
+            keyInput.value = storedKey;
+        }
+
+        if (keyInput) {
+            keyInput.addEventListener("input", (e) => {
+                const value = e.target.value.trim();
+                if (value) {
+                    localStorage.setItem("gemini_api_key", value);
+                    // Sync other key inputs
+                    const pKey = document.getElementById("portfolio-gemini-key");
+                    const buildInput = document.getElementById("builder-gemini-key");
+                    const rKey = document.getElementById("registry-gemini-key");
+                    if (pKey) pKey.value = value;
+                    if (buildInput) buildInput.value = value;
+                    if (rKey) rKey.value = value;
+                } else {
+                    localStorage.removeItem("gemini_api_key");
+                }
+            });
+        }
+
+        if (rateBtn) {
+            rateBtn.addEventListener("click", async () => {
+                const apiKey = keyInput ? keyInput.value.trim() : "";
+                
+                // Show loading
+                if (placeholder) placeholder.classList.add("hide");
+                if (content) content.classList.add("hide");
+                if (loading) loading.classList.remove("hide");
+
+                if (apiKey) {
+                    try {
+                        const reportHtml = await fetchIssuerRatingsFromGemini(apiKey, issuerVal, issuerEtfs);
+                        if (loading) loading.classList.add("hide");
+                        if (content) {
+                            content.innerHTML = reportHtml;
+                            content.classList.remove("hide");
+                        }
+                    } catch (err) {
+                        console.error("[warning] Gemini rater failed, falling back to local heuristic:", err);
+                        const fallbackHtml = generateLocalHeuristicIssuerRatings(issuerVal, issuerEtfs);
+                        if (loading) loading.classList.add("hide");
+                        if (content) {
+                            content.innerHTML = `
+                                <div style="font-size:10px; color:#f59e0b; background:rgba(245,158,11,0.08); padding:8px 12px; border:1px solid rgba(245,158,11,0.2); border-radius:var(--radius-sm); margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+                                    <i data-lucide="alert-triangle" style="width:12px; height:12px; flex-shrink:0;"></i>
+                                    <span>Gemini Rater failed: ${err.message || err}. Displaying computed sandbox ratings.</span>
+                                </div>
+                                ${fallbackHtml}
+                            `;
+                            content.classList.remove("hide");
+                            lucide.createIcons();
+                        }
+                    }
+                } else {
+                    // No key entered, run local heuristic instantly!
+                    const fallbackHtml = generateLocalHeuristicIssuerRatings(issuerVal, issuerEtfs);
+                    if (loading) loading.classList.add("hide");
+                    if (content) {
+                        content.innerHTML = `
+                            <div style="font-size:10px; color:var(--text-muted); background:rgba(255,255,255,0.03); padding:8px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+                                <i data-lucide="info" style="width:12px; height:12px; flex-shrink:0; color:var(--accent);"></i>
+                                <span>No Gemini API key provided. Displaying computed sandbox ratings. Enter an API key above for dynamic LLM ratings.</span>
+                            </div>
+                            ${fallbackHtml}
+                        `;
+                        content.classList.remove("hide");
+                        lucide.createIcons();
+                    }
+                }
             });
         }
     }
@@ -5544,15 +7214,23 @@ FORMATTING RULES:
             const allocWeightDecimal = weight / 100;
             totalTer += etf.ter * allocWeightDecimal;
             totalYield += etf.yield * allocWeightDecimal;
-            total1yRet += etf.r250 * allocWeightDecimal;
+            const r250 = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
+            total1yRet += r250 * allocWeightDecimal;
             
+            let ret1yText = "-";
+            let retColor = "#64748b";
+            if (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) {
+                retColor = etf.r250 >= 0 ? '#10b981' : '#ef4444';
+                ret1yText = `${etf.r250 >= 0 ? '+' : ''}${etf.r250.toFixed(1)}%`;
+            }
+
             constituentsRows += `
                 <tr>
                     <td><span style="font-weight:bold; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:10px; background:#f8fafc; color:#334155;">${etf.ticker}</span></td>
                     <td><strong>${etf.name}</strong></td>
                     <td>${etf.assetClass}</td>
                     <td style="color:#7c3aed; font-weight:bold;">${weight}%</td>
-                    <td style="color:${etf.r250 >= 0 ? '#10b981' : '#ef4444'}; font-weight:bold;">${etf.r250 >= 0 ? '+' : ''}${etf.r250.toFixed(1)}%</td>
+                    <td style="color:${retColor}; font-weight:bold;">${ret1yText}</td>
                 </tr>
             `;
         });
@@ -5886,7 +7564,7 @@ FORMATTING RULES:
                 
                 <!-- --- TITLE --- -->
                 <div class="report-title-section">
-                    <h2>${pName} — Diagnostic Audit</h2>
+                    <h2>${pName} - Diagnostic Audit</h2>
                     <div class="report-tagline">Diversification, Overlap & Clustering Analysis</div>
                 </div>
                 
@@ -6111,7 +7789,7 @@ FORMATTING RULES:
         },
         {
             dividend_id: "sample_div_9",
-            ticker: "TRACI",
+            ticker: "STXTRA",
             dividend_type: "Interim",
             rate_cents: 68.20,
             declaration_date: "2026-06-08",
@@ -6166,7 +7844,7 @@ FORMATTING RULES:
         },
         {
             dividend_id: "sample_div_14",
-            ticker: "ONEPRI",
+            ticker: "STXPRO",
             dividend_type: "Final",
             rate_cents: 44.10,
             declaration_date: "2026-05-22",
@@ -6177,7 +7855,7 @@ FORMATTING RULES:
         },
         {
             dividend_id: "sample_div_15",
-            ticker: "STGVI",
+            ticker: "STXGVI",
             dividend_type: "Final",
             rate_cents: 202.50,
             declaration_date: "2026-05-14",
@@ -6259,6 +7937,7 @@ FORMATTING RULES:
         return found ? found.name : ticker;
     }
 
+
     function ensurePricesDataFromHistory() {
         if (!pricesData || pricesData.length === 0) {
             pricesData = [];
@@ -6278,14 +7957,14 @@ FORMATTING RULES:
                     });
                 }
             });
-            console.log(`📡 Reconstructed pricesData array from local history (${pricesData.length} records).`);
+            console.log(`[sync] Reconstructed pricesData array from local history (${pricesData.length} records).`);
         }
     }
 
     async function loadDividendRegistry() {
         if (dividendSyncMode === "supabase") {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
                 const { data, error } = await supabaseClient
                     .from('etf_dividends')
                     .select('*')
@@ -6295,7 +7974,7 @@ FORMATTING RULES:
                 dividendRegistry = data || [];
             } catch (err) {
                 console.error("Failed to load dividend registry from Supabase:", err);
-                showTrackerStatus(`⚠️ Failed to load dividend registry from cloud database: ${err.message || err}. Falling back to local storage.`, "error");
+                showTrackerStatus(`[warning] Failed to load dividend registry from cloud database: ${err.message || err}. Falling back to local storage.`, "error");
                 dividendSyncMode = "local";
                 loadDividendRegistryLocal();
             }
@@ -6308,7 +7987,15 @@ FORMATTING RULES:
         try {
             const stored = localStorage.getItem("etf_dividend_registry");
             if (stored) {
-                dividendRegistry = JSON.parse(stored);
+                const parsed = JSON.parse(stored);
+                // If stored data is empty or has no entries, repopulate from defaults
+                if (parsed && parsed.length > 0) {
+                    dividendRegistry = parsed;
+                } else {
+                    console.log("[info] Dividend registry empty in storage - loading defaults.");
+                    dividendRegistry = [...DEFAULT_DIVIDENDS];
+                    localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+                }
             } else {
                 dividendRegistry = [...DEFAULT_DIVIDENDS];
                 localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
@@ -6322,7 +8009,7 @@ FORMATTING RULES:
     async function saveDividendRegistryEntry(entry) {
         if (dividendSyncMode === "supabase") {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
                 const dbEntry = {
                     ticker: entry.ticker,
                     dividend_type: entry.dividend_type || 'Final',
@@ -6344,10 +8031,10 @@ FORMATTING RULES:
                     .upsert(dbEntry);
 
                 if (error) throw error;
-                showTrackerStatus("✅ Dividend announcement saved to cloud database.", "success");
+                showTrackerStatus("[success] Dividend announcement saved to cloud database.", "success");
             } catch (err) {
                 console.error("Failed to save dividend to Supabase:", err);
-                showTrackerStatus(`❌ Failed to save dividend entry to database: ${err.message || err}. Saving locally instead.`, "error");
+                showTrackerStatus(`[error] Failed to save dividend entry to database: ${err.message || err}. Saving locally instead.`, "error");
                 saveDividendRegistryEntryLocal(entry);
             }
         } else {
@@ -6365,29 +8052,29 @@ FORMATTING RULES:
             dividendRegistry.push(entry);
         }
         localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
-        showTrackerStatus("✅ Dividend announcement saved locally.", "success");
+        showTrackerStatus("[success] Dividend announcement saved locally.", "success");
     }
 
     async function deleteDividendRegistryEntry(id) {
         if (dividendSyncMode === "supabase" && !id.startsWith("local_") && !id.startsWith("sample_")) {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
                 const { error } = await supabaseClient
                     .from('etf_dividends')
                     .delete()
                     .eq('dividend_id', id);
 
                 if (error) throw error;
-                showTrackerStatus("✅ Dividend entry deleted from database.", "success");
+                showTrackerStatus("[success] Dividend entry deleted from database.", "success");
             } catch (err) {
                 console.error("Failed to delete dividend from Supabase:", err);
-                showTrackerStatus(`❌ Failed to delete dividend entry: ${err.message || err}`, "error");
+                showTrackerStatus(`[error] Failed to delete dividend entry: ${err.message || err}`, "error");
                 return;
             }
         } else {
             dividendRegistry = dividendRegistry.filter(d => d.dividend_id !== id);
             localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
-            showTrackerStatus("✅ Dividend entry deleted locally.", "success");
+            showTrackerStatus("[success] Dividend entry deleted locally.", "success");
         }
         await loadDividendRegistry();
         calculateAndRenderTracker();
@@ -6518,12 +8205,30 @@ FORMATTING RULES:
 
         try {
             if (!isSilent) {
-                console.log("Syncing SENS dividends via Modal...");
+                console.log("Syncing SENS dividends from local data source...");
             }
-            const response = await fetch("https://19dkz67--sens-historical-aggregator.modal.run");
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             
-            const data = await response.json();
+            // Try the local server proxy first (reads from jse-sens/data.js - always ETF-only)
+            let data = null;
+            let sourceUsed = "local";
+            try {
+                const localResponse = await fetch("/api/sens-data");
+                if (localResponse.ok) {
+                    data = await localResponse.json();
+                    if (!isSilent) console.log(`[sync] Loaded ${data.length} ETF SENS records from local database.`);
+                }
+            } catch (localErr) {
+                console.warn("Local SENS endpoint unavailable, trying Modal cloud...", localErr.message);
+            }
+            
+            // Fallback to Modal cloud if local unavailable
+            if (!data) {
+                sourceUsed = "modal";
+                const response = await fetch("https://19dkz67--sens-historical-aggregator.modal.run");
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                data = await response.json();
+                if (!isSilent) console.log(`[info] Loaded ${data.length} records from Modal cloud endpoint.`);
+            }
             
             let importedCount = 0;
             const activeIds = new Set(dividendRegistry.map(d => d.dividend_id));
@@ -6550,7 +8255,7 @@ FORMATTING RULES:
                             };
                             
                             if (dividendSyncMode === "supabase") {
-                                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                                const supabaseClient = getSupabaseClient();
                                 const { error } = await supabaseClient
                                     .from('etf_dividends')
                                     .upsert({
@@ -6584,18 +8289,18 @@ FORMATTING RULES:
             
             if (!isSilent) {
                 if (importedCount > 0) {
-                    showTrackerStatus(`⚡ Successfully synced <strong>${importedCount}</strong> new ETF dividend announcements via Modal Serverless!`, "success");
+                    showTrackerStatus(`[sync] Successfully synced <strong>${importedCount}</strong> new ETF dividend announcements via Modal Serverless!`, "success");
                 } else {
-                    showTrackerStatus("✓ Synced complete: Local ETF database is already up to date.", "success");
+                    showTrackerStatus("[success] Synced complete: Local ETF database is already up to date.", "success");
                 }
             } else if (importedCount > 0) {
-                console.log(`⚡ Auto-synced SENS: Added ${importedCount} new dividend entries.`);
+                console.log(`[sync] Auto-synced SENS: Added ${importedCount} new dividend entries.`);
             }
             
         } catch (err) {
             console.error("Modal sync failed:", err);
             if (!isSilent) {
-                showTrackerStatus(`❌ Modal sync failed: ${err.message || err}`, "error");
+                showTrackerStatus(`[error] Modal sync failed: ${err.message || err}`, "error");
             }
         } finally {
             if (btnSyncSensModal && !isSilent) {
@@ -6741,10 +8446,13 @@ FORMATTING RULES:
 
         ensurePricesDataFromHistory();
 
-        const hasDb = window.supabase && SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.trim() !== "";
-        if (hasDb) {
+        // Default to local sandbox
+        trackerSyncMode = "local";
+
+        const hasDb = isDbAvailable();
+        if (hasDb && currentUser && !currentUser.id.startsWith("local_")) {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
                 
                 const [txRes, ledgerRes, divRes] = await Promise.all([
                     supabaseClient.from('user_transactions').select('*').limit(1),
@@ -6754,7 +8462,7 @@ FORMATTING RULES:
 
                 if (!txRes.error && !ledgerRes.error) {
                     trackerSyncMode = "supabase";
-                    console.log("⚡ Transaction Tracker synced with Supabase cloud database.");
+                    console.log("[sync] Transaction Tracker synced with Supabase cloud database.");
                     
                     if (trackerSyncStatus) {
                         trackerSyncStatus.innerHTML = `
@@ -6767,10 +8475,10 @@ FORMATTING RULES:
                 
                 if (!divRes.error) {
                     dividendSyncMode = "supabase";
-                    console.log("⚡ ETF Dividend Registry synced with Supabase cloud database.");
+                    console.log("[sync] ETF Dividend Registry synced with Supabase cloud database.");
                 } else {
                     dividendSyncMode = "local";
-                    console.log("⚠️ ETF Dividend Registry using localStorage (etf_dividends table not queryable).");
+                    console.log("[warning] ETF Dividend Registry using localStorage (etf_dividends table not queryable).");
                 }
             } catch (err) {
                 console.warn("Notice: Failed to query Supabase tables. Falling back to local storage.", err);
@@ -6778,7 +8486,7 @@ FORMATTING RULES:
         }
 
         if (trackerSyncMode === "local") {
-            console.log("🔒 Transaction Tracker running in Local Sandbox Mode.");
+            console.log("[info] Transaction Tracker running in Local Sandbox Mode.");
             if (trackerSyncStatus) {
                 trackerSyncStatus.innerHTML = `
                     <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
@@ -6846,12 +8554,19 @@ FORMATTING RULES:
     }
 
     async function loadTrackerData() {
+        if (!currentUser) {
+            trackerTransactions = [];
+            trackerCashLedger = [];
+            calculateAndRenderTracker();
+            return;
+        }
+
         if (trackerSyncMode === "supabase") {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
                 const [txRes, ledgerRes] = await Promise.all([
-                    supabaseClient.from('user_transactions').select('*').order('trade_date', { ascending: true }),
-                    supabaseClient.from('user_cash_ledger').select('*').order('entry_date', { ascending: true })
+                    supabaseClient.from('user_transactions').select('*').eq('user_id', currentUser.id).order('trade_date', { ascending: true }),
+                    supabaseClient.from('user_cash_ledger').select('*').eq('user_id', currentUser.id).order('entry_date', { ascending: true })
                 ]);
                 
                 if (txRes.error) throw txRes.error;
@@ -6883,8 +8598,9 @@ FORMATTING RULES:
 
     function loadTrackerDataLocal() {
         try {
-            const txs = localStorage.getItem("tracker_transactions");
-            const cash = localStorage.getItem("tracker_cash_ledger");
+            const userId = currentUser ? currentUser.id : "anonymous";
+            const txs = localStorage.getItem("tracker_transactions_" + userId);
+            const cash = localStorage.getItem("tracker_cash_ledger_" + userId);
             trackerTransactions = txs ? JSON.parse(txs) : [];
             trackerCashLedger = cash ? JSON.parse(cash) : [];
         } catch (e) {
@@ -6895,83 +8611,97 @@ FORMATTING RULES:
     }
 
     async function saveTrackerTransaction(tx) {
+        if (!currentUser) return false;
+
         if (trackerSyncMode === "supabase") {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
+                tx.user_id = currentUser.id;
                 const { error } = await supabaseClient.from('user_transactions').insert(tx);
                 if (error) throw error;
             } catch (err) {
                 console.error("Failed to save transaction to Supabase:", err);
-                showTrackerStatus(`❌ Cloud write failed! Transaction was not synced to Supabase. Error: ${err.message || err}`, "error");
+                showTrackerStatus(`[error] Cloud write failed! Transaction was not synced to Supabase. Error: ${err.message || err}`, "error");
                 return false;
             }
         }
         
         if (trackerSyncMode === "local") {
+            const userId = currentUser.id;
             tx.transaction_id = tx.transaction_id || genLocalId();
             trackerTransactions.push(tx);
             trackerTransactions.sort((a,b) => new Date(a.trade_date) - new Date(b.trade_date));
-            localStorage.setItem("tracker_transactions", JSON.stringify(trackerTransactions));
+            localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
         }
         await loadTrackerData();
         return true;
     }
 
     async function saveTrackerCashEntry(entry) {
+        if (!currentUser) return false;
+
         if (trackerSyncMode === "supabase") {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
+                entry.user_id = currentUser.id;
                 const { error } = await supabaseClient.from('user_cash_ledger').insert(entry);
                 if (error) throw error;
             } catch (err) {
                 console.error("Failed to save cash entry to Supabase:", err);
-                showTrackerStatus(`❌ Cloud write failed! Cash event was not synced to Supabase. Error: ${err.message || err}`, "error");
+                showTrackerStatus(`[error] Cloud write failed! Cash event was not synced to Supabase. Error: ${err.message || err}`, "error");
                 return false;
             }
         }
 
         if (trackerSyncMode === "local") {
+            const userId = currentUser.id;
             entry.ledger_id = entry.ledger_id || genLocalId();
             trackerCashLedger.push(entry);
             trackerCashLedger.sort((a,b) => new Date(a.entry_date) - new Date(b.entry_date));
-            localStorage.setItem("tracker_cash_ledger", JSON.stringify(trackerCashLedger));
+            localStorage.setItem("tracker_cash_ledger_" + userId, JSON.stringify(trackerCashLedger));
         }
         await loadTrackerData();
         return true;
     }
 
     async function deleteTrackerTransaction(id) {
+        if (!currentUser) return;
+
         if (trackerSyncMode === "supabase") {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
                 const { error } = await supabaseClient.from('user_transactions').delete().eq('transaction_id', id);
                 if (error) throw error;
             } catch (err) {
                 console.error("Failed to delete transaction from Supabase:", err);
-                showTrackerStatus(`❌ Failed to delete transaction from cloud database. Error: ${err.message || err}`, "error");
+                showTrackerStatus(`[error] Failed to delete transaction from cloud database. Error: ${err.message || err}`, "error");
                 return;
             }
         } else {
+            const userId = currentUser.id;
             trackerTransactions = trackerTransactions.filter(t => t.transaction_id !== id);
-            localStorage.setItem("tracker_transactions", JSON.stringify(trackerTransactions));
+            localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
         }
         await loadTrackerData();
     }
 
     async function deleteTrackerCashEntry(id) {
+        if (!currentUser) return;
+
         if (trackerSyncMode === "supabase") {
             try {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                const supabaseClient = getSupabaseClient();
                 const { error } = await supabaseClient.from('user_cash_ledger').delete().eq('ledger_id', id);
                 if (error) throw error;
             } catch (err) {
-                console.error("Failed to delete cash ledger entry from Supabase:", err);
-                showTrackerStatus(`❌ Failed to delete cash ledger entry from cloud database. Error: ${err.message || err}`, "error");
+                console.error("Failed to delete cash entry from Supabase:", err);
+                showTrackerStatus(`[error] Failed to delete cash record from cloud database. Error: ${err.message || err}`, "error");
                 return;
             }
         } else {
+            const userId = currentUser.id;
             trackerCashLedger = trackerCashLedger.filter(c => c.ledger_id !== id);
-            localStorage.setItem("tracker_cash_ledger", JSON.stringify(trackerCashLedger));
+            localStorage.setItem("tracker_cash_ledger_" + userId, JSON.stringify(trackerCashLedger));
         }
         await loadTrackerData();
     }
@@ -7185,6 +8915,16 @@ FORMATTING RULES:
         trUnrealizedPl.textContent = `${unrealizedSign}${formatZar(totalUnrealizedPlVal)} (${unrealizedSign}${totalUnrealizedPlPct.toFixed(2)}%)`;
         trUnrealizedPl.className = `kpi-value ${totalUnrealizedPlVal >= 0 ? 'pos-change' : 'neg-change'}`;
 
+        const plCard = document.querySelector(".kpi-unrealized-pl");
+        if (plCard) {
+            plCard.classList.remove("profit-glow", "loss-glow");
+            if (totalUnrealizedPlVal > 0) {
+                plCard.classList.add("profit-glow");
+            } else if (totalUnrealizedPlVal < 0) {
+                plCard.classList.add("loss-glow");
+            }
+        }
+
         const realizedSign = totalRealizedPl >= 0 ? "+" : "";
         trRealizedPl.textContent = `${realizedSign}${formatZar(totalRealizedPl)}`;
         trRealizedPl.className = `kpi-value ${totalRealizedPl >= 0 ? 'pos-change' : 'neg-change'}`;
@@ -7341,12 +9081,12 @@ FORMATTING RULES:
             row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
 
             if (t._type === 'drip') {
-                // ── DRIP reinvestment row ──────────────────────────────────────────
+                // -- DRIP reinvestment row ------------------------------------------
                 // Quantity  = shares held on LDT (qualifying shares)
                 // Price col = dividend rate per share from the registry
                 // "Fees"col = reinvested shares count (new units acquired via DRIP)
-                // Total     = sharesHeld × divRate  (= total dividend payout)
-                const totalValue = t.dividendAmount; // sharesHeld × divRate
+                // Total     = sharesHeld * divRate  (= total dividend payout)
+                const totalValue = t.dividendAmount; // sharesHeld * divRate
                 const reinvestPrice = t.price > 0 ? formatZar(t.price) : 'est.';
                 row.style.background = 'rgba(0, 242, 254, 0.025)';
                 row.innerHTML = `
@@ -7359,7 +9099,7 @@ FORMATTING RULES:
                         </span>
                     </td>
                     <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight:700;"
-                        title="Total ${t.ticker} shares held on Last Day to Trade — these units qualified for the dividend">
+                        title="Total ${t.ticker} shares held on Last Day to Trade - these units qualified for the dividend">
                         ${t.sharesHeld.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:4})}
                     </td>
                     <td style="padding: 8px 10px; text-align: right; color: #f59e0b; font-weight:700;"
@@ -7371,13 +9111,13 @@ FORMATTING RULES:
                         +${t.quantity.toLocaleString(undefined, {minimumFractionDigits:4, maximumFractionDigits:6})} units
                     </td>
                     <td style="padding: 8px 10px; text-align: right; color: #f59e0b; font-weight: 700;"
-                        title="${t.sharesHeld.toLocaleString(undefined,{maximumFractionDigits:2})} shares × R${t.divRate.toFixed(4)}/share = total dividend payout">
+                        title="${t.sharesHeld.toLocaleString(undefined,{maximumFractionDigits:2})} shares * R${t.divRate.toFixed(4)}/share = total dividend payout">
                         ${formatZar(totalValue)}
                     </td>
                     <td style="padding: 8px 10px; text-align: center; color: var(--text-muted); font-size:9px; font-style:italic;">Auto</td>
                 `;
             } else {
-                // ── Regular BUY / SELL row ─────────────────────────────────────────
+                // -- Regular BUY / SELL row -----------------------------------------
                 const totalValue = t.type === 'BUY' ? (t.quantity * t.price + t.fees) : (t.quantity * t.price - t.fees);
                 row.innerHTML = `
                     <td style="padding: 8px 10px; color: var(--text-secondary);">${t.date}</td>
@@ -7463,7 +9203,7 @@ FORMATTING RULES:
 
         if (!ticker || !dateStr) {
             if (isManual) {
-                showTrackerStatus("⚠️ Please select an ETF and enter a trade date first.", "error");
+                showTrackerStatus("[warning] Please select an ETF and enter a trade date first.", "error");
             }
             return;
         }
@@ -7479,8 +9219,8 @@ FORMATTING RULES:
 
             let price = null;
             
-            if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
-                const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            if (isDbAvailable()) {
+                const supabaseClient = getSupabaseClient();
                 const { data, error } = await supabaseClient
                     .from('etf_price_history')
                     .select('close_price')
@@ -7517,11 +9257,11 @@ FORMATTING RULES:
                     statusArea.classList.add("hide");
                 }
             } else {
-                showTrackerStatus(`⚠️ Could not retrieve price for <strong>${ticker}</strong> on ${dateStr}. Please enter the share price manually.`, "error");
+                showTrackerStatus(`[warning] Could not retrieve price for <strong>${ticker}</strong> on ${dateStr}. Please enter the share price manually.`, "error");
             }
         } catch (err) {
             console.error("Auto fetch price failed:", err);
-            showTrackerStatus(`⚠️ Error fetching price for <strong>${ticker}</strong> on ${dateStr}. Please enter manually.`, "error");
+            showTrackerStatus(`[warning] Error fetching price for <strong>${ticker}</strong> on ${dateStr}. Please enter manually.`, "error");
         } finally {
             autoFetchPriceBtn.disabled = false;
             autoFetchPriceBtn.innerHTML = originalText;
@@ -7529,10 +9269,562 @@ FORMATTING RULES:
         }
     }
 
-    function renderTrackerDashboard() {
-        calculateAndRenderTracker();
+    // --- USER LOGIN, SIGNUP, AND SESSION MANAGEMENT ---
+    const authModal = document.getElementById("auth-modal");
+    const btnCloseAuth = document.getElementById("btn-close-auth");
+    const btnAuthAction = document.getElementById("btn-auth-action");
+    const btnLockLogin = document.getElementById("btn-lock-login");
+    const userBadge = document.getElementById("user-badge");
+    const userEmailText = document.getElementById("user-email");
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+    const formLogin = document.getElementById("form-login");
+    const formRegister = document.getElementById("form-register");
+    const authStatusMessage = document.getElementById("auth-status-message");
+    const trackerLockOverlay = document.getElementById("tracker-lock-overlay");
+    const trackerBodyWrapper = document.getElementById("tracker-body-wrapper");
+
+    async function initAuth() {
+        // 1. Check if Supabase client has a cached auth session
+        const hasDb = isDbAvailable();
+        if (hasDb) {
+            try {
+                const supabaseClient = getSupabaseClient();
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    currentUser = session.user;
+                }
+            } catch (e) {
+                console.warn("Supabase Auth session check failed:", e);
+            }
+        }
+
+        // 2. Fallback to localStorage session
+        if (!currentUser) {
+            const localUser = localStorage.getItem("auth_current_user");
+            if (localUser) {
+                try {
+                    currentUser = JSON.parse(localUser);
+                } catch (e) {
+                    localStorage.removeItem("auth_current_user");
+                }
+            }
+        }
+
+        updateAuthUI();
+        
+        // Listen for Supabase auth state changes if connected
+        if (hasDb) {
+            try {
+                const supabaseClient = getSupabaseClient();
+                supabaseClient.auth.onAuthStateChange((event, session) => {
+                    if (session && session.user) {
+                        currentUser = session.user;
+                        localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+                    } else if (event === "SIGNED_OUT") {
+                        currentUser = null;
+                        localStorage.removeItem("auth_current_user");
+                    }
+                    updateAuthUI();
+                    loadTrackerData();
+                });
+            } catch (e) {
+                console.debug('[auth] Supabase auth state listener registration failed:', e);
+            }
+        }
+    }
+
+    function updateAuthUI() {
+        if (currentUser) {
+            if (userBadge) {
+                userBadge.classList.remove("hide");
+                if (userEmailText) userEmailText.textContent = currentUser.email;
+            }
+            if (btnAuthAction) {
+                btnAuthAction.textContent = "Log Out";
+                btnAuthAction.style.background = "rgba(239, 68, 68, 0.1)";
+                btnAuthAction.style.color = "#ef4444";
+                btnAuthAction.style.borderColor = "rgba(239, 68, 68, 0.3)";
+            }
+            if (trackerLockOverlay) trackerLockOverlay.classList.add("hide");
+            if (trackerBodyWrapper) trackerBodyWrapper.classList.remove("hide");
+        } else {
+            if (userBadge) userBadge.classList.add("hide");
+            if (btnAuthAction) {
+                btnAuthAction.textContent = "Log In";
+                btnAuthAction.style.background = "rgba(0, 242, 254, 0.1)";
+                btnAuthAction.style.color = "var(--accent)";
+                btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.3)";
+            }
+            if (trackerLockOverlay) trackerLockOverlay.classList.remove("hide");
+            if (trackerBodyWrapper) trackerBodyWrapper.classList.add("hide");
+        }
+        if (window.lucide) window.lucide.createIcons();
+    }
+
+    if (btnCloseAuth) {
+        btnCloseAuth.addEventListener("click", () => {
+            if (authModal) authModal.classList.add("hide");
+            clearAuthStatus();
+        });
+    }
+
+    if (tabLogin && tabRegister) {
+        tabLogin.addEventListener("click", () => {
+            tabLogin.classList.add("active");
+            tabRegister.classList.remove("active");
+            formLogin.classList.remove("hide");
+            formRegister.classList.add("hide");
+            clearAuthStatus();
+        });
+        tabRegister.addEventListener("click", () => {
+            tabRegister.classList.add("active");
+            tabLogin.classList.remove("active");
+            formRegister.classList.remove("hide");
+            formLogin.classList.add("hide");
+            clearAuthStatus();
+        });
+    }
+
+    function clearAuthStatus() {
+        if (authStatusMessage) {
+            authStatusMessage.className = "auth-status hide";
+            authStatusMessage.textContent = "";
+        }
+    }
+
+    function showAuthStatus(message, type) {
+        if (authStatusMessage) {
+            authStatusMessage.className = `auth-status ${type}`;
+            authStatusMessage.textContent = message;
+            authStatusMessage.classList.remove("hide");
+        }
+    }
+
+    function openAuthModal(tab = "login") {
+        if (!authModal) return;
+        authModal.classList.remove("hide");
+        if (tab === "register") {
+            if (tabRegister) tabRegister.click();
+        } else {
+            if (tabLogin) tabLogin.click();
+        }
+    }
+
+    if (btnAuthAction) {
+        btnAuthAction.addEventListener("click", async () => {
+            if (currentUser) {
+                // Log Out
+                currentUser = null;
+                trackerSyncMode = "local";
+                localStorage.removeItem("auth_current_user");
+                
+                const hasDb = isDbAvailable();
+                if (hasDb) {
+                    try {
+                        const supabaseClient = getSupabaseClient();
+                        await supabaseClient.auth.signOut();
+                    } catch (e) {
+                        console.debug('[auth] Supabase signOut error (session may have already expired):', e);
+                    }
+                }
+                
+                // Redirect back to index.html on logout
+                window.location.href = "index.html";
+            } else {
+                openAuthModal("login");
+            }
+        });
+    }
+
+    if (btnLockLogin) {
+        btnLockLogin.addEventListener("click", () => {
+            openAuthModal("login");
+        });
+    }
+
+    // Login Submission Handler
+    if (formLogin) {
+        formLogin.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("login-email").value.trim();
+            const password = "DefaultPassword123!"; // Internal key for email-only authentication flow
+
+            showAuthStatus("Logging in...", "loading");
+
+            // 1. Try Supabase Auth first
+            const hasDb = isDbAvailable();
+            if (hasDb) {
+                try {
+                    const supabaseClient = getSupabaseClient();
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                    
+                    if (error) {
+                        console.warn("Supabase Auth signin failed, checking mock DB:", error.message);
+                    } else if (data && data.user) {
+                        currentUser = data.user;
+                        trackerSyncMode = "supabase";
+                        localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+                        showAuthStatus("Login successful! Syncing cloud data...", "success");
+                        setTimeout(() => {
+                            if (authModal) authModal.classList.add("hide");
+                            initTrackerSyncMode();
+                            loadTrackerData();
+                        }, 1000);
+                        return;
+                    }
+                } catch (err) {
+                    console.warn("Supabase connection error, trying local auth:", err);
+                }
+            }
+
+            // 2. Fallback to Local Mock Auth Registry
+            const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+            const foundUser = localRegistry.find(u => u.email === email && u.password === password);
+            if (foundUser) {
+                currentUser = { id: foundUser.id, email: foundUser.email };
+                trackerSyncMode = "local";
+                localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+                showAuthStatus("Login successful! Sandbox Mode active.", "success");
+                setTimeout(() => {
+                    if (authModal) authModal.classList.add("hide");
+                    initTrackerSyncMode();
+                    loadTrackerData();
+                }, 1000);
+            } else {
+                // In email-only mode, if they login but don't exist yet, we can register them automatically!
+                // This is a premium UX touch.
+                showAuthStatus("First-time email detected. Automatically creating your sandbox account...", "loading");
+                setTimeout(async () => {
+                    const newUser = { id: genLocalId(), email, password };
+                    localRegistry.push(newUser);
+                    localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
+                    
+                    currentUser = { id: newUser.id, email: newUser.email };
+                    trackerSyncMode = "local";
+                    localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+
+                    showAuthStatus("Account created! Logging in...", "success");
+                    setTimeout(() => {
+                        if (authModal) authModal.classList.add("hide");
+                        initTrackerSyncMode();
+                        loadTrackerData();
+                    }, 1000);
+                }, 1000);
+            }
+        });
+    }
+
+    // Register Submission Handler
+    if (formRegister) {
+        formRegister.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("register-email").value.trim();
+            const password = "DefaultPassword123!"; // Internal key for email-only authentication flow
+
+            showAuthStatus("Creating secure account...", "loading");
+
+            // 1. Try Supabase Auth first
+            let supabaseRegistered = false;
+            const hasDb = isDbAvailable();
+            if (hasDb) {
+                try {
+                    const supabaseClient = getSupabaseClient();
+                    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                    
+                    if (error) {
+                        console.warn("Supabase Auth signup failed:", error.message);
+                    } else if (data && data.user) {
+                        currentUser = data.user;
+                        trackerSyncMode = "supabase";
+                        localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+                        supabaseRegistered = true;
+                        
+                        showAuthStatus("Account created! Verify email link sent (Demo auto-login active).", "success");
+                        setTimeout(() => {
+                            if (authModal) authModal.classList.add("hide");
+                            initTrackerSyncMode();
+                            loadTrackerData();
+                        }, 1500);
+                        return;
+                    }
+                } catch (err) {
+                    console.warn("Supabase signup connection error:", err);
+                }
+            }
+
+            if (!supabaseRegistered) {
+                // 2. Fallback to Local Mock Auth Registry
+                const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+                if (localRegistry.some(u => u.email === email)) {
+                    showAuthStatus("An account with this email already exists.", "error");
+                    return;
+                }
+
+                const newUser = { id: genLocalId(), email, password };
+                localRegistry.push(newUser);
+                localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
+                
+                currentUser = { id: newUser.id, email: newUser.email };
+                trackerSyncMode = "local";
+                localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+
+                showAuthStatus("Sandbox account created successfully! Logging in...", "success");
+                setTimeout(() => {
+                    if (authModal) authModal.classList.add("hide");
+                    initTrackerSyncMode();
+                    loadTrackerData();
+                }, 1500);
+            }
+        });
+    }
+
+    function genLocalId() {
+        // crypto.randomUUID() is available in all modern browsers and produces
+        // a cryptographically strong 128-bit UUID — far better than Math.random().
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+            return 'local_' + crypto.randomUUID().replace(/-/g, '').substring(0, 12);
+        }
+        // Fallback for very old environments: use substring (substr is deprecated)
+        return 'local_' + Math.random().toString(36).substring(2, 11);
+    }
+
+    // --- LAUNCH APPLICATION CONTROLLER ---
+    async function checkSessionAndLaunch() {
+        // 1. Fetch credentials first (so SupabaseClient can initialize)
+        try {
+            const configRes = await fetch('/api/config');
+            if (configRes.ok) {
+                const configData = await configRes.json();
+                if (configData.SUPABASE_URL) SUPABASE_URL = configData.SUPABASE_URL;
+                if (configData.SUPABASE_KEY) SUPABASE_KEY = configData.SUPABASE_KEY;
+                resetSupabaseClient(); // Invalidate singleton so it rebuilds with fresh credentials
+            }
+        } catch (e) {
+            console.log("[info] Configuration API not ready, using default credentials.");
+        }
+
+        // Initialize Supabase if available, and check session
+        const hasDb = isDbAvailable();
+        if (hasDb) {
+            try {
+                const supabaseClient = getSupabaseClient();
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    currentUser = session.user;
+                }
+            } catch (e) {
+                console.warn("Pre-launch database session check failed:", e);
+            }
+        }
+
+        // Check local storage session fallback
+        if (!currentUser) {
+            const localUser = localStorage.getItem("auth_current_user");
+            if (localUser) {
+                try {
+                    currentUser = JSON.parse(localUser);
+                } catch (e) {
+                    localStorage.removeItem("auth_current_user");
+                }
+            }
+        }
+
+        // Show/hide screen overlays based on user session status
+        const loaderContent = document.getElementById("loader-content");
+        const landingAuthCard = document.getElementById("landing-auth-card");
+        const appLoadingOverlay = document.getElementById("app-loading-overlay");
+
+        if (currentUser) {
+            if (loaderContent) loaderContent.classList.remove("hide");
+            if (landingAuthCard) landingAuthCard.classList.add("hide");
+            // Call database init
+            init();
+        } else {
+            if (loaderContent) loaderContent.classList.add("hide");
+            if (landingAuthCard) landingAuthCard.classList.remove("hide");
+            if (appLoadingOverlay) appLoadingOverlay.classList.remove("hide");
+            
+            // Set up landing auth card UI triggers
+            initLandingAuthUI();
+        }
+    }
+
+    function initLandingAuthUI() {
+        const lTabLogin = document.getElementById("l-tab-login");
+        const lTabRegister = document.getElementById("l-tab-register");
+        const lFormLogin = document.getElementById("l-form-login");
+        const lFormRegister = document.getElementById("l-form-register");
+        const lAuthStatusMessage = document.getElementById("l-auth-status-message");
+
+        if (lTabLogin && lTabRegister) {
+            lTabLogin.addEventListener("click", () => {
+                lTabLogin.classList.add("active");
+                lTabRegister.classList.remove("active");
+                lFormLogin.classList.remove("hide");
+                lFormRegister.classList.add("hide");
+                clearLandingAuthStatus();
+            });
+            lTabRegister.addEventListener("click", () => {
+                lTabRegister.classList.add("active");
+                lTabLogin.classList.remove("active");
+                lFormRegister.classList.remove("hide");
+                lFormLogin.classList.add("hide");
+                clearLandingAuthStatus();
+            });
+        }
+
+        function clearLandingAuthStatus() {
+            if (lAuthStatusMessage) {
+                lAuthStatusMessage.className = "auth-status hide";
+                lAuthStatusMessage.textContent = "";
+            }
+        }
+
+        function showLandingAuthStatus(message, type) {
+            if (lAuthStatusMessage) {
+                lAuthStatusMessage.className = `auth-status ${type}`;
+                lAuthStatusMessage.textContent = message;
+                lAuthStatusMessage.classList.remove("hide");
+            }
+        }
+
+        if (lFormLogin) {
+            lFormLogin.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const email = document.getElementById("l-login-email").value.trim();
+                const password = "DefaultPassword123!";
+
+                showLandingAuthStatus("Logging in...", "loading");
+
+                // Try Supabase Auth first
+                const hasDb = isDbAvailable();
+                if (hasDb) {
+                    try {
+                        const supabaseClient = getSupabaseClient();
+                        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                        
+                        if (error) {
+                            console.warn("Supabase Auth signin failed, checking mock DB:", error.message);
+                        } else if (data && data.user) {
+                            currentUser = data.user;
+                            localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+                            showLandingAuthStatus("Login successful!", "success");
+                            setTimeout(() => {
+                                launchDashboardFromLanding();
+                            }, 800);
+                            return;
+                        }
+                    } catch (err) {
+                        console.warn("Supabase connection error:", err);
+                    }
+                }
+
+                // Fallback mock database login
+                const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+                const foundUser = localRegistry.find(u => u.email === email && u.password === password);
+                if (foundUser) {
+                    currentUser = { id: foundUser.id, email: foundUser.email };
+                    localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+                    showLandingAuthStatus("Login successful! Sandbox Mode active.", "success");
+                    setTimeout(() => {
+                        launchDashboardFromLanding();
+                    }, 800);
+                } else {
+                    // Auto-register first time email
+                    showLandingAuthStatus("First-time email detected. Automatically creating your sandbox account...", "loading");
+                    setTimeout(() => {
+                        const newUser = { id: genLocalId(), email, password };
+                        localRegistry.push(newUser);
+                        localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
+                        
+                        currentUser = { id: newUser.id, email: newUser.email };
+                        localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+
+                        showLandingAuthStatus("Account created! Logging in...", "success");
+                        setTimeout(() => {
+                            launchDashboardFromLanding();
+                        }, 800);
+                    }, 1000);
+                }
+            });
+        }
+
+        if (lFormRegister) {
+            lFormRegister.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const email = document.getElementById("l-register-email").value.trim();
+                const password = "DefaultPassword123!";
+
+                showLandingAuthStatus("Creating secure account...", "loading");
+
+                // Try Supabase Auth first
+                let supabaseRegistered = false;
+                const hasDb = isDbAvailable();
+                if (hasDb) {
+                    try {
+                        const supabaseClient = getSupabaseClient();
+                        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                        
+                        if (error) {
+                            console.warn("Supabase Auth signup failed:", error.message);
+                        } else if (data && data.user) {
+                            currentUser = data.user;
+                            localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+                            supabaseRegistered = true;
+                            
+                            showLandingAuthStatus("Account created! (Demo auto-login active).", "success");
+                            setTimeout(() => {
+                                launchDashboardFromLanding();
+                            }, 1200);
+                            return;
+                        }
+                    } catch (err) {
+                        console.warn("Supabase signup connection error:", err);
+                    }
+                }
+
+                if (!supabaseRegistered) {
+                    // Local Storage Mock Auth Registry
+                    const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+                    if (localRegistry.some(u => u.email === email)) {
+                        showLandingAuthStatus("An account with this email already exists.", "error");
+                        return;
+                    }
+
+                    const newUser = { id: genLocalId(), email, password };
+                    localRegistry.push(newUser);
+                    localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
+                    
+                    currentUser = { id: newUser.id, email: newUser.email };
+                    localStorage.setItem("auth_current_user", JSON.stringify(currentUser));
+
+                    showLandingAuthStatus("Sandbox account created successfully! Logging in...", "success");
+                    setTimeout(() => {
+                        launchDashboardFromLanding();
+                    }, 1200);
+                }
+            });
+        }
+
+        function launchDashboardFromLanding() {
+            const loaderContent = document.getElementById("loader-content");
+            const landingAuthCard = document.getElementById("landing-auth-card");
+            
+            if (landingAuthCard) landingAuthCard.classList.add("hide");
+            if (loaderContent) loaderContent.classList.remove("hide");
+            
+            // Re-render auth badges in the header
+            updateAuthUI();
+            
+            // Execute ETF price history database load and catalog setup
+            init();
+        }
+        
+        if (window.lucide) window.lucide.createIcons();
     }
 
     // --- LAUNCH APPLICATION ---
-    init();
+    checkSessionAndLaunch();
 });
+

@@ -1,0 +1,1663 @@
+[
+  {
+    "ticker": "STX40",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Top-40-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Gold Fields",
+        "weight": 9.13
+      },
+      {
+        "name": "Naspers",
+        "weight": 8.84
+      },
+      {
+        "name": "Anglogold Ashanti",
+        "weight": 7.53
+      },
+      {
+        "name": "Firstrand",
+        "weight": 5.69
+      },
+      {
+        "name": "Standard Bank",
+        "weight": 5.44
+      },
+      {
+        "name": "Capitec Bank",
+        "weight": 4.9
+      },
+      {
+        "name": "Mtn",
+        "weight": 4.67
+      },
+      {
+        "name": "Anglo American",
+        "weight": 2.89
+      },
+      {
+        "name": "Absa",
+        "weight": 2.72
+      }
+    ]
+  },
+  {
+    "ticker": "FNBT40",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/FNB-Top40-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "ETFT40",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/1nvest-Top40-mar2026.pdf",
+    "quarter_date": "2026-04-21",
+    "holdings": [
+      {
+        "name": "Securities Lending Ratio",
+        "weight": 0
+      },
+      {
+        "name": "Total Expense",
+        "weight": 0.34
+      },
+      {
+        "name": "Transaction Costs",
+        "weight": 0.01
+      },
+      {
+        "name": "Total Investment Charge",
+        "weight": 0.35
+      },
+      {
+        "name": "1 Year Total Expense",
+        "weight": 0.29
+      }
+    ]
+  },
+  {
+    "ticker": "STXCAP",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Capped-All-Share-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Gold Fields",
+        "weight": 7.69
+      },
+      {
+        "name": "Naspers",
+        "weight": 7.45
+      },
+      {
+        "name": "Anglogold Ashanti",
+        "weight": 6.33
+      },
+      {
+        "name": "Firstrand",
+        "weight": 5.02
+      },
+      {
+        "name": "Standard Bank",
+        "weight": 4.56
+      },
+      {
+        "name": "Capitec Bank",
+        "weight": 4.12
+      },
+      {
+        "name": "Mtn",
+        "weight": 3.93
+      },
+      {
+        "name": "Anglo American",
+        "weight": 2.43
+      },
+      {
+        "name": "Absa",
+        "weight": 2.28
+      }
+    ]
+  },
+  {
+    "ticker": "STXRES",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-RESI-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Gold Fields",
+        "weight": 25.17
+      },
+      {
+        "name": "Anglogold Ashanti",
+        "weight": 20.77
+      },
+      {
+        "name": "Anglo American",
+        "weight": 7.97
+      },
+      {
+        "name": "Impala Platinum",
+        "weight": 7.01
+      },
+      {
+        "name": "Sibanye Still Water",
+        "weight": 5.37
+      },
+      {
+        "name": "Harmony Gold Mining Company",
+        "weight": 5.25
+      },
+      {
+        "name": "Glencore",
+        "weight": 5.04
+      },
+      {
+        "name": "Sasol",
+        "weight": 4.95
+      },
+      {
+        "name": "Northam Platinum Hldgs",
+        "weight": 4.51
+      }
+    ]
+  },
+  {
+    "ticker": "STXINDY",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2024/05/Satrix-Capped-Indi-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Naspers",
+        "weight": 21.41
+      },
+      {
+        "name": "Mtn",
+        "weight": 14.58
+      },
+      {
+        "name": "British Am. Tobacco",
+        "weight": 6.24
+      },
+      {
+        "name": "Compagnie Fin Richemont",
+        "weight": 5.86
+      },
+      {
+        "name": "Bid Corporation",
+        "weight": 5.8
+      },
+      {
+        "name": "Prosus Nv",
+        "weight": 5.56
+      },
+      {
+        "name": "Shoprite",
+        "weight": 5.52
+      },
+      {
+        "name": "Anheuser-busch Inbev Sa Nv",
+        "weight": 4.66
+      },
+      {
+        "name": "Vodacom",
+        "weight": 3.65
+      },
+      {
+        "name": "Pepkor",
+        "weight": 3.54
+      }
+    ]
+  },
+  {
+    "ticker": "STXIND",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2024/05/Satrix-Capped-Indi-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Naspers",
+        "weight": 21.41
+      },
+      {
+        "name": "Mtn",
+        "weight": 14.58
+      },
+      {
+        "name": "British Am. Tobacco",
+        "weight": 6.24
+      },
+      {
+        "name": "Compagnie Fin Richemont",
+        "weight": 5.86
+      },
+      {
+        "name": "Bid Corporation",
+        "weight": 5.8
+      },
+      {
+        "name": "Prosus Nv",
+        "weight": 5.56
+      },
+      {
+        "name": "Shoprite",
+        "weight": 5.52
+      },
+      {
+        "name": "Anheuser-busch Inbev Sa Nv",
+        "weight": 4.66
+      },
+      {
+        "name": "Vodacom",
+        "weight": 3.65
+      },
+      {
+        "name": "Pepkor",
+        "weight": 3.54
+      }
+    ]
+  },
+  {
+    "ticker": "STXFIN",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-FINI-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Firstrand",
+        "weight": 18.67
+      },
+      {
+        "name": "Standard Bank",
+        "weight": 17.01
+      },
+      {
+        "name": "Capitec Bank",
+        "weight": 15.32
+      },
+      {
+        "name": "Absa",
+        "weight": 8.51
+      },
+      {
+        "name": "Sanlam",
+        "weight": 6.64
+      },
+      {
+        "name": "Discovery",
+        "weight": 5.68
+      },
+      {
+        "name": "Nedbank",
+        "weight": 5.06
+      },
+      {
+        "name": "Remgro",
+        "weight": 4
+      },
+      {
+        "name": "Nepi Rockcastle N.v.",
+        "weight": 3.42
+      },
+      {
+        "name": "Investec",
+        "weight": 3.19
+      }
+    ]
+  },
+  {
+    "ticker": "STXDIV",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Divi-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Investec",
+        "weight": 7.42
+      },
+      {
+        "name": "Exxaro Resources",
+        "weight": 4.83
+      },
+      {
+        "name": "Nedbank",
+        "weight": 4.76
+      },
+      {
+        "name": "Truworths International",
+        "weight": 4.68
+      },
+      {
+        "name": "Absa",
+        "weight": 4.52
+      },
+      {
+        "name": "Kumba Iron Ore",
+        "weight": 4.3
+      },
+      {
+        "name": "Sibanye Still Water",
+        "weight": 3.99
+      },
+      {
+        "name": "Avi",
+        "weight": 3.9
+      },
+      {
+        "name": "Netcare",
+        "weight": 3.57
+      },
+      {
+        "name": "Momentum",
+        "weight": 3.53
+      }
+    ]
+  },
+  {
+    "ticker": "STXRAF",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-RAFI-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Naspers",
+        "weight": 6.07
+      },
+      {
+        "name": "Glencore",
+        "weight": 5.96
+      },
+      {
+        "name": "Anglo American",
+        "weight": 5.33
+      },
+      {
+        "name": "Firstrand",
+        "weight": 4.95
+      },
+      {
+        "name": "Sibanye Still Water",
+        "weight": 4.19
+      },
+      {
+        "name": "Mtn",
+        "weight": 4
+      },
+      {
+        "name": "Gold Fields",
+        "weight": 3.98
+      },
+      {
+        "name": "Impala Platinum",
+        "weight": 3.85
+      },
+      {
+        "name": "Sasol",
+        "weight": 3.8
+      }
+    ]
+  },
+  {
+    "ticker": "STXQUA",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Quality-SA-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Anglogold Ashanti",
+        "weight": 9.66
+      },
+      {
+        "name": "Naspers",
+        "weight": 7.99
+      },
+      {
+        "name": "Capitec Bank",
+        "weight": 7.79
+      },
+      {
+        "name": "Gold Fields",
+        "weight": 5.96
+      },
+      {
+        "name": "Standard Bank",
+        "weight": 5.31
+      },
+      {
+        "name": "Bhp",
+        "weight": 4.29
+      },
+      {
+        "name": "Harmony Gold Mining Company",
+        "weight": 4.21
+      },
+      {
+        "name": "Clicks",
+        "weight": 3.73
+      },
+      {
+        "name": "Mtn",
+        "weight": 3.5
+      }
+    ]
+  },
+  {
+    "ticker": "STXMMT",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Momentum-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Anglogold Ashanti",
+        "weight": 9.1
+      },
+      {
+        "name": "Mtn",
+        "weight": 7.31
+      },
+      {
+        "name": "Naspers",
+        "weight": 7.07
+      },
+      {
+        "name": "Capitec Bank",
+        "weight": 6.83
+      },
+      {
+        "name": "Gold Fields",
+        "weight": 6.43
+      },
+      {
+        "name": "Absa",
+        "weight": 5.31
+      },
+      {
+        "name": "Standard Bank",
+        "weight": 4.24
+      },
+      {
+        "name": "Sibanye Still Water",
+        "weight": 4.04
+      },
+      {
+        "name": "Remgro",
+        "weight": 3.96
+      },
+      {
+        "name": "British Am. Tobacco",
+        "weight": 3.86
+      }
+    ]
+  },
+  {
+    "ticker": "STXVEQ",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Value-Equity-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Gold Fields",
+        "weight": 9.75
+      },
+      {
+        "name": "Standard Bank",
+        "weight": 7.75
+      },
+      {
+        "name": "Sibanye Still Water",
+        "weight": 6.61
+      },
+      {
+        "name": "Absa",
+        "weight": 5.76
+      },
+      {
+        "name": "Remgro",
+        "weight": 4.97
+      },
+      {
+        "name": "Mtn",
+        "weight": 4.78
+      },
+      {
+        "name": "Bhp",
+        "weight": 4.44
+      },
+      {
+        "name": "Mondi",
+        "weight": 4.29
+      },
+      {
+        "name": "Exxaro Resources",
+        "weight": 4.28
+      },
+      {
+        "name": "Naspers",
+        "weight": 4.1
+      }
+    ]
+  },
+  {
+    "ticker": "STXSHA",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Shariah-Top-40-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Gold Fields",
+        "weight": 20.02
+      },
+      {
+        "name": "Anglogold Ashanti",
+        "weight": 16.53
+      },
+      {
+        "name": "Mtn",
+        "weight": 10.26
+      },
+      {
+        "name": "Anglo American",
+        "weight": 6.34
+      },
+      {
+        "name": "Impala Platinum",
+        "weight": 5.58
+      },
+      {
+        "name": "Harmony Gold Mining Company",
+        "weight": 4.17
+      },
+      {
+        "name": "Glencore",
+        "weight": 4.01
+      },
+      {
+        "name": "Sasol",
+        "weight": 3.94
+      },
+      {
+        "name": "Northam Platinum Hldgs",
+        "weight": 3.58
+      }
+    ]
+  },
+  {
+    "ticker": "STXID",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Inclusion-and-Diversity-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Sasol",
+        "weight": 10.54
+      },
+      {
+        "name": "Absa",
+        "weight": 9.96
+      },
+      {
+        "name": "Capitec Bank",
+        "weight": 9.79
+      },
+      {
+        "name": "Mtn",
+        "weight": 9.67
+      },
+      {
+        "name": "Shoprite",
+        "weight": 9.66
+      },
+      {
+        "name": "Naspers",
+        "weight": 9.56
+      },
+      {
+        "name": "Bidvest",
+        "weight": 5.68
+      },
+      {
+        "name": "Sanlam",
+        "weight": 4.72
+      },
+      {
+        "name": "Discovery",
+        "weight": 4.61
+      },
+      {
+        "name": "Growthpoint Prop",
+        "weight": 3.49
+      }
+    ]
+  },
+  {
+    "ticker": "STXWDM",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-World-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Nvidia",
+        "weight": 5.3
+      },
+      {
+        "name": "Apple",
+        "weight": 4.67
+      },
+      {
+        "name": "Microsoft",
+        "weight": 3.27
+      },
+      {
+        "name": "Amazon Com",
+        "weight": 2.51
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.09
+      },
+      {
+        "name": "Alphabet",
+        "weight": 1.75
+      },
+      {
+        "name": "Broadcom",
+        "weight": 1.74
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 1.56
+      },
+      {
+        "name": "Tesla",
+        "weight": 1.32
+      },
+      {
+        "name": "Jpmorgan Chase &",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "ticker": "STX500",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-SP-500-Feeder-ETF-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Nvidia",
+        "weight": 7.57
+      },
+      {
+        "name": "Apple",
+        "weight": 6.66
+      },
+      {
+        "name": "Microsoft",
+        "weight": 4.91
+      },
+      {
+        "name": "Amazon Com",
+        "weight": 3.64
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.99
+      },
+      {
+        "name": "Broadcom",
+        "weight": 2.62
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.4
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 2.24
+      },
+      {
+        "name": "Tesla",
+        "weight": 1.87
+      },
+      {
+        "name": "Berkshire Hathaway Class B",
+        "weight": 1.57
+      }
+    ]
+  },
+  {
+    "ticker": "SYG500",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-s-p-500-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "NVIDIA",
+        "weight": 7.6
+      },
+      {
+        "name": "Apple",
+        "weight": 6.6
+      },
+      {
+        "name": "Microsoft",
+        "weight": 4.9
+      },
+      {
+        "name": "Amazon Com",
+        "weight": 3.6
+      },
+      {
+        "name": "Alphabet",
+        "weight": 3
+      },
+      {
+        "name": "Broadcom",
+        "weight": 2.6
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.4
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 2.2
+      },
+      {
+        "name": "Tesla",
+        "weight": 1.9
+      },
+      {
+        "name": "Berkshire Hathaway Class B",
+        "weight": 1.6
+      }
+    ]
+  },
+  {
+    "ticker": "FNB500",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/FNB-S-P-500-Feeder-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "STXNDA",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-India-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Hdfc Bank",
+        "weight": 6.83
+      },
+      {
+        "name": "Reliance Industries",
+        "weight": 6.71
+      },
+      {
+        "name": "Icici Bank",
+        "weight": 5.23
+      },
+      {
+        "name": "Bharti Airtel",
+        "weight": 3.76
+      },
+      {
+        "name": "Infosys",
+        "weight": 3.33
+      },
+      {
+        "name": "Mahindra And Mahindra",
+        "weight": 2.26
+      },
+      {
+        "name": "Axis Bank",
+        "weight": 2.2
+      },
+      {
+        "name": "Larsen And Toubro",
+        "weight": 1.94
+      },
+      {
+        "name": "Bajaj Finance",
+        "weight": 1.85
+      },
+      {
+        "name": "Tata Consultancy Services",
+        "weight": 1.75
+      }
+    ]
+  },
+  {
+    "ticker": "STXEME",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-EM-ESG-Enhanced-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Taiwan Semiconductor Manufacturing",
+        "weight": 13.52
+      },
+      {
+        "name": "Samsung Electronics",
+        "weight": 4.89
+      },
+      {
+        "name": "Tencent",
+        "weight": 3.75
+      },
+      {
+        "name": "Sk Hynix 2.94",
+        "weight": 2.94
+      },
+      {
+        "name": "Alibaba",
+        "weight": 2.51
+      },
+      {
+        "name": "China Construction Bank H",
+        "weight": 1.37
+      },
+      {
+        "name": "Reliance Industries",
+        "weight": 1.25
+      },
+      {
+        "name": "Delta Electronics",
+        "weight": 1.02
+      },
+      {
+        "name": "Hdfc Bank",
+        "weight": 1
+      },
+      {
+        "name": "Al Rajhi Bank",
+        "weight": 0.99
+      }
+    ]
+  },
+  {
+    "ticker": "STXEMG",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-Emerg-Markets-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Taiwan Semiconductor Manufacturing",
+        "weight": 11.48
+      },
+      {
+        "name": "Samsung Electronics",
+        "weight": 4.37
+      },
+      {
+        "name": "Tencent",
+        "weight": 3.34
+      },
+      {
+        "name": "Sk Hynix",
+        "weight": 2.43
+      },
+      {
+        "name": "Alibaba",
+        "weight": 2.21
+      },
+      {
+        "name": "China Construction Bank H",
+        "weight": 0.87
+      },
+      {
+        "name": "Hdfc Bank",
+        "weight": 0.75
+      },
+      {
+        "name": "Reliance Industries",
+        "weight": 0.72
+      },
+      {
+        "name": "Delta Electronics",
+        "weight": 0.71
+      },
+      {
+        "name": "Hon Hai Precision Industry",
+        "weight": 0.63
+      }
+    ]
+  },
+  {
+    "ticker": "FNBEMG",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/FNB-MSCI-Emerg-Markets-Feeder-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "SYGCN",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-msci-china-feeder-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "STXCHN",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-China-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Tencent",
+        "weight": 15.13
+      },
+      {
+        "name": "Alibaba",
+        "weight": 10.01
+      },
+      {
+        "name": "China Construction Bank H",
+        "weight": 3.95
+      },
+      {
+        "name": "Pdd Ads",
+        "weight": 2.78
+      },
+      {
+        "name": "Xiaomi",
+        "weight": 2.68
+      },
+      {
+        "name": "Industrial And Commercial Bank Of",
+        "weight": 2.19
+      },
+      {
+        "name": "Meituan",
+        "weight": 2.02
+      },
+      {
+        "name": "Ping An Insurance (Group) cCo Of Ch",
+        "weight": 1.95
+      },
+      {
+        "name": "Byd H",
+        "weight": 1.91
+      },
+      {
+        "name": "Bank Of China H",
+        "weight": 1.73
+      }
+    ]
+  },
+  {
+    "ticker": "STXEUR",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Stoxx-Europe-600-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "SYGEU",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-euro-stoxx-50-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "ASML",
+        "weight": 9.8
+      },
+      {
+        "name": "TotalEnergies",
+        "weight": 4.4
+      },
+      {
+        "name": "Siemens N",
+        "weight": 3.9
+      },
+      {
+        "name": "SAP",
+        "weight": 3.8
+      },
+      {
+        "name": "Banco Santander",
+        "weight": 3.5
+      },
+      {
+        "name": "Allianz",
+        "weight": 3.4
+      },
+      {
+        "name": "Schneider Electric",
+        "weight": 3.3
+      },
+      {
+        "name": "Iberdrola",
+        "weight": 3.1
+      },
+      {
+        "name": "Lvmh",
+        "weight": 2.9
+      },
+      {
+        "name": "Deutsche Telekom N",
+        "weight": 2.8
+      }
+    ]
+  },
+  {
+    "ticker": "STXJPN",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-Japan-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "SYGJP",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-msci-japan-index-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Toyota Motor",
+        "weight": 4.1
+      },
+      {
+        "name": "Mitsubishi UFJ Financial",
+        "weight": 4.1
+      },
+      {
+        "name": "Hitachi",
+        "weight": 2.8
+      },
+      {
+        "name": "Sony",
+        "weight": 2.7
+      },
+      {
+        "name": "Sumitomo Mitsui Financial",
+        "weight": 2.5
+      },
+      {
+        "name": "Mitsubishi",
+        "weight": 2.4
+      },
+      {
+        "name": "Tokyo Electron",
+        "weight": 2.3
+      },
+      {
+        "name": "Advantest",
+        "weight": 2.1
+      },
+      {
+        "name": "Mizuho Financial",
+        "weight": 2.1
+      },
+      {
+        "name": "Mitsui",
+        "weight": 2
+      }
+    ]
+  },
+  {
+    "ticker": "SYGUS",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-msci-usa-index-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "NVIDIA",
+        "weight": 7.5
+      },
+      {
+        "name": "Apple",
+        "weight": 6.6
+      },
+      {
+        "name": "Microsoft",
+        "weight": 4.6
+      },
+      {
+        "name": "Amazon Com",
+        "weight": 3.5
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.9
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.5
+      },
+      {
+        "name": "Broadcom",
+        "weight": 2.5
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 2.2
+      },
+      {
+        "name": "Tesla",
+        "weight": 1.8
+      },
+      {
+        "name": "JPMorgan Chase",
+        "weight": 1.4
+      }
+    ]
+  },
+  {
+    "ticker": "SYGWD",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-msci-world-index-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "NVIDIA",
+        "weight": 5.3
+      },
+      {
+        "name": "Apple",
+        "weight": 4.7
+      },
+      {
+        "name": "Microsoft",
+        "weight": 3.3
+      },
+      {
+        "name": "Amazon Com",
+        "weight": 2.5
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.1
+      },
+      {
+        "name": "Alphabet",
+        "weight": 1.7
+      },
+      {
+        "name": "Broadcom",
+        "weight": 1.7
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 1.6
+      },
+      {
+        "name": "Tesla",
+        "weight": 1.3
+      },
+      {
+        "name": "JPMorgan Chase",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "ticker": "FNBWDM",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/FNB-MSCI-World-Feeder-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "STXACW",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-ACWI-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Nvidia",
+        "weight": 4.68
+      },
+      {
+        "name": "Apple",
+        "weight": 4.13
+      },
+      {
+        "name": "Microsoft",
+        "weight": 2.89
+      },
+      {
+        "name": "Amazon Com",
+        "weight": 2.21
+      },
+      {
+        "name": "Alphabet",
+        "weight": 1.85
+      },
+      {
+        "name": "Alphabet",
+        "weight": 1.55
+      },
+      {
+        "name": "Broadcom",
+        "weight": 1.54
+      },
+      {
+        "name": "Taiwan Semiconductor Manufacturing",
+        "weight": 1.5
+      },
+      {
+        "name": "Ishares Msci India Ucits Etf",
+        "weight": 1.41
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 1.38
+      }
+    ]
+  },
+  {
+    "ticker": "STXESG",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-World-ESG-Enhanced-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Nvidia",
+        "weight": 5.37
+      },
+      {
+        "name": "Apple",
+        "weight": 4.69
+      },
+      {
+        "name": "Alphabet",
+        "weight": 3.24
+      },
+      {
+        "name": "Microsoft",
+        "weight": 3.23
+      },
+      {
+        "name": "Amazon Com",
+        "weight": 2.62
+      },
+      {
+        "name": "Broadcom",
+        "weight": 1.82
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 1.54
+      },
+      {
+        "name": "Tesla",
+        "weight": 1.38
+      },
+      {
+        "name": "Johnson & Johnson",
+        "weight": 1.03
+      },
+      {
+        "name": "Eli Lilly",
+        "weight": 0.95
+      }
+    ]
+  },
+  {
+    "ticker": "SYGESG",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-s-p-global-1200-ESG-mar2026.pdf",
+    "quarter_date": "2026-02-28",
+    "holdings": [
+      {
+        "name": "NVIDIA",
+        "weight": 6.9
+      },
+      {
+        "name": "Apple",
+        "weight": 6.2
+      },
+      {
+        "name": "Microsoft",
+        "weight": 4.6
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.9
+      },
+      {
+        "name": "Taiwan Semiconductor Manufacturing",
+        "weight": 2.4
+      },
+      {
+        "name": "Alphabet",
+        "weight": 2.3
+      },
+      {
+        "name": "Meta Platforms",
+        "weight": 2.2
+      },
+      {
+        "name": "Eli Lilly",
+        "weight": 1.3
+      },
+      {
+        "name": "Samsung Electronics",
+        "weight": 1.2
+      },
+      {
+        "name": "Exxon Mobil",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "ticker": "STXWIS",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-MSCI-World-Islamic-Feeder-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Microsoft",
+        "weight": 12.08
+      },
+      {
+        "name": "Tesla",
+        "weight": 4.86
+      },
+      {
+        "name": "Exxon Mobil",
+        "weight": 3.31
+      },
+      {
+        "name": "Johnson & Johnson",
+        "weight": 2.72
+      },
+      {
+        "name": "Asml Nv",
+        "weight": 2.31
+      },
+      {
+        "name": "Chevron",
+        "weight": 1.83
+      },
+      {
+        "name": "Micron Technology",
+        "weight": 1.76
+      },
+      {
+        "name": "Procter & Gamble",
+        "weight": 1.56
+      },
+      {
+        "name": "Advanced Micro Devices",
+        "weight": 1.53
+      },
+      {
+        "name": "Cisco Systems",
+        "weight": 1.41
+      }
+    ]
+  },
+  {
+    "ticker": "STGVI",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-GOVI-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "R2048 Republic Of South Africa 8.75% 280248",
+        "weight": 14.48
+      },
+      {
+        "name": "R2035 Republic Of South Africa 8.875% 28022035",
+        "weight": 12.51
+      },
+      {
+        "name": "R2032 Republic Of South Africa 8.25% 31032032",
+        "weight": 11.67
+      },
+      {
+        "name": "R2037 Republic Of South Africa 8.50% 31012037",
+        "weight": 11.64
+      },
+      {
+        "name": "R2030 Republic Of South Africa 8.00% 31012030",
+        "weight": 11.2
+      },
+      {
+        "name": "R2040 Republic Of South Africa 9.00% 31012040",
+        "weight": 10.56
+      },
+      {
+        "name": "R2044 Republic Of South Africa 8.75% 31012044",
+        "weight": 10.01
+      },
+      {
+        "name": "R213 Republic Of South Africa 7.00% 280231",
+        "weight": 7.03
+      },
+      {
+        "name": "R2053 Republic Of South Africa 11.625% 31032053",
+        "weight": 3.81
+      },
+      {
+        "name": "R209 Rsa 6.25% 310336",
+        "weight": 2.86
+      }
+    ]
+  },
+  {
+    "ticker": "STXILB",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-ILBI-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Republic Of South Africa Ilb 2.5% 311250",
+        "weight": 18.52
+      },
+      {
+        "name": "Republic Of South Africa Ilb 2.5% 31032046",
+        "weight": 16.39
+      },
+      {
+        "name": "Republic Of South Africa Ilb 2.25% 310138",
+        "weight": 16.05
+      },
+      {
+        "name": "Republic Of South Africa Ilb 1.875% 28022033",
+        "weight": 13.68
+      },
+      {
+        "name": "Republic Of South Africa Ilb 1.875% 31032029",
+        "weight": 11.46
+      },
+      {
+        "name": "R202 Inflation Linked Bonds 071233",
+        "weight": 11.06
+      },
+      {
+        "name": "R210 Ilb 310328",
+        "weight": 8.03
+      },
+      {
+        "name": "Republic Of Sa Ilb 5.125% 02022043",
+        "weight": 1.72
+      },
+      {
+        "name": "Republic Of Sa Ilb 5.125% 31012058",
+        "weight": 1.46
+      },
+      {
+        "name": "Republic Of South Africa Ilb 4.25% 31012031",
+        "weight": 1.38
+      }
+    ]
+  },
+  {
+    "ticker": "FNBINF",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/FNB-Govt-Inflation-linked-bond-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "STXTRA",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-TRACI-3-Month-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Nedbank Ncd 6.9% 07102026",
+        "weight": 22.19
+      },
+      {
+        "name": "Standard Bank Ncd 7.325% 31122026",
+        "weight": 20.15
+      },
+      {
+        "name": "Investec Ncd 7.275% 31122026",
+        "weight": 10.32
+      },
+      {
+        "name": "Absa Ncd 7.175% 06072026",
+        "weight": 9.83
+      },
+      {
+        "name": "Absa Ncd 6.88% 07102026",
+        "weight": 8.38
+      },
+      {
+        "name": "First Rand Ncd 7.325% 29122026",
+        "weight": 4.13
+      }
+    ]
+  },
+  {
+    "ticker": "ETFUSD",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/1nvest-ICE-USD-Short-Bond-Index-Feeder-mar2026.pdf",
+    "quarter_date": "2026-04-21",
+    "holdings": [
+      {
+        "name": "BlackRock ICS USD Lqdty Fund - Agency (Dis) USD",
+        "weight": 9.71
+      },
+      {
+        "name": "US Govt Treasury Note (US91282CGL90)",
+        "weight": 2.86
+      },
+      {
+        "name": "US Govt Treasury Note  US91282CBQ33",
+        "weight": 2.71
+      },
+      {
+        "name": "US Govt Treasury Note (US91282CKS97)",
+        "weight": 2.68
+      },
+      {
+        "name": "US Govt Treasury Note (US91282CBW01)",
+        "weight": 2
+      },
+      {
+        "name": "US Govt Treasury Note (US91282CBT71)",
+        "weight": 1.97
+      },
+      {
+        "name": "Treasury Note (US91282CDG33)",
+        "weight": 1.72
+      },
+      {
+        "name": "Treasury Note (US91282CDK45)",
+        "weight": 1.66
+      },
+      {
+        "name": "Treasury Note (US91282CDQ15)",
+        "weight": 1.55
+      },
+      {
+        "name": "US Govt Treasury Note (US91282CKK61)",
+        "weight": 1.39
+      }
+    ]
+  },
+  {
+    "ticker": "FNBWGB",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/FNB-World-Government-Bond-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": []
+  },
+  {
+    "ticker": "STXPRO",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/Satrix-Property-Mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Nepi Rockcastle N.v.",
+        "weight": 10.17
+      },
+      {
+        "name": "Redefine Properties",
+        "weight": 9.9
+      },
+      {
+        "name": "Growthpoint Prop",
+        "weight": 9.88
+      },
+      {
+        "name": "Vukile Property Fund",
+        "weight": 9.47
+      },
+      {
+        "name": "Fortress Real Est Inv B",
+        "weight": 9.16
+      },
+      {
+        "name": "Resilient Property Income Fund",
+        "weight": 8.06
+      },
+      {
+        "name": "Hyprop Investments",
+        "weight": 7.38
+      },
+      {
+        "name": "Equities Property Fund",
+        "weight": 5.03
+      },
+      {
+        "name": "Fairvest B",
+        "weight": 4.07
+      },
+      {
+        "name": "Attacq",
+        "weight": 3.91
+      }
+    ]
+  },
+  {
+    "ticker": "SYGP",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-global-property-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "ProLogis REIT",
+        "weight": 10.3
+      },
+      {
+        "name": "Welltower",
+        "weight": 10
+      },
+      {
+        "name": "Equinix REIT",
+        "weight": 8.8
+      },
+      {
+        "name": "Simon Property REIT",
+        "weight": 5.6
+      },
+      {
+        "name": "Digital Realty Trust REIT",
+        "weight": 5.3
+      },
+      {
+        "name": "Realty Income REIT",
+        "weight": 5.1
+      },
+      {
+        "name": "Public Storage REIT",
+        "weight": 3.9
+      },
+      {
+        "name": "Ventas REIT",
+        "weight": 3.4
+      },
+      {
+        "name": "Goodman Units",
+        "weight": 3.3
+      },
+      {
+        "name": "Mitsubishi Estate",
+        "weight": 3.1
+      }
+    ]
+  },
+  {
+    "ticker": "GLD",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2024/05/absa-newgold-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Gold Bullion",
+        "weight": 100
+      }
+    ]
+  },
+  {
+    "ticker": "PLT",
+    "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/1nvest-Platinum-ETF-mar2026.pdf",
+    "quarter_date": "2026-03-31",
+    "holdings": [
+      {
+        "name": "Platinum Bullion",
+        "weight": 100
+      }
+    ]
+  }
+]

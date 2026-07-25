@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alpha Vantage JSE Explorer - Premium Stock & ETF Analytics</title>
+    <meta name="description" content="Directly search and analyze daily historical prices for Johannesburg Stock Exchange (JSE) tickers via the Alpha Vantage API. Display interactive graphs and tabular OHLCV data.">
+    
+    <!-- Google Fonts - Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Original Application Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Custom Alpha Vantage Explorer Stylesheet -->
+    <link rel="stylesheet" href="css/vantage.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Theme Toggle Initialization -->
+    <script>
+        (function() {
+            var theme = localStorage.getItem('jse_theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            document.addEventListener('DOMContentLoaded', function() {
+                var icon = document.getElementById('theme-icon');
+                if (icon) {
+                    icon.setAttribute('data-lucide', theme === 'dark' ? 'moon' : 'sun');
+                }
+                if (window.lucide) window.lucide.createIcons();
+            });
+        })();
+
+        function toggleTheme() {
+            var html = document.documentElement;
+            var current = html.getAttribute('data-theme') || 'dark';
+            var next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('jse_theme', next);
+            
+            var icon = document.getElementById('theme-icon');
+            if (icon) {
+                icon.setAttribute('data-lucide', next === 'dark' ? 'moon' : 'sun');
+            }
+            if (window.lucide) window.lucide.createIcons();
+            
+            // Invoke chart repaint hook if available
+            if (window.themeToggleHook) {
+                window.themeToggleHook();
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <!-- Glow background shapes -->
+    <div class="glow-container">
+        <div class="glow-orb glow-orb-1" style="background: radial-gradient(circle, rgba(0,242,254,0.06) 0%, transparent 60%);"></div>
+        <div class="glow-orb glow-orb-2" style="background: radial-gradient(circle, rgba(168,85,247,0.05) 0%, transparent 60%);"></div>
+    </div>
+
+    <div class="explorer-container">
+        <!-- HEADER Section -->
+        <header class="explorer-header">
+            <div class="header-brand">
+                <img src="assets/logo.png" alt="JSE ETF Analyzer Logo" class="brand-icon" style="border-radius: 4px;">
+                <div class="brand-text">
+                    <h1>JSE ETF <span class="accent-text">Explorer</span></h1>
+                    <p>Alpha Vantage Data Terminal</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <a href="dashboard.html" class="nav-back-btn">
+                    <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+                <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+                    <i id="theme-icon" data-lucide="moon" style="width: 16px; height: 16px;"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT GRID -->
+        <div class="explorer-grid">
+            
+            <!-- LEFT PANEL: Search and Settings Controls -->
+            <aside class="glass-panel">
+                <div class="panel-title">
+                    <i data-lucide="sliders"></i>
+                    <span>Search Engine</span>
+                </div>
+                
+                <form id="search-form">
+                    <div class="form-group">
+                        <label for="ticker-input">JSE Ticker Code</label>
+                        <div class="input-with-icon">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="ticker-input" class="text-input" placeholder="e.g. STX40, STXGOV, SYGP" required autocomplete="off">
+                        </div>
+                        <p style="font-size: 10px; color: var(--text-muted); margin: 6px 0 0 0; line-height: 1.4;">
+                            * Searches are queried against the Johannesburg Stock Exchange (.JSE) symbol suffix.
+                        </p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="outputsize-select">Historical Depth</label>
+                        <select id="outputsize-select" class="select-input">
+                            <option value="compact" selected>Compact (Last 100 Trading Days)</option>
+                            <option value="full">Full History (Up to 20 Years)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="primary-btn" id="fetch-btn">
+                        <i data-lucide="search"></i>
+                        <span>Fetch Historical Data</span>
+                    </button>
+                </form>
+
+                <!-- Dynamic status notifications box -->
+                <div id="fetch-status" class="alert-box alert-info hide">
+                    <i data-lucide="info"></i>
+                    <span>Please enter a ticker code to begin search.</span>
+                </div>
+                
+                <!-- Guidelines / Help Tips -->
+                <div class="help-context-card" style="margin-top: 24px; padding: 14px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 11px; line-height: 1.5; color: var(--text-muted);">
+                    <h4 style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Usage Guidelines</h4>
+                    <ul style="margin: 0; padding-left: 14px; display: flex; flex-direction: column; gap: 6px;">
+                        <li><strong>Free Tier Limit:</strong> Alpha Vantage allows 5 requests per minute on free standard keys. If a 429 status triggers, wait 60 seconds.</li>
+                        <li><strong>Data Currency:</strong> Market close data updates after the closing bell at approximately 17:30 SAST daily.</li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANEL: Display Workspace -->
+            <main class="workspace-wrapper">
+                
+                <!-- WELCOME STATE (Initially Visible) -->
+                <section id="welcome-state" class="empty-state">
+                    <i data-lucide="line-chart"></i>
+                    <h3>No Ticker Loaded</h3>
+                    <p>Enter a valid Johannesburg Stock Exchange (JSE) ticker symbol on the left panel (e.g. STX40) to retrieve and explore its historical data.</p>
+                </section>
+
+                <!-- ERROR STATE -->
+                <section id="error-state" class="empty-state hide" style="border-color: rgba(239, 68, 68, 0.2); background: rgba(239, 68, 68, 0.01);">
+                    <i data-lucide="alert-circle" style="color: var(--danger);"></i>
+                    <h3 style="color: var(--danger);">API Search Failed</h3>
+                    <p id="error-message-text" style="max-width: 500px;">An error occurred while fetching data from the Alpha Vantage API proxy.</p>
+                </section>
+
+                <!-- DASHBOARD ACTIVE STATE -->
+                <div id="dashboard-state" class="workspace-wrapper hide">
+                    
+                    <!-- Active Ticker Details Banner -->
+                    <div class="glass-panel" style="padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid var(--accent); margin-bottom: 4px;">
+                        <div>
+                            <h2 style="margin: 0; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+                                <span id="active-ticker-display">STX40.JSE</span>
+                            </h2>
+                            <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-muted);" id="active-name-display">Satrix 40 ETF</p>
+                        </div>
+                        <span class="badge" id="simulated-badge" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 50px; padding: 4px 12px; font-size: 11px; font-weight: 700; display: none;">Simulated Data</span>
+                    </div>
+                    
+                    <!-- KPI Metrics row -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <span class="kpi-label">Highest Close</span>
+                            <span class="kpi-value" id="kpi-high">R--</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Lowest Close</span>
+                            <span class="kpi-value" id="kpi-low">R--</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Average Close</span>
+                            <span class="kpi-value" id="kpi-avg">R--</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Net Performance</span>
+                            <span class="kpi-value" id="kpi-change">--</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Volume Traded</span>
+                            <span class="kpi-value" id="kpi-volume">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Chart Card -->
+                    <section class="glass-panel chart-card">
+                        <div class="chart-header-row">
+                            <div class="panel-title-group" style="display: flex; align-items: center; gap: 10px;">
+                                <i data-lucide="activity" style="color: var(--accent);"></i>
+                                <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">Interactive Historical Chart</h3>
+                            </div>
+                            <span class="chart-meta">Open-High-Low-Close (OHLC) + Volume Overlay</span>
+                        </div>
+                        
+                        <div class="chart-canvas-wrapper">
+                            <canvas id="vantageChart"></canvas>
+                        </div>
+                    </section>
+
+                    <!-- Table & Data tabulating Card -->
+                    <section class="glass-panel">
+                        <div class="table-header-row">
+                            <div class="panel-title-group" style="display: flex; align-items: center; gap: 10px;">
+                                <i data-lucide="table" style="color: var(--accent);"></i>
+                                <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">Tabular Data Records</h3>
+                            </div>
+                            
+                            <!-- Local Table Controls -->
+                            <div class="table-actions">
+                                <div class="table-search-group">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="table-search" class="table-search-input" placeholder="Search rows...">
+                                </div>
+                                <button type="button" class="secondary-btn" id="download-csv-btn">
+                                    <i data-lucide="download"></i>
+                                    <span>Download CSV</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Data Grid Table -->
+                        <div class="table-responsive">
+                            <table class="data-table" id="data-table">
+                                <thead>
+                                    <tr>
+                                        <th data-sort="date" class="sorted-desc">Date</th>
+                                        <th data-sort="open">Open</th>
+                                        <th data-sort="high">High</th>
+                                        <th data-sort="low">Low</th>
+                                        <th data-sort="close">Close</th>
+                                        <th data-sort="volume">Volume</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-body">
+                                    <!-- Dynamic rows from vantage.js -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination Grid footer -->
+                        <div class="table-pagination-row">
+                            <div id="pagination-info">Showing 0 to 0 of 0 entries</div>
+                            <div class="pagination-controls" id="pagination-controls">
+                                <!-- Dynamic paging buttons -->
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+            </main>
+
+        </div>
+    </div>
+
+    <!-- Client Script -->
+    <script src="js/vantage.js"></script>
+</body>
+</html>

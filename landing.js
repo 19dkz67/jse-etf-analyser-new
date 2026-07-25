@@ -47,15 +47,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 const configData = await configRes.json();
                 if (configData.SUPABASE_URL) SUPABASE_URL = configData.SUPABASE_URL;
                 if (configData.SUPABASE_KEY) SUPABASE_KEY = configData.SUPABASE_KEY;
-                console.log("📡 Loaded database credentials dynamically from Vercel config API on landing page.");
+                console.log("[database] Loaded database credentials dynamically from Vercel config API on landing page.");
             }
         } catch (e) {
-            console.log("ℹ️ Could not load config API, using default database credentials.", e);
+            console.log("[info] Could not load config API, using default database credentials.", e);
         }
 
         let count = 0;
+        let localCustomsCount = 0;
+        try {
+            const localCustoms = JSON.parse(localStorage.getItem("custom_registry_etfs") || "[]");
+            localCustomsCount = localCustoms.length;
+        } catch (e) {
+            console.error("Failed to load local custom count", e);
+        }
+
         if (window.JSE_DATA && window.JSE_DATA.etfs) {
-            count = window.JSE_DATA.etfs.length;
+            count = window.JSE_DATA.etfs.length + localCustomsCount;
         }
 
         const statEl = document.getElementById("stat-etfs-count");
@@ -86,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const [countRes, dateRes] = await Promise.race([fetchPromise, timeoutPromise]);
                 
                 if (!countRes.error && countRes.count !== null) {
-                    count = countRes.count;
+                    count = countRes.count + localCustomsCount;
                     console.log(`Dynamic ETF count loaded from Supabase: ${count}`);
                     
                     // Update elements with the fresh live count
@@ -420,4 +428,254 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     initHistoricalBacktester();
+
+    // --- LANDING PAGE AUTH CONTROLLER ---
+    (function initLandingAuth() {
+        let SUPABASE_URL = 'https://swkwxeobnxgfhmvjwcmm.supabase.co';
+        let SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU';
+
+        // --- Elements ---
+        const sessionBanner     = document.getElementById('session-banner');
+        const sessionBannerEmail= document.getElementById('session-banner-email');
+        const navLaunchBtn      = document.getElementById('nav-launch-btn');
+        const heroSigninBtn     = document.getElementById('hero-signin-btn');
+        const tabLogin          = document.getElementById('l-tab-login');
+        const tabRegister       = document.getElementById('l-tab-register');
+        const formLogin         = document.getElementById('l-form-login');
+        const formRegister      = document.getElementById('l-form-register');
+        const statusMsg         = document.getElementById('l-auth-status');
+
+        // --- Helpers ---
+        function showStatus(msg, type) {
+            if (!statusMsg) return;
+            statusMsg.textContent = msg;
+            statusMsg.className = 'auth-status-msg show ' + type;
+        }
+        function clearStatus() {
+            if (statusMsg) statusMsg.className = 'auth-status-msg';
+        }
+        function genLocalId() {
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                return 'local_' + crypto.randomUUID().replace(/-/g, '').substring(0, 12);
+            }
+            return 'local_' + Math.random().toString(36).substring(2, 11);
+        }
+        function goToDashboard() {
+            window.location.href = 'dashboard.html';
+        }
+
+        // --- Session Check ---
+        async function checkExistingSession() {
+            // 1. Try Supabase session
+            try {
+                const cfgRes = await fetch('/api/config');
+                if (cfgRes.ok) {
+                    const cfg = await cfgRes.json();
+                    if (cfg.SUPABASE_URL) SUPABASE_URL = cfg.SUPABASE_URL;
+                    if (cfg.SUPABASE_KEY) SUPABASE_KEY = cfg.SUPABASE_KEY;
+                }
+            } catch (e) {
+                console.debug('[landing-auth] Config API unavailable, using defaults.', e);
+            }
+
+            if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
+                try {
+                    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                    const { data: { session } } = await client.auth.getSession();
+                    if (session && session.user) {
+                        onSessionDetected(session.user.email);
+                        return;
+                    }
+                } catch (e) {
+                    console.debug('[landing-auth] Supabase session check failed.', e);
+                }
+            }
+
+            // 2. Fallback: check localStorage
+            const local = localStorage.getItem('auth_current_user');
+            if (local) {
+                try {
+                    const user = JSON.parse(local);
+                    if (user && user.email) {
+                        onSessionDetected(user.email);
+                        return;
+                    }
+                } catch (e) {
+                    localStorage.removeItem('auth_current_user');
+                }
+            }
+        }
+
+        function onSessionDetected(email) {
+            // Show welcome banner
+            if (sessionBanner) {
+                if (sessionBannerEmail) sessionBannerEmail.textContent = email;
+                sessionBanner.classList.add('show');
+            }
+            // Update nav and hero CTA to go straight to dashboard
+            if (navLaunchBtn) {
+                navLaunchBtn.href = 'dashboard.html';
+                navLaunchBtn.style.background = 'linear-gradient(135deg, rgba(0,242,254,0.18), rgba(79,172,254,0.18))';
+            }
+            if (heroSigninBtn) {
+                heroSigninBtn.innerHTML = '<i data-lucide="layout-dashboard"></i> Go to Dashboard';
+                heroSigninBtn.href = 'dashboard.html';
+            }
+            // Update auth card to show a "You're already signed in" message
+            if (formLogin) formLogin.innerHTML = `
+                <div style="text-align:center; padding: 16px 0;">
+                    <div style="font-size: 32px; margin-bottom: 12px;">✓</div>
+                    <p style="color: #6ee7b7; font-size: 14px; margin: 0 0 16px;">Signed in as <strong>${email}</strong></p>
+                    <button onclick="window.location.href='dashboard.html'" class="auth-submit-btn">Open Dashboard &rarr;</button>
+                    <button onclick="signOut()" style="margin-top:10px; width:100%; padding:10px; background:transparent; border:1px solid rgba(255,255,255,0.08); border-radius:10px; color:#64748b; font-family:'Outfit',sans-serif; font-size:13px; cursor:pointer;">Sign out</button>
+                </div>`;
+            if (tabRegister) tabRegister.style.display = 'none';
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // --- Tab Switching ---
+        if (tabLogin && tabRegister) {
+            tabLogin.addEventListener('click', () => {
+                tabLogin.classList.add('active');
+                tabRegister.classList.remove('active');
+                formLogin.classList.remove('hidden');
+                formRegister.classList.add('hidden');
+                clearStatus();
+            });
+            tabRegister.addEventListener('click', () => {
+                tabRegister.classList.add('active');
+                tabLogin.classList.remove('active');
+                formRegister.classList.remove('hidden');
+                formLogin.classList.add('hidden');
+                clearStatus();
+            });
+        }
+
+        // --- Shared auth handler ---
+        async function handleAuth(email, mode) {
+            const btn = mode === 'login'
+                ? formLogin.querySelector('button[type=submit]')
+                : formRegister.querySelector('button[type=submit]');
+
+            if (btn) btn.disabled = true;
+            showStatus(mode === 'login' ? 'Signing in...' : 'Creating account...', 'loading');
+
+            const password = 'DefaultPassword123!'; // internal key for email-only flow
+
+            // 1. Try Supabase
+            if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
+                try {
+                    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                    const { data, error } = mode === 'login'
+                        ? await client.auth.signInWithPassword({ email, password })
+                        : await client.auth.signUp({ email, password });
+
+                    if (!error && data && data.user) {
+                        localStorage.setItem('auth_current_user', JSON.stringify({ id: data.user.id, email: data.user.email }));
+                        showStatus(mode === 'login' ? 'Signed in! Loading dashboard...' : 'Account created! Loading dashboard...', 'success');
+                        setTimeout(goToDashboard, 900);
+                        return;
+                    }
+                } catch (e) {
+                    console.debug('[landing-auth] Supabase auth failed, using local fallback.', e);
+                }
+            }
+
+            // 2. Local mock registry fallback
+            const registry = JSON.parse(localStorage.getItem('auth_mock_registry') || '[]');
+
+            if (mode === 'register') {
+                if (registry.some(u => u.email === email)) {
+                    showStatus('An account with this email already exists. Try signing in.', 'error');
+                    if (btn) btn.disabled = false;
+                    return;
+                }
+                const newUser = { id: genLocalId(), email, password };
+                registry.push(newUser);
+                localStorage.setItem('auth_mock_registry', JSON.stringify(registry));
+                localStorage.setItem('auth_current_user', JSON.stringify({ id: newUser.id, email }));
+                showStatus('Account created! Loading dashboard...', 'success');
+                setTimeout(goToDashboard, 900);
+            } else {
+                // Login: find existing, or auto-register first-time email
+                const found = registry.find(u => u.email === email);
+                if (found) {
+                    localStorage.setItem('auth_current_user', JSON.stringify({ id: found.id, email }));
+                    showStatus('Signed in! Loading dashboard...', 'success');
+                    setTimeout(goToDashboard, 900);
+                } else {
+                    showStatus('First visit detected — creating your sandbox account...', 'loading');
+                    setTimeout(() => {
+                        const newUser = { id: genLocalId(), email, password };
+                        registry.push(newUser);
+                        localStorage.setItem('auth_mock_registry', JSON.stringify(registry));
+                        localStorage.setItem('auth_current_user', JSON.stringify({ id: newUser.id, email }));
+                        showStatus('Account created! Loading dashboard...', 'success');
+                        setTimeout(goToDashboard, 900);
+                    }, 800);
+                }
+            }
+        }
+
+        // Global sign out function (referenced inside the inline button)
+        window.signOut = function() {
+            localStorage.removeItem('auth_current_user');
+            if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
+                try { window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY).auth.signOut(); } catch(e) {}
+            }
+            window.location.reload();
+        };
+
+        // --- Form Submissions ---
+        if (formLogin) {
+            formLogin.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('l-login-email').value.trim();
+                if (email) handleAuth(email, 'login');
+            });
+        }
+        if (formRegister) {
+            formRegister.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('l-register-email').value.trim();
+                if (email) handleAuth(email, 'register');
+            });
+        }
+
+        // Nav button: check session then decide
+        if (navLaunchBtn) {
+            navLaunchBtn.addEventListener('click', (e) => {
+                const local = localStorage.getItem('auth_current_user');
+                if (local) {
+                    // Already logged in → go straight to dashboard
+                    return; // href is already set to dashboard.html by onSessionDetected
+                }
+                // Not logged in → scroll to auth card
+                e.preventDefault();
+                document.getElementById('auth-card')?.scrollIntoView({ behavior: 'smooth' });
+                document.getElementById('l-login-email')?.focus();
+            });
+        }
+
+        // Ticker tape click -> go to ETF Registry in dashboard
+        const tickerTrack = document.querySelector(".ticker-track");
+        if (tickerTrack) {
+            tickerTrack.addEventListener("click", (e) => {
+                const item = e.target.closest(".ticker-item");
+                if (item) {
+                    const tickerEl = item.querySelector(".t-ticker, .ticker-ticker");
+                    const ticker = item.dataset.ticker || (tickerEl ? tickerEl.textContent.trim() : "");
+                    if (ticker) {
+                        window.location.href = `dashboard.html?ticker=${encodeURIComponent(ticker)}#registry`;
+                    } else {
+                        window.location.href = "dashboard.html#registry";
+                    }
+                }
+            });
+        }
+
+        // Run session check
+        checkExistingSession();
+    })();
 });
+

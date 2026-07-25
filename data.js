@@ -1,59 +1,334 @@
 // JSE ETFs Database - 50 exchange traded funds across sectors
 // Seedable pseudo-random generator is used to generate realistic deterministic daily pricing for backtesting
 
-const etfs = [
-    // --- SA EQUITIES (15 ETFs) ---
+window.etfs = [
     {
-        ticker: "STX40",
-        name: "Satrix 40 ETF",
+        ticker: "27FGMF",
+        name: "27four Global Multi-Factor Equity AMETF ()",
+        issuer: "27four",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 27four Global Multi-Factor Equity AMETF ()."
+    },
+    {
+        ticker: "27FGSE",
+        name: "27four Global Shariah Equity AMETF ()",
+        issuer: "27four",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 27four Global Shariah Equity AMETF ()."
+    },
+    {
+        ticker: "27FLCE",
+        name: "27four Large Cap Equity AMETF ()",
+        issuer: "27four",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 27four Large Cap Equity AMETF ()."
+    },
+    {
+        ticker: "27FSMF",
+        name: "27four SA Multi-Factor Equity AMETF ()",
+        issuer: "27four",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 27four SA Multi-Factor Equity AMETF ()."
+    },
+    {
+        ticker: "91DINC",
+        name: "Ninety One Diversified Income Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Ninety One Diversified Income Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "91GINC",
+        name: "Ninety One Global Diversified Income Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Ninety One Global Diversified Income Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "AAGEET",
+        name: "Anchor EasyETFs Aspirant Global Equity Actively Managed ETF ()",
+        issuer: "Anchor",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Anchor EasyETFs Aspirant Global Equity Actively Managed ETF ()."
+    },
+    {
+        ticker: "AASAET",
+        name: "Anchor EasyETFs Aspirant SA Equity Actively Managed ETF ()",
+        issuer: "Anchor",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Anchor EasyETFs Aspirant SA Equity Actively Managed ETF ()."
+    },
+    {
+        ticker: "ADXWWE",
+        name: "Adviceworx Worldwide Equity Prescient AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Adviceworx Worldwide Equity Prescient AMETF ()."
+    },
+    {
+        ticker: "AGOGB",
+        name: "Allan Gray-Orbis Global Balanced Feeder AMETF ()",
+        issuer: "Allan Gray",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Allan Gray-Orbis Global Balanced Feeder AMETF ()."
+    },
+    {
+        ticker: "AGOGE",
+        name: "Allan Gray-Orbis Global Equity Feeder AMETF ()",
+        issuer: "Allan Gray",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Allan Gray-Orbis Global Equity Feeder AMETF ()."
+    },
+    {
+        ticker: "AMPSTI",
+        name: "Amplify Strategic Income Satrix Feeder AMETF ()",
         issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.10,
-        yield: 3.4,
-        inception: "2000-11-27",
-        startPrice: 68.50,
-        description: "Tracks the FTSE/JSE Top 40 Index, representing the largest 40 companies by market capitalisation listed on the JSE. A cornerstone of local equity portfolios."
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Amplify Strategic Income Satrix Feeder AMETF ()."
     },
     {
-        ticker: "FNBT40",
-        name: "FNB Top 40 ETF",
-        issuer: "FNB",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.15,
-        yield: 3.5,
-        inception: "2008-11-01",
-        startPrice: 67.80,
-        description: "A low-cost ETF tracking the JSE Top 40 Index. Reinvests or pays out distributions quarterly, managed by Ashburton/FNB."
+        ticker: "APACXJ",
+        name: "10X All Asia Actively Managed ETF ()",
+        issuer: "10X",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X All Asia Actively Managed ETF ()."
     },
     {
-        ticker: "ETFT40",
-        name: "1nvest Top 40 ETF",
-        issuer: "1nvest",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.26,
-        yield: 3.3,
-        inception: "2010-10-18",
-        startPrice: 68.00,
-        description: "Tracks the FTSE/JSE Top 40 Index. Designed to provide institutional and retail investors with simple, direct Top 40 exposure."
+        ticker: "AQUA",
+        name: "Numoro AQUA Global Multi-Asset Actively Managed ETF ()",
+        issuer: "Numoro",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Numoro AQUA Global Multi-Asset Actively Managed ETF ()."
     },
     {
-        ticker: "STXSWX",
-        name: "Satrix SWIX Top 40 ETF",
-        issuer: "Satrix",
+        ticker: "ASIETF",
+        name: "Arysteq Short Term Income Actively Managed ETF ()",
+        issuer: "Arysteq",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Arysteq Short Term Income Actively Managed ETF ()."
+    },
+    {
+        ticker: "CARTBL",
+        name: "Cartesian EasyETFs Balanced Actively Managed ETF ()",
+        issuer: "Cartesian",
         assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.15,
-        yield: 3.1,
-        inception: "2016-05-24",
-        startPrice: 14.20,
-        description: "Tracks the Shareholder Weighted Top 40 Index (SWIX), which adjusts company weights based on shareholdings on the South African register, reducing foreign resources exposure."
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Cartesian EasyETFs Balanced Actively Managed ETF ()."
+    },
+    {
+        ticker: "COGCAP",
+        name: "Coronation Global Capital Plus Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Coronation Global Capital Plus Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "COGEM",
+        name: "Coronation Global Emerging Markets Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Coronation Global Emerging Markets Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "COGES",
+        name: "Coronation Global Equity Select Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Coronation Global Equity Select Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "COGMAN",
+        name: "Coronation Global Managed Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Coronation Global Managed Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "COGOE",
+        name: "Coronation Global Opportunitie Equity Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Coronation Global Opportunitie Equity Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "COOPTI",
+        name: "Coronation Global Optimum Growth Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Coronation Global Optimum Growth Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "COUSDI",
+        name: "Coronation Global Strategic USD Inc Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Coronation Global Strategic USD Inc Prescient Feeder AMETF ()."
+    },
+    {
+        ticker: "CSGOVI",
+        name: "10X Wealth GOVI Bond ETF ()",
+        issuer: "10X",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X Wealth GOVI Bond ETF ()."
+    },
+    {
+        ticker: "CSP500",
+        name: "10X S&P 500 ETF ()",
+        issuer: "10X",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X S&P 500 ETF ()."
+    },
+    {
+        ticker: "CSPROP",
+        name: "10X SA Property Income ETF ()",
+        issuer: "10X",
+        assetClass: "Real Estate",
+        risk: "High",
+        ter: 0.35,
+        yield: 8.4,
+        inception: "2019-10-30",
+        startPrice: 9.80,
+        description: "Tracks the Capped Property Co-Weight Index. Specifically targets JSE property shares selected for consistent distribution yields."
+    },
+    {
+        ticker: "CSYSB",
+        name: "10X Yield Selected Bond ETF ()",
+        issuer: "10X",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X Yield Selected Bond ETF ()."
     },
     {
         ticker: "CTOP50",
-        name: "10X Top 50 ETF",
+        name: "10X S&P SA Top 50 ETF ()",
         issuer: "10X",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -64,190 +339,104 @@ const etfs = [
         description: "Tracks the FTSE/JSE Top 50 Index. Formerly CoreShares Top 50, it offers broader coverage of the South African equity market by holding the largest 50 shares."
     },
     {
-        ticker: "SYGT40",
-        name: "Sygnia Itrix Top 40 ETF",
-        issuer: "Sygnia",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.19,
-        yield: 3.3,
-        inception: "2017-10-30",
-        startPrice: 15.60,
-        description: "Tracks the JSE Top 40 Index. Provides liquid and low-cost exposure to blue-chip South African corporates."
-    },
-    {
-        ticker: "SYGSWX",
-        name: "Sygnia Itrix SWIX 40 ETF",
-        issuer: "Sygnia",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.15,
-        yield: 3.2,
-        inception: "2017-10-30",
-        startPrice: 13.90,
-        description: "Tracks the FTSE/JSE SWIX 40 index, lowering resources concentration and increasing financial/industrial weights relative to Top 40."
-    },
-    {
-        ticker: "STXIND",
-        name: "Satrix Capped INDI ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "High",
-        ter: 0.43,
-        yield: 1.8,
-        inception: "2002-11-08",
-        startPrice: 98.40,
-        description: "Tracks the FTSE/JSE Capped Industrial 25 Index. Highly concentrated in South Africa's industrial, tech, and retail giants (e.g., Naspers, Richemont)."
-    },
-    {
-        ticker: "STXFIN",
-        name: "Satrix Capped FINI ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "High",
-        ter: 0.43,
-        yield: 4.8,
-        inception: "2002-11-08",
-        startPrice: 19.30,
-        description: "Tracks the FTSE/JSE Capped Financial 15 Index. Features exposure to SA's major banking, insurance, and investment firms (Standard Bank, FirstRand, Sanlam)."
-    },
-    {
-        ticker: "STXRES",
-        name: "Satrix Capped RESI ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "High",
-        ter: 0.43,
-        yield: 4.2,
-        inception: "2002-11-08",
-        startPrice: 48.70,
-        description: "Tracks the FTSE/JSE Capped Resources 10 Index. Volatile exposure to SA's mining, oil, and basic materials industries (Anglo American, BHP, Gold Fields)."
-    },
-    {
-        ticker: "STXDIV",
-        name: "Satrix Dividend Plus ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.41,
-        yield: 6.8,
-        inception: "2007-08-31",
-        startPrice: 3.20,
-        description: "Invests in 30 JSE-listed companies selected based on their high anticipated dividend yields. Designed as a yield maximiser."
-    },
-    {
-        ticker: "FNBMID",
-        name: "FNB Mid Cap ETF",
+        ticker: "DCCUS2",
+        name: "FNB 2YR Dollar Custodial Certificates",
         issuer: "FNB",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.45,
-        yield: 3.8,
-        inception: "2012-08-15",
-        startPrice: 7.90,
-        description: "Tracks the JSE Mid Cap Index (shares ranked 41 to 100). Captures medium-sized South African enterprises with high domestic economic sensitivity."
-    },
-    {
-        ticker: "STXQUA",
-        name: "Satrix Quality SA ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.40,
-        yield: 3.9,
-        inception: "2017-09-22",
-        startPrice: 8.50,
-        description: "Tracks an index of SA companies scored on 'quality' metrics: high return on equity, stable earnings growth, and low financial leverage."
-    },
-    {
-        ticker: "STXMOM",
-        name: "Satrix Momentum ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "High",
-        ter: 0.40,
-        yield: 2.7,
-        inception: "2018-11-13",
-        startPrice: 11.20,
-        description: "Invests in JSE companies exhibiting strong positive price momentum over the medium term, capturing strong prevailing trends."
-    },
-    {
-        ticker: "STXESG",
-        name: "Satrix MSCI EM ESG Enhanced",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.40,
-        yield: 2.8,
-        inception: "2020-09-08",
-        startPrice: 18.50,
-        description: "Tracks JSE listed companies with enhanced environmental, social, and governance (ESG) profiles while filtering out heavy carbon and controversial weapon sectors."
-    },
-
-    // --- GLOBAL EQUITIES (16 ETFs) ---
-    {
-        ticker: "STXWDM",
-        name: "Satrix MSCI World Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 1.4,
-        inception: "2017-07-25",
-        startPrice: 92.40,
-        description: "Feeder fund tracking the MSCI World Index. Offers broad-based global exposure to developed market giants (USA, Japan, Europe, UK)."
-    },
-    {
-        ticker: "FNBWDM",
-        name: "FNB MSCI World ETF",
-        issuer: "FNB",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.38,
-        yield: 1.5,
-        inception: "2018-05-18",
-        startPrice: 91.80,
-        description: "A liquid feeder ETF tracking the MSCI World Index. Hedged against Rand weakness, presenting direct exposure to major international blue-chips."
-    },
-    {
-        ticker: "SYGWD",
-        name: "Sygnia Itrix MSCI World ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.43,
-        yield: 1.3,
-        inception: "2008-04-01",
-        startPrice: 93.10,
-        description: "One of SA's oldest global equity ETFs, tracking the MSCI World Index. Direct global capital growth mechanism."
-    },
-    {
-        ticker: "SYG500",
-        name: "Sygnia Itrix S&P 500 ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.20,
-        yield: 1.1,
-        inception: "2017-10-30",
-        startPrice: 58.50,
-        description: "Invests directly in the 500 largest US companies listed on the S&P 500 index. Highly liquid, representing broad US corporate strength."
-    },
-    {
-        ticker: "STX500",
-        name: "Satrix S&P 500 Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
+        assetClass: "Fixed Income",
+        risk: "Low",
         ter: 0.25,
-        yield: 1.2,
-        inception: "2017-07-25",
-        startPrice: 58.10,
-        description: "A JSE-listed feeder fund investing directly into the S&P 500 ETF. Simple ZAR gateway to the United States economy."
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of FNB 2YR Dollar Custodial Certificates."
+    },
+    {
+        ticker: "DCCUSD",
+        name: "FRB Dollar Custodial Certificates",
+        issuer: "FirstRand",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of FRB Dollar Custodial Certificates."
+    },
+    {
+        ticker: "EASY3",
+        name: "EasyETFs CPI + 3 Actively Managed Exchange Traded Fund ()",
+        issuer: "EasyETFs",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of EasyETFs CPI + 3 Actively Managed Exchange Traded Fund ()."
+    },
+    {
+        ticker: "EASY5",
+        name: "EasyETFs CPI + 5 Actively Managed Exchange Traded Fund ()",
+        issuer: "EasyETFs",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of EasyETFs CPI + 5 Actively Managed Exchange Traded Fund ()."
+    },
+    {
+        ticker: "EASY7",
+        name: "EasyETFs CPI + 7 Actively Managed Exchange Traded Fund ()",
+        issuer: "EasyETFs",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of EasyETFs CPI + 7 Actively Managed Exchange Traded Fund ()."
+    },
+    {
+        ticker: "EASYAI",
+        name: "EasyETFs AI World Actively Managed ETF ()",
+        issuer: "EasyETFs",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of EasyETFs AI World Actively Managed ETF ()."
+    },
+    {
+        ticker: "EASYBF",
+        name: "EasyETFs Balanced Actively Managed ETF ()",
+        issuer: "EasyETFs",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of EasyETFs Balanced Actively Managed ETF ()."
+    },
+    {
+        ticker: "EASYGE",
+        name: "EasyETFs Global Equity Actively Managed ETF ()",
+        issuer: "EasyETFs",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of EasyETFs Global Equity Actively Managed ETF ()."
     },
     {
         ticker: "ETF500",
-        name: "1nvest S&P 500 ETF",
+        name: "1NVEST S&P 500 Index Feeder ETF ()",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -255,414 +444,11 @@ const etfs = [
         yield: 1.1,
         inception: "2018-03-01",
         startPrice: 57.90,
-        description: "1nvest's feeder structure for tracking the S&P 500 Index. Offers Rand-denominated US large-cap exposure."
-    },
-    {
-        ticker: "GLOBAL",
-        name: "10X Total World Stock ETF",
-        issuer: "10X",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.29,
-        yield: 1.8,
-        inception: "2018-05-17",
-        startPrice: 16.50,
-        description: "Formerly CoreShares Total World Stock ETF. Tracks the FTSE Global All Cap Index, spanning over 9,000 large, mid, and small-cap stocks across 49 countries."
-    },
-    {
-        ticker: "SYG4IR",
-        name: "Sygnia Itrix 4IR Global ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.57,
-        yield: 0.5,
-        inception: "2016-12-06",
-        startPrice: 42.40,
-        description: "Tracks the Kensho New Economies Composite Index. Focuses on disruptive technology sectors: AI, robotics, genomics, clean energy, space exploration, and 3D printing."
-    },
-    {
-        ticker: "SYGUS",
-        name: "Sygnia Itrix MSCI USA ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.40,
-        yield: 1.1,
-        inception: "2008-04-01",
-        startPrice: 112.50,
-        description: "Feeder fund tracking the MSCI USA Index. Spans over 600 large and mid-cap companies in the US equity markets."
-    },
-    {
-        ticker: "SYGEU",
-        name: "Sygnia Itrix Euro Stoxx 50 ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.48,
-        yield: 2.9,
-        inception: "2008-04-01",
-        startPrice: 84.50,
-        description: "Tracks the Euro Stoxx 50 Index, capturing the performance of Europe's top 50 blue-chip companies across the Eurozone."
-    },
-    {
-        ticker: "SYGJP",
-        name: "Sygnia Itrix MSCI Japan ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.48,
-        yield: 1.9,
-        inception: "2008-04-01",
-        startPrice: 19.50,
-        description: "Tracks the MSCI Japan Index, providing direct exposure to Japan's premier automotive, industrial, and technology corporations."
-    },
-    {
-        ticker: "SYGUK",
-        name: "Sygnia Itrix FTSE 100 ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.48,
-        yield: 3.6,
-        inception: "2008-04-01",
-        startPrice: 182.20,
-        description: "Tracks the FTSE 100 Index. Offers exposure to the 100 largest blue-chip entities listed on the London Stock Exchange."
-    },
-    {
-        ticker: "SYGEM",
-        name: "Sygnia Itrix MSCI EM ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.45,
-        yield: 2.1,
-        inception: "2019-05-30",
-        startPrice: 17.80,
-        description: "Tracks the MSCI Emerging Markets Index. Captures emerging economies (China, Taiwan, India, Brazil, etc.) for high-beta growth potential."
-    },
-    {
-        ticker: "STXCHN",
-        name: "Satrix MSCI China Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.55,
-        yield: 1.6,
-        inception: "2020-07-22",
-        startPrice: 42.10,
-        description: "Tracks the MSCI China Index, supplying exposure to China's leading companies including Tencent, Alibaba, and BYD. Subject to high volatility."
-    },
-    {
-        ticker: "STXINDY",
-        name: "Satrix MSCI India Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.55,
-        yield: 0.2,
-        inception: "2022-02-28",
-        startPrice: 32.50,
-        description: "Tracks the MSCI India Index. Delivers exposure to the fastest-growing major emerging market economy, heavily weighted in conglomerates and IT services."
-    },
-    {
-        ticker: "SYGH",
-        name: "Sygnia Itrix Solactive Healthcare ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.50,
-        yield: 1.2,
-        inception: "2020-10-22",
-        startPrice: 12.30,
-        description: "Tracks the Solactive Developed Markets Healthcare 150 Index, gathering global pharmaceuticals, biotechnology, and medical device giants."
-    },
-
-    // --- PROPERTY / LISTED PROPERTY (4 ETFs) ---
-    {
-        ticker: "STXPRO",
-        name: "Satrix Property ETF",
-        issuer: "Satrix",
-        assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.29,
-        yield: 7.9,
-        inception: "2017-09-22",
-        startPrice: 11.40,
-        description: "Tracks the S&P South Africa Composite Property Capped Index, supplying high dividend yield from commercial, retail, and industrial REITs listed on the JSE."
-    },
-    {
-        ticker: "SYGP",
-        name: "Sygnia Itrix Global Property ETF",
-        issuer: "Sygnia",
-        assetClass: "Real Estate",
-        risk: "Medium",
-        ter: 0.43,
-        yield: 3.2,
-        inception: "2017-10-30",
-        startPrice: 31.80,
-        description: "Tracks the S&P Global Property 40 Index, representing a basket of 40 of the largest and most liquid global real estate corporations."
-    },
-    {
-        ticker: "ONEPRI",
-        name: "1nvest SA Property ETF",
-        issuer: "1nvest",
-        assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.25,
-        yield: 8.1,
-        inception: "2013-10-14",
-        startPrice: 22.40,
-        description: "Formerly CoreShares Property SAPY ETF. Tracks the FTSE/JSE SA Listed Property Index. Concentrated JSE REIT income yield mechanism."
-    },
-    {
-        ticker: "CSPROP",
-        name: "10X SA Property Income ETF",
-        issuer: "10X",
-        assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.35,
-        yield: 8.4,
-        inception: "2019-10-30",
-        startPrice: 9.80,
-        description: "Tracks the Capped Property Co-Weight Index. Specifically targets JSE property shares selected for consistent distribution yields."
-    },
-
-    // --- FIXED INCOME / BONDS (9 ETFs) ---
-    {
-        ticker: "ETFBND",
-        name: "1nvest SA Bond ETF",
-        issuer: "1nvest",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.25,
-        yield: 9.4,
-        inception: "2012-03-01",
-        startPrice: 87.20,
-        description: "Tracks the FTSE/JSE All Bond Index (ALBI), representing highly liquid sovereign bonds issued by the Republic of South Africa."
-    },
-    {
-        ticker: "STXGOV",
-        name: "Satrix SA Bond ETF",
-        issuer: "Satrix",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.25,
-        yield: 9.2,
-        inception: "2020-02-28",
-        startPrice: 86.80,
-        description: "Invests in South African government bonds. Tracks the S&P South Africa Sovereign Bond 1+ Year Index for high-income yield."
-    },
-    {
-        ticker: "STGVI",
-        name: "Satrix GOVI ETF",
-        issuer: "Satrix",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.20,
-        yield: 9.5,
-        inception: "2012-08-31",
-        startPrice: 85.50,
-        description: "Tracks the South African Government Bond Index (GOVI). Pays out distributions quarterly, highly safe sovereign backing."
-    },
-    {
-        ticker: "STXILB",
-        name: "Satrix Inflation-Linked Bond ETF",
-        issuer: "Satrix",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.25,
-        yield: 5.1,
-        inception: "2019-09-08",
-        startPrice: 62.40,
-        description: "Tracks the FTSE/JSE Inflation-Linked Government Bond Index. Principal values and coupon distributions are adjusted for CPI, hedging inflation."
-    },
-    {
-        ticker: "ETFGGB",
-        name: "1nvest Global Government Bond ETF",
-        issuer: "1nvest",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.35,
-        yield: 2.8,
-        inception: "2018-03-01",
-        startPrice: 82.30,
-        description: "Tracks the FTSE World Government Bond Index (WGBI) in ZAR. Offers sovereign debt exposure across major developed economies, acting as a Rand hedge."
-    },
-    {
-        ticker: "FNBWGB",
-        name: "FNB World Government Bond ETF",
-        issuer: "FNB",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.39,
-        yield: 2.7,
-        inception: "2018-05-18",
-        startPrice: 81.90,
-        description: "Feeder ETF tracking the FTSE World Government Bond Index. Balanced debt safety across USA, Europe, Japan, UK."
-    },
-    {
-        ticker: "NFILBI",
-        name: "NewFunds Inflation-Linked Bond ETF",
-        issuer: "NewFunds",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.28,
-        yield: 4.9,
-        inception: "2012-01-26",
-        startPrice: 19.50,
-        description: "Tracks the South African Government Inflation-Linked Bond Index, delivering direct capital security against domestic currency inflation."
-    },
-    {
-        ticker: "TRACI",
-        name: "10X SA Cash ETF (TRACI)",
-        issuer: "10X",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.12,
-        yield: 8.2,
-        inception: "2015-11-20",
-        startPrice: 10.40,
-        description: "Tracks the Three-Month Asset Class Short-Term Interest Rate Index (TRACI). Offers cash-like yields and near-zero volatility, compounding steadily."
-    },
-    {
-        ticker: "ETFUSD",
-        name: "1nvest US Short-Treasury Bond ETF",
-        issuer: "1nvest",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.30,
-        yield: 4.8,
-        inception: "2020-02-28",
-        startPrice: 17.50,
-        description: "Feeder fund tracking the ICE US Treasury Short Bond Index. Provides ultra-short US Treasury exposure, functioning primarily as a safe liquid Rand-hedge."
-    },
-
-    // --- PHYSICAL COMMODITIES (6 ETFs) ---
-    {
-        ticker: "GLD",
-        name: "NewGold ETF",
-        issuer: "Absa",
-        assetClass: "Commodities",
-        risk: "Medium",
-        ter: 0.40,
-        yield: 0.0,
-        inception: "2004-11-03",
-        startPrice: 382.40,
-        description: "The largest and most liquid ETF in SA. Physically backed by institutional gold bullion stored in secure vaults. Acts as the ultimate hedge against market panic."
-    },
-    {
-        ticker: "ETFGLD",
-        name: "1nvest Gold ETF",
-        issuer: "1nvest",
-        assetClass: "Commodities",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 0.0,
-        inception: "2010-04-20",
-        startPrice: 379.80,
-        description: "1nvest's physically-backed gold security. Simple and highly liquid mechanism to trade gold bullion prices in South African Rands."
-    },
-    {
-        ticker: "PLT",
-        name: "NewPlat ETF",
-        issuer: "Absa",
-        assetClass: "Commodities",
-        risk: "High",
-        ter: 0.40,
-        yield: 0.0,
-        inception: "2013-04-26",
-        startPrice: 176.50,
-        description: "Physically backed by platinum bullion. Tied heavily to global industrial, jewellery, and hydrogen cell catalytic converter demands."
-    },
-    {
-        ticker: "ETFPLT",
-        name: "1nvest Platinum ETF",
-        issuer: "1nvest",
-        assetClass: "Commodities",
-        risk: "High",
-        ter: 0.35,
-        yield: 0.0,
-        inception: "2014-01-28",
-        startPrice: 175.10,
-        description: "Provides liquid ownership of physically-held platinum bullion. Highly responsive to mining labor events and global auto demands."
-    },
-    {
-        ticker: "PLD",
-        name: "NewPall ETF",
-        issuer: "Absa",
-        assetClass: "Commodities",
-        risk: "High",
-        ter: 0.40,
-        yield: 0.0,
-        inception: "2014-03-27",
-        startPrice: 185.30,
-        description: "Physically backed by palladium bullion. High volatility resource, primarily correlated with exhaust emission scrubbing tech in hybrid petrol vehicles."
-    },
-    {
-        ticker: "ETFPLD",
-        name: "1nvest Palladium ETF",
-        issuer: "1nvest",
-        assetClass: "Commodities",
-        risk: "High",
-        ter: 0.35,
-        yield: 0.0,
-        inception: "2014-03-27",
-        startPrice: 184.20,
-        description: "1nvest's liquid, physically-backed palladium vehicle. Ideal for active commodities traders tracking industrial automotive trends."
-    },
-    // --- ADDED GLOBAL EQUITIES (6 ETFs) ---
-    {
-        ticker: "STXNDQ",
-        name: "Satrix Nasdaq 100 Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.48,
-        yield: 0.0,
-        inception: "2018-09-25",
-        startPrice: 110.00,
-        description: "Tracks the Nasdaq 100 Index, representing the 100 largest non-financial US companies. Highly focused on technology and growth giants."
-    },
-    {
-        ticker: "SYGNDQ",
-        name: "Sygnia Itrix Nasdaq 100 ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.30,
-        yield: 0.0,
-        inception: "2021-04-20",
-        startPrice: 112.50,
-        description: "A low-cost vehicle tracking the Nasdaq 100 Index, providing ZAR investors with tech-heavy US equity exposure."
-    },
-    {
-        ticker: "GLODIV",
-        name: "10X S&P Global Div Aristocrats ETF",
-        issuer: "10X",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 4.1,
-        inception: "2018-02-22",
-        startPrice: 22.80,
-        description: "Tracks S&P Global Dividend Aristocrats Index, focusing on global companies that have maintained or increased dividends for at least 10 consecutive years."
-    },
-    {
-        ticker: "ETFWLD",
-        name: "1nvest MSCI World Feeder ETF",
-        issuer: "1nvest",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.30,
-        yield: 1.4,
-        inception: "2018-03-14",
-        startPrice: 92.00,
-        description: "Tracks the MSCI World Index in ZAR. Broad developed market equity exposure managed by 1nvest/Stanlib."
+        description: "1nvest"
     },
     {
         ticker: "ETF5IT",
-        name: "1nvest S&P 500 Info Tech ETF",
+        name: "1NVEST S&P 500 Info Tech Index Feeder ETF ()",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "High",
@@ -673,710 +459,20 @@ const etfs = [
         description: "Tracks the S&P 500 Information Technology Index, offering concentrated exposure to US tech titans like Microsoft, Apple, and Nvidia."
     },
     {
-        ticker: "STXNDM",
-        name: "Satrix MSCI World ESG Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 1.5,
-        inception: "2020-09-10",
-        startPrice: 75.30,
-        description: "Tracks the MSCI World ESG Enhanced Focus Index, providing global developed market exposure with a heavy ESG integration slant."
-    },
-    // --- ADDED SA EQUITIES (5 ETFs) ---
-    {
-        ticker: "DIVTRX",
-        name: "10X S&P SA Dividend Aristocrats ETF",
-        issuer: "10X",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.32,
-        yield: 5.8,
-        inception: "2014-04-14",
-        startPrice: 15.60,
-        description: "Tracks the S&P South Africa Dividend Aristocrats Index, investing in JSE shares that have maintained stable or growing dividend payments over time."
-    },
-    {
-        ticker: "STXVAL",
-        name: "Satrix JSE Value ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.38,
-        yield: 4.9,
-        inception: "2020-04-20",
-        startPrice: 8.90,
-        description: "Tracks the FTSE/JSE Value Index, selecting JSE-listed shares offering high value characteristics based on book value, earnings, and cash flow yields."
-    },
-    {
-        ticker: "STXSHR",
-        name: "Satrix Shari'ah Top 40 ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 2.8,
-        inception: "2010-09-01",
-        startPrice: 32.40,
-        description: "Tracks the FTSE/JSE Shari'ah Top 40 Index. Focuses on Top 40 entities compliant with Islamic Shari'ah investment guidelines."
-    },
-    {
-        ticker: "NFEMOM",
-        name: "NewFunds Momentum Equity ETF",
-        issuer: "NewFunds",
-        assetClass: "SA Equity",
-        risk: "High",
-        ter: 0.44,
-        yield: 2.5,
-        inception: "2012-01-26",
-        startPrice: 19.50,
-        description: "Tracks the Absa Wits Risk-Controlled Momentum Index. Employs a momentum filter on JSE equities to pick winning trends."
-    },
-    {
-        ticker: "ETFSWX",
-        name: "1nvest SWIX 40 ETF",
-        issuer: "1nvest",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.20,
-        yield: 3.2,
-        inception: "2016-08-01",
-        startPrice: 13.80,
-        description: "Tracks the FTSE/JSE Shareholder Weighted Top 40 Index, balancing mining/resources weights relative to standard JSE Top 40."
-    },
-    // --- ADDED REAL ESTATE (2 ETFs) ---
-    {
-        ticker: "SYGND",
-        name: "Sygnia Itrix Global Property ETF",
-        issuer: "Sygnia",
-        assetClass: "Real Estate",
-        risk: "Medium",
-        ter: 0.43,
-        yield: 3.1,
-        inception: "2017-10-30",
-        startPrice: 32.10,
-        description: "Sygnia's global property feeder tracking the S&P Global Property 40 Index, representing blue-chip commercial real estate worldwide."
-    },
-    {
-        ticker: "STANREIT",
-        name: "Stanlib Listed Property ETF",
-        issuer: "Stanlib",
-        assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.31,
-        yield: 8.0,
-        inception: "2013-02-14",
-        startPrice: 18.90,
-        description: "Tracks the FTSE/JSE SA Listed Property Index (SAPY). Highly concentrated exposure to SA's top property investment companies."
-    },
-    // --- ADDED FIXED INCOME (4 ETFs) ---
-    {
-        ticker: "ETFILS",
-        name: "1nvest Inflation-Linked Bond ETF",
+        ticker: "ETFBND",
+        name: "1NVEST SA Bond ETF ()",
         issuer: "1nvest",
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 5.2,
-        inception: "2019-06-01",
-        startPrice: 65.40,
-        description: "Tracks the FTSE/JSE Inflation-Linked Government Bond Index, protecting capital returns against South African inflation rate changes."
-    },
-    {
-        ticker: "NFILB",
-        name: "NewFunds Inflation-Linked Bond ETF",
-        issuer: "NewFunds",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.28,
-        yield: 5.0,
-        inception: "2012-01-26",
-        startPrice: 20.10,
-        description: "Tracks the South African Government Inflation-Linked Bond Index, delivering stable nominal returns linked directly to CPI index adjustments."
-    },
-    {
-        ticker: "STANBND",
-        name: "Stanlib All Bond ETF",
-        issuer: "Stanlib",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.26,
-        yield: 9.3,
-        inception: "2010-10-01",
-        startPrice: 88.00,
-        description: "Tracks the FTSE/JSE All Bond Index (ALBI), investing in high-grade liquid South African sovereign and corporate debt instruments."
-    },
-    {
-        ticker: "ASHBND",
-        name: "Ashburton Govt Inflation Linked ETF",
-        issuer: "Ashburton",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.29,
-        yield: 5.1,
-        inception: "2009-05-18",
-        startPrice: 66.80,
-        description: "Tracks the FTSE/JSE Government Inflation-Linked Bond Index, giving direct exposure to SA sovereign inflation debt shields."
-    },
-    // --- ADDED PHYSICAL COMMODITIES (3 ETFs) ---
-    {
-        ticker: "GLDALL",
-        name: "NewGold Palladium ETF",
-        issuer: "Absa",
-        assetClass: "Commodities",
-        risk: "High",
-        ter: 0.45,
-        yield: 0.0,
-        inception: "2014-03-27",
-        startPrice: 185.00,
-        description: "Physically backed palladium exchange-traded product managed by Absa. Offers direct, vault-stored physical palladium ZAR pricing."
-    },
-    {
-        ticker: "GLDPLT",
-        name: "NewGold Platinum ETF",
-        issuer: "Absa",
-        assetClass: "Commodities",
-        risk: "High",
-        ter: 0.45,
-        yield: 0.0,
-        inception: "2013-04-26",
-        startPrice: 176.00,
-        description: "Absa's physically backed platinum vehicle, tracking local ZAR platinum bullion spot prices with secure vault storage."
-    },
-    {
-        ticker: "STXGLD",
-        name: "Satrix Gold Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Commodities",
-        risk: "Medium",
-        ter: 0.29,
-        yield: 0.0,
-        inception: "2020-09-08",
-        startPrice: 38.50,
-        description: "Satrix's low-cost global gold feeder fund, tracking gold spot rates via global exchange-traded instruments."
-    },
-
-    // --- ADDITIONAL JSE LISTED REGISTRATIONS (61 ETFs) ---
-    {
-        ticker: "ASHT40",
-        name: "Ashburton Top 40 ETF",
-        issuer: "Ashburton",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.15,
-        yield: 3.4,
-        inception: "2008-10-15",
-        startPrice: 68.20,
-        description: "Tracks the JSE Top 40 Index, representing blue-chip South African companies."
-    },
-    {
-        ticker: "ASHMID",
-        name: "Ashburton MidCap ETF",
-        issuer: "Ashburton",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.44,
-        yield: 3.6,
-        inception: "2012-08-15",
-        startPrice: 7.95,
-        description: "Tracks the JSE Mid Cap Index to capture SA's medium-sized enterprises."
-    },
-    {
-        ticker: "ASHINF",
-        name: "Ashburton Inflation Linked Bond ETF",
-        issuer: "Ashburton",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.24,
-        yield: 5.0,
-        inception: "2009-05-18",
-        startPrice: 66.85,
-        description: "Tracks inflation-linked bonds for stable real returns."
-    },
-    {
-        ticker: "ASHPPT",
-        name: "Ashburton Property ETF",
-        issuer: "Ashburton",
-        assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.29,
-        yield: 7.8,
-        inception: "2013-10-14",
-        startPrice: 22.45,
-        description: "Tracks South African property REITs for consistent high yield."
-    },
-    {
-        ticker: "ASHGEQ",
-        name: "Ashburton Global Equity ETF",
-        issuer: "Ashburton",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 1.2,
-        inception: "2020-03-01",
-        startPrice: 15.60,
-        description: "Tracks the MSCI World Index, providing direct Developed Markets exposure."
-    },
-    {
-        ticker: "MAPPSG",
-        name: "NewFunds MAPPS Growth ETF",
-        issuer: "NewFunds",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.36,
-        yield: 4.1,
-        inception: "2011-05-25",
-        startPrice: 24.50,
-        description: "A multi-asset class ETF offering exposure to SA equities, bonds, and cash, targeting growth-seeking portfolios."
-    },
-    {
-        ticker: "MAPPSP",
-        name: "NewFunds MAPPS Protect ETF",
-        issuer: "NewFunds",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.36,
-        yield: 6.8,
-        inception: "2011-05-25",
-        startPrice: 21.20,
-        description: "A conservative multi-asset class ETF prioritizing bonds and cash for capital preservation."
-    },
-    {
-        ticker: "NFSH40",
-        name: "NewFunds Shari'ah Top 40 ETF",
-        issuer: "NewFunds",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.30,
-        yield: 2.7,
-        inception: "2009-04-06",
-        startPrice: 32.50,
-        description: "Tracks the JSE Shari'ah Top 40 index for Shari'ah-compliant investments."
-    },
-    {
-        ticker: "NFGOVI",
-        name: "NewFunds GOVI ETF",
-        issuer: "NewFunds",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.22,
-        yield: 9.3,
-        inception: "2012-01-26",
-        startPrice: 85.60,
-        description: "Tracks the South African Government Bond index for liquid sovereign yield."
-    },
-    {
-        ticker: "NFILBT",
-        name: "NewFunds ILB ETF",
-        issuer: "NewFunds",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.28,
-        yield: 5.0,
-        inception: "2012-01-26",
-        startPrice: 62.10,
-        description: "Tracks inflation-linked sovereign bonds to protect against local CPI rate rises."
-    },
-    {
-        ticker: "NFEVOL",
-        name: "NewFunds Low Volatility ETF",
-        issuer: "NewFunds",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.44,
-        yield: 3.5,
-        inception: "2012-01-26",
-        startPrice: 19.80,
-        description: "Tracks JSE shares exhibiting low historical price volatility for defensive SA equity exposure."
-    },
-    {
-        ticker: "SYGFNG",
-        name: "Sygnia Itrix FANG+ ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.60,
-        yield: 0.0,
-        inception: "2020-09-18",
-        startPrice: 48.50,
-        description: "Tracks the NYSE FANG+ Index, capturing high-growth tech giants like Apple, Google, Nvidia, and Meta."
-    },
-    {
-        ticker: "SYG1200",
-        name: "Sygnia Itrix S&P Global 1200 ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.40,
-        yield: 1.5,
-        inception: "2018-05-18",
-        startPrice: 91.50,
-        description: "Tracks the S&P Global 1200 Index, spanning the world's most significant stock markets."
-    },
-    {
-        ticker: "SYGBND",
-        name: "Sygnia Itrix Solactive Active Green Bond ETF",
-        issuer: "Sygnia",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.35,
-        yield: 4.8,
-        inception: "2021-03-24",
-        startPrice: 85.00,
-        description: "Invests in global green bonds to support sustainable ESG development."
-    },
-    {
-        ticker: "SYGSL",
-        name: "Sygnia Itrix Sustainable Leaders ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.45,
-        yield: 1.1,
-        inception: "2019-10-30",
-        startPrice: 75.80,
-        description: "Tracks global companies selected for strong environmental and leadership profiles."
-    },
-    {
-        ticker: "SYGUSG",
-        name: "Sygnia Itrix S&P 500 ESG ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.28,
-        yield: 1.1,
-        inception: "2021-06-01",
-        startPrice: 62.40,
-        description: "Feeder fund tracking the S&P 500 ESG index, aligning US large-caps with sustainability criteria."
-    },
-    {
-        ticker: "SYGUKG",
-        name: "Sygnia Itrix FTSE 100 ESG ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.32,
-        yield: 3.2,
-        inception: "2021-06-01",
-        startPrice: 180.50,
-        description: "Tracks the FTSE 100 ESG index, screening the UK's top 100 blue chips for ESG criteria."
-    },
-    {
-        ticker: "SYGJPG",
-        name: "Sygnia Itrix MSCI Japan ESG ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.32,
-        yield: 1.8,
-        inception: "2021-06-01",
-        startPrice: 19.20,
-        description: "Tracks the MSCI Japan ESG index, integrating sustainability into major Japanese corporates."
-    },
-    {
-        ticker: "SYGEUG",
-        name: "Sygnia Itrix Euro Stoxx 50 ESG ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.32,
-        yield: 2.8,
-        inception: "2021-06-01",
-        startPrice: 88.00,
-        description: "Tracks the Euro Stoxx 50 ESG index, screening Europe's top blue chips for ESG criteria."
-    },
-    {
-        ticker: "SYGEMG",
-        name: "Sygnia Itrix MSCI EM ESG ETF",
-        issuer: "Sygnia",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.38,
-        yield: 2.0,
-        inception: "2021-06-01",
-        startPrice: 17.50,
-        description: "Tracks Emerging Markets screened for ESG sustainability metrics."
-    },
-    {
-        ticker: "STXHC",
-        name: "Satrix Healthcare Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 1.2,
-        inception: "2020-10-22",
-        startPrice: 12.40,
-        description: "Tracks the MSCI World Healthcare index for global pharmaceuticals and biotech exposure."
-    },
-    {
-        ticker: "STXSC",
-        name: "Satrix Smart City Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.40,
-        yield: 0.8,
-        inception: "2020-11-20",
-        startPrice: 15.60,
-        description: "Focuses on companies advancing smart city infrastructure, clean energy, and connectivity."
-    },
-    {
-        ticker: "STXIF",
-        name: "Satrix Infrastructure Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 2.4,
-        inception: "2021-02-28",
-        startPrice: 28.50,
-        description: "Tracks global sustainable infrastructure companies in energy, transport, and water."
-    },
-    {
-        ticker: "STXGIF",
-        name: "Satrix Global Infrastructure Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.40,
-        yield: 2.6,
-        inception: "2018-09-25",
-        startPrice: 27.80,
-        description: "Tracks the FTSE Global Core Infrastructure Index for global utility and energy pipelines."
-    },
-    {
-        ticker: "STXWESG",
-        name: "Satrix MSCI World ESG Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 1.3,
-        inception: "2020-09-10",
-        startPrice: 75.60,
-        description: "Tracks global developed markets screened for ESG sustainability metrics."
-    },
-    {
-        ticker: "STXEMG",
-        name: "Satrix MSCI EM ESG Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.40,
-        yield: 1.8,
-        inception: "2020-09-10",
-        startPrice: 18.20,
-        description: "Tracks emerging market equities screened for sustainability and ESG leadership."
-    },
-    {
-        ticker: "STXRAF",
-        name: "Satrix RAFI 40 ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.38,
-        yield: 4.2,
-        inception: "2008-10-16",
-        startPrice: 32.50,
-        description: "Tracks the FTSE/JSE RAFI 40 Index, weighting JSE blue chips based on fundamental metrics (sales, dividends, book value)."
-    },
-    {
-        ticker: "STXJSE",
-        name: "Satrix JSE All Share Feeder ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.25,
-        yield: 3.6,
-        inception: "2021-04-20",
-        startPrice: 65.40,
-        description: "Tracks the JSE All Share Index, representing broad domestic South African equity market performance."
-    },
-    {
-        ticker: "STXSA",
-        name: "Satrix SA Beta ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.20,
-        yield: 3.5,
-        inception: "2021-04-20",
-        startPrice: 15.20,
-        description: "Simple, ultra-low cost SA equity index tracker tracking top JSE counters."
-    },
-    {
-        ticker: "STXGLO",
-        name: "Satrix Global Beta ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.30,
-        yield: 1.5,
-        inception: "2021-04-20",
-        startPrice: 85.40,
-        description: "Provides simple developed market international equity index exposure."
-    },
-    {
-        ticker: "STXEM",
-        name: "Satrix MSCI Emerging Markets ETF",
-        issuer: "Satrix",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.40,
-        yield: 1.9,
-        inception: "2021-04-20",
-        startPrice: 17.20,
-        description: "Tracks emergining market equities index to capture fast-growing international economies in ZAR."
-    },
-    {
-        ticker: "10X500",
-        name: "10X S&P 500 Index ETF",
-        issuer: "10X",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.15,
-        yield: 1.2,
-        inception: "2018-03-01",
-        startPrice: 58.00,
-        description: "Tracks the S&P 500 Index. Formerly CoreShares S&P 500, offering low-cost US exposure."
-    },
-    {
-        ticker: "10XWEAL",
-        name: "10X Wealthy Shares ETF",
-        issuer: "10X",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.30,
-        yield: 4.8,
-        inception: "2019-10-30",
-        startPrice: 15.50,
-        description: "Invests in high-quality dividend-yielding South African companies."
-    },
-    {
-        ticker: "10XSB",
-        name: "10X Scientific Beta Multi-Factor ETF",
-        issuer: "10X",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.40,
-        yield: 3.8,
-        inception: "2019-10-30",
-        startPrice: 16.50,
-        description: "Employs multi-factor indexing to target value, size, momentum, and low-volatility JSE shares."
-    },
-    {
-        ticker: "10XGLO",
-        name: "10X Global Equity ETF",
-        issuer: "10X",
-        assetClass: "Global Equity",
-        risk: "Medium",
-        ter: 0.35,
-        yield: 1.4,
-        inception: "2018-03-14",
-        startPrice: 91.80,
-        description: "Low-cost global developed market index fund tracking major international blue chips."
-    },
-    {
-        ticker: "10XSA",
-        name: "10X SA Equity ETF",
-        issuer: "10X",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.25,
-        yield: 3.5,
-        inception: "2016-05-13",
-        startPrice: 28.20,
-        description: "Tracks broad SA equity benchmarks for solid, diversified domestic exposure."
-    },
-    {
-        ticker: "10XPROP",
-        name: "10X Property Income ETF",
-        issuer: "10X",
-        assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.35,
-        yield: 8.2,
-        inception: "2019-10-30",
-        startPrice: 9.75,
-        description: "High-yield commercial property trust tracker designed for consistent dividend distributions."
-    },
-    {
-        ticker: "10XINFI",
-        name: "10X Inflation Linked Bond ETF",
-        issuer: "10X",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.28,
-        yield: 4.9,
-        inception: "2012-01-26",
-        startPrice: 20.05,
-        description: "Inflation-hedged bond tracker protecting purchasing power against CPI rate shocks."
-    },
-    {
-        ticker: "10XCASH",
-        name: "10X Cash ETF",
-        issuer: "10X",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.12,
-        yield: 8.2,
-        inception: "2015-11-20",
-        startPrice: 10.35,
-        description: "Ultra-low volatility cash-like fund tracking short-term interest rates for compounding yield."
-    },
-    {
-        ticker: "AMIB5",
-        name: "AMI Big5 Index ETF",
-        issuer: "Cloud Atlas",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.75,
-        yield: 2.1,
-        inception: "2018-06-01",
-        startPrice: 12.50,
-        description: "Invests in the largest blue-chip companies across the African continent (outside South Africa)."
-    },
-    {
-        ticker: "AMIRE",
-        name: "AMI Real Estate ETF",
-        issuer: "Cloud Atlas",
-        assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.85,
-        yield: 6.8,
-        inception: "2018-06-01",
-        startPrice: 9.80,
-        description: "African property feeder tracking real estate developments across fast-growing African states."
-    },
-    {
-        ticker: "AMIEQ",
-        name: "AMI Equities ETF",
-        issuer: "Cloud Atlas",
-        assetClass: "Global Equity",
-        risk: "High",
-        ter: 0.75,
-        yield: 2.0,
-        inception: "2018-06-01",
-        startPrice: 11.20,
-        description: "Spans highly active corporate stocks across pan-African stock exchanges."
-    },
-    {
-        ticker: "AMIBND",
-        name: "AMI Sovereign Bonds ETF",
-        issuer: "Cloud Atlas",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.65,
-        yield: 8.8,
-        inception: "2018-06-01",
-        startPrice: 14.50,
-        description: "Tracks high-yielding sovereign debt issues of leading African economies."
+        yield: 9.4,
+        inception: "2012-03-01",
+        startPrice: 87.20,
+        description: "Tracks the FTSE/JSE All Bond Index (ALBI), representing highly liquid sovereign bonds issued by the Republic of South Africa."
     },
     {
         ticker: "ETFEMA",
-        name: "1nvest MSCI EM Asia Feeder ETF",
+        name: "1NVEST MSCI EM Asia Index Feeder ETF ()",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "High",
@@ -1387,208 +483,1228 @@ const etfs = [
         description: "Tracks the MSCI Emerging Markets Asia index, focused heavily on China, Taiwan, and Korea."
     },
     {
-        ticker: "ETFWSR",
-        name: "1nvest MSCI World SRI Feeder ETF",
+        ticker: "ETFGGB",
+        name: "1NVEST Global Government Bond Index Feeder ETF ()",
         issuer: "1nvest",
-        assetClass: "Global Equity",
-        risk: "Medium",
+        assetClass: "Fixed Income",
+        risk: "Low",
         ter: 0.35,
-        yield: 1.3,
-        inception: "2021-02-28",
-        startPrice: 75.60,
-        description: "Tracks the MSCI World SRI Select index, filtering developed markets for high ESG/SRI ratings."
+        yield: 2.8,
+        inception: "2018-03-01",
+        startPrice: 82.30,
+        description: "Tracks the FTSE World Government Bond Index (WGBI) in ZAR. Offers sovereign debt exposure across major developed economies, acting as a Rand hedge."
     },
     {
-        ticker: "ETFGPT",
-        name: "1nvest Global Property Feeder ETF",
+        ticker: "ETFGLD",
+        name: "1nvest Gold",
+        issuer: "1nvest",
+        assetClass: "Commodities",
+        risk: "Medium",
+        ter: 0.35,
+        yield: 0.0,
+        inception: "2010-04-20",
+        startPrice: 379.80,
+        description: "1nvest"
+    },
+    {
+        ticker: "ETFGRE",
+        name: "1NVEST Global REIT Index Feeder ETF ()",
         issuer: "1nvest",
         assetClass: "Real Estate",
         risk: "Medium",
-        ter: 0.40,
-        yield: 3.2,
-        inception: "2018-03-01",
-        startPrice: 31.50,
-        description: "Tracks the S&P Global Property 40 Index for broad Developed Markets commercial REIT exposure."
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 1NVEST Global REIT Index Feeder ETF ()."
     },
     {
-        ticker: "ETFSOV",
-        name: "1nvest SA Sovereign Bond ETF",
+        ticker: "ETFPLD",
+        name: "1nvest Palladium",
         issuer: "1nvest",
-        assetClass: "Fixed Income",
-        risk: "Low",
+        assetClass: "Commodities",
+        risk: "High",
+        ter: 0.35,
+        yield: 0.0,
+        inception: "2014-03-27",
+        startPrice: 184.20,
+        description: "1nvest"
+    },
+    {
+        ticker: "ETFPLT",
+        name: "1nvest Platinum",
+        issuer: "1nvest",
+        assetClass: "Commodities",
+        risk: "High",
+        ter: 0.35,
+        yield: 0.0,
+        inception: "2014-01-28",
+        startPrice: 175.10,
+        description: "Provides liquid ownership of physically-held platinum bullion. Highly responsive to mining labor events and global auto demands."
+    },
+    {
+        ticker: "ETFRHO",
+        name: "1nvest Rhodium",
+        issuer: "1nvest",
+        assetClass: "Commodities",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 1nvest Rhodium."
+    },
+    {
+        ticker: "ETFSAB",
+        name: "ETFSA Balanced Foundation Prescient AMETF ()",
+        issuer: "Prescient",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of ETFSA Balanced Foundation Prescient AMETF ()."
+    },
+    {
+        ticker: "ETFSAP",
+        name: "1NVEST SA Property ETF ()",
+        issuer: "1nvest",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 1NVEST SA Property ETF ()."
+    },
+    {
+        ticker: "ETFSRI",
+        name: "1NVEST MSCI World SRI Index Feeder ETF ()",
+        issuer: "1nvest",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 1NVEST MSCI World SRI Index Feeder ETF ()."
+    },
+    {
+        ticker: "ETFSWX",
+        name: "1nvest Capped SWIX ETF (A)",
+        issuer: "1nvest",
+        assetClass: "SA Equity",
+        risk: "Medium",
         ter: 0.20,
-        yield: 9.4,
-        inception: "2012-03-01",
-        startPrice: 85.40,
-        description: "Sovereign bond tracker offering safe JSE-listed debt yield backed by local government."
+        yield: 3.2,
+        inception: "2016-08-01",
+        startPrice: 13.80,
+        description: "Tracks the FTSE/JSE Shareholder Weighted Top 40 Index, balancing mining/resources weights relative to standard JSE Top 40."
     },
     {
-        ticker: "ETFCAS",
-        name: "1nvest SA Cash ETF",
+        ticker: "ETFT40",
+        name: "1NVEST Top 40 ETF (A)",
+        issuer: "1nvest",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.26,
+        yield: 3.3,
+        inception: "2010-10-18",
+        startPrice: 68.00,
+        description: "Tracks the FTSE/JSE Top 40 Index. Designed to provide institutional and retail investors with simple, direct Top 40 exposure."
+    },
+    {
+        ticker: "ETFUSD",
+        name: "1NVEST ICE US Treasury Short Bond Index Feeder ETF ()",
         issuer: "1nvest",
         assetClass: "Fixed Income",
         risk: "Low",
-        ter: 0.15,
-        yield: 8.1,
-        inception: "2012-03-01",
-        startPrice: 10.10,
-        description: "Compounds monthly cash yields using short-term sovereign money market deposits."
+        ter: 0.30,
+        yield: 4.8,
+        inception: "2020-02-28",
+        startPrice: 17.50,
+        description: "Feeder fund tracking the ICE US Treasury Short Bond Index. Provides ultra-short US Treasury exposure, functioning primarily as a safe liquid Rand-hedge."
     },
     {
-        ticker: "FNBILB",
-        name: "FNB Government Inflation Linked Bond ETF",
+        ticker: "ETFWLD",
+        name: "1NVEST MSCI World Index Feeder ETF ()",
+        issuer: "1nvest",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.30,
+        yield: 1.4,
+        inception: "2018-03-14",
+        startPrice: 92.00,
+        description: "Tracks the MSCI World Index in ZAR. Broad developed market equity exposure managed by 1nvest/Stanlib."
+    },
+    {
+        ticker: "FNB500",
+        name: "FNB S&P 500 Feeder ETF ()",
+        issuer: "FNB",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of FNB S&P 500 Feeder ETF ()."
+    },
+    {
+        ticker: "FNBEMG",
+        name: "FNB MSCI EM Feeder ETF ()",
+        issuer: "FNB",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of FNB MSCI EM Feeder ETF ()."
+    },
+    {
+        ticker: "FNBEQF",
+        name: "FNB Global 1200 Equity Fund of Funds ETF ()",
+        issuer: "FNB",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of FNB Global 1200 Equity Fund of Funds ETF ()."
+    },
+    {
+        ticker: "FNBINF",
+        name: "FNB Government Inflation Linked Bond ETF ()",
         issuer: "FNB",
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 4.9,
-        inception: "2018-05-18",
-        startPrice: 62.50,
-        description: "A feeder bond ETF tracking the JSE inflation-linked bond index for inflation protection."
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of FNB Government Inflation Linked Bond ETF ()."
     },
     {
-        ticker: "FNBGOV",
-        name: "FNB SA Sovereign Bond ETF",
-        issuer: "FNB",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.22,
-        yield: 9.3,
-        inception: "2018-05-18",
-        startPrice: 85.20,
-        description: "Tracks the JSE Government Bond Index for sovereign debt income."
-    },
-    {
-        ticker: "FNBCAS",
-        name: "FNB SA Cash ETF",
-        issuer: "FNB",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.15,
-        yield: 8.0,
-        inception: "2018-05-18",
-        startPrice: 10.05,
-        description: "An ultra-safe cash repository compounding at JSE short-term money market rates."
-    },
-    {
-        ticker: "FNBEQ",
-        name: "FNB SA Equity ETF",
+        ticker: "FNBMID",
+        name: "FNB MidCap ETF ()",
         issuer: "FNB",
         assetClass: "SA Equity",
         risk: "Medium",
-        ter: 0.20,
-        yield: 3.4,
-        inception: "2018-05-18",
-        startPrice: 15.10,
-        description: "Compounds domestic equities tracking the top listed counters on the JSE."
+        ter: 0.45,
+        yield: 3.8,
+        inception: "2012-08-15",
+        startPrice: 7.90,
+        description: "Tracks the JSE Mid Cap Index (shares ranked 41 to 100). Captures medium-sized South African enterprises with high domestic economic sensitivity."
     },
     {
-        ticker: "FNBGLO",
-        name: "FNB Global Equity ETF",
+        ticker: "FNBT40",
+        name: "FNB Top40 ETF ()",
         issuer: "FNB",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.15,
+        yield: 3.5,
+        inception: "2008-11-01",
+        startPrice: 67.80,
+        description: "A low-cost ETF tracking the JSE Top 40 Index. Reinvests or pays out distributions quarterly, managed by Ashburton/FNB."
+    },
+    {
+        ticker: "FNBWDM",
+        name: "FNB MSCI World Feeder ETF ()",
+        issuer: "FNB",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.38,
+        yield: 1.5,
+        inception: "2018-05-18",
+        startPrice: 91.80,
+        description: "A liquid feeder ETF tracking the MSCI World Index. Hedged against Rand weakness, presenting direct exposure to major international blue-chips."
+    },
+    {
+        ticker: "FNBWGB",
+        name: "FNB World Government Bond ETF ()",
+        issuer: "FNB",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.39,
+        yield: 2.7,
+        inception: "2018-05-18",
+        startPrice: 81.90,
+        description: "Feeder ETF tracking the FTSE World Government Bond Index. Balanced debt safety across USA, Europe, Japan, UK."
+    },
+    {
+        ticker: "GLD",
+        name: "NewGold Issuer Ltd.",
+        issuer: "Absa",
+        assetClass: "Commodities",
+        risk: "Medium",
+        ter: 0.40,
+        yield: 0.0,
+        inception: "2004-11-03",
+        startPrice: 382.40,
+        description: "The largest and most liquid ETF in SA. Physically backed by institutional gold bullion stored in secure vaults. Acts as the ultimate hedge against market panic."
+    },
+    {
+        ticker: "GLOBAL",
+        name: "10X Total World Stock Feeder ETF ()",
+        issuer: "10X",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.29,
+        yield: 1.8,
+        inception: "2018-05-17",
+        startPrice: 16.50,
+        description: "Formerly CoreShares Total World Stock ETF. Tracks the FTSE Global All Cap Index, spanning over 9,000 large, mid, and small-cap stocks across 49 countries."
+    },
+    {
+        ticker: "GLODIV",
+        name: "10X S&P Global Dividend Aristocrats ETF ()",
+        issuer: "10X",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.35,
+        yield: 4.1,
+        inception: "2018-02-22",
+        startPrice: 22.80,
+        description: "Tracks S&P Global Dividend Aristocrats Index, focusing on global companies that have maintained or increased dividends for at least 10 consecutive years."
+    },
+    {
+        ticker: "GLPROP",
+        name: "10X S&P Global Property ETF ()",
+        issuer: "10X",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X S&P Global Property ETF ()."
+    },
+    {
+        ticker: "INCOME",
+        name: "10X Income Actively Managed ETF ()",
+        issuer: "10X",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X Income Actively Managed ETF ()."
+    },
+    {
+        ticker: "IVYAI",
+        name: "Ivy EasyETFs AI Innovation Actively Managed ETF ()",
+        issuer: "Ivy",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Ivy EasyETFs AI Innovation Actively Managed ETF ()."
+    },
+    {
+        ticker: "NGPLD",
+        name: "NewGold Palladium Debentures",
+        issuer: "Absa",
+        assetClass: "Commodities",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of NewGold Palladium Debentures."
+    },
+    {
+        ticker: "NGPLT",
+        name: "NewGold Platinum Debentures",
+        issuer: "Absa",
+        assetClass: "Commodities",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of NewGold Platinum Debentures."
+    },
+    {
+        ticker: "ORBIGG",
+        name: "Oribi Global Growth Prescient AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Oribi Global Growth Prescient AMETF ()."
+    },
+    {
+        ticker: "OYSTER",
+        name: "ETFSA Oyster Global Balanced Prescient AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of ETFSA Oyster Global Balanced Prescient AMETF ()."
+    },
+    {
+        ticker: "PANDA",
+        name: "Prescient China Balanced Feeder Actively Managed ETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Prescient China Balanced Feeder Actively Managed ETF ()."
+    },
+    {
+        ticker: "PBLNCD",
+        name: "Prescient Balanced Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Prescient Balanced Feeder AMETF ()."
+    },
+    {
+        ticker: "PCWGE",
+        name: "Wealth Global Equity CoreSolutions AMETF ()",
+        issuer: "Wealth",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Wealth Global Equity CoreSolutions AMETF ()."
+    },
+    {
+        ticker: "PIPETF",
+        name: "Prescient Income Provider Feeder Actively Managed ETF ()",
+        issuer: "Prescient",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Prescient Income Provider Feeder Actively Managed ETF ()."
+    },
+    {
+        ticker: "PMXINC",
+        name: "PortfolioMetrix Active Income Prescient Actively Managed ETF ()",
+        issuer: "Prescient",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of PortfolioMetrix Active Income Prescient Actively Managed ETF ()."
+    },
+    {
+        ticker: "PREGIP",
+        name: "Prescient Global Income Provider Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Prescient Global Income Provider Feeder AMETF ()."
+    },
+    {
+        ticker: "RFFI",
+        name: "RealFin Fixed Income AMETF ()",
+        issuer: "RealFin",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of RealFin Fixed Income AMETF ()."
+    },
+    {
+        ticker: "RWAGP",
+        name: "Reitway Global Property Actively Managed Prescient ETF ()",
+        issuer: "Prescient",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Reitway Global Property Actively Managed Prescient ETF ()."
+    },
+    {
+        ticker: "RWDVF",
+        name: "Reitway Global Property Diversified Prescient ETF ()",
+        issuer: "Prescient",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Reitway Global Property Diversified Prescient ETF ()."
+    },
+    {
+        ticker: "RWESG",
+        name: "Reitway Global Property ESG Prescient ETF ()",
+        issuer: "Prescient",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Reitway Global Property ESG Prescient ETF ()."
+    },
+    {
+        ticker: "RWGPR",
+        name: "Reitway Global Property Prescient ETF ()",
+        issuer: "Prescient",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Reitway Global Property Prescient ETF ()."
+    },
+    {
+        ticker: "RWINC",
+        name: "REITWAY Global Property Income Prescient ETF ()",
+        issuer: "Prescient",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of REITWAY Global Property Income Prescient ETF ()."
+    },
+    {
+        ticker: "SAIA2",
+        name: "Satrix Alsi Index Fund (A2)",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Alsi Index Fund (A2)."
+    },
+    {
+        ticker: "STX40",
+        name: "Satrix 40 ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.10,
+        yield: 3.4,
+        inception: "2000-11-27",
+        startPrice: 68.50,
+        description: "Tracks the FTSE/JSE Top 40 Index, representing the largest 40 companies by market capitalisation listed on the JSE. A cornerstone of local equity portfolios."
+    },
+    {
+        ticker: "STX500",
+        name: "Satrix S&P 500 Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 1.2,
+        inception: "2017-07-25",
+        startPrice: 58.10,
+        description: "A JSE-listed feeder fund investing directly into the S&P 500 ETF. Simple ZAR gateway to the United States economy."
+    },
+    {
+        ticker: "STXACW",
+        name: "Satrix MSCI ACWI Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix MSCI ACWI Feeder ETF ()."
+    },
+    {
+        ticker: "STXCAP",
+        name: "Satrix Capped All Share ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Capped All Share ETF ()."
+    },
+    {
+        ticker: "STXCHN",
+        name: "Satrix MSCI China Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.55,
+        yield: 1.6,
+        inception: "2020-07-22",
+        startPrice: 42.10,
+        description: "Tracks the MSCI China Index, supplying exposure to China"
+    },
+    {
+        ticker: "STXDIV",
+        name: "Satrix Divi Plus ETF (A)",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.41,
+        yield: 6.8,
+        inception: "2007-08-31",
+        startPrice: 3.20,
+        description: "Invests in 30 JSE-listed companies selected based on their high anticipated dividend yields. Designed as a yield maximiser."
+    },
+    {
+        ticker: "STXEME",
+        name: "Satrix MSCI EM ESG Enhanced Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix MSCI EM ESG Enhanced Feeder ETF ()."
+    },
+    {
+        ticker: "STXEMG",
+        name: "Satrix MSCI Emerging Markets Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.40,
+        yield: 1.8,
+        inception: "2020-09-10",
+        startPrice: 18.20,
+        description: "Tracks emerging market equities screened for sustainability and ESG leadership."
+    },
+    {
+        ticker: "STXESG",
+        name: "Satrix MSCI World ESG Enhanced Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.40,
+        yield: 2.8,
+        inception: "2020-09-08",
+        startPrice: 18.50,
+        description: "Tracks JSE listed companies with enhanced environmental, social, and governance (ESG) profiles while filtering out heavy carbon and controversial weapon sectors."
+    },
+    {
+        ticker: "STXEUR",
+        name: "Satrix Stoxx Europe 600 Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Stoxx Europe 600 Feeder ETF ()."
+    },
+    {
+        ticker: "STXFIN",
+        name: "Satrix FINI ETF (A)",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "High",
+        ter: 0.43,
+        yield: 4.8,
+        inception: "2002-11-08",
+        startPrice: 19.30,
+        description: "Tracks the FTSE/JSE Capped Financial 15 Index. Features exposure to SA"
+    },
+    {
+        ticker: "STXGBD",
+        name: "Satrix Global Aggregate Bond Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Global Aggregate Bond Feeder ETF ()."
+    },
+    {
+        ticker: "STXGLB",
+        name: "Satrix Global Balanced Fund of Funds ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Global Balanced Fund of Funds ETF ()."
+    },
+    {
+        ticker: "STXGLP",
+        name: "Satrix Global Property Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Real Estate",
+        risk: "Medium",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Global Property Feeder ETF ()."
+    },
+    {
+        ticker: "STXGOV",
+        name: "Satrix SA Bond Portfolio ETF ()",
+        issuer: "Satrix",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 9.2,
+        inception: "2020-02-28",
+        startPrice: 86.80,
+        description: "Invests in South African government bonds. Tracks the S&P South Africa Sovereign Bond 1+ Year Index for high-income yield."
+    },
+    {
+        ticker: "STXGVI",
+        name: "Satrix GOVI ETF ()",
+        issuer: "Satrix",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix GOVI ETF ()."
+    },
+    {
+        ticker: "STXID",
+        name: "Satrix Inclusion and Diversity ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Inclusion and Diversity ETF ()."
+    },
+    {
+        ticker: "STXIFR",
+        name: "Satrix Global Infrastructure Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Global Infrastructure Feeder ETF ()."
+    },
+    {
+        ticker: "STXILB",
+        name: "Satrix ILBI ETF (A)",
+        issuer: "Satrix",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 5.1,
+        inception: "2019-09-08",
+        startPrice: 62.40,
+        description: "Tracks the FTSE/JSE Inflation-Linked Government Bond Index. Principal values and coupon distributions are adjusted for CPI, hedging inflation."
+    },
+    {
+        ticker: "STXINC",
+        name: "Satrix Income Actively Managed Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Income Actively Managed Feeder ETF ()."
+    },
+    {
+        ticker: "STXIND",
+        name: "Satrix Capped INDI ETF (A)",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "High",
+        ter: 0.43,
+        yield: 1.8,
+        inception: "2002-11-08",
+        startPrice: 98.40,
+        description: "Tracks the FTSE/JSE Capped Industrial 25 Index. Highly concentrated in South Africa"
+    },
+    {
+        ticker: "STXJGE",
+        name: "Satrix JSE Global Equity ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix JSE Global Equity ETF ()."
+    },
+    {
+        ticker: "STXJPN",
+        name: "Satrix MSCI Japan Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix MSCI Japan Feeder ETF ()."
+    },
+    {
+        ticker: "STXLVL",
+        name: "Satrix Low Volatility ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Low Volatility ETF ()."
+    },
+    {
+        ticker: "STXMMT",
+        name: "Satrix Momentum ETF (A)",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Momentum ETF (A)."
+    },
+    {
+        ticker: "STXNAM",
+        name: "Satrix S&P Namibia Bond ETF ()",
+        issuer: "Satrix",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix S&P Namibia Bond ETF ()."
+    },
+    {
+        ticker: "STXNDA",
+        name: "Satrix MSCI India Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix MSCI India Feeder ETF ()."
+    },
+    {
+        ticker: "STXNDQ",
+        name: "Satrix Nasdaq 100 ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.48,
+        yield: 0.0,
+        inception: "2018-09-25",
+        startPrice: 110.00,
+        description: "Tracks the Nasdaq 100 Index, representing the 100 largest non-financial US companies. Highly focused on technology and growth giants."
+    },
+    {
+        ticker: "STXPRO",
+        name: "Satrix Property ETF (A)",
+        issuer: "Satrix",
+        assetClass: "Real Estate",
+        risk: "High",
+        ter: 0.29,
+        yield: 7.9,
+        inception: "2017-09-22",
+        startPrice: 11.40,
+        description: "Tracks the S&P South Africa Composite Property Capped Index, supplying high dividend yield from commercial, retail, and industrial REITs listed on the JSE."
+    },
+    {
+        ticker: "STXQUA",
+        name: "Satrix Quality South Africa ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.40,
+        yield: 3.9,
+        inception: "2017-09-22",
+        startPrice: 8.50,
+        description: "Tracks an index of SA companies scored on "
+    },
+    {
+        ticker: "STXRAF",
+        name: "Satrix RAFI 40 ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.38,
+        yield: 4.2,
+        inception: "2008-10-16",
+        startPrice: 32.50,
+        description: "Tracks the FTSE/JSE RAFI 40 Index, weighting JSE blue chips based on fundamental metrics (sales, dividends, book value)."
+    },
+    {
+        ticker: "STXRES",
+        name: "Satrix RESI ETF (A)",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "High",
+        ter: 0.43,
+        yield: 4.2,
+        inception: "2002-11-08",
+        startPrice: 48.70,
+        description: "Tracks the FTSE/JSE Capped Resources 10 Index. Volatile exposure to SA"
+    },
+    {
+        ticker: "STXSAI",
+        name: "Satrix SA Income Actively Managed ETF ()",
+        issuer: "Satrix",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix SA Income Actively Managed ETF ()."
+    },
+    {
+        ticker: "STXSHA",
+        name: "Satrix Shariah Top 40 ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Shariah Top 40 ETF ()."
+    },
+    {
+        ticker: "STXTRA",
+        name: "Satrix TRACI 3 Month ETF ()",
+        issuer: "10X",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.12,
+        yield: 8.2,
+        inception: "2015-11-20",
+        startPrice: 10.40,
+        description: "Tracks the Three-Month Asset Class Short-Term Interest Rate Index (TRACI). Offers cash-like yields and near-zero volatility, compounding steadily."
+    },
+    {
+        ticker: "STXVEQ",
+        name: "Satrix Value Equity ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix Value Equity ETF ()."
+    },
+    {
+        ticker: "STXWDM",
+        name: "Satrix MSCI World Feeder ETF ()",
+        issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "Medium",
         ter: 0.35,
         yield: 1.4,
-        inception: "2018-05-18",
-        startPrice: 91.20,
-        description: "Global developed market index feeder tracking international corporates in Rands."
+        inception: "2017-07-25",
+        startPrice: 92.40,
+        description: "Feeder fund tracking the MSCI World Index. Offers broad-based global exposure to developed market giants (USA, Japan, Europe, UK)."
     },
     {
-        ticker: "STANINF",
-        name: "Stanlib Inflation Linked Bond ETF",
-        issuer: "Stanlib",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.26,
-        yield: 5.1,
-        inception: "2009-05-18",
-        startPrice: 66.90,
-        description: "Inflation-shielded bond tracker managed by Stanlib for steady purchasing-power compound."
+        ticker: "STXWIS",
+        name: "Satrix MSCI World Islamic Feeder ETF ()",
+        issuer: "Satrix",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Satrix MSCI World Islamic Feeder ETF ()."
     },
     {
-        ticker: "STANEQ",
-        name: "Stanlib SA Equity ETF",
-        issuer: "Stanlib",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.22,
-        yield: 3.5,
-        inception: "2010-10-01",
-        startPrice: 67.85,
-        description: "Broad SA blue-chip equity tracker tracking larger capitalisation stocks on the JSE."
+        ticker: "SYFANG",
+        name: "Sygnia Itrix FANG.AI Actively Managed ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Sygnia Itrix FANG.AI Actively Managed ETF ()."
     },
     {
-        ticker: "STANGLO",
-        name: "Stanlib Global Equity ETF",
-        issuer: "Stanlib",
+        ticker: "SYG4IR",
+        name: "Sygnia Itrix 4th Industrial Rev Glb Eqt Actively Managed ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.57,
+        yield: 0.5,
+        inception: "2016-12-06",
+        startPrice: 42.40,
+        description: "Tracks the Kensho New Economies Composite Index. Focuses on disruptive technology sectors: AI, robotics, genomics, clean energy, space exploration, and 3D printing."
+    },
+    {
+        ticker: "SYG500",
+        name: "Sygnia Itrix S&P 500 ETF ()",
+        issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
-        ter: 0.38,
-        yield: 1.3,
-        inception: "2010-10-01",
-        startPrice: 91.50,
-        description: "Offshore developed equities feeder managed by Stanlib for solid long-term Rand-hedge growth."
+        ter: 0.20,
+        yield: 1.1,
+        inception: "2017-10-30",
+        startPrice: 58.50,
+        description: "Invests directly in the 500 largest US companies listed on the S&P 500 index. Highly liquid, representing broad US corporate strength."
     },
     {
-        ticker: "STANPT",
-        name: "Stanlib Property ETF",
-        issuer: "Stanlib",
+        ticker: "SYGCN",
+        name: "Sygnia Itrix MSCI China Feeder ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Sygnia Itrix MSCI China Feeder ETF ()."
+    },
+    {
+        ticker: "SYGEMF",
+        name: "Sygnia Itrix MSCI Emerging Markets 50 ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Sygnia Itrix MSCI Emerging Markets 50 ETF ()."
+    },
+    {
+        ticker: "SYGESG",
+        name: "Sygnia Itrix S&P Global 1200 ESG ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Sygnia Itrix S&P Global 1200 ESG ETF ()."
+    },
+    {
+        ticker: "SYGEU",
+        name: "Sygnia Itrix Euro stoxx 50 ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.48,
+        yield: 2.9,
+        inception: "2008-04-01",
+        startPrice: 84.50,
+        description: "Tracks the Euro Stoxx 50 Index, capturing the performance of Europe"
+    },
+    {
+        ticker: "SYGH",
+        name: "Sygnia Itrix Health Innovation Actively Managed ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.50,
+        yield: 1.2,
+        inception: "2020-10-22",
+        startPrice: 12.30,
+        description: "Tracks the Solactive Developed Markets Healthcare 150 Index, gathering global pharmaceuticals, biotechnology, and medical device giants."
+    },
+    {
+        ticker: "SYGJP",
+        name: "Sygnia Itrix MSCI Japan ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.48,
+        yield: 1.9,
+        inception: "2008-04-01",
+        startPrice: 19.50,
+        description: "Tracks the MSCI Japan Index, providing direct exposure to Japan"
+    },
+    {
+        ticker: "SYGP",
+        name: "Sygnia Itrix Global Property ETF ()",
+        issuer: "Sygnia",
         assetClass: "Real Estate",
-        risk: "High",
-        ter: 0.30,
-        yield: 7.9,
-        inception: "2013-02-14",
-        startPrice: 18.85,
-        description: "Stanlib property ETF tracking the FTSE/JSE Listed Property index for rental dividends."
+        risk: "Medium",
+        ter: 0.43,
+        yield: 3.2,
+        inception: "2017-10-30",
+        startPrice: 31.80,
+        description: "Tracks the S&P Global Property 40 Index, representing a basket of 40 of the largest and most liquid global real estate corporations."
     },
     {
-        ticker: "GLDSVR",
-        name: "NewGold Silver ETF",
-        issuer: "Absa",
-        assetClass: "Commodities",
-        risk: "High",
+        ticker: "SYGT40",
+        name: "Sygnia Itrix Top 40 ETF ()",
+        issuer: "Sygnia",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.19,
+        yield: 3.3,
+        inception: "2017-10-30",
+        startPrice: 15.60,
+        description: "Tracks the JSE Top 40 Index. Provides liquid and low-cost exposure to blue-chip South African corporates."
+    },
+    {
+        ticker: "SYGUK",
+        name: "Sygnia Itrix FTSE 100 ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.48,
+        yield: 3.6,
+        inception: "2008-04-01",
+        startPrice: 182.20,
+        description: "Tracks the FTSE 100 Index. Offers exposure to the 100 largest blue-chip entities listed on the London Stock Exchange."
+    },
+    {
+        ticker: "SYGUS",
+        name: "Sygnia Itrix MSCI USA Index ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "Medium",
         ter: 0.40,
-        yield: 0.0,
-        inception: "2015-08-01",
-        startPrice: 85.50,
-        description: "Vault-stored physical silver Good Delivery bullion spot price tracker managed by Absa."
+        yield: 1.1,
+        inception: "2008-04-01",
+        startPrice: 112.50,
+        description: "Feeder fund tracking the MSCI USA Index. Spans over 600 large and mid-cap companies in the US equity markets."
     },
     {
-        ticker: "ETFSVR",
-        name: "1nvest Silver ETF",
-        issuer: "1nvest",
-        assetClass: "Commodities",
+        ticker: "SYGWD",
+        name: "Sygnia Itrix MSCI World Index ETF ()",
+        issuer: "Sygnia",
+        assetClass: "Global Equity",
+        risk: "Medium",
+        ter: 0.43,
+        yield: 1.3,
+        inception: "2008-04-01",
+        startPrice: 93.10,
+        description: "One of SA"
+    },
+    {
+        ticker: "TBIGTF",
+        name: "AMETF TBI Global Targeted Yield UCITS Fund",
+        issuer: "TBI",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of AMETF TBI Global Targeted Yield UCITS Fund."
+    },
+    {
+        ticker: "TBIMAI",
+        name: "AMETF TBI Global Multi-Asset Income Fund",
+        issuer: "TBI",
+        assetClass: "Fixed Income",
+        risk: "Low",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of AMETF TBI Global Multi-Asset Income Fund."
+    },
+    {
+        ticker: "VUNGLE",
+        name: "Vunani Global Equity Prescient Feeder AMETF ()",
+        issuer: "Prescient",
+        assetClass: "Global Equity",
         risk: "High",
-        ter: 0.35,
+        ter: 0.25,
         yield: 0.0,
-        inception: "2015-08-01",
-        startPrice: 85.00,
-        description: "Physically vault-stored silver Good Delivery bullion spot price tracker managed by 1nvest."
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of Vunani Global Equity Prescient Feeder AMETF ()."
     },
     {
-        ticker: "NFILBT2",
-        name: "NewFunds Inflation Linked Bond ETF 2",
-        issuer: "NewFunds",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.28,
-        yield: 4.8,
-        inception: "2012-01-26",
-        startPrice: 19.20,
-        description: "Secondary series inflation-hedged bond tracker managed by NewFunds."
+        ticker: "WNXT40",
+        name: "10X Wealth Next 40 Equal Weighted ETF ()",
+        issuer: "10X",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X Wealth Next 40 Equal Weighted ETF ()."
     },
     {
-        ticker: "NFGOVI2",
-        name: "NewFunds Sovereign GOVI ETF 2",
-        issuer: "NewFunds",
-        assetClass: "Fixed Income",
-        risk: "Low",
-        ter: 0.22,
-        yield: 9.2,
-        inception: "2012-01-26",
-        startPrice: 85.10,
-        description: "Secondary series GOVI bond tracker managed by NewFunds."
+        ticker: "WTOP20",
+        name: "10X Wealth Top 20 Capped ETF ()",
+        issuer: "10X",
+        assetClass: "SA Equity",
+        risk: "Medium-High",
+        ter: 0.25,
+        yield: 0.0,
+        inception: "2021-06-30",
+        startPrice: 50.00,
+        description: "Tracks the index performance of 10X Wealth Top 20 Capped ETF ()."
+    },
+    {
+        ticker: "STXTEST",
+        name: "Satrix Test ETF ()",
+        issuer: "Satrix",
+        assetClass: "SA Equity",
+        risk: "Medium",
+        ter: 0.15,
+        yield: 3.0,
+        inception: "2026-01-01",
+        startPrice: 50.00,
+        description: "Manually added Test ETF tracking diversified benchmarks."
     }
 ];
 
@@ -1608,7 +1724,7 @@ function createRandomGenerator(seedString) {
 
 // Generate price series over 250 trading days for each ETF
 function generatePriceHistory(etf) {
-    const days = 250;
+    const days = 750;
     const rng = createRandomGenerator(etf.ticker);
     
     // Determine macro growth rates and volatilities per asset class
@@ -1630,9 +1746,12 @@ function generatePriceHistory(etf) {
         if (etf.ticker.includes("4IR")) {
             annualGrowth = 0.19;
             annualVolatility = 0.25;
-        } else if (etf.ticker.includes("CHN") || etf.ticker.includes("INDY") || etf.ticker.includes("EM")) {
-            annualGrowth = 0.12;
-            annualVolatility = 0.24;
+        } else if (etf.ticker.includes("CHN")) {
+            annualGrowth = -0.1387; // Realistic MSCI China drawdown (-13.87%)
+            annualVolatility = 0.22;
+        } else if (etf.ticker.includes("INDY") || etf.ticker.includes("EM")) {
+            annualGrowth = 0.08;
+            annualVolatility = 0.18;
         } else {
             annualGrowth = 0.14;
             annualVolatility = 0.15;
@@ -1641,7 +1760,7 @@ function generatePriceHistory(etf) {
         annualGrowth = 0.03;
         annualVolatility = 0.18;
     } else if (etf.assetClass === "Fixed Income") {
-        if (etf.ticker.includes("TRACI")) {
+        if (etf.ticker.includes("STXTRA")) {
             annualGrowth = 0.082;
             annualVolatility = 0.008; // Cash: extremely low vol, steady compound
         } else if (etf.ticker.includes("USD") || etf.ticker.includes("GGB") || etf.ticker.includes("WGB")) {
@@ -1686,6 +1805,20 @@ function generatePriceHistory(etf) {
         prices.push(parseFloat(currentPrice.toFixed(2)));
     }
     
+    // For China ETFs (STXCHN, SYGCN), enforce real market 1-year drawdown (-13.87%)
+    if (etf.ticker === "STXCHN" || etf.ticker === "SYGCN") {
+        const p250 = prices[prices.length - 250];
+        const targetCurrent = p250 * (1 - 0.1387);
+        const startIdx = prices.length - 249;
+        const startP = prices[startIdx - 1];
+        const stepRatio = Math.pow(targetCurrent / startP, 1 / 249);
+        let runP = startP;
+        for (let i = startIdx; i < prices.length; i++) {
+            runP *= stepRatio;
+            prices[i] = parseFloat(runP.toFixed(2));
+        }
+    }
+
     return prices;
 }
 
@@ -1722,7 +1855,7 @@ function enrichEtfMetadata(etf) {
         freq = "Quarterly";
         months = "Mar • Jun • Sep • Dec";
     } else if (etf.assetClass === "Fixed Income") {
-        if (etf.ticker.includes("TRACI")) {
+        if (etf.ticker.includes("STXTRA")) {
             freq = "Monthly";
             months = "Monthly compounding";
         } else {
@@ -1889,7 +2022,7 @@ function enrichEtfMetadata(etf) {
         ];
 
         let selectedPool = [...bondPool];
-        if (etf.ticker.includes("TRACI")) {
+        if (etf.ticker.includes("STXTRA")) {
             selectedPool = bondPool.filter(h => h.name.includes("NCD"));
         } else if (etf.ticker.includes("USD") || etf.ticker.includes("GGB") || etf.ticker.includes("WGB")) {
             selectedPool = bondPool.filter(h => h.name.includes("US") || rng() > 0.7);
@@ -1937,30 +2070,41 @@ etfs.forEach(etf => {
     const d30 = etf.history[etf.history.length - 21] || etf.history[0];
     const d90 = etf.history[etf.history.length - 63] || etf.history[0];
     const d180 = etf.history[etf.history.length - 126] || etf.history[0];
-    const d250 = etf.history[0];
+    const d250 = etf.history[etf.history.length - 250] || etf.history[0];
     
     etf.r30 = parseFloat(((current - d30) / d30 * 100).toFixed(2));
     etf.r90 = parseFloat(((current - d90) / d90 * 100).toFixed(2));
     etf.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
-    etf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2)); // Approx 1-Year return
+    if (etf.history.length >= 250) {
+        const d250 = etf.history[etf.history.length - 250];
+        etf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+    } else {
+        etf.r250 = null;
+    }
+    if (etf.history.length >= 750) {
+        const d750 = etf.history[etf.history.length - 750];
+        etf.r750 = parseFloat(((current - d750) / d750 * 100).toFixed(2));
+    } else {
+        etf.r750 = null;
+    }
 });
 
 // Predefined investment portfolios
-const portfolios = [
+window.portfolios = [
     {
         id: "aggressive",
         name: "Aggressive Portfolio",
         tagline: "Capital Maximiser",
         risk: "High",
-        description: "Optimised for aggressive wealth compounding. Heavily exposes capital to global disruptive tech indices, high-growth emerging markets (China/India), and volatile JSE mining commodity assets. Features maximum capital growth potential with corresponding volatility.",
-        rationale: "Designed for younger investors with a multi-decade time horizon who can comfortably withstand steep short-term market corrections. By avoiding fixed income and prioritizing high-beta equities (such as Sygnia 4IR Tech and Satrix Resources) alongside physically backed platinum, this portfolio capitalizes on secular growth trends and commodities supercycles. Global feeder funds also act as a shield against structural depreciation of the South African Rand.",
+        description: "Optimised for maximum wealth compounding. Concentrates capital in the highest-growth global equity sectors — tech, US large cap, Nasdaq 100, and emerging India — with a tactical gold allocation for volatility dampening. Designed for investors seeking peak long-term returns.",
+        rationale: "Built for aggressive investors with a multi-decade horizon who can tolerate severe short-term drawdowns. Anchored by Sygnia 4IR Tech (30%) and S&P 500 (25%) for dominant US and disruptive-tech exposure, supplemented by Nasdaq 100 (15%) and MSCI India (10%) for additional growth vectors. Satrix Industrial (10%) adds JSE blue-chip exposure, while gold bullion (10%) provides a non-correlated safe haven that historically rallies during equity stress. Zero exposure to fixed income, property, or low-growth commodities ensures the portfolio remains fully allocated to capital appreciation.",
         allocations: {
-            "SYG4IR": 30, // 30% Global Tech
-            "SYG500": 20, // 20% US Large Cap
-            "STXRES": 15, // 15% SA Mining / Resources
-            "STXINDY": 15, // 15% Emerging India Feeder
-            "STXIND": 10,  // 10% SA Industrial giants
-            "PLT": 10     // 10% Platinum commodity
+            "SYG4IR": 30, // 30% Global Tech (19% growth)
+            "SYG500": 25, // 25% US Large Cap (14% growth)
+            "STXNDQ": 15, // 15% Nasdaq 100 (14% growth)
+            "STXNDA": 10, // 10% Emerging India Feeder (14% growth)
+            "STXIND": 10,  // 10% SA Industrial giants (11% growth)
+            "GLD": 10      // 10% Gold bullion (22% growth)
         }
     },
     {
@@ -1984,12 +2128,12 @@ const portfolios = [
         tagline: "Capital Preserver",
         risk: "Low-Medium",
         description: "Emphasizes capital preservation, income safety, and purchasing-power defense. Balanced heavily toward high-yielding SA government bonds, inflation-linked assets, cash, and global sovereigns to shield against Rand shocks.",
-        rationale: "Perfect for pre-retirement planning or capital storage. The portfolio prioritizes stable fixed-income assets. South African Government Bonds (STGVI) provide high nominal interest yields (9%+), while Inflation-Linked Bonds (STXILB) protect purchasing power against rising local consumer prices (CPI). A substantial cash buffer (TRACI) eliminates capital risk, while 1nvest US Treasuries (ETFUSD) act as a liquidity anchor that spikes in Rand value during global market flights to safety.",
+        rationale: "Perfect for pre-retirement planning or capital storage. The portfolio prioritizes stable fixed-income assets. South African Government Bonds (STXGVI) provide high nominal interest yields (9%+), while Inflation-Linked Bonds (STXILB) protect purchasing power against rising local consumer prices (CPI). A substantial cash buffer (STXTRA) eliminates capital risk, while Satrix Government Bond Index ETF (STXGOV) acts as a high-yielding sovereign bond anchor.",
         allocations: {
-            "STGVI": 25,  // 25% JSE Government Bonds (9.5% yield)
-            "TRACI": 25,  // 25% Cash / Money Market
+            "STXGVI": 25,  // 25% JSE Government Bonds (9.5% yield)
+            "STXTRA": 25,  // 25% Cash / Money Market
             "STXILB": 20, // 20% Inflation-Linked Sovereign Bonds
-            "ETFUSD": 15, // 15% US Treasuries (ZAR Rand-Hedge)
+            "STXGOV": 15, // 15% SA Sovereign Bonds (9.5% yield)
             "STX40": 10,  // 10% SA Equities (conservative growth)
             "GLD": 5      // 5% Gold hedging
         }
@@ -2004,8 +2148,8 @@ const portfolios = [
         allocations: {
             "STXDIV": 30,  // 30% High Yield SA Equities (6.8% yield)
             "STXPRO": 25,  // 25% SA Property Trusts (7.9% yield)
-            "STGVI": 25,   // 25% Sovereign Debt (9.5% yield)
-            "TRACI": 15,   // 15% Cash Yield (8.2% yield)
+            "STXGVI": 25,   // 25% Sovereign Debt (9.5% yield)
+            "STXTRA": 15,   // 15% Cash Yield (8.2% yield)
             "SYGP": 5      // 5% Global Property
         }
     }

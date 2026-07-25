@@ -1,11 +1,14 @@
 {
   "name": "jse-etf-analyzer-backend",
   "version": "1.0.0",
-  "description": "Database seeding and daily price scheduler utilities for JSE ETF Investment Dashboard",
-  "main": "daily_updater.js",
+  "description": "JSE ETF Investment Dashboard — web server, price scheduler, and database seeding utilities",
+  "main": "server.js",
   "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "scheduler": "node daily_updater.js",
     "seed": "node seed_database.js",
-    "start": "node daily_updater.js"
+    "seed:holdings": "node seed_holdings.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.8",
@@ -13,3 +16,4 @@
     "node-cron": "^3.0.3"
   }
 }
+

@@ -13,8 +13,119 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Custom Landing Page Styling -->
     <link rel="stylesheet" href="landing.css">
+    <script>
+        (function() {
+            var theme = localStorage.getItem('jse_theme');
+            if (!theme) theme = 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            document.addEventListener('DOMContentLoaded', function() {
+                var icons = document.querySelectorAll('.theme-toggle-icon');
+                for (var i = 0; i < icons.length; i++) {
+                    icons[i].setAttribute('data-lucide', theme === 'dark' ? 'moon' : 'sun');
+                }
+                if (window.lucide) window.lucide.createIcons();
+            });
+        })();
+        function toggleTheme() {
+            var html = document.documentElement;
+            var current = html.getAttribute('data-theme') || 'dark';
+            var next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('jse_theme', next);
+            var icons = document.querySelectorAll('.theme-toggle-icon');
+            for (var i = 0; i < icons.length; i++) {
+                icons[i].setAttribute('data-lucide', next === 'dark' ? 'moon' : 'sun');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+    </script>
+    <style>
+        .session-banner {
+            position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+            z-index: 999; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35);
+            border-radius: 50px; padding: 10px 24px; font-size: 13px;
+            font-family: 'Outfit', sans-serif; color: #00f2fe;
+            display: none; align-items: center; gap: 10px;
+            backdrop-filter: blur(12px); box-shadow: 0 0 24px rgba(0,242,254,0.15);
+            animation: bannerFadeIn 0.4s ease;
+        }
+        .session-banner.show { display: flex; }
+        @keyframes bannerFadeIn { from { opacity:0; transform: translateX(-50%) translateY(-8px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+        .session-banner a { color: #fff; font-weight: 700; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.4); }
+        .session-banner a:hover { color: #00f2fe; }
+        .session-banner-email { opacity: 0.7; font-size: 11px; }
+        .landing-auth-card {
+            background: rgba(13,17,35,0.9); border: 1px solid rgba(0,242,254,0.18); border-radius: 20px;
+            padding: 36px 32px 32px; width: 100%; max-width: 380px;
+            backdrop-filter: blur(24px); box-shadow: 0 8px 48px rgba(0,0,0,0.5), 0 0 60px rgba(0,242,254,0.06);
+            position: relative; flex-shrink: 0;
+        }
+        .auth-card-glow {
+            position: absolute; top: -40px; right: -40px; width: 200px; height: 200px;
+            background: radial-gradient(circle, rgba(0,242,254,0.12) 0%, transparent 70%);
+            pointer-events: none; border-radius: 50%;
+        }
+        .auth-card-header { text-align: center; margin-bottom: 24px; }
+        .auth-card-header h3 { font-size: 20px; font-weight: 700; color: #f1f5f9; margin: 0 0 4px; }
+        .auth-card-header p { font-size: 12px; color: #64748b; margin: 0; }
+        .auth-tabs {
+            display: flex; background: rgba(255,255,255,0.04); border-radius: 10px;
+            padding: 4px; margin-bottom: 20px; gap: 4px;
+        }
+        .auth-tab-btn {
+            flex: 1; background: transparent; border: none; border-radius: 8px;
+            padding: 8px; font-family: 'Outfit', sans-serif; font-size: 13px;
+            font-weight: 600; color: #64748b; cursor: pointer; transition: all 0.25s ease;
+        }
+        .auth-tab-btn.active { background: rgba(0,242,254,0.12); color: #00f2fe; box-shadow: 0 0 16px rgba(0,242,254,0.1); }
+        .auth-tab-btn:hover:not(.active) { color: #94a3b8; }
+        .auth-form { display: flex; flex-direction: column; gap: 14px; }
+        .auth-form.hidden { display: none; }
+        .auth-input-group { position: relative; }
+        .auth-input-icon {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: #475569; width: 16px; height: 16px;
+        }
+        .auth-input {
+            width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px; padding: 12px 14px 12px 40px; font-family: 'Outfit', sans-serif;
+            font-size: 14px; color: #e2e8f0; outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease; box-sizing: border-box;
+        }
+        .auth-input::placeholder { color: #475569; }
+        .auth-input:focus { border-color: rgba(0,242,254,0.5); box-shadow: 0 0 0 3px rgba(0,242,254,0.08); }
+        .auth-submit-btn {
+            width: 100%; padding: 13px; border: none; border-radius: 10px;
+            background: linear-gradient(135deg, #00f2fe, #4facfe); color: #030712;
+            font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 700;
+            cursor: pointer; transition: all 0.25s ease; letter-spacing: 0.3px;
+        }
+        .auth-submit-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 24px rgba(0,242,254,0.4); }
+        .auth-submit-btn:active { transform: translateY(0); }
+        .auth-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .auth-status-msg {
+            font-size: 12px; text-align: center; padding: 8px 12px;
+            border-radius: 8px; margin-bottom: 4px; display: none;
+        }
+        .auth-status-msg.show { display: block; }
+        .auth-status-msg.error { background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+        .auth-status-msg.success { background: rgba(16,185,129,0.1); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.2); }
+        .auth-status-msg.loading { background: rgba(0,242,254,0.08); color: #67e8f9; border: 1px solid rgba(0,242,254,0.15); }
+        .auth-trust-row {
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px; margin-top: 14px; font-size: 11px; color: #334155;
+        }
+        .auth-trust-row i { width: 12px; height: 12px; color: #10b981; }
+    </style>
 </head>
 <body>
+
+    <!-- Session Banner: shown when user already has an active session -->
+    <div class="session-banner" id="session-banner">
+        <i data-lucide="check-circle" style="width:15px;height:15px;"></i>
+        Welcome back &mdash; <span id="session-banner-email" class="session-banner-email"></span>
+        <a href="dashboard.html">Go to Dashboard &rarr;</a>
+    </div>
 
     <!-- --- BACKGROUND GLOWING ORBS --- -->
     <div class="glow-container">
@@ -27,7 +138,7 @@
     <header class="navbar glass-box">
         <div class="nav-logo">
             <div class="logo-glow"></div>
-            <i data-lucide="trending-up" class="logo-icon"></i>
+            <img src="assets/logo.png" alt="JSE ETF Analyzer Logo" class="logo-icon" style="border-radius: 4px; width: 24px; height: 24px;">
             <div class="logo-text">
                 <h2>JSE ETF <span class="accent-text">Analyzer</span></h2>
                 <span class="logo-sub">Johannesburg Stock Exchange Portfolio Suite</span>
@@ -37,8 +148,12 @@
             <a href="#features">Features</a>
             <a href="#sandbox">MPT Simulation</a>
             <a href="#about">About the Engine</a>
+            <a href="vantage.html" style="color: var(--accent); font-weight: 600;">Alpha Vantage Explorer</a>
         </nav>
-        <a href="dashboard.html" class="cta-nav-btn">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle theme">
+            <i class="theme-toggle-icon" data-lucide="moon" style="width:16px;height:16px;"></i>
+        </button>
+        <a href="#" id="nav-launch-btn" class="cta-nav-btn">
             Launch Dashboard <i data-lucide="arrow-up-right"></i>
         </a>
     </header>
@@ -54,8 +169,8 @@
                 The ultimate investment analysis suite for South African ETFs. Compare cumulative yields, analyze asset covariance, and mathematically optimize your long-term wealth compounding.
             </p>
             <div class="hero-actions">
-                <a href="dashboard.html" class="hero-btn-primary">
-                    <i data-lucide="play-circle"></i> Launch Live Dashboard
+                <a href="#auth-card" class="hero-btn-primary" id="hero-signin-btn">
+                    <i data-lucide="log-in"></i> Sign In to Dashboard
                 </a>
                 <a href="#sandbox" class="hero-btn-secondary">
                     <i data-lucide="sliders"></i> Run MPT Sandbox
@@ -63,7 +178,7 @@
             </div>
             <div class="hero-stats">
                 <div class="hero-stat-item">
-                    <span class="stat-num" id="stat-etfs-count" data-target="0">0</span><span class="stat-plus">+</span>
+                    <span class="stat-num" id="stat-etfs-count" data-target="142">0</span><span class="stat-plus">+</span>
                     <span class="stat-label">JSE ETFs Loaded</span>
                 </div>
                 <div class="hero-stat-item">
@@ -76,59 +191,39 @@
                 </div>
             </div>
         </div>
-        
-        <!-- Interactive Floating Mockup -->
-        <div class="hero-preview-container">
-            <div class="hero-preview-glow"></div>
-            <div class="hero-preview-card glass-box">
-                <div class="preview-header">
-                    <div class="preview-dot dot-red"></div>
-                    <div class="preview-dot dot-yellow"></div>
-                    <div class="preview-dot dot-green"></div>
-                    <span class="preview-title">jse_etf_optimizer_frontier.bin</span>
+
+        <!-- Auth Card -->
+        <div class="hero-preview-container" id="auth-card">
+            <div class="landing-auth-card">
+                <div class="auth-card-glow"></div>
+                <div class="auth-card-header">
+                    <h3>Access Your Dashboard</h3>
+                    <p>Sign in or create a free account to continue</p>
                 </div>
-                <div class="preview-chart-mock">
-                    <div class="mock-chart-axis-y">
-                        <span>20%</span>
-                        <span>15%</span>
-                        <span>10%</span>
-                        <span>5%</span>
-                    </div>
-                    <div class="mock-chart-canvas">
-                        <svg class="mock-svg" viewBox="0 0 400 180">
-                            <!-- Parabola path for efficient frontier -->
-                            <path d="M 60,150 Q 220,70 360,20" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2" stroke-dasharray="4"/>
-                            <path d="M 60,150 Q 200,90 320,50" fill="none" stroke="url(#teal-purple-grad)" stroke-width="3" class="frontier-curve"/>
-                            <!-- Scatter dots representing simulations -->
-                            <circle cx="90" cy="130" r="3" fill="#a855f7" opacity="0.4" />
-                            <circle cx="120" cy="110" r="3" fill="#00f2fe" opacity="0.3" />
-                            <circle cx="170" cy="95" r="3" fill="#4facfe" opacity="0.5" />
-                            <circle cx="150" cy="120" r="3" fill="#a855f7" opacity="0.2" />
-                            <circle cx="210" cy="80" r="3" fill="#00f2fe" opacity="0.4" />
-                            <circle cx="230" cy="105" r="3" fill="#4facfe" opacity="0.3" />
-                            <circle cx="270" cy="65" r="3" fill="#a855f7" opacity="0.5" />
-                            <circle cx="290" cy="90" r="3" fill="#00f2fe" opacity="0.2" />
-                            <!-- Optimal Sharpe Tangency Point -->
-                            <circle cx="240" cy="74" r="7" fill="#00f2fe" class="glowing-point" />
-                            <circle cx="240" cy="74" r="3" fill="#ffffff" />
-                            <!-- Line connecting risk free rate -->
-                            <line x1="10" y1="140" x2="240" y2="74" stroke="rgba(0, 242, 254, 0.4)" stroke-width="1.5" stroke-dasharray="3"/>
-                        </svg>
-                    </div>
+                <div class="auth-tabs">
+                    <button class="auth-tab-btn active" id="l-tab-login">Sign In</button>
+                    <button class="auth-tab-btn" id="l-tab-register">Create Account</button>
                 </div>
-                <div class="preview-metrics-row">
-                    <div class="mock-metric">
-                        <span class="m-lbl">Expected return</span>
-                        <span class="m-val text-teal">+16.42%</span>
+                <div class="auth-status-msg" id="l-auth-status"></div>
+                <!-- Login Form -->
+                <form class="auth-form" id="l-form-login">
+                    <div class="auth-input-group">
+                        <i data-lucide="mail" class="auth-input-icon"></i>
+                        <input type="email" id="l-login-email" class="auth-input" placeholder="Email address" required autocomplete="email">
                     </div>
-                    <div class="mock-metric">
-                        <span class="m-lbl">Max Sharpe Ratio</span>
-                        <span class="m-val text-purple">1.94</span>
+                    <button type="submit" class="auth-submit-btn">Sign In &rarr;</button>
+                </form>
+                <!-- Register Form -->
+                <form class="auth-form hidden" id="l-form-register">
+                    <div class="auth-input-group">
+                        <i data-lucide="mail" class="auth-input-icon"></i>
+                        <input type="email" id="l-register-email" class="auth-input" placeholder="Email address" required autocomplete="email">
                     </div>
-                    <div class="mock-metric">
-                        <span class="m-lbl">Risk (Volatility)</span>
-                        <span class="m-val">9.21%</span>
-                    </div>
+                    <button type="submit" class="auth-submit-btn" style="background: linear-gradient(135deg, #a855f7, #7c3aed);">Create Account &rarr;</button>
+                </form>
+                <div class="auth-trust-row">
+                    <i data-lucide="shield-check"></i>
+                    <span>Free &bull; No credit card &bull; Secure sandbox</span>
                 </div>
             </div>
         </div>
@@ -141,68 +236,68 @@
         </div>
         <div class="ticker-container">
             <div class="ticker-track">
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="STX40" title="Click to view STX40 in ETF Registry">
                     <span class="t-ticker">STX40</span>
                     <span class="t-name">Satrix Top 40</span>
                     <span class="t-val">R72.40</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +0.45%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="SYG500" title="Click to view SYG500 in ETF Registry">
                     <span class="t-ticker">SYG500</span>
                     <span class="t-name">Sygnia S&P 500</span>
                     <span class="t-val">R61.20</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +1.15%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="GLD" title="Click to view GLD in ETF Registry">
                     <span class="t-ticker">GLD</span>
                     <span class="t-name">NewGold Physical</span>
                     <span class="t-val">R395.10</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +0.85%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="SYG4IR" title="Click to view SYG4IR in ETF Registry">
                     <span class="t-ticker">SYG4IR</span>
                     <span class="t-name">Sygnia 4IR Tech</span>
                     <span class="t-val">R48.50</span>
                     <span class="t-change neg-change"><i data-lucide="trending-down"></i> -0.32%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="ONEPRI" title="Click to view ONEPRI in ETF Registry">
                     <span class="t-ticker">ONEPRI</span>
                     <span class="t-name">1nvest SA Listed Property</span>
                     <span class="t-val">R24.15</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +2.10%</span>
                 </div>
-                <div class="ticker-item">
-                    <span class="t-ticker">TRACI</span>
+                <div class="ticker-item" data-ticker="STXTRA" title="Click to view STXTRA in ETF Registry">
+                    <span class="t-ticker">STXTRA</span>
                     <span class="t-name">10X SA Cash (TRACI)</span>
                     <span class="t-val">R10.65</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +0.02%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="STXWDM" title="Click to view STXWDM in ETF Registry">
                     <span class="t-ticker">STXWDM</span>
                     <span class="t-name">Satrix MSCI World Feeder</span>
                     <span class="t-val">R94.10</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +0.68%</span>
                 </div>
                 <!-- Duplicate for seamless loop -->
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="STX40" title="Click to view STX40 in ETF Registry">
                     <span class="t-ticker">STX40</span>
                     <span class="t-name">Satrix Top 40</span>
                     <span class="t-val">R72.40</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +0.45%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="SYG500" title="Click to view SYG500 in ETF Registry">
                     <span class="t-ticker">SYG500</span>
                     <span class="t-name">Sygnia S&P 500</span>
                     <span class="t-val">R61.20</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +1.15%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="GLD" title="Click to view GLD in ETF Registry">
                     <span class="t-ticker">GLD</span>
                     <span class="t-name">NewGold Physical</span>
                     <span class="t-val">R395.10</span>
                     <span class="t-change pos-change"><i data-lucide="trending-up"></i> +0.85%</span>
                 </div>
-                <div class="ticker-item">
+                <div class="ticker-item" data-ticker="SYG4IR" title="Click to view SYG4IR in ETF Registry">
                     <span class="t-ticker">SYG4IR</span>
                     <span class="t-name">Sygnia 4IR Tech</span>
                     <span class="t-val">R48.50</span>
@@ -227,7 +322,7 @@
                     <i data-lucide="compass" class="feat-icon"></i>
                 </div>
                 <h3>ETF Registry Explorer</h3>
-                <p>Browse through over <span id="explorer-etfs-count">--</span> JSE ETFs filtered in real-time. Sort by asset class, Ter fee ratios, payout frequency, risk profiles, or dividend yields instantly.</p>
+                <p>Browse through over <span id="explorer-etfs-count">142</span> JSE ETFs filtered in real-time. Sort by asset class, Ter fee ratios, payout frequency, risk profiles, or dividend yields instantly.</p>
             </div>
             
             <!-- Feature 2 -->
@@ -304,7 +399,7 @@
                         <!-- Allocation bar 1 -->
                         <div class="alloc-row">
                             <div class="alloc-meta">
-                                <span><span class="alloc-color" style="background:#10b981;"></span> Cash & Money Market (TRACI)</span>
+                                <span><span class="alloc-color" style="background:#10b981;"></span> Cash (STXTRA)</span>
                                 <span class="alloc-val" id="w-cash">20%</span>
                             </div>
                             <div class="alloc-bar-track"><div class="alloc-bar-fill" id="fill-cash" style="width:20%; background:#10b981;"></div></div>
@@ -456,7 +551,7 @@
                                 <th>STX40</th>
                                 <th>SYG500</th>
                                 <th>GLD</th>
-                                <th>TRACI</th>
+                                <th>STXTRA</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -482,7 +577,7 @@
                                 <td><span class="matrix-cell neg-cell" title="Inverse correlation">-0.18</span></td>
                             </tr>
                             <tr>
-                                <td class="table-col-label">TRACI</td>
+                                <td class="table-col-label">STXTRA</td>
                                 <td><span class="matrix-cell neg-cell" title="Inverse correlation">-0.12</span></td>
                                 <td><span class="matrix-cell neg-cell" title="Inverse correlation">-0.05</span></td>
                                 <td><span class="matrix-cell neg-cell" title="Inverse correlation">-0.18</span></td>

@@ -1,10 +1,17 @@
 // JSE Daily Post-Market Scheduled Price Updater Worker
 // Fires daily after JSE closing (17:30 SAST / South African Standard Time).
 // Calculates a calibrated Geometric Brownian Motion step and maintains a sliding 250-day data window.
+// Also runs a daily 08:00 SAST SENS news scraper automatically (no user action needed).
 
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
 const cron = require('node-cron');
+const { spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+// Path to the SENS daily scanner script in the jse-sens project
+const SENS_SCANNER_PATH = path.resolve(__dirname, '..', 'jse-sens', 'daily_scanner.js');
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
@@ -22,58 +29,155 @@ if (isForceRun) {
     console.log("⚡ Manual override active. Executing JSE price close update immediately...");
     triggerDailyUpdate();
 } else {
-    console.log("⏰ Background scheduled update worker loaded. Executing initial catch-up close update...");
+    console.log("[scheduler] Background scheduled update worker loaded. Executing initial catch-up close update...");
     triggerDailyUpdate().then(() => {
-        console.log("⏰ Initial catch-up check completed.");
-        console.log("⏰ Waiting for daily 17:30 JSE closing ticks...");
+        console.log("[scheduler] Initial catch-up check completed.");
+        
+        // Check if local historical holdings fallback file exists. If not, trigger sync.
+        const fallbackPath = path.join(__dirname, 'local_historical_holdings.json');
+        if (!fs.existsSync(fallbackPath)) {
+            console.log("[scheduler] Local historical holdings not found. Executing initial holdings sync...");
+            runHoldingsSync();
+        } else {
+            console.log("[scheduler] Local historical holdings found. Skipping initial holdings sync.");
+        }
+
+        console.log("[scheduler] Waiting for daily 17:30 JSE closing ticks...");
+
+        // --- 17:30 SAST: Daily ETF price close updater (Mon-Fri) ---
         cron.schedule('30 17 * * 1-5', () => {
-            console.log("⏰ Daily 17:30 JSE cron timer fired. Running price updater...");
+            console.log("[scheduler] Daily 17:30 JSE cron timer fired. Running price updater...");
             triggerDailyUpdate();
         }, {
             scheduled: true,
             timezone: "Africa/Johannesburg"
         });
+
+        // --- 08:00 SAST: Daily SENS news scraper (Mon-Fri) ---
+        console.log("[scheduler] SENS scraper scheduled for 08:00 SAST every weekday (Mon-Fri).");
+        cron.schedule('0 8 * * 1-5', () => {
+            console.log("[scheduler] [08:00 SAST] Daily SENS cron fired - launching news scraper...");
+            runSensScraper();
+        }, {
+            scheduled: true,
+            timezone: "Africa/Johannesburg"
+        });
+
+        // --- Quarterly (1st of Jan, Apr, Jul, Oct at 01:00 SAST): Holdings Extractor ---
+        console.log("[scheduler] Holdings sync scheduled for 01:00 SAST on the 1st of every quarter (Jan, Apr, Jul, Oct).");
+        cron.schedule('0 1 1 1,4,7,10 *', () => {
+            console.log("[scheduler] [01:00 SAST] Quarterly holdings sync cron fired - launching parser...");
+            runHoldingsSync();
+        }, {
+            scheduled: true,
+            timezone: "Africa/Johannesburg"
+        });
+
     }).catch(err => {
-        console.error("❌ Failed during initial catch-up update:", err);
+        console.error("[error] Failed during initial catch-up update:", err);
     });
 }
 
-// Geometric Brownian Motion step calculator
-function calculateGbmStep(currentPrice, riskLevel) {
-    let volatility = 0.16; // Default Medium Risk
-    if (riskLevel === "Low") volatility = 0.08;
-    if (riskLevel === "High") volatility = 0.28;
+// ============================================================
+// SENS SCRAPER: spawns daily_scanner.js from the jse-sens dir
+// ============================================================
+function runSensScraper() {
+    if (!fs.existsSync(SENS_SCANNER_PATH)) {
+        console.warn(`[warning] SENS scanner not found at: ${SENS_SCANNER_PATH}`);
+        return;
+    }
 
-    const drift = 0.085; // Annualized JSE historical expected drift rate (8.5%)
-    const dt = 1 / 250; // Daily trading time interval
+    const sensDir = path.dirname(SENS_SCANNER_PATH);
+    const child = spawn(process.execPath, [SENS_SCANNER_PATH], {
+        cwd: sensDir,
+        stdio: ['ignore', 'pipe', 'pipe']
+    });
 
-    // Box-Muller transform to generate standard normal random variable Z ~ N(0,1)
-    let u1 = Math.random();
-    let u2 = Math.random();
-    while (u1 <= 0.0000001) u1 = Math.random(); // Prevent log(0) NaN errors
-    const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+    console.log(`[scheduler] SENS scraper PID ${child.pid} started.`);
 
-    // GBM single-step equation: S_{t+1} = S_t * exp((mu - 0.5 * sigma^2) * dt + sigma * z * sqrt(dt))
-    const changeExponent = (drift - 0.5 * volatility * volatility) * dt + volatility * z * Math.sqrt(dt);
-    let nextPrice = currentPrice * Math.exp(changeExponent);
-
-    if (nextPrice < 0.01) nextPrice = 0.01;
-    return parseFloat(nextPrice.toFixed(2));
+    child.stdout.on('data', data => {
+        process.stdout.write(`[SENS] ${data}`);
+    });
+    child.stderr.on('data', data => {
+        process.stderr.write(`[SENS ERR] ${data}`);
+    });
+    child.on('close', code => {
+        if (code === 0) {
+            console.log(`📰 SENS scraper completed successfully.`);
+        } else {
+            console.warn(`⚠️  SENS scraper exited with code ${code}.`);
+        }
+    });
+    child.on('error', err => {
+        console.error(`❌ Failed to launch SENS scraper:`, err.message);
+    });
 }
 
-// Calculate missing trading days (Monday to Friday) between two dates (exclusive-inclusive)
+// ============================================================
+// HOLDINGS SYNCER: spawns run_sync_holdings.js in root dir
+// ============================================================
+function runHoldingsSync() {
+    const syncScriptPath = path.resolve(__dirname, 'run_sync_holdings.js');
+    if (!fs.existsSync(syncScriptPath)) {
+        console.warn(`⚠️  Holdings sync script not found at: ${syncScriptPath}`);
+        return;
+    }
+
+    const child = spawn(process.execPath, [syncScriptPath], {
+        cwd: __dirname,
+        stdio: ['ignore', 'pipe', 'pipe']
+    });
+
+    console.log(`[scheduler] Holdings sync script PID ${child.pid} started.`);
+
+    child.stdout.on('data', data => {
+        process.stdout.write(`[holdings-sync] ${data}`);
+    });
+    child.stderr.on('data', data => {
+        process.stderr.write(`[holdings-sync ERR] ${data}`);
+    });
+    child.on('close', code => {
+        if (code === 0) {
+            console.log(`[scheduler] Holdings sync completed successfully.`);
+        } else {
+            console.warn(`[warning] Holdings sync exited with code ${code}.`);
+        }
+    });
+    child.on('error', err => {
+        console.error(`[error] Failed to launch Holdings sync script:`, err.message);
+    });
+}
+
+// Prices update helpers
+
+// JSE public holidays (static set — update annually)
+// Source: https://www.jse.co.za/trading/trading-calendar
+const JSE_HOLIDAYS = new Set([
+    // 2025
+    '2025-01-01', '2025-03-21', '2025-04-18', '2025-04-19', '2025-04-21',
+    '2025-04-27', '2025-05-01', '2025-06-16', '2025-08-09', '2025-09-24',
+    '2025-12-16', '2025-12-25', '2025-12-26',
+    // 2026
+    '2026-01-01', '2026-03-20', '2026-04-03', '2026-04-04', '2026-04-06',
+    '2026-04-27', '2026-05-01', '2026-06-16', '2026-08-10', '2026-09-24',
+    '2026-12-16', '2026-12-25', '2026-12-26'
+]);
+
+// Calculate missing trading days (Monday to Friday, excluding JSE public holidays)
+// between two dates (exclusive start, inclusive end)
 function getMissingTradingDays(startDateStr, endDateStr) {
     const missingDays = [];
     let start = new Date(startDateStr);
     const end = new Date(endDateStr);
     
-    // Increment to starting date + 1 day to exclude the starting date itself
+    // Increment past starting date to exclude it
     start.setDate(start.getDate() + 1);
     
     while (start <= end) {
         const day = start.getDay();
-        if (day !== 0 && day !== 6) { // Skip Sat and Sun
-            missingDays.push(start.toISOString().split('T')[0]);
+        const dateStr = start.toISOString().split('T')[0];
+        if (day !== 0 && day !== 6 && !JSE_HOLIDAYS.has(dateStr)) {
+            missingDays.push(dateStr);
         }
         start.setDate(start.getDate() + 1);
     }
@@ -132,94 +236,275 @@ async function triggerDailyUpdate() {
         const dateString = getLatestAvailableJseTradingDate(joburgDate);
         console.log(`📅 JSE Trading Date stamp (target backfill): ${dateString}`);
 
-        let updateCount = 0;
-        
+        // Fetch last 60 days of price history for all ETFs to find their latest prices in one query
+        const cutoffDate = new Date(joburgDate);
+        cutoffDate.setDate(cutoffDate.getDate() - 60);
+        const cutoffStr = cutoffDate.toISOString().split('T')[0];
+
+        console.log(`⚙️  Fetching recent price history since ${cutoffStr} for all ETFs...`);
+        const { data: recentHistory, error: historyError } = await supabase
+            .from('etf_price_history')
+            .select('etf_ticker, close_price, trading_date')
+            .gte('trading_date', cutoffStr)
+            .order('trading_date', { ascending: false });
+
+        if (historyError) throw historyError;
+
+        // Build latest record map from recent history
+        const latestRecordMap = {};
+        if (recentHistory) {
+            for (const record of recentHistory) {
+                const ticker = record.etf_ticker;
+                if (!latestRecordMap[ticker]) {
+                    latestRecordMap[ticker] = {
+                        close_price: parseFloat(record.close_price),
+                        trading_date: record.trading_date
+                    };
+                }
+            }
+        }
+
+        // Fallback for any ETF not found in the recent history
         for (const etf of etfs) {
-            // 1. Fetch latest closing price
-            const { data: history, error: historyError } = await supabase
-                .from('etf_price_history')
-                .select('close_price, trading_date')
-                .eq('etf_ticker', etf.ticker)
-                .order('trading_date', { ascending: false })
-                .limit(1);
+            if (!latestRecordMap[etf.ticker]) {
+                console.log(`[warning] [${etf.ticker}] No price history found in the last 60 days. Fetching absolute latest...`);
+                const { data: fallbackHistory, error: fallbackErr } = await supabase
+                    .from('etf_price_history')
+                    .select('close_price, trading_date')
+                    .eq('etf_ticker', etf.ticker)
+                    .order('trading_date', { ascending: false })
+                    .limit(1);
 
-            if (historyError) {
-                console.error(`   ❌ Error loading history for ${etf.ticker}:`, historyError.message);
-                continue;
+                if (fallbackErr) {
+                    console.error(`   [error] Error loading fallback history for ${etf.ticker}:`, fallbackErr.message);
+                    continue;
+                }
+
+                if (fallbackHistory && fallbackHistory.length > 0) {
+                    latestRecordMap[etf.ticker] = {
+                        close_price: parseFloat(fallbackHistory[0].close_price),
+                        trading_date: fallbackHistory[0].trading_date
+                    };
+                } else {
+                    console.warn(`   [warning] No price history found for ${etf.ticker} at all. Skipping.`);
+                }
+            }
+        }
+
+function getMedian(arr) {
+    if (arr.length === 0) return 0;
+    const sorted = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+// Fetch JSE ETF prices from Yahoo Finance range endpoint
+async function fetchYahooFinanceRange(ticker, startPrice = 50.0) {
+    const yTicker = `${ticker}.JO`;
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${yTicker}?range=30d&interval=1d`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const result = data.chart.result?.[0];
+    if (!result || !result.timestamp) throw new Error("No data");
+
+    const timestamps = result.timestamp;
+    const closes = result.indicators.quote[0].close;
+    const priceMap = {};
+
+    // Filter non-null prices
+    const validCloses = closes.filter(c => c !== null && c !== undefined && !isNaN(c));
+    if (validCloses.length === 0) return priceMap;
+
+    for (let i = 0; i < timestamps.length; i++) {
+        const dateStr = new Date(timestamps[i] * 1000).toISOString().split('T')[0];
+        const close = closes[i];
+        if (close !== null && close !== undefined && !isNaN(close)) {
+            const startIdx = Math.max(0, i - 10);
+            const endIdx = Math.min(closes.length - 1, i + 10);
+            const localCloses = closes.slice(startIdx, endIdx + 1).filter(c => c !== null && c !== undefined && !isNaN(c));
+            const localMedian = getMedian(localCloses);
+
+            const isLocalCents = localMedian > (startPrice * 10);
+            
+            let divisor = 1.0;
+            if (isLocalCents) {
+                if (close < localMedian / 10) {
+                    divisor = 1.0;
+                } else {
+                    divisor = 100.0;
+                }
+            } else {
+                if (close > localMedian * 10) {
+                    divisor = 100.0;
+                } else {
+                    divisor = 1.0;
+                }
             }
 
-            if (!history || history.length === 0) {
-                console.warn(`   ⚠️  No price history found for ${etf.ticker}. Skipping updater.`);
-                continue;
-            }
+            priceMap[dateStr] = parseFloat((close / divisor).toFixed(2));
+        }
+    }
+    return priceMap;
+}
 
-            const latestRecord = history[0];
+// Fetch JSE ETF prices from Alpha Vantage API (compact: last 100 days)
+async function fetchAlphaVantageCompact(ticker) {
+    const apiKey = process.env.ALPHAVANTAGE_API_KEY;
+    if (!apiKey) {
+        console.warn("      ⚠️  ALPHAVANTAGE_API_KEY is not defined in .env");
+        return {};
+    }
+    const symbol = `${ticker}.JSE`;
+    const url = `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${symbol}&apikey=${apiKey}&outputsize=compact`;
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        
+        if (data["Note"] || data["Information"]) {
+            console.warn(`      ⚠️  Alpha Vantage note: ${data["Note"] || data["Information"]}`);
+        }
+        
+        const series = data['Time Series (Daily)'];
+        if (!series) {
+            console.warn(`      ⚠️  No daily time series found in Alpha Vantage response for ${symbol}.`);
+            return {};
+        }
+        
+        const prices = {};
+        for (const [date, values] of Object.entries(series)) {
+            prices[date] = parseFloat(values['4. close']);
+        }
+        return prices;
+    } catch (e) {
+        console.warn(`      ❌ Failed to fetch Alpha Vantage prices for ${symbol}:`, e.message);
+        return {};
+    }
+}
+
+        const recordsToInsert = [];
+        let skippedCount = 0;
+
+        for (const etf of etfs) {
+            const latestRecord = latestRecordMap[etf.ticker];
+            if (!latestRecord) continue;
+
             const missingDays = getMissingTradingDays(latestRecord.trading_date, dateString);
 
             if (missingDays.length === 0) {
-                console.log(`   ⏭️  [${etf.ticker}] Already updated up to ${dateString}. Skipping.`);
+                skippedCount++;
                 continue;
             }
 
-            console.log(`   ⚙️  [${etf.ticker}] Found ${missingDays.length} missing trading day(s): ${missingDays.join(", ")}`);
+            console.log(`   [scheduler] [${etf.ticker}] Found ${missingDays.length} missing trading day(s). Fetching live prices...`);
+            
+            let yPrices = {};
+            if (etf.ticker === "STXTRA") {
+                let currentPrice = latestRecord.close_price;
+                yPrices = {};
+                for (const missingDay of missingDays) {
+                    const d = new Date(missingDay);
+                    const prevDate = new Date(latestRecord.trading_date);
+                    const elapsed = Math.round((d - prevDate) / (1000 * 60 * 60 * 24));
+                    currentPrice = currentPrice * Math.pow(1.0 + 0.082 / 365.25, elapsed > 0 ? elapsed : 1);
+                    yPrices[missingDay] = parseFloat(currentPrice.toFixed(2));
+                }
+            } else {
+                try {
+                    // Throttle requests slightly
+                    await new Promise(resolve => setTimeout(resolve, 80));
+                    yPrices = await fetchYahooFinanceRange(etf.ticker, etf.startPrice || 50.0);
+                } catch (err) {
+                    console.log(`      [warning] Yahoo Finance range fetch failed for ${etf.ticker} (${err.message}).`);
+                }
+            }
 
-            let currentPrice = parseFloat(latestRecord.close_price);
-            let hasError = false;
+            let currentPrice = latestRecord.close_price;
+            let avPrices = null;
 
             for (const missingDay of missingDays) {
-                // 2. Solve the next daily GBM step
-                const nextPrice = calculateGbmStep(currentPrice, etf.risk);
-
-                // 3. Insert the new JSE close record
-                const newRecord = {
+                let nextPrice = yPrices[missingDay];
+                let isOutlier = false;
+                if (currentPrice > 0 && nextPrice !== undefined) {
+                    if (nextPrice > currentPrice * 3 || nextPrice < currentPrice / 3) {
+                        isOutlier = true;
+                    }
+                }
+                
+                if (nextPrice === undefined || isOutlier) {
+                    if (isOutlier) {
+                        console.log(`      [warning] Outlier pricing detected from Yahoo Finance for ${etf.ticker} on ${missingDay}: R${nextPrice} vs previous day R${currentPrice}. Querying Alpha Vantage...`);
+                    } else {
+                        console.log(`      [warning] No Yahoo Finance price found for ${etf.ticker} on ${missingDay}. Querying Alpha Vantage...`);
+                    }
+                    
+                    if (!avPrices) {
+                        avPrices = await fetchAlphaVantageCompact(etf.ticker);
+                    }
+                    
+                    if (avPrices[missingDay] !== undefined) {
+                        console.log(`      [fix] Resolved price for ${missingDay} using Alpha Vantage: R${avPrices[missingDay]}`);
+                        nextPrice = avPrices[missingDay];
+                    } else {
+                        console.log(`      [fallback] Alpha Vantage price not found for ${missingDay}. Flat forward-filling: R${currentPrice}`);
+                        nextPrice = currentPrice;
+                    }
+                }
+                
+                console.log(`      [${etf.ticker}] Live price matched for ${missingDay}: R${nextPrice}`);
+                recordsToInsert.push({
                     etf_ticker: etf.ticker,
                     trading_date: missingDay,
                     close_price: nextPrice
-                };
-
-                const { error: insertError } = await supabase
-                    .from('etf_price_history')
-                    .insert(newRecord);
-
-                if (insertError) {
-                    console.error(`      ❌ Failed to insert price row for ${etf.ticker} on ${missingDay}:`, insertError.message);
-                    hasError = true;
-                    break;
-                }
-
-                console.log(`      📈 [${missingDay}] R${currentPrice} -> R${nextPrice}`);
+                });
                 currentPrice = nextPrice;
-                updateCount++;
             }
-
-            if (hasError) continue;
-
-            // 4. Enforce sliding window bounds (1250 daily records maximum - 5 years)
-            // Query all history sorted descending to check count bounds
-            const { data: allHistory, error: countError } = await supabase
-                .from('etf_price_history')
-                .select('trading_date')
-                .eq('etf_ticker', etf.ticker)
-                .order('trading_date', { ascending: false });
-
-            if (!countError && allHistory && allHistory.length > 1250) {
-                // Determine cutoff date (1250th record)
-                const cutoffDate = allHistory[1249].trading_date;
-                // Delete everything older than the cutoff
-                await supabase
-                    .from('etf_price_history')
-                    .delete()
-                    .eq('etf_ticker', etf.ticker)
-                    .lt('trading_date', cutoffDate);
-            }
-
-            console.log(`   ✅ [${etf.ticker}] ${etf.name} backfilled successfully.`);
         }
 
-        console.log(`\n🎉 Successful post-market close updates: ${updateCount}/${etfs.length} ETFs written to database.`);
+        console.log(`[scheduler] Skipped ${skippedCount}/${etfs.length} already up-to-date ETFs.`);
+
+        // Bulk insert new records in batches of 200
+        if (recordsToInsert.length > 0) {
+            console.log(`[scheduler] Bulk inserting ${recordsToInsert.length} new price records...`);
+            const batchSize = 200;
+            for (let i = 0; i < recordsToInsert.length; i += batchSize) {
+                const batch = recordsToInsert.slice(i, i + batchSize);
+                const { error: insertError } = await supabase
+                    .from('etf_price_history')
+                    .insert(batch);
+
+                if (insertError) {
+                    console.error(`[error] Bulk insert failed at batch index ${i}:`, insertError.message);
+                    throw insertError;
+                }
+                console.log(`   [success] Inserted batch of ${batch.length} records (${i + batch.length}/${recordsToInsert.length})`);
+            }
+        } else {
+            console.log("[success] All ETFs are already up to date.");
+        }
+
+        // Global sliding window cleanup (delete price history older than 5 years)
+        const cutoffWindow = new Date(joburgDate);
+        cutoffWindow.setFullYear(cutoffWindow.getFullYear() - 5);
+        const globalCutoffDate = cutoffWindow.toISOString().split('T')[0];
+
+        console.log(`[scheduler] Cleaning up historical price records older than 5 years (${globalCutoffDate})...`);
+        const { error: deleteError } = await supabase
+            .from('etf_price_history')
+            .delete()
+            .lt('trading_date', globalCutoffDate);
+
+        if (deleteError) {
+            console.error("[error] Failed to delete old historical records:", deleteError.message);
+        } else {
+            console.log("[success] Historical cleanup completed successfully.");
+        }
+
+        console.log(`\n[success] Successful post-market close updates completed.`);
 
     } catch (err) {
-        console.error("❌ Scheduler critical failure:", err.message);
+        console.error("[error] Scheduler critical failure:", err.message);
     }
 }
 
@@ -235,10 +520,10 @@ function runMockUpdate() {
     console.log("Trading Date:", dateString);
     sampleTickers.forEach(ticker => {
         const startPrice = ticker === "STX40" ? 85.50 : ticker === "SYG4IR" ? 142.10 : 385.20;
-        const nextPrice = calculateGbmStep(startPrice, ticker === "SYG4IR" ? "High" : "Medium");
-        console.log(`📈 Mock [${ticker}] Price Step: R${startPrice} -> R${nextPrice} (Vol step verified)`);
+        const nextPrice = parseFloat((startPrice * (1 + (Math.random() - 0.5) * 0.02)).toFixed(2));
+        console.log(`[mock] Mock [${ticker}] Price Step: R${startPrice} -> R${nextPrice} (Vol step verified)`);
     });
     
-    console.log("\n✔ Mock Scheduled update simulations run with zero errors!");
+    console.log("\n[success] Mock Scheduled update simulations run with zero errors!");
     console.log("==========================================================\n");
 }

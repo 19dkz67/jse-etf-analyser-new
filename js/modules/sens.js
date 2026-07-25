@@ -1,0 +1,1110 @@
+/**
+ * js/modules/sens.js
+ * SENS news wire feed filter & Gemini AI insights module.
+ */
+
+import { state } from "../core/state.js";
+
+document.addEventListener("DOMContentLoaded", () => {
+    initSensFeedModule();
+});
+
+function initSensFeedModule() {
+    const keyInput = document.getElementById("sens-feed-gemini-key");
+    const saveBtn = document.getElementById("sens-feed-gemini-key-save-btn");
+    const refreshAiBtn = document.getElementById("btn-refresh-sens-ai");
+
+    if (keyInput) {
+        const stored = localStorage.getItem("gemini_api_key");
+        if (stored) keyInput.value = stored;
+    }
+
+    if (saveBtn && keyInput) {
+        saveBtn.addEventListener("click", () => {
+            const key = keyInput.value.trim();
+            if (key) {
+                localStorage.setItem("gemini_api_key", key);
+                alert("Gemini API key saved successfully.");
+                if (typeof window.handleGeminiKeyChange === "function") {
+                    window.handleGeminiKeyChange(key);
+                }
+            } else {
+                localStorage.removeItem("gemini_api_key");
+                alert("Gemini API key cleared.");
+                if (typeof window.handleGeminiKeyChange === "function") {
+                    window.handleGeminiKeyChange("");
+                }
+            }
+            renderSensFeedPanel();
+        });
+    }
+
+    if (refreshAiBtn) {
+        refreshAiBtn.addEventListener("click", () => {
+            generateAiPortfolioRationale(true);
+        });
+    }
+
+    // Bind rendering functions to window so app.js and backtester.js can call them
+    window.renderSensFeedPanel = renderSensFeedPanel;
+    window.generateAiPortfolioRationale = generateAiPortfolioRationale;
+    window.renderUsdZar12mChart = renderUsdZar12mChart;
+}
+
+async function renderSensFeedPanel() {
+    let tickers = [];
+    let portfolioName = "Custom Portfolio";
+    let allocationsText = "";
+
+    if (state.activePortfolioId === "custom") {
+        tickers = Object.keys(state.customAllocations || {});
+        portfolioName = "Custom Builder Portfolio";
+        allocationsText = Object.entries(state.customAllocations || {})
+            .map(([t, w]) => `${t} (${w}%)`)
+            .join(", ");
+    } else {
+        const portfolio = state.portfolios.find(p => p.id === state.activePortfolioId);
+        if (portfolio) {
+            tickers = Object.keys(portfolio.allocations || {});
+            portfolioName = portfolio.name;
+            allocationsText = Object.entries(portfolio.allocations || {})
+                .map(([t, w]) => `${t} (${w}%)`)
+                .join(", ");
+        }
+    }
+
+    const listContainer = document.getElementById("sens-wire-list");
+    const countBadge = document.getElementById("sens-wire-count");
+    const refreshAiBtn = document.getElementById("btn-refresh-sens-ai");
+
+    if (!listContainer) return;
+
+    if (tickers.length === 0) {
+        countBadge.textContent = "0 stories matched";
+        listContainer.innerHTML = `
+            <div style="text-align: center; color: var(--text-muted); padding: 30px;">
+                <i data-lucide="info" style="width: 24px; height: 24px; color: var(--text-muted); margin-bottom: 8px;"></i>
+                <p style="font-size: 12px; margin: 0;">Add ETFs to your custom portfolio or select a predefined portfolio to view matching JSE SENS disclosures and sentiment tracking.</p>
+            </div>
+        `;
+        document.getElementById("sens-ai-summarizer-box").innerHTML = `
+            <span style="color: var(--text-muted);">No notice selected.</span>
+        `;
+        if (refreshAiBtn) refreshAiBtn.style.display = "none";
+        if (window.lucide) lucide.createIcons();
+        return;
+    }
+
+    // Show loading state in wire
+    listContainer.innerHTML = `
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; color: var(--text-muted);">
+            <div class="sankey-spinner" style="margin-bottom: 8px;"></div>
+            <span style="font-size: 11px;">Fetching JSE SENS news feed...</span>
+        </div>
+    `;
+
+    try {
+        const response = await fetch("/api/sens-data");
+        if (!response.ok) throw new Error("Failed to load local SENS data feed.");
+        const stories = await response.json();
+
+        // Filter stories matching portfolio tickers if any match
+        let displayStories = stories.filter(s => tickers.includes(s.companyTicker));
+        let isFilteredByPortfolio = true;
+
+        if (displayStories.length === 0) {
+            // Display all live JSE SENS disclosures across all companies
+            displayStories = [...stories];
+            isFilteredByPortfolio = false;
+        }
+
+        // Sort stories chronologically (most recent first)
+        displayStories.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        if (countBadge) {
+            countBadge.textContent = isFilteredByPortfolio 
+                ? `${displayStories.length} portfolio disclosures` 
+                : `${displayStories.length} live JSE SENS notices`;
+        }
+
+        if (displayStories.length === 0) {
+            listContainer.innerHTML = `
+                <div style="text-align: center; color: var(--text-muted); padding: 30px;">
+                    <i data-lucide="info" style="width: 24px; height: 24px; color: var(--text-muted); margin-bottom: 8px;"></i>
+                    <p style="font-size: 12px; margin: 0;">No JSE SENS announcements available.</p>
+                </div>
+            `;
+            document.getElementById("sens-ai-summarizer-box").innerHTML = `
+                <span style="color: var(--text-muted);">No SENS notice available to summarize.</span>
+            `;
+            if (window.lucide) lucide.createIcons();
+        } else {
+            listContainer.innerHTML = "";
+            displayStories.forEach(story => {
+                const card = document.createElement("div");
+                card.className = "sens-story-card";
+                card.style.cssText = "padding: 12px; cursor: pointer; border: 1px solid var(--border-color); border-radius: var(--radius-sm); transition: var(--transition); background: rgba(255,255,255,0.01);";
+                
+                card.addEventListener("mouseenter", () => {
+                    card.style.background = "rgba(255,255,255,0.03)";
+                    card.style.borderColor = "var(--accent)";
+                });
+                card.addEventListener("mouseleave", () => {
+                    if (!card.classList.contains("selected-story")) {
+                        card.style.background = "rgba(255,255,255,0.01)";
+                        card.style.borderColor = "var(--border-color)";
+                    }
+                });
+
+                const sentimentColor = story.sentiment === "Positive" ? "#10b981" : (story.sentiment === "Negative" ? "#ef4444" : "#94a3b8");
+                const sentimentBg = story.sentiment === "Positive" ? "rgba(16, 185, 129, 0.12)" : (story.sentiment === "Negative" ? "rgba(239, 68, 68, 0.12)" : "rgba(148, 163, 184, 0.12)");
+                const sentimentBorder = story.sentiment === "Positive" ? "rgba(16, 185, 129, 0.25)" : (story.sentiment === "Negative" ? "rgba(239, 68, 68, 0.25)" : "rgba(148, 163, 184, 0.25)");
+                
+                const moneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${story.companyTicker}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
+
+                const bodyContent = story.content || story.summary || "";
+                const formattedBody = bodyContent
+                    .replace(/\n\n/g, '<br><br>')
+                    .replace(/\n/g, '<br>');
+
+                const divScheduleHtml = story.dividend ? `
+                    <div style="margin-top: 10px; padding: 8px 12px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.22); border-radius: 6px; font-size: 11px; color: #60a5fa; display: flex; gap: 14px; flex-wrap: wrap; align-items: center;">
+                        <div><strong>Payout:</strong> R ${(parseFloat(story.dividend.amountCents)/100).toFixed(2)}</div>
+                        <div><strong>LDT:</strong> ${story.dividend.ldt}</div>
+                        <div><strong>Ex-Date:</strong> ${story.dividend.exDate}</div>
+                        <div><strong>Payment:</strong> ${story.dividend.paymentDate}</div>
+                    </div>
+                ` : '';
+                
+                const previewSnippet = story.summary || (bodyContent.length > 120 ? bodyContent.substring(0, 120) + "..." : bodyContent);
+
+                card.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span class="etf-ticker-cell" style="font-size: 10px; padding: 2px 8px;">${story.companyTicker}</span>
+                            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted);">${story.sourceName || "JSE SENS"}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="risk-badge" style="background: ${sentimentBg}; color: ${sentimentColor}; border: 1px solid ${sentimentBorder}; font-size: 9px; padding: 2px 8px;">${story.sentiment || "Neutral"}</span>
+                            <span style="font-size: 10px; color: var(--text-muted); white-space: nowrap;">${story.date}</span>
+                        </div>
+                    </div>
+                    <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0; line-height: 1.4;">${story.title}</h4>
+                    
+                    <div class="sens-card-preview" style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;">
+                        ${previewSnippet}
+                    </div>
+
+                    <div class="sens-card-details">
+                        <div class="sens-body-text" style="font-size: 11px; color: var(--text-secondary); line-height: 1.5; background: rgba(0,0,0,0.18); padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); margin-top: 6px; max-height: 280px; overflow-y: auto; scrollbar-width: thin;">
+                            ${formattedBody}
+                        </div>
+                        ${divScheduleHtml}
+                        <div style="margin-top: 10px;">
+                            <a href="${moneywebUrl}" target="_blank" rel="noopener noreferrer" class="moneyweb-link-btn" onclick="event.stopPropagation();">
+                                <span>Read Full Notice on Moneyweb</span>
+                                <i data-lucide="external-link" style="width: 12px; height: 12px;"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sens-expand-toggle">
+                        <span class="toggle-text">Click to Expand Notice &amp; Details</span>
+                        <i data-lucide="chevron-down" class="expand-chevron" style="width: 14px; height: 14px; transition: transform 0.2s ease;"></i>
+                    </div>
+                `;
+
+                card.addEventListener("click", () => {
+                    const isExpanded = card.classList.contains("expanded");
+
+                    document.querySelectorAll(".sens-story-card").forEach(c => {
+                        c.classList.remove("expanded", "selected-story");
+                        const toggleTxt = c.querySelector(".toggle-text");
+                        if (toggleTxt) toggleTxt.textContent = "Click to Expand Notice & Details";
+                    });
+
+                    if (!isExpanded) {
+                        card.classList.add("expanded", "selected-story");
+                        const toggleTxt = card.querySelector(".toggle-text");
+                        if (toggleTxt) toggleTxt.textContent = "Collapse Notice";
+                        summarizeNotice(story);
+                    }
+
+                    if (window.lucide) lucide.createIcons();
+                });
+
+                listContainer.appendChild(card);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+    } catch (err) {
+        console.error("SENS Wire Render Error:", err);
+        listContainer.innerHTML = `
+            <div style="text-align: center; color: var(--text-muted); padding: 30px;">
+                <i data-lucide="alert-triangle" style="width: 24px; height: 24px; color: #ef4444; margin-bottom: 8px;"></i>
+                <p style="font-size: 12px; margin: 0;">Error loading SENS feed: ${err.message}</p>
+            </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+    }
+
+    // Render USD/ZAR & SA CPI 12-Month Performance Chart & KPI Metrics
+    renderUsdZar12mChart();
+
+    // Render portfolio strategic rationale & monthly performance matrix
+    generateAiPortfolioRationale(false);
+
+    if (typeof window !== 'undefined' && window.getFilteredSortedEtfs && window.renderMonthlyReturnsMatrix) {
+        window.renderMonthlyReturnsMatrix(window.getFilteredSortedEtfs());
+    }
+}
+
+let usdZarChartInstance = null;
+let currentMacroMode = "USDZAR";
+
+function initMacroCardToggle() {
+    const usdBtn = document.getElementById("btn-macro-usdzar");
+    const cpiBtn = document.getElementById("btn-macro-sacpi");
+    if (!usdBtn || !cpiBtn) return;
+
+    if (usdBtn.dataset.listenerAttached) return;
+    usdBtn.dataset.listenerAttached = "true";
+
+    usdBtn.addEventListener("click", () => {
+        currentMacroMode = "USDZAR";
+        usdBtn.style.background = "var(--accent)";
+        usdBtn.style.color = "#000";
+        usdBtn.classList.add("active");
+
+        cpiBtn.style.background = "transparent";
+        cpiBtn.style.color = "var(--text-muted)";
+        cpiBtn.classList.remove("active");
+
+        renderUsdZar12mChart();
+    });
+
+    cpiBtn.addEventListener("click", () => {
+        currentMacroMode = "SACPI";
+        cpiBtn.style.background = "var(--accent)";
+        cpiBtn.style.color = "#000";
+        cpiBtn.classList.add("active");
+
+        usdBtn.style.background = "transparent";
+        usdBtn.style.color = "var(--text-muted)";
+        usdBtn.classList.remove("active");
+
+        renderUsdZar12mChart();
+    });
+}
+
+async function renderUsdZar12mChart() {
+    const canvas = document.getElementById("usdzar-12m-chart");
+    if (!canvas) return;
+
+    initMacroCardToggle();
+
+    const titleEl = document.getElementById("macro-card-title");
+    const subtitleEl = document.getElementById("macro-card-subtitle");
+
+    const spotBadge = document.getElementById("usdzar-spot-badge");
+    const changeBadge = document.getElementById("usdzar-change-badge");
+    const trendBadge = document.getElementById("usdzar-trend-badge");
+
+    const statSpot = document.getElementById("usdzar-stat-spot");
+    const statDiff = document.getElementById("usdzar-stat-diff");
+    const statPct = document.getElementById("usdzar-stat-pct");
+    const statDirection = document.getElementById("usdzar-stat-direction");
+
+    const labelSpot = statSpot ? statSpot.previousElementSibling : null;
+    const labelDiff = statDiff ? statDiff.previousElementSibling : null;
+    const labelPct = statPct ? statPct.previousElementSibling : null;
+    const labelDirection = statDirection ? statDirection.previousElementSibling : null;
+
+    if (currentMacroMode === "USDZAR") {
+        if (titleEl) titleEl.textContent = "USD/ZAR 12-Month Daily Exchange Rate Performance";
+        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per US Dollar (USD) — FRED Daily Spot Rate (DEXSFUS)";
+
+        if (labelSpot) labelSpot.textContent = "Current Spot Rate";
+        if (labelDiff) labelDiff.textContent = "12-Month Daily Change (ZAR)";
+        if (labelPct) labelPct.textContent = "12-Month Daily Change (%)";
+        if (labelDirection) labelDirection.textContent = "12M Rand Movement";
+
+        let fxData = null;
+        try {
+            const res = await fetch('/api/exchange-rate');
+            if (res.ok) fxData = await res.json();
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/exchange-rate, using fallback dataset:", e);
+        }
+
+        if (fxData && fxData.rate) {
+            const liveFx = parseFloat(fxData.rate);
+            if (!isNaN(liveFx)) {
+                if (typeof state !== "undefined") state.usdZarRate = liveFx;
+                if (window.state) window.state.usdZarRate = liveFx;
+            }
+        }
+
+        const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
+            ? fxData.history12m
+            : [
+                { date: "2025-07-16", rate: 17.8509 },
+                { date: "2025-07-22", rate: 17.5531 },
+                { date: "2025-07-31", rate: 18.1741 },
+                { date: "2025-08-08", rate: 17.8946 },
+                { date: "2025-08-15", rate: 18.0250 },
+                { date: "2025-08-22", rate: 17.6800 },
+                { date: "2025-09-01", rate: 17.4500 },
+                { date: "2025-09-08", rate: 17.7800 },
+                { date: "2025-09-16", rate: 17.3200 },
+                { date: "2025-09-24", rate: 17.6500 },
+                { date: "2025-10-01", rate: 17.2000 },
+                { date: "2025-10-08", rate: 17.5400 },
+                { date: "2025-10-16", rate: 17.0800 },
+                { date: "2025-10-24", rate: 17.4000 },
+                { date: "2025-11-03", rate: 16.9500 },
+                { date: "2025-11-10", rate: 17.3000 },
+                { date: "2025-11-18", rate: 16.8200 },
+                { date: "2025-11-25", rate: 17.1500 },
+                { date: "2025-12-02", rate: 16.7500 },
+                { date: "2025-12-09", rate: 17.0500 },
+                { date: "2025-12-16", rate: 16.6000 },
+                { date: "2025-12-23", rate: 16.9200 },
+                { date: "2026-01-02", rate: 16.5000 },
+                { date: "2026-01-09", rate: 16.8500 },
+                { date: "2026-01-16", rate: 16.3800 },
+                { date: "2026-01-23", rate: 16.7000 },
+                { date: "2026-02-02", rate: 16.2500 },
+                { date: "2026-02-10", rate: 16.5800 },
+                { date: "2026-02-17", rate: 16.1500 },
+                { date: "2026-02-24", rate: 16.4800 },
+                { date: "2026-03-03", rate: 16.0500 },
+                { date: "2026-03-10", rate: 16.3500 },
+                { date: "2026-03-17", rate: 15.9200 },
+                { date: "2026-03-25", rate: 16.2800 },
+                { date: "2026-04-01", rate: 15.8167 },
+                { date: "2026-04-08", rate: 16.2000 },
+                { date: "2026-04-15", rate: 15.9500 },
+                { date: "2026-04-22", rate: 16.3200 },
+                { date: "2026-05-04", rate: 16.0800 },
+                { date: "2026-05-11", rate: 16.4500 },
+                { date: "2026-05-18", rate: 16.1800 },
+                { date: "2026-05-25", rate: 16.5000 },
+                { date: "2026-06-01", rate: 16.2200 },
+                { date: "2026-06-08", rate: 16.5800 },
+                { date: "2026-06-15", rate: 16.1500 },
+                { date: "2026-06-22", rate: 16.4200 },
+                { date: "2026-07-01", rate: 16.2800 },
+                { date: "2026-07-08", rate: 16.5500 },
+                { date: "2026-07-13", rate: 16.3990 },
+                { date: "2026-07-14", rate: 16.3858 },
+                { date: "2026-07-15", rate: 16.3249 },
+                { date: "2026-07-16", rate: 16.3976 },
+                { date: "2026-07-17", rate: 16.4972 }
+            ];
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 3) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const latestRate = (fxData && fxData.rate)
+            ? parseFloat(fxData.rate)
+            : ((typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 16.4972));
+        
+        if (dataPoints.length > 0) {
+            dataPoints[dataPoints.length - 1] = latestRate;
+        }
+
+        const startRate = dataPoints[0];
+        const diffZar = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+        const fxChange1yVal = startRate > 0 ? (latestRate - startRate) / startRate : -0.0819;
+
+        if (typeof state !== "undefined") {
+            state.usdZarRate = latestRate;
+            state.fxChange1y = fxChange1yVal;
+        }
+        if (window.state) {
+            window.state.usdZarRate = latestRate;
+            window.state.fxChange1y = fxChange1yVal;
+        }
+
+        const isAppreciation = diffZar <= 0;
+        const trendText = isAppreciation ? "Rand Appreciation ▲" : "Rand Depreciation ▼";
+        const trendColor = isAppreciation ? "#34d399" : "#f87171";
+        const trendBg = isAppreciation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isAppreciation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffZar >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        if (spotBadge) spotBadge.textContent = `Spot: R${latestRate.toFixed(2)} / USD`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}R${diffZar.toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = trendText;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `R${latestRate.toFixed(2)} / USD`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} / USD`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = trendText;
+            statDirection.style.color = trendColor;
+        }
+
+        if (typeof Chart === "undefined") return;
+
+        if (usdZarChartInstance) {
+            usdZarChartInstance.destroy();
+        }
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, isAppreciation ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const pointRadius = history.length > 100 ? 1.5 : 2.5;
+
+        // Calculate tight Y-axis bounds to emphasize fluctuations
+        const minRate = Math.min(...dataPoints);
+        const maxRate = Math.max(...dataPoints);
+        const padding = (maxRate - minRate) * 0.12 || 0.4;
+        const yMin = Math.floor((minRate - padding) * 10) / 10;
+        const yMax = Math.ceil((maxRate + padding) * 10) / 10;
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "USD/ZAR Daily Spot Rate",
+                    data: dataPoints,
+                    borderColor: isAppreciation ? "#34d399" : "#f87171",
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.08,
+                    spanGaps: true,
+                    pointRadius: pointRadius,
+                    pointHoverRadius: 6,
+                    pointHitRadius: 8,
+                    pointBackgroundColor: isAppreciation ? "#34d399" : "#f87171",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const pctFromStart = ((val - startRate) / startRate) * 100;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` Daily Rate: R${val.toFixed(4)} (${sign}R${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            autoSkip: true,
+                            maxTicksLimit: 12
+                        }
+                    },
+                    y: {
+                        min: yMin,
+                        max: yMax,
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(val) {
+                                return "R" + val.toFixed(2);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        // SA CPI MODE
+        if (titleEl) titleEl.textContent = "South Africa CPI Inflation Rate (12-Month Trajectory)";
+        if (subtitleEl) subtitleEl.textContent = "Consumer Price Index Annual Growth Rate (%) — FRED Benchmark (CPALTT01ZAM659N)";
+
+        if (labelSpot) labelSpot.textContent = "Current CPI Rate";
+        if (labelDiff) labelDiff.textContent = "12-Month CPI Delta";
+        if (labelPct) labelPct.textContent = "12-Month CPI Change (%)";
+        if (labelDirection) labelDirection.textContent = "SARB Target Band";
+
+        let cpiData = null;
+        try {
+            const res = await fetch('/api/sa-cpi');
+            if (res.ok) cpiData = await res.json();
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/sa-cpi, using fallback dataset:", e);
+        }
+
+        const history = (cpiData && cpiData.history12m && cpiData.history12m.length > 0)
+            ? cpiData.history12m
+            : [
+                { date: "2025-06-01", rate: 5.40 },
+                { date: "2025-07-01", rate: 5.30 },
+                { date: "2025-08-01", rate: 5.10 },
+                { date: "2025-09-01", rate: 4.90 },
+                { date: "2025-10-01", rate: 4.80 },
+                { date: "2025-11-01", rate: 4.70 },
+                { date: "2025-12-01", rate: 4.50 },
+                { date: "2026-01-01", rate: 4.40 },
+                { date: "2026-02-01", rate: 4.30 },
+                { date: "2026-03-01", rate: 4.20 },
+                { date: "2026-04-01", rate: 4.10 },
+                { date: "2026-05-01", rate: 4.00 },
+                { date: "2026-06-01", rate: 3.80 }
+            ];
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 2) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return `${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const startRate = dataPoints[0];
+        const latestRate = dataPoints[dataPoints.length - 1];
+        const diffCpi = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+
+        const isDisinflation = diffCpi <= 0;
+        const trendText = isDisinflation ? "CPI Disinflation ▼" : "Inflation Accelerating ▲";
+        const trendColor = isDisinflation ? "#34d399" : "#f87171";
+        const trendBg = isDisinflation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isDisinflation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffCpi >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        const targetBandText = (latestRate >= 3.0 && latestRate <= 6.0) 
+            ? "Within SARB 3%-6% Band" 
+            : (latestRate > 6.0 ? "Above SARB 6% Ceiling" : "Below SARB 3% Floor");
+
+        if (spotBadge) spotBadge.textContent = `Spot: ${latestRate.toFixed(2)}% CPI`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}${diffCpi.toFixed(2)}% (${pctSign}${pctChange.toFixed(1)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = trendText;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `${latestRate.toFixed(2)}% YoY`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}${diffCpi.toFixed(2)}% YoY`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(1)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = targetBandText;
+            statDirection.style.color = "#38bdf8";
+        }
+
+        if (typeof Chart === "undefined") return;
+
+        if (usdZarChartInstance) {
+            usdZarChartInstance.destroy();
+        }
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, "rgba(56, 189, 248, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const minCpi = Math.min(...dataPoints);
+        const maxCpi = Math.max(...dataPoints);
+        const cpiPadding = (maxCpi - minCpi) * 0.15 || 0.4;
+        const cpiMin = Math.floor((minCpi - cpiPadding) * 10) / 10;
+        const cpiMax = Math.ceil((maxCpi + cpiPadding) * 10) / 10;
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "SA CPI Inflation Rate (%)",
+                    data: dataPoints,
+                    borderColor: "#38bdf8",
+                    backgroundColor: gradient,
+                    borderWidth: 2.5,
+                    fill: true,
+                    tension: 0.15,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: "#38bdf8",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` SA CPI Inflation: ${val.toFixed(2)}% (${sign}${diffFromStart.toFixed(2)}% vs start)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: { color: "#94a3b8", font: { size: 10 } }
+                    },
+                    y: {
+                        min: cpiMin,
+                        max: cpiMax,
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(val) {
+                                return val.toFixed(1) + "%";
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    if (window.lucide) lucide.createIcons();
+}
+
+async function summarizeNotice(story) {
+    const box = document.getElementById("sens-ai-summarizer-box");
+    if (!box) return;
+
+    const apiKey = localStorage.getItem("gemini_api_key");
+    const moneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${story.companyTicker}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
+
+    const moneywebBtnHtml = `
+        <a href="${moneywebUrl}" target="_blank" rel="noopener noreferrer" class="moneyweb-link-btn" style="margin-top: 12px; display: inline-flex;">
+            <span>Read Full Notice on Moneyweb</span>
+            <i data-lucide="external-link" style="width: 12px; height: 12px;"></i>
+        </a>
+    `;
+
+    if (!apiKey) {
+        // Fallback: render parsed details cleanly
+        let divInfo = "";
+        if (story.dividend) {
+            divInfo = `
+                <div style="margin-top: 10px; padding: 8px; background: rgba(0, 242, 254, 0.05); border-left: 2px solid var(--accent); border-radius: var(--radius-xs); width: 100%; box-sizing: border-box;">
+                    <strong>Dividend Declaration Found:</strong><br>
+                    • Rate: ${story.dividend.amountCents} cents per unit (${story.dividend.type || "Ordinary"})<br>
+                    • Last Day to Trade (LDT): ${story.dividend.ldt || "--"}<br>
+                    • Ex-date: ${story.dividend.exDate || "--"}<br>
+                    • Payment Date: ${story.dividend.paymentDate || "--"}
+                </div>
+            `;
+        }
+
+        box.innerHTML = `
+            <div style="width: 100%; text-align: left;">
+                <h5 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">
+                    ${story.title}
+                </h5>
+                <p style="font-size: 11px; margin: 0 0 8px 0; color: var(--text-secondary); line-height: 1.5;">
+                    ${story.summary || "This announcement discloses corporate schedule timings and information on the JSE SENS wire."}
+                </p>
+                ${divInfo}
+                <div>${moneywebBtnHtml}</div>
+                <div style="margin-top: 12px; font-size: 10px; color: var(--text-muted); font-style: italic; border-top: 1px dashed var(--border-color); padding-top: 6px;">
+                    * Enable dynamic AI bullet point summaries by adding a Gemini API Key above.
+                </div>
+            </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+    }
+
+    // Loader
+    box.innerHTML = `
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 20px;">
+            <div class="sankey-spinner" style="margin-bottom: 8px;"></div>
+            <span style="font-size: 11px; color: var(--text-muted);">AI Analyst is studying the JSE notice...</span>
+        </div>
+    `;
+
+    try {
+        const prompt = `You are an expert South African financial analyst. Please summarize the following JSE SENS announcement in 3-5 concise, high-impact bullet points focusing on the key takeaways (like distribution amount, schedule dates, type of announcement, and potential yield implications). SENS Title: ${story.title}. Content: ${story.content}. Return ONLY the clean markdown list of bullets without introductory or trailing conversational text.`;
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }]
+            })
+        });
+
+        if (!response.ok) throw new Error(`Gemini API Error: ${response.status}`);
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error("Empty response received from Gemini.");
+
+        box.innerHTML = `
+            <div style="width: 100%; text-align: left;">
+                <h5 style="margin: 0 0 10px 0; font-size: 12px; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">
+                    ${story.title}
+                </h5>
+                <div style="font-size: 11px; line-height: 1.5; color: var(--text-secondary);">
+                    ${formatMarkdown(text)}
+                </div>
+                <div>${moneywebBtnHtml}</div>
+            </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+    } catch (err) {
+        console.error("AI Notice Summary Error:", err);
+        box.innerHTML = `
+            <div style="text-align: center; color: var(--text-muted); padding: 10px;">
+                <i data-lucide="alert-triangle" style="width: 16px; height: 16px; color: #ef4444; margin-bottom: 4px;"></i>
+                <p style="font-size: 11px; margin: 0;">AI Summary failed: ${err.message}. Showing fallback.</p>
+                <button type="button" class="register-trigger-btn" onclick='window.retryNoticeSummary(${JSON.stringify(story)})' style="margin-top: 8px; font-size: 9px; padding: 4px 8px;">Retry</button>
+            </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+    }
+}
+
+window.retryNoticeSummary = function(story) {
+    summarizeNotice(story);
+};
+
+function getAllPortfolios() {
+    if (typeof window !== 'undefined' && Array.isArray(window.portfolios) && window.portfolios.length > 0) {
+        return window.portfolios;
+    }
+    if (state && Array.isArray(state.portfolios) && state.portfolios.length > 0) {
+        return state.portfolios;
+    }
+    return [
+        {
+            id: "aggressive",
+            name: "Aggressive Portfolio",
+            tagline: "Capital Maximiser",
+            risk: "High",
+            description: "Optimised for maximum wealth compounding. Concentrates capital in the highest-growth global equity sectors — tech, US large cap, Nasdaq 100, and emerging India — with a tactical gold allocation for volatility dampening. Designed for investors seeking peak long-term returns.",
+            rationale: "Built for aggressive investors with a multi-decade horizon who can tolerate severe short-term drawdowns. Anchored by Sygnia 4IR Tech (30%) and S&P 500 (25%) for dominant US and disruptive-tech exposure, supplemented by Nasdaq 100 (15%) and MSCI India (10%) for additional growth vectors. Satrix Industrial (10%) adds JSE blue-chip exposure, while gold bullion (10%) provides a non-correlated safe haven that historically rallies during equity stress.",
+            allocations: { "SYG4IR": 30, "SYG500": 25, "STXNDQ": 15, "STXNDA": 10, "STXIND": 10, "GLD": 10 }
+        },
+        {
+            id: "growth",
+            name: "Growth Portfolio",
+            tagline: "Wealth Accumulator",
+            risk: "Medium-High",
+            description: "A classic balanced equity portfolio combining domestic JSE leaders with global developed blue chips. Allocates a small satellite portion to safe-haven gold to dampen broad market equity drawdowns.",
+            rationale: "The Growth portfolio strikes a healthy equilibrium between local and international equity markets. Anchored by the Satrix Top 40 and MSCI World Feeder, it captures core corporate earnings globally and locally. A 10% allocation to physically backed Gold (GLD) provides an excellent negative correlation during equity corrections, enhancing the portfolio's overall Sharpe ratio.",
+            allocations: { "STXWDM": 35, "STX40": 30, "SYG500": 15, "STXDIV": 10, "GLD": 10 }
+        },
+        {
+            id: "stable",
+            name: "Stable Portfolio",
+            tagline: "Capital Preserver",
+            risk: "Low-Medium",
+            description: "Emphasizes capital preservation, income safety, and purchasing-power defense. Balanced heavily toward high-yielding SA government bonds, inflation-linked assets, cash, and global sovereigns to shield against Rand shocks.",
+            rationale: "Perfect for pre-retirement planning or capital storage. The portfolio prioritizes stable fixed-income assets. South African Government Bonds (STXGVI) provide high nominal interest yields (9%+), while Inflation-Linked Bonds (STXILB) protect purchasing power against rising local consumer prices (CPI). A substantial cash buffer (STXTRA) eliminates capital risk.",
+            allocations: { "STXGVI": 25, "STXTRA": 25, "STXILB": 20, "STXGOV": 15, "STX40": 10, "GLD": 5 }
+        },
+        {
+            id: "income",
+            name: "Income Generating",
+            tagline: "Dividend Machine",
+            risk: "Medium",
+            description: "Specially formulated to maximize regular, liquid payouts. Spreads capital across high-yield JSE dividend equities, high-yielding local property trusts (REITs), sovereign bonds, and high-interest cash.",
+            rationale: "Tailored for post-retirement investors or income-focused individuals requiring steady cash distributions. By targeting Satrix Property (REITs paying high rental yields), Satrix Dividend Plus (JSE's top 30 dividend-yielding stocks), and local sovereign bonds, this portfolio generates a blended yield exceeding 8% per annum.",
+            allocations: { "STXDIV": 30, "STXPRO": 25, "STXGVI": 25, "STXTRA": 15, "SYGP": 5 }
+        }
+    ];
+}
+
+function getInstantPortfolioAnalysisHtml(pId, tickers, allocations, pName) {
+    const allPortfolios = getAllPortfolios();
+    // 1. Predefined known portfolios (aggressive, growth, stable, income)
+    const portfolio = allPortfolios.find(p => p.id === pId);
+    
+    if (portfolio && (pId === "aggressive" || pId === "growth" || pId === "stable" || pId === "income")) {
+        return `
+            <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
+                <p style="margin-top: 0; margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">
+                    ${portfolio.description}
+                </p>
+                <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategic Core &amp; Investment Rationale
+                    </div>
+                    <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.55;">
+                        ${portfolio.rationale}
+                    </p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
+                    ${Object.entries(portfolio.allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // 2. Custom Builder preset template or AI history portfolio
+    let presetPortfolio = (window.aiGeneratedPortfoliosHistory || []).find(p => p.historyId === pId || p.id === pId);
+    if (!presetPortfolio) {
+        presetPortfolio = allPortfolios.find(p => p.id === pId);
+    }
+
+    if (presetPortfolio) {
+        return `
+            <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
+                <p style="margin-top: 0; margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">
+                    ${presetPortfolio.description || presetPortfolio.tagline || 'Custom strategy preset allocation.'}
+                </p>
+                <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategy Rationale
+                    </div>
+                    <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.55;">
+                        ${presetPortfolio.rationale || 'Tailored asset allocation mix optimized for targeted risk-adjusted returns and diversification.'}
+                    </p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
+                    ${Object.entries(presetPortfolio.allocations || allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // 3. Fallback custom allocations breakdown
+    let growthSegment = tickers.some(t => ["STXWLD", "GLODIV", "STXCAP", "SYG4IR", "SYG500", "STXNDQ", "STXNDA", "STXIND", "STXWDM", "STX40"].includes(t));
+    let incomeSegment = tickers.some(t => ["STXDIV", "CSPROP", "STXPRO", "SYGP"].includes(t));
+    let bondSegment = tickers.some(t => ["ETFBND", "STXGVI", "STXILB", "STXGOV", "STXTRA"].includes(t));
+    let goldSegment = tickers.includes("GLD");
+
+    return `
+        <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
+            <p style="margin-top: 0; margin-bottom: 10px; color: var(--text-primary);">
+                This custom portfolio is structured with <strong>${tickers.length} JSE ETF(s)</strong> (${tickers.join(", ")}) matching your target weight allocations.
+            </p>
+            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+                <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                    Strategic Asset Class Core:
+                </div>
+                <ul style="margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--text-primary); display: flex; flex-direction: column; gap: 4px;">
+                    ${growthSegment ? '<li><strong>Growth Assets:</strong> Global & domestic equity funds drive capital appreciation and Rand hedging.</li>' : ''}
+                    ${incomeSegment ? '<li><strong>Income Streams:</strong> High-dividend equity & property trusts supply steady cash flow yields.</li>' : ''}
+                    ${bondSegment ? '<li><strong>Risk Hedges:</strong> Sovereign debt & cash instruments preserve principal and reduce drawdown volatility.</li>' : ''}
+                    ${goldSegment ? '<li><strong>Safe Haven:</strong> Physical gold bullion acts as a non-correlated risk offset during market stress.</li>' : ''}
+                </ul>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
+                ${Object.entries(allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
+            </div>
+        </div>
+    `;
+}
+
+async function generateAiPortfolioRationale(force = false) {
+    const activeId = (typeof window !== 'undefined' && window.activePortfolioId) || state.activePortfolioId || "aggressive";
+    state.activePortfolioId = activeId;
+
+    if (activeId === "ai") return;
+    const analysisBoxes = document.querySelectorAll(".sens-ai-portfolio-analysis-box, #sens-ai-portfolio-analysis");
+    const refreshAiBtns = document.querySelectorAll(".btn-refresh-sens-ai-trigger, #btn-refresh-sens-ai");
+    if (!analysisBoxes || analysisBoxes.length === 0) return;
+
+    function setContent(html) {
+        analysisBoxes.forEach(box => {
+            box.innerHTML = html;
+        });
+        if (typeof window !== 'undefined' && window.lucide) {
+            window.lucide.createIcons();
+        }
+    }
+
+    function setBtnDisplay(displayStyle) {
+        refreshAiBtns.forEach(btn => {
+            btn.style.display = displayStyle;
+        });
+    }
+
+    let tickers = [];
+    let portfolioName = "Custom Portfolio";
+    let allocationsText = "";
+    let allocationsObj = {};
+
+    if (activeId === "custom") {
+        allocationsObj = (typeof window !== 'undefined' && window.customAllocations) || state.customAllocations || {};
+        tickers = Object.keys(allocationsObj);
+        portfolioName = "Custom Builder Portfolio";
+        allocationsText = Object.entries(allocationsObj)
+            .map(([t, w]) => `${t} (${w}%)`)
+            .join(", ");
+    } else {
+        const portfoliosList = getAllPortfolios();
+        const portfolio = portfoliosList.find(p => p.id === activeId);
+        if (portfolio) {
+            allocationsObj = portfolio.allocations || {};
+            tickers = Object.keys(allocationsObj);
+            portfolioName = portfolio.name;
+            allocationsText = Object.entries(allocationsObj)
+                .map(([t, w]) => `${t} (${w}%)`)
+                .join(", ");
+        }
+    }
+
+    if (tickers.length === 0) {
+        setContent("<p>Select or create a portfolio to view its dynamically compiled AI Strategic Investment Rationale.</p>");
+        setBtnDisplay("none");
+        return;
+    }
+
+    setBtnDisplay("inline-flex");
+
+    // Populate IMMEDIATELY from outset using predefined structured rationale
+    const instantHtml = getInstantPortfolioAnalysisHtml(activeId, tickers, allocationsObj, portfolioName);
+    setContent(instantHtml);
+
+    const apiKey = localStorage.getItem("gemini_api_key");
+
+    if (!apiKey) {
+        return;
+    }
+
+    const cacheKey = `rationale_${activeId}_${allocationsText.replace(/[^a-zA-Z0-9]/g, "")}`;
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached && !force) {
+        setContent(cached);
+        return;
+    }
+
+    // If force re-analysis was explicitly clicked, show spinner during API fetch
+    if (force) {
+        setContent(`
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; color: var(--text-muted);">
+                <div class="sankey-spinner" style="margin-bottom: 8px;"></div>
+                <span style="font-size: 11px;">Compiling Generative AI Strategic Rationale...</span>
+            </div>
+        `);
+    }
+
+    try {
+        const prompt = `You are a high-end investment portfolio manager. Please write a highly professional, 2-3 paragraph strategic investment rationale for a portfolio named '${portfolioName}' with JSE ETF allocations: ${allocationsText}. Analyze the allocation mix, the specific diversification benefits (e.g. equity growth vs property cash yields vs bond risk-hedges), and why this is structurally sound. Format the response with clean HTML paragraph tags and bold key points. Return only the HTML body content.`;
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }]
+            })
+        });
+
+        if (!response.ok) throw new Error(`Gemini API Error: ${response.status}`);
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error("Empty response received from Gemini.");
+
+        const formattedHtml = formatMarkdown(text);
+        sessionStorage.setItem(cacheKey, formattedHtml);
+        setContent(formattedHtml);
+    } catch (err) {
+        console.error("AI Portfolio Rationale Error:", err);
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.generateAiPortfolioRationale = generateAiPortfolioRationale;
+}
+
+function formatMarkdown(text) {
+    if (!text) return "";
+    let html = text.trim();
+    
+    html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    
+    const lines = html.split("\n");
+    let inList = false;
+    const formattedLines = lines.map(line => {
+        const cleaned = line.trim();
+        if (cleaned.startsWith("* ") || cleaned.startsWith("- ")) {
+            let item = cleaned.slice(2);
+            if (!inList) {
+                inList = true;
+                return `<ul style="margin: 6px 0 6px 14px; padding: 0; list-style-type: disc; display: flex; flex-direction: column; gap: 4px;"><li>${item}</li>`;
+            }
+            return `<li>${item}</li>`;
+        } else {
+            if (inList) {
+                inList = false;
+                return `</ul>\n<p style="margin: 6px 0;">${cleaned}</p>`;
+            }
+            if (cleaned === "") return "";
+            return `<p style="margin: 6px 0;">${cleaned}</p>`;
+        }
+    });
+    
+    if (inList) {
+        formattedLines.push("</ul>");
+    }
+    
+    return formattedLines.join("\n").replace(/<p style="margin: 6px 0;"><\/p>/g, "");
+}

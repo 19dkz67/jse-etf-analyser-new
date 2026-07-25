@@ -2,6 +2,7 @@
 // Reads browser-compatible data.js, maps data to Supabase PostgreSQL, and executes upserts.
 
 require('dotenv').config();
+global.window = global; // Define window globally so data.js can load in Node.js
 const { createClient } = require('@supabase/supabase-js');
 const path = require('path');
 
@@ -14,6 +15,49 @@ if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("your-project-id")) {
     runMockSeed();
 } else {
     runActualSeed();
+}
+
+// Fetch JSE ETF prices from Alpha Vantage API (returns price map where keys are date strings YYYY-MM-DD, values are prices in ZAR)
+async function fetchAlphaVantagePrices(ticker, outputsize = 'full') {
+    const apiKey = process.env.ALPHAVANTAGE_API_KEY;
+    if (!apiKey) {
+        console.warn("   ⚠️  ALPHAVANTAGE_API_KEY is not defined in .env");
+        return {};
+    }
+    const symbol = `${ticker}.JSE`;
+    const url = `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${symbol}&apikey=${apiKey}&outputsize=${outputsize}`;
+    try {
+        console.log(`   🔍 Fetching ${ticker} from Alpha Vantage (${outputsize} output)...`);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        
+        if (data["Note"] || data["Information"]) {
+            console.warn(`   ⚠️  Alpha Vantage note: ${data["Note"] || data["Information"]}`);
+        }
+        
+        const series = data['Time Series (Daily)'];
+        if (!series) {
+            console.warn(`   ⚠️  No daily time series found in Alpha Vantage response for ${symbol}.`);
+            return {};
+        }
+        
+        const prices = {};
+        for (const [date, values] of Object.entries(series)) {
+            prices[date] = parseFloat(values['4. close']);
+        }
+        return prices;
+    } catch (e) {
+        console.warn(`   ❌ Failed to fetch Alpha Vantage prices for ${symbol}:`, e.message);
+        return {};
+    }
+}
+
+function getMedian(arr) {
+    if (arr.length === 0) return 0;
+    const sorted = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 // Generate JSE-aligned trading dates (excluding weekends) from startDate to endDate (inclusive)
@@ -31,93 +75,62 @@ function getTradingDatesInRange(startDateStr, endDateStr) {
     return dates;
 }
 
-// Seedable pseudo-random number generator
-function createRandomGenerator(seedString) {
-    let hash = 0;
-    for (let i = 0; i < seedString.length; i++) {
-        hash = seedString.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return function() {
-        let x = Math.sin(hash++) * 10000;
-        return x - Math.floor(x);
-    };
-}
+// Fetch JSE ETF prices from Yahoo Finance API (converting cents to ZAR dynamically per date region)
+async function fetchYahooFinancePrices(ticker, startDateStr, endDateStr, startPrice = 50.0) {
+    const yTicker = `${ticker}.JO`;
+    const p1 = Math.floor(new Date(startDateStr).getTime() / 1000);
+    const p2 = Math.floor(new Date(endDateStr).getTime() / 1000);
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${yTicker}?period1=${p1}&period2=${p2}&interval=1d`;
+    
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const result = data.chart.result?.[0];
+    if (!result || !result.timestamp) throw new Error("No data in response");
 
-// Generate price series over arbitrary trading days for each ETF using precise asset class factors
-function generateBackfilledPriceHistory(etf, daysCount) {
-    const rng = createRandomGenerator(etf.ticker);
-    
-    let annualGrowth = 0.08; 
-    let annualVolatility = 0.15;
-    
-    if (etf.assetClass === "SA Equity") {
-        if (etf.ticker.includes("IND") || etf.ticker.includes("RES") || etf.ticker.includes("MOM")) {
-            annualGrowth = 0.11;
-            annualVolatility = 0.22;
-        } else if (etf.ticker.includes("FIN") || etf.ticker.includes("DIV")) {
-            annualGrowth = 0.07;
-            annualVolatility = 0.16;
-        } else {
-            annualGrowth = 0.09;
-            annualVolatility = 0.14;
-        }
-    } else if (etf.assetClass === "Global Equity") {
-        if (etf.ticker.includes("4IR")) {
-            annualGrowth = 0.19;
-            annualVolatility = 0.25;
-        } else if (etf.ticker.includes("CHN") || etf.ticker.includes("INDY") || etf.ticker.includes("EM")) {
-            annualGrowth = 0.12;
-            annualVolatility = 0.24;
-        } else {
-            annualGrowth = 0.14;
-            annualVolatility = 0.15;
-        }
-    } else if (etf.assetClass === "Real Estate") {
-        annualGrowth = 0.03;
-        annualVolatility = 0.18;
-    } else if (etf.assetClass === "Fixed Income") {
-        if (etf.ticker.includes("TRACI")) {
-            annualGrowth = 0.082;
-            annualVolatility = 0.008;
-        } else if (etf.ticker.includes("USD") || etf.ticker.includes("GGB") || etf.ticker.includes("WGB")) {
-            annualGrowth = 0.11;
-            annualVolatility = 0.11;
-        } else {
-            annualGrowth = 0.085;
-            annualVolatility = 0.045;
-        }
-    } else if (etf.assetClass === "Commodities") {
-        if (etf.ticker.includes("GLD")) {
-            annualGrowth = 0.22;
-            annualVolatility = 0.12;
-        } else if (etf.ticker.includes("PLD")) {
-            annualGrowth = -0.08;
-            annualVolatility = 0.26;
-        } else {
-            annualGrowth = 0.05;
-            annualVolatility = 0.20;
-        }
-    }
+    const timestamps = result.timestamp;
+    const closes = result.indicators.quote[0].close;
+    const priceMap = {};
 
-    const dailyGrowth = annualGrowth / 250;
-    const dailyVolatility = annualVolatility / Math.sqrt(250);
-    
-    let prices = [];
-    let currentPrice = etf.startPrice || 50.0;
-    
-    for (let d = 0; d < daysCount; d++) {
-        const u1 = rng() || 0.0001;
-        const u2 = rng() || 0.0001;
-        const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-        
-        const dailyReturn = dailyGrowth + (dailyVolatility * z);
-        currentPrice = currentPrice * (1 + dailyReturn);
-        
-        if (currentPrice < 0.01) currentPrice = 0.01;
-        prices.push(parseFloat(currentPrice.toFixed(2)));
+    // Filter non-null prices
+    const validCloses = closes.filter(c => c !== null && c !== undefined && !isNaN(c));
+    if (validCloses.length === 0) return priceMap;
+
+    for (let i = 0; i < timestamps.length; i++) {
+        const dateStr = new Date(timestamps[i] * 1000).toISOString().split('T')[0];
+        const close = closes[i];
+        if (close !== null && close !== undefined && !isNaN(close)) {
+            // Find 21-day local window around index i to check the regional scale
+            const startIdx = Math.max(0, i - 10);
+            const endIdx = Math.min(closes.length - 1, i + 10);
+            const localCloses = closes.slice(startIdx, endIdx + 1).filter(c => c !== null && c !== undefined && !isNaN(c));
+            const localMedian = getMedian(localCloses);
+
+            // Determine if the local region is in cents or ZAR
+            const isLocalCents = localMedian > (startPrice * 10);
+            
+            // Determine the divisor for this specific point
+            let divisor = 1.0;
+            if (isLocalCents) {
+                // Local region is cents. Check if this point is a ZAR flip.
+                if (close < localMedian / 10) {
+                    divisor = 1.0;
+                } else {
+                    divisor = 100.0;
+                }
+            } else {
+                // Local region is ZAR. Check if this point is a cents flip.
+                if (close > localMedian * 10) {
+                    divisor = 100.0;
+                } else {
+                    divisor = 1.0;
+                }
+            }
+
+            priceMap[dateStr] = parseFloat((close / divisor).toFixed(2));
+        }
     }
-    
-    return prices;
+    return priceMap;
 }
 
 async function runActualSeed() {
@@ -137,8 +150,12 @@ async function runActualSeed() {
 
     console.log(`📦 Found ${etfs.length} JSE ETFs in database catalog.`);
 
-    const anchorDate = "2026-06-10";
-    const fiveYearsAgoStr = "2021-06-10";
+    // Target current date dynamically
+    const joburgNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Johannesburg' }));
+    const anchorDate = joburgNow.toISOString().split('T')[0];
+    const fiveYearsAgo = new Date(joburgNow);
+    fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
+    const fiveYearsAgoStr = fiveYearsAgo.toISOString().split('T')[0];
 
     for (let i = 0; i < etfs.length; i++) {
         const etf = etfs[i];
@@ -204,13 +221,102 @@ async function runActualSeed() {
         const tradingDates = getTradingDatesInRange(startDateStr, anchorDate);
         const daysCount = tradingDates.length;
         
-        console.log(`   📅 Backfilling ${daysCount} daily prices (from ${startDateStr} to ${anchorDate})...`);
-        const dynamicPrices = generateBackfilledPriceHistory(etf, daysCount);
+        let livePrices = null;
+        let avPrices = null;
+        try {
+            // Introduce a short artificial delay (150ms) to avoid rate limits
+            await new Promise(resolve => setTimeout(resolve, 150));
+            
+            livePrices = await fetchYahooFinancePrices(etf.ticker, startDateStr, anchorDate, etf.startPrice || 50.0);
+            console.log(`   📈 Found ${Object.keys(livePrices).length} live JSE prices from Yahoo Finance.`);
+        } catch (err) {
+            console.log(`   ⚠️  Yahoo Finance fetch failed for ${etf.ticker} (${err.message}). Falling back to Alpha Vantage...`);
+            try {
+                livePrices = await fetchAlphaVantagePrices(etf.ticker, 'full');
+                console.log(`   📈 Found ${Object.keys(livePrices).length} live JSE prices from Alpha Vantage fallback.`);
+            } catch (avErr) {
+                console.log(`   ❌ Alpha Vantage fallback fetch failed: ${avErr.message}`);
+                livePrices = {};
+            }
+        }
 
-        const historyRecords = dynamicPrices.map((price, idx) => ({
+        // Build temporary price array (forward-filled to avoid undefined for median calculation)
+        const tempPrices = [];
+        let lastVal = etf.startPrice || 50.0;
+        for (const date of tradingDates) {
+            if (livePrices[date] !== undefined && livePrices[date] !== null) {
+                lastVal = livePrices[date];
+            }
+            tempPrices.push(lastVal);
+        }
+
+        // Identify outlier indices using a 21-point rolling window
+        const outlierIndices = [];
+        for (let i = 0; i < tempPrices.length; i++) {
+            const start = Math.max(0, i - 10);
+            const end = Math.min(tempPrices.length - 1, i + 10);
+            const slice = tempPrices.slice(start, end + 1);
+            const median = getMedian(slice);
+            if (median > 0 && (tempPrices[i] > median * 3 || tempPrices[i] < median / 3)) {
+                outlierIndices.push(i);
+            }
+        }
+
+        if (outlierIndices.length > 0) {
+            console.log(`   ⚠️  Detected ${outlierIndices.length} outlier price(s) for ${etf.ticker}. Querying Alpha Vantage for resolution...`);
+            avPrices = await fetchAlphaVantagePrices(etf.ticker, 'full');
+        }
+
+        // Construct final prices array, replacing outliers and interpolating nulls
+        const finalPrices = [];
+        for (let i = 0; i < tradingDates.length; i++) {
+            const date = tradingDates[i];
+            let price = livePrices[date];
+            
+            if (outlierIndices.includes(i)) {
+                if (avPrices && avPrices[date] !== undefined) {
+                    console.log(`      [fix] Corrected outlier on ${date}: R${price} -> R${avPrices[date]} (Alpha Vantage)`);
+                    price = avPrices[date];
+                } else {
+                    console.log(`      [fix] Nullified unresolved outlier on ${date}: R${price} (Will interpolate)`);
+                    price = null;
+                }
+            }
+            finalPrices.push(price);
+        }
+
+        // Linear interpolation to fill nulls / gaps
+        for (let i = 0; i < finalPrices.length; i++) {
+            if (finalPrices[i] === null || finalPrices[i] === undefined) {
+                let prev = null, next = null;
+                for (let j = i - 1; j >= 0; j--) {
+                    if (finalPrices[j] !== null && finalPrices[j] !== undefined) {
+                        prev = { idx: j, val: finalPrices[j] };
+                        break;
+                    }
+                }
+                for (let j = i + 1; j < finalPrices.length; j++) {
+                    if (finalPrices[j] !== null && finalPrices[j] !== undefined) {
+                        next = { idx: j, val: finalPrices[j] };
+                        break;
+                    }
+                }
+                if (prev && next) {
+                    finalPrices[i] = parseFloat((prev.val + (next.val - prev.val) * (i - prev.idx) / (next.idx - prev.idx)).toFixed(2));
+                } else if (prev) {
+                    finalPrices[i] = prev.val;
+                } else if (next) {
+                    finalPrices[i] = next.val;
+                } else {
+                    finalPrices[i] = etf.startPrice || 50.0;
+                }
+            }
+        }
+
+        historyRecords = tradingDates.map((date, idx) => ({
             etf_ticker: etf.ticker,
-            trading_date: tradingDates[idx],
-            close_price: price
+            trading_date: date,
+            close_price: finalPrices[idx]
         }));
 
         // Clear old price rows
@@ -219,11 +325,11 @@ async function runActualSeed() {
             .delete()
             .eq('etf_ticker', etf.ticker);
 
-        // Chunk inserts in sets of 100 rows to optimize database speeds and prevent timeouts
+        // Chunk inserts in sets of 500 rows to optimize database speeds and prevent timeouts
         let successCount = 0;
         let hasError = false;
-        for (let j = 0; j < historyRecords.length; j += 100) {
-            const chunk = historyRecords.slice(j, j + 100);
+        for (let j = 0; j < historyRecords.length; j += 500) {
+            const chunk = historyRecords.slice(j, j + 500);
             const { error: priceError } = await supabase
                 .from('etf_price_history')
                 .insert(chunk);
@@ -242,6 +348,19 @@ async function runActualSeed() {
     }
 
     console.log("\n🎉 Database migration and seeding sequence complete!");
+}
+
+function generateTradingDates(count) {
+    const dates = [];
+    let current = new Date("2026-05-24");
+    while (dates.length < count) {
+        const day = current.getDay();
+        if (day !== 0 && day !== 6) { // Skip Sat and Sun
+            dates.push(current.toISOString().split('T')[0]);
+        }
+        current.setDate(current.getDate() - 1);
+    }
+    return dates.reverse();
 }
 
 function runMockSeed() {
