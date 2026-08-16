@@ -45,8 +45,8 @@
 
     <!-- App Loading Splash Screen Overlay -->
     <div class="app-loading-overlay" id="app-loading-overlay" style="display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px;">
-        <!-- Loading spinner and status (hidden if guest/logged out) -->
-        <div id="loader-content" class="hide" style="text-align: center; display: flex; flex-direction: column; align-items: center;">
+        <!-- Loading spinner and status -->
+        <div id="loader-content" style="text-align: center; display: flex; flex-direction: column; align-items: center;">
             <div class="app-loading-spinner-container">
                 <div class="app-loading-spinner"></div>
                 <i data-lucide="database" class="app-loading-icon-pulse"></i>
@@ -121,93 +121,121 @@
     </div>
 
     <div class="app-layout">
-        <!-- --- UNIFIED STICKY FROZEN HEADER STACK --- -->
-        <div class="sticky-header-container">
-            <!-- --- HEADER --- -->
-            <header class="app-header">
-                <div class="header-logo-container">
-                    <div class="logo-glow"></div>
-                    <img src="assets/logo.png" alt="JSE ETF Analyzer Logo" class="logo-icon" style="border-radius: 4px;">
-                    <div class="logo-text">
-                        <h1>JSE ETF <span class="accent-text">Analyzer</span></h1>
-                        <span class="logo-sub">Johannesburg Stock Exchange Portfolio Suite</span>
+        <div class="app-split-container">
+            <!-- --- LEFT SIDEBAR PANEL --- -->
+            <aside class="app-sidebar-panel glass-box">
+                <div class="sidebar-brand-header">
+                    <div class="header-logo-container">
+                        <div class="logo-glow"></div>
+                        <img src="assets/logo.png" alt="JSE ETF Analyzer Logo" class="logo-icon" style="border-radius: 4px;">
+                        <div class="logo-text">
+                            <h1>JSE ETF <span class="accent-text">Analyzer</span></h1>
+                            <span class="logo-sub">Johannesburg Stock Exchange Portfolio Suite</span>
+                        </div>
                     </div>
                 </div>
-                
-                <div class="header-stats">
-                    <div class="stat-bubble">
-                        <span class="stat-label">Market Center</span>
-                        <span class="stat-val"><i data-lucide="map-pin" class="label-icon"></i>Johannesburg, SA</span>
-                    </div>
-                    <div class="stat-bubble">
-                        <span class="stat-label">Data Engine</span>
-                        <span class="stat-val" id="db-status-badge" style="color: var(--text-secondary); transition: all 0.3s ease;">
-                            <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
+
+                <!-- --- APP NAVIGATION --- -->
+                <nav class="app-nav" id="app-main-nav">
+                    <button class="nav-tab active" data-tab="registry">
+                        <i data-lucide="search"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">ETF Registry &amp; Explorer</span>
+                            <span class="nav-tab-sub">130+ JSE funds &amp; holdings</span>
                         </span>
-                    </div>
-                    <div class="stat-bubble">
-                        <span class="stat-label">JSE Status</span>
-                        <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
-                    </div>
-                    <div class="stat-bubble" id="header-currency-bubble" style="cursor: pointer;" title="Click to toggle currency between ZAR (R) and USD ($)">
-                        <span class="stat-label">Base Currency</span>
-                        <span class="stat-val" id="header-base-currency">ZAR (R)</span>
+                    </button>
+                    <button class="nav-tab" data-tab="portfolios">
+                        <i data-lucide="pie-chart"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Modern Portfolio Theory</span>
+                            <span class="nav-tab-sub">Predefined risk models &amp; portfolios</span>
+                        </span>
+                    </button>
+                    <button class="nav-tab" data-tab="black-litterman">
+                        <i data-lucide="scale"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Black-Litterman</span>
+                            <span class="nav-tab-sub">Bayesian equilibrium &amp; views</span>
+                        </span>
+                    </button>
+                    <button class="nav-tab" data-tab="optimizer">
+                        <i data-lucide="cpu"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Asset Allocation &amp; Optimizer</span>
+                            <span class="nav-tab-sub">Efficient frontier &amp; projections</span>
+                        </span>
+                    </button>
+                    <button class="nav-tab" data-tab="tracker">
+                        <i data-lucide="wallet"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Live Tracker &amp; Dividends</span>
+                            <span class="nav-tab-sub">Real-world P&amp;L &amp; payouts</span>
+                        </span>
+                    </button>
+                    <button class="nav-tab" data-tab="sens-feed">
+                        <i data-lucide="newspaper"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">SENS Feed &amp; AI Insights</span>
+                            <span class="nav-tab-sub">Disclosures &amp; factsheets</span>
+                        </span>
+                    </button>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="sidebar-status-badge">
+                        <span class="pulse-dot"></span> System Live &amp; Active
                     </div>
                 </div>
-                <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
-                    <div id="user-badge" class="hide" style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.03); padding: 4px 10px; border-radius: 50px; border: 1px solid var(--border-color);">
-                        <i data-lucide="user" style="width: 12px; height: 12px; color: var(--accent);"></i>
-                        <span id="user-email" style="font-size: 10px; font-weight: 600; color: var(--text-secondary);"></span>
+            </aside>
+
+            <!-- --- RIGHT WORKSPACE PANEL --- -->
+            <main class="app-workspace-panel">
+                <!-- --- HEADER BAR --- -->
+                <header class="app-header glass-box">
+                    <div class="header-stats">
+                        <div class="stat-bubble">
+                            <span class="stat-label">Market Center</span>
+                            <span class="stat-val"><i data-lucide="map-pin" class="label-icon"></i>Johannesburg, SA</span>
+                        </div>
+                        <div class="stat-bubble">
+                            <span class="stat-label">Data Engine</span>
+                            <span class="stat-val" id="db-status-badge" style="color: var(--text-secondary); transition: all 0.3s ease;">
+                                <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
+                            </span>
+                        </div>
+                        <div class="stat-bubble">
+                            <span class="stat-label">JSE Status</span>
+                            <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
+                        </div>
+                        <div class="stat-bubble" id="header-currency-bubble" style="cursor: pointer;" title="Click to toggle currency between ZAR (R) and USD ($)">
+                            <span class="stat-label">Base Currency</span>
+                            <span class="stat-val" id="header-base-currency">ZAR (R)</span>
+                        </div>
                     </div>
-                    <button type="button" class="action-btn" id="btn-toggle-explorer" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: flex; align-items: center; gap: 4px;">
-                        <i data-lucide="compass" style="width: 10px; height: 10px;"></i> JSE Directory
-                    </button>
-                    <a href="vantage.html" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(168, 85, 247, 0.1); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 4px;">
-                        <i data-lucide="line-chart" style="width: 10px; height: 10px;"></i> AV Explorer
-                    </a>
-                    <button type="button" class="action-btn" id="btn-auth-action" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700;">
-                        Log In
-                    </button>
-                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle theme">
-                        <i class="theme-toggle-icon" data-lucide="moon" style="width:16px;height:16px;"></i>
-                    </button>
+                    <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
+                        <div id="user-badge" class="hide" style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.03); padding: 4px 10px; border-radius: 50px; border: 1px solid var(--border-color);">
+                            <i data-lucide="user" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                            <span id="user-email" style="font-size: 10px; font-weight: 600; color: var(--text-secondary);"></span>
+                        </div>
+                        <button type="button" class="action-btn" id="btn-toggle-explorer" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                            <i data-lucide="compass" style="width: 10px; height: 10px;"></i> JSE Directory
+                        </button>
+                        <a href="vantage.html" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(168, 85, 247, 0.1); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 4px;">
+                            <i data-lucide="line-chart" style="width: 10px; height: 10px;"></i> AV Explorer
+                        </a>
+                        <button type="button" class="action-btn" id="btn-auth-action" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700;">
+                            Log In
+                        </button>
+                        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle theme">
+                            <i class="theme-toggle-icon" data-lucide="moon" style="width:16px;height:16px;"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- --- ETF TICKER TAPE --- -->
+                <div class="ticker-wrap">
+                    <div class="ticker-content" id="etf-ticker-content"></div>
                 </div>
-            </header>
-
-            <!-- --- ETF TICKER TAPE --- -->
-            <div class="ticker-wrap">
-                <div class="ticker-content" id="etf-ticker-content"></div>
-            </div>
-
-            <!-- --- APP NAVIGATION --- -->
-            <nav class="app-nav glass-box" id="app-main-nav">
-                <button class="nav-tab active" data-tab="registry">
-                    <i data-lucide="search"></i>
-                    <span class="nav-tab-label">ETF Registry &amp; Explorer</span>
-                    <span class="nav-tab-sub">130+ JSE funds &amp; holdings</span>
-                </button>
-                <button class="nav-tab" data-tab="portfolios">
-                    <i data-lucide="line-chart"></i>
-                    <span class="nav-tab-label">Backtester &amp; Performance</span>
-                    <span class="nav-tab-sub">Historical returns &amp; drawdowns</span>
-                </button>
-                <button class="nav-tab" data-tab="optimizer">
-                    <i data-lucide="cpu"></i>
-                    <span class="nav-tab-label">Asset Allocation &amp; Optimizer</span>
-                    <span class="nav-tab-sub">Efficient frontier &amp; projections</span>
-                </button>
-                <button class="nav-tab" data-tab="tracker">
-                    <i data-lucide="wallet"></i>
-                    <span class="nav-tab-label">Live Tracker &amp; Dividends</span>
-                    <span class="nav-tab-sub">Real-world P&amp;L &amp; payouts</span>
-                </button>
-                <button class="nav-tab" data-tab="sens-feed">
-                    <i data-lucide="newspaper"></i>
-                    <span class="nav-tab-label">SENS Feed &amp; AI Insights</span>
-                    <span class="nav-tab-sub">Disclosures &amp; factsheets</span>
-                </button>
-            </nav>
-        </div>
 
         <!-- --- MAIN DASHBOARD CONTAINER --- -->
         <div class="dashboard-main-container chart-expanded">
@@ -697,8 +725,8 @@
                     </button>
                 </div>
 
-                <!-- Sub-Views & Tables section -->
-                <div class="tracker-forms-stacked" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px;">
+                <!-- Sub-Views & Forms section -->
+                <div class="tracker-forms-stacked">
                     <!-- Manage Cash Form -->
                     <div class="tracker-form-card glass-box" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                         <div class="form-header" style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
@@ -966,6 +994,188 @@
                             </form>
                         </div>
                     </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: BLACK-LITTERMAN PORTFOLIO OPTIMIZATION SUITE -->
+            <section class="panel black-litterman-panel hide">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <i data-lucide="scale" class="panel-title-icon" style="color: var(--accent);"></i>
+                        <h2>Black-Litterman Portfolio Suite</h2>
+                    </div>
+                    <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
+                        <button type="button" class="action-btn primary" id="btn-backtest-bl" style="font-size: 11px; padding: 6px 14px; border-radius: var(--radius-sm); font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="play-circle" style="width: 13px; height: 13px;"></i> Backtest Strategy
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Black-Litterman Portfolio Profile Tabs (Aggressive, Growth, Stable, Income, AI Architect) -->
+                <div class="bl-portfolio-tabs-container" style="margin-bottom: 15px;">
+                    <div class="bl-portfolio-tabs" style="display: flex; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; flex-wrap: wrap;">
+                        <button type="button" class="bl-portfolio-tab active" data-bl-portfolio="aggressive" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: var(--radius-sm); border: 1px solid rgba(0, 242, 254, 0.3); background: rgba(0, 242, 254, 0.1); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                            <i data-lucide="flame" style="width: 14px; height: 14px;"></i> Aggressive
+                        </button>
+                        <button type="button" class="bl-portfolio-tab" data-bl-portfolio="growth" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                            <i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> Growth
+                        </button>
+                        <button type="button" class="bl-portfolio-tab" data-bl-portfolio="stable" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                            <i data-lucide="shield" style="width: 14px; height: 14px;"></i> Stable
+                        </button>
+                        <button type="button" class="bl-portfolio-tab" data-bl-portfolio="income" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                            <i data-lucide="coins" style="width: 14px; height: 14px;"></i> Income
+                        </button>
+                        <button type="button" class="bl-portfolio-tab ai-architect-bl-tab" data-bl-portfolio="ai" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid rgba(168, 85, 247, 0.3); background: rgba(168, 85, 247, 0.08); color: #c084fc; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                            <i data-lucide="sparkles" style="width: 14px; height: 14px; color: #c084fc;"></i> AI Architect
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Black-Litterman Profile Banner & Parameter Controls -->
+                <div class="bl-profile-banner glass-box" style="margin-bottom: 15px; padding: 14px 16px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(0, 242, 254, 0.05) 0%, rgba(79, 172, 254, 0.02) 100%); border: 1px solid rgba(0, 242, 254, 0.15); display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 260px;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                                <h3 id="bl-profile-title" style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin: 0;">Aggressive Portfolio</h3>
+                                <span id="bl-profile-tagline" class="badge" style="font-size: 10px; background: rgba(0, 242, 254, 0.15); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 600; padding: 2px 8px; border-radius: 12px;">Capital Maximiser</span>
+                                <button type="button" id="btn-synthesize-ai-views" class="hide" style="font-size: 10px; padding: 3px 10px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.4); background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(168, 85, 247, 0.3)); color: #e9d5ff; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: opacity 0.2s;" title="Synthesize dynamic AI subjective views based on real-time ML factor scores">
+                                    <i data-lucide="sparkles" style="width: 11px; height: 11px;"></i> Synthesize Live AI Views
+                                </button>
+                            </div>
+                            <p id="bl-profile-rationale" style="font-size: 11px; color: var(--text-muted); margin: 0; line-height: 1.4;">
+                                Optimised using Black-Litterman Bayesian updating with lower risk aversion (λ = 1.8). Tilts baseline market equilibrium heavily towards global tech outperformance and growth indices while preserving asset covariance bounds.
+                            </p>
+                        </div>
+                        
+                        <!-- BL Equilibrium Parameter Controls -->
+                        <div style="display: flex; align-items: center; gap: 14px; background: rgba(0, 0, 0, 0.25); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid rgba(255, 255, 255, 0.08); flex-shrink: 0;">
+                            <div style="display: flex; flex-direction: column; align-items: flex-end;">
+                                <label for="bl-risk-aversion-input" style="font-size: 10px; color: var(--text-muted); font-weight: 600; margin-bottom: 2px;">Risk Aversion (λ)</label>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <input type="range" id="bl-risk-aversion-slider" min="1.0" max="6.0" step="0.1" value="1.8" style="width: 75px; accent-color: var(--accent); cursor: pointer;">
+                                    <input type="number" id="bl-risk-aversion-input" min="0.5" max="10.0" step="0.1" value="1.8" style="width: 46px; font-size: 11px; padding: 2px 4px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; text-align: center;">
+                                </div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: flex-end;">
+                                <label for="bl-tau-input" style="font-size: 10px; color: var(--text-muted); font-weight: 600; margin-bottom: 2px;">Tau (τ)</label>
+                                <input type="number" id="bl-tau-input" min="0.01" max="0.5" step="0.01" value="0.05" style="width: 46px; font-size: 11px; padding: 2px 4px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; text-align: center;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Black-Litterman Metrics Overview Bar -->
+                <div class="portfolio-metrics-row glass-box" style="margin-bottom: 15px; padding: 12px 16px; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <div class="portfolio-metric-bubble">
+                        <span class="p-metric-label">Expected Return E[R]</span>
+                        <span class="p-metric-val" id="bl-expected-return" style="color: var(--accent);">0.00%</span>
+                    </div>
+                    <div class="portfolio-metric-bubble">
+                        <span class="p-metric-label">Annualized Volatility</span>
+                        <span class="p-metric-val" id="bl-volatility">0.00%</span>
+                    </div>
+                    <div class="portfolio-metric-bubble">
+                        <span class="p-metric-label">Implied Sharpe Ratio</span>
+                        <span class="p-metric-val" id="bl-sharpe-ratio" style="color: var(--success);">0.00</span>
+                    </div>
+                    <div class="portfolio-metric-bubble">
+                        <span class="p-metric-label">Active Views</span>
+                        <span class="p-metric-val" id="bl-views-count">0</span>
+                    </div>
+                </div>
+
+                <!-- Two-Column Grid: Left (Equilibrium vs Posterior Matrix), Right (Weights) -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                    <div class="glass-box" style="padding: 14px; border-radius: var(--radius-md);">
+                        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="activity" style="width: 14px; height: 14px; color: var(--accent);"></i> Equilibrium vs. Posterior Returns
+                        </h4>
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="border-bottom: 1px solid var(--border-color); font-size: 11px; color: var(--text-muted); text-align: left;">
+                                        <th style="padding: 8px;">ETF</th>
+                                        <th style="padding: 8px; text-align: right;">Equil (Π)</th>
+                                        <th style="padding: 8px; text-align: right;">Posterior E[R]</th>
+                                        <th style="padding: 8px; text-align: right;">Mkt Wt</th>
+                                        <th style="padding: 8px; text-align: right;">BL Wt</th>
+                                        <th style="padding: 8px; text-align: right;">Tilt</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bl-matrix-tbody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="glass-box" style="padding: 14px; border-radius: var(--radius-md);">
+                        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="pie-chart" style="width: 14px; height: 14px; color: var(--accent);"></i> Black-Litterman Target Weights
+                        </h4>
+                        <div id="bl-weights-bars">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investor Views Manager Section -->
+                <div class="glass-box" style="padding: 14px; border-radius: var(--radius-md); margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="sliders" style="width: 14px; height: 14px; color: var(--accent);"></i> Subjective Investor Views (P &amp; Q Matrices)
+                        </h4>
+                    </div>
+
+                    <div id="bl-views-list" style="margin-bottom: 14px;">
+                    </div>
+
+                    <!-- Add New View Form -->
+                    <form id="bl-add-view-form" style="background: rgba(255, 255, 255, 0.02); border: 1px dashed var(--border-color); padding: 12px; border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+                        <div style="flex: 1; min-width: 110px;">
+                            <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 4px;">View Type</label>
+                            <select id="bl-view-type" style="width: 100%; font-size: 11px; padding: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                                <option value="absolute">Absolute Return</option>
+                                <option value="relative">Relative Outperformance</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1; min-width: 100px;">
+                            <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 4px;">Primary Asset A</label>
+                            <select id="bl-asset-a" style="width: 100%; font-size: 11px; padding: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                                <option value="STX40">STX40 (Top 40)</option>
+                                <option value="SYG500">SYG500 (US S&amp;P 500)</option>
+                                <option value="SYG4IR">SYG4IR (Tech 4.0)</option>
+                                <option value="STXRES">STXRES (Resources)</option>
+                                <option value="STXIND">STXIND (Industrials)</option>
+                                <option value="GLD">GLD (Gold Bullion)</option>
+                                <option value="STXDIV">STXDIV (Dividend+)</option>
+                                <option value="STXTRA">STXTRA (Property)</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1; min-width: 100px;">
+                            <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 4px;">Outperforms B (if Rel)</label>
+                            <select id="bl-asset-b" style="width: 100%; font-size: 11px; padding: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                                <option value="STX40">STX40 (Top 40)</option>
+                                <option value="SYG500">SYG500 (US S&amp;P 500)</option>
+                                <option value="SYG4IR">SYG4IR (Tech 4.0)</option>
+                                <option value="STXRES">STXRES (Resources)</option>
+                                <option value="STXIND">STXIND (Industrials)</option>
+                                <option value="GLD">GLD (Gold Bullion)</option>
+                                <option value="STXDIV">STXDIV (Dividend+)</option>
+                                <option value="STXTRA">STXTRA (Property)</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1; min-width: 90px;">
+                            <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 4px;">Target Return %</label>
+                            <input type="number" step="0.5" id="bl-return-val" value="5.0" style="width: 100%; font-size: 11px; padding: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        </div>
+                        <div style="flex: 1; min-width: 90px;">
+                            <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 4px;">Confidence %</label>
+                            <input type="number" min="10" max="100" step="5" id="bl-confidence-val" value="75" style="width: 100%; font-size: 11px; padding: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        </div>
+                        <button type="submit" class="action-btn" style="padding: 6px 14px; font-size: 11px; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <i data-lucide="plus" style="width: 12px; height: 12px;"></i> Add View
+                        </button>
+                    </form>
                 </div>
             </section>
 
@@ -1443,6 +1653,7 @@
                                             <th style="padding:6px 4px; text-align:right;">Yield</th>
                                             <th style="padding:6px 4px; text-align:right;">TER</th>
                                             <th style="padding:6px 4px; text-align:right;">ZAR/USD Sens</th>
+                                            <th style="padding:6px 4px; text-align:right;">CPI Sens</th>
                                         </tr>
                                     </thead>
                                     <tbody id="ml-scoring-table-body">
@@ -1926,57 +2137,202 @@
                     </div>
                 </div>
 
-                <!-- MACRO PERFORMANCE CARD (USD/ZAR & SA CPI TOGGLE) -->
-                <div class="glass-box" id="sens-usdzar-card" style="margin: 20px 20px 0 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+                <!-- MACRO & MARKET BENCHMARKS HUB (JSE TOP 40, NASDAQ, DOW, FX, COMMODITIES, CPI) -->
+                <div class="glass-box" id="sens-usdzar-card" style="margin: 20px 20px 0 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; border-radius: var(--radius-lg, 16px);">
+                    <!-- Header Title + Quick Action Badges -->
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 14px; flex-wrap: wrap; gap: 14px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); display: flex; align-items: center; justify-content: center;">
+                                <i id="macro-card-icon" data-lucide="trending-up" style="color: var(--accent); width: 20px; height: 20px;"></i>
+                            </div>
+                            <div>
+                                <h3 id="macro-card-title" style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">JSE TOP 40 INDEX 12-MONTH PERFORMANCE</h3>
+                                <span id="macro-card-subtitle" style="font-size: 11px; color: var(--text-secondary);">Benchmark Index of the 40 largest listed companies on the Johannesburg Stock Exchange (^J200.JO)</span>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" id="sens-usdzar-badges">
+                            <!-- Time Horizon Toggle (1Y vs 3Y FRED) -->
+                            <div style="display: flex; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);" id="macro-timeframe-group">
+                                <button type="button" class="macro-time-btn" id="btn-macro-1y" data-time="1Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">1Y Daily</button>
+                                <button type="button" class="macro-time-btn active" id="btn-macro-3y" data-time="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">3Y FRED Feed</button>
+                            </div>
+                            <span class="badge" id="usdzar-spot-badge" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-weight: 700; font-size: 11px; padding: 4px 10px;">Level: Loading...</span>
+                            <span class="badge" id="usdzar-change-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; color: #34d399; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3);">--</span>
+                            <span class="badge" id="usdzar-trend-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; text-transform: uppercase; color: #34d399; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3);">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Modern Categorized Market Benchmark Selector Bar -->
+                    <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 4px 4px;">
+                            <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                                <i data-lucide="layers" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                                Market Benchmarks &amp; Macro Indicators Hub
+                            </span>
+                            <span style="font-size: 9.5px; color: var(--text-muted);">Switch indices &amp; toggle 1Y / 3Y FRED daily history</span>
+                        </div>
+
+                        <!-- Selector Pills Grid -->
+                        <div class="currency-toggle-wrapper" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px;" id="macro-benchmark-toggle-bar">
+                            <!-- Stock Indices -->
+                            <button type="button" class="macro-toggle-btn active" id="btn-macro-jse40" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(0, 242, 254, 0.3); background: rgba(0, 242, 254, 0.12); color: var(--accent); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="trending-up" style="width: 13px; height: 13px;"></i>
+                                JSE Top 40
+                            </button>
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-nasdaq" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="cpu" style="width: 13px; height: 13px;"></i>
+                                NASDAQ
+                            </button>
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-dow" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="bar-chart-2" style="width: 13px; height: 13px;"></i>
+                                Dow Jones
+                            </button>
+                            <!-- FX Currencies -->
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-usdzar" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="dollar-sign" style="width: 13px; height: 13px;"></i>
+                                USD / ZAR
+                            </button>
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-eurzar" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="euro" style="width: 13px; height: 13px;"></i>
+                                EUR / ZAR
+                            </button>
+                            <!-- Commodities -->
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-gold" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="coins" style="width: 13px; height: 13px;"></i>
+                                Gold (XAU)
+                            </button>
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-silver" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="gem" style="width: 13px; height: 13px;"></i>
+                                Silver (XAG)
+                            </button>
+                            <!-- Macro CPI -->
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-sacpi" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="percent" style="width: 13px; height: 13px;"></i>
+                                SA CPI
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Summary KPI Stat Cards Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Current Level / Spot</span>
+                            <div id="usdzar-stat-spot" style="font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap;">Loading...</div>
+                        </div>
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;" id="macro-label-diff">Period Change</span>
+                            <div id="usdzar-stat-diff" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
+                        </div>
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;" id="macro-label-pct">Period Return (%)</span>
+                            <div id="usdzar-stat-pct" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
+                        </div>
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Market Trend</span>
+                            <div id="usdzar-stat-direction" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
+                        </div>
+                    </div>
+
+                    <!-- Chart Canvas Container -->
+                    <div style="position: relative; height: 230px; width: 100%;">
+                        <canvas id="usdzar-12m-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- TOP 10 PERFORMING ETFS REPORT CARD (1Y, 3Y, 5Y SEQUENTIAL RANKINGS) -->
+                <div class="glass-box" id="top10-report-card" style="margin: 20px 20px 0 20px; padding: 18px; display: flex; flex-direction: column; gap: 16px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 12px;">
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <i id="macro-card-icon" data-lucide="dollar-sign" style="color: var(--accent); width: 20px; height: 20px;"></i>
+                            <i data-lucide="trophy" style="color: #f59e0b; width: 22px; height: 22px;"></i>
                             <div>
-                                <h3 id="macro-card-title" style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">USD/ZAR 12-Month Exchange Rate Performance</h3>
-                                <span id="macro-card-subtitle" style="font-size: 11px; color: var(--text-secondary);">South African Rand (ZAR) per US Dollar (USD) — FRED Daily Spot Rate (DEXSFUS)</span>
+                                <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;">
+                                    Top 10 Performing ETFs Report
+                                    <span class="badge" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 10px;">1Y • 3Y • 5Y Rankings</span>
+                                </h3>
+                                <span style="font-size: 11px; color: var(--text-secondary);">Sequential performance leaderboards adjusted for TER management fees and ZAR/USD currency fluctuations</span>
                             </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                            <!-- Macro Toggle Switch -->
-                            <div class="currency-toggle-wrapper" style="display: flex; background: rgba(0,0,0,0.3); padding: 3px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <button type="button" class="macro-toggle-btn active" id="btn-macro-usdzar" style="padding: 4px 12px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">
-                                    USD/ZAR Rate
-                                </button>
-                                <button type="button" class="macro-toggle-btn" id="btn-macro-sacpi" style="padding: 4px 12px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">
-                                    SA CPI Inflation
-                                </button>
+
+                        <!-- Top 10 Control Toolbar -->
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <!-- Time Horizon Button Group -->
+                            <div class="currency-toggle-wrapper" style="display: flex; background: rgba(0,0,0,0.3); padding: 3px; border-radius: 6px; border: 1px solid var(--border-color);" id="top10-timeframe-group">
+                                <button type="button" class="top10-time-btn active" data-period="1Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">1Y</button>
+                                <button type="button" class="top10-time-btn" data-period="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">3Y</button>
+                                <button type="button" class="top10-time-btn" data-period="5Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">5Y</button>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px;" id="sens-usdzar-badges">
-                                <span class="badge" id="usdzar-spot-badge" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-weight: 700;">Spot: R16.50</span>
-                                <span class="badge" id="usdzar-change-badge" style="font-weight: 700;">-R1.35 (-7.58%)</span>
-                                <span class="badge" id="usdzar-trend-badge" style="font-weight: 700; text-transform: uppercase;">Rand Appreciation</span>
+
+                            <!-- TER Fee Toggle -->
+                            <div class="ter-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(168,85,247,0.3); border-radius: 6px; padding: 2px;" id="top10-ter-group">
+                                <button type="button" class="top10-ter-btn active" data-ter="NET" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: #a855f7; color: #fff; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Net TER</button>
+                                <button type="button" class="top10-ter-btn" data-ter="GROSS" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Gross</button>
                             </div>
+
+                            <!-- Currency Base Toggle -->
+                            <div class="currency-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(0,242,254,0.3); border-radius: 6px; padding: 2px;" id="top10-currency-group">
+                                <button type="button" class="top10-curr-btn active" data-curr="ZAR" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">ZAR (R)</button>
+                                <button type="button" class="top10-curr-btn" data-curr="USD" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">USD ($)</button>
+                            </div>
+
+                            <!-- Asset Class Filter -->
+                            <select id="top10-asset-class-select" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 10px; font-size: 10.5px; color: var(--text-primary); font-weight: 600; outline: none; height: 27px; cursor: pointer;">
+                                <option value="all">All Asset Classes</option>
+                                <option value="SA Equity">SA Equity</option>
+                                <option value="Global Equity">Global Equity</option>
+                                <option value="Real Estate">Property</option>
+                                <option value="Fixed Income">Bonds/Cash</option>
+                                <option value="Commodities">Commodities</option>
+                            </select>
+
+                            <!-- CSV Export Button -->
+                            <button type="button" id="top10-export-btn" class="register-trigger-btn download-btn-integrated" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #34d399; font-size: 10.5px; padding: 4px 10px;" title="Export Top 10 Report to CSV">
+                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Report
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Summary KPI Stat Bubbles Grid -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                            <span class="stat-label" style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Current Spot Rate</span>
-                            <div id="usdzar-stat-spot" style="font-size: 16px; font-weight: 800; color: var(--accent); margin-top: 2px;">R16.50 / USD</div>
+                    <!-- Summary KPI Stat Cards Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" id="top10-kpi-grid">
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top #1 Outperformer</span>
+                            <div id="top10-kpi-leader" style="font-size: 11.5px; font-weight: 700; color: #f59e0b; white-space: nowrap;">--</div>
                         </div>
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                            <span class="stat-label" style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">12-Month Change (ZAR)</span>
-                            <div id="usdzar-stat-diff" style="font-size: 16px; font-weight: 800; color: #34d399; margin-top: 2px;">-R1.25 / USD</div>
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top 10 Average Return</span>
+                            <div id="top10-kpi-avg" style="font-size: 11.5px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
                         </div>
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                            <span class="stat-label" style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">12-Month Change (%)</span>
-                            <div id="usdzar-stat-pct" style="font-size: 16px; font-weight: 800; color: #34d399; margin-top: 2px;">-7.05%</div>
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">ZAR/USD FX Adjustment Impact</span>
+                            <div id="top10-kpi-fx" style="font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap;">--</div>
                         </div>
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                            <span class="stat-label" style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">12M Rand Movement</span>
-                            <div id="usdzar-stat-direction" style="font-size: 14px; font-weight: 800; color: #34d399; margin-top: 2px;">ZAR Appreciation ▲</div>
+                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Average TER Fee</span>
+                            <div id="top10-kpi-ter" style="font-size: 11.5px; font-weight: 700; color: #a855f7; white-space: nowrap;">--</div>
                         </div>
                     </div>
 
-                    <!-- Chart Container -->
-                    <div style="position: relative; height: 210px; width: 100%;">
-                        <canvas id="usdzar-12m-chart"></canvas>
+                    <!-- Top 10 Leaderboard Table -->
+                    <div style="overflow-x: auto; margin-top: 4px;">
+                        <table class="returns-matrix-table" id="top10-report-table" style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color); font-size: 10.5px; text-transform: uppercase; color: var(--text-secondary);">
+                                    <th style="padding: 10px; text-align: center; width: 50px;">Rank</th>
+                                    <th style="padding: 10px; text-align: left;">ETF Ticker &amp; Fund Name</th>
+                                    <th style="padding: 10px; text-align: left;">Issuer</th>
+                                    <th style="padding: 10px; text-align: left;">Asset Class</th>
+                                    <th style="padding: 10px; text-align: right;">TER Fee</th>
+                                    <th style="padding: 10px; text-align: right;">Div Yield</th>
+                                    <th style="padding: 10px; text-align: right;" id="th-top10-1y">1Y Return</th>
+                                    <th style="padding: 10px; text-align: right;" id="th-top10-3y">3Y Return</th>
+                                    <th style="padding: 10px; text-align: right;" id="th-top10-5y">5Y Return</th>
+                                    <th style="padding: 10px; text-align: center;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top10-report-tbody">
+                                <!-- Dynamically injected ranking rows -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
                 
@@ -2052,15 +2408,13 @@
                         </table>
                     </div>
                 </div>
-            </section>
+            <!-- --- FOOTER --- -->
+            <footer class="app-footer">
+                <span class="footer-left"><i data-lucide="shield-alert" class="footer-icon"></i> <strong>Disclaimer:</strong> Financial analytics tools are provided for demonstration purposes only. Historical ETF backtests do not guarantee future returns. Always read the Minimum Disclosure Document (MDD) before investing.</span>
+                <span class="footer-right">© 2026 JSE ETF Investment Dashboard</span>
+            </footer>
             </main>
         </div>
-
-        <!-- --- FOOTER --- -->
-        <footer class="app-footer">
-            <span class="footer-left"><i data-lucide="shield-alert" class="footer-icon"></i> <strong>Disclaimer:</strong> Financial analytics tools are provided for demonstration purposes only. Historical ETF backtests do not guarantee future returns. Always read the Minimum Disclosure Document (MDD) before investing.</span>
-            <span class="footer-right">© 2026 JSE ETF Investment Dashboard</span>
-        </footer>
     </div>
 
 
@@ -2204,11 +2558,44 @@
 
     <!-- SENS Parser Drawer Backdrop -->
     <div class="drawer-backdrop hide" id="parser-drawer-backdrop"></div>
-
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="data.js"></script>
+    <script>
+      // EMERGENCY SPLASH OVERLAY KILL-SWITCH
+      // This plain (non-module) script runs before any ES module and sets an absolute
+      // 6-second hard deadline to remove the loading overlay, no matter what happens
+      // with auth.js, app.js, or Supabase network calls.
+      (function() {
+        var _killTimer = setTimeout(function() {
+          var overlay = document.getElementById('app-loading-overlay');
+          if (overlay) {
+            overlay.classList.add('hide');
+            overlay.style.display = 'none';
+            overlay.style.opacity = '0';
+            overlay.style.visibility = 'hidden';
+            overlay.style.pointerEvents = 'none';
+            console.warn('[kill-switch] Emergency: 6s deadline hit, force-removing loading overlay.');
+          }
+          document.documentElement.style.cursor = 'default';
+        }, 6000);
+        window.__overlayKillTimer = _killTimer;
+
+        // Also fire when modules signal they're ready
+        window.__dismissOverlay = function() {
+          clearTimeout(_killTimer);
+          var overlay = document.getElementById('app-loading-overlay');
+          if (overlay) {
+            overlay.classList.add('hide');
+            overlay.style.display = 'none';
+            overlay.style.opacity = '0';
+            overlay.style.visibility = 'hidden';
+          }
+          document.documentElement.style.cursor = 'default';
+        };
+      })();
+    </script>
     <script type="module" src="js/app.js"></script>
     <script type="module" src="js/modules/sens.js"></script>
 </body>

@@ -186,12 +186,14 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         const fxRateNow = (state.usdZarRate && !isNaN(state.usdZarRate)) ? state.usdZarRate : 16.4972;
 
         filtered.forEach(etf => {
+            try {
             const isSelected = selectedEtfs.includes(etf.ticker);
             const row = document.createElement("tr");
             row.className = isSelected ? 'selected' : '';
             row.dataset.ticker = etf.ticker;
 
-            const terPct = (etf.ter && !isNaN(etf.ter)) ? parseFloat(etf.ter) : 0;
+            const terPct = (etf.ter != null && !isNaN(parseFloat(etf.ter))) ? parseFloat(etf.ter) : 0;
+            const etfYield = (etf.yield != null && !isNaN(parseFloat(etf.yield))) ? parseFloat(etf.yield) : 0;
 
             // Helper to calculate currency converted & TER fee adjusted return %
             const calcReturn = (zarRet, periodDays = 250) => {
@@ -294,15 +296,15 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                     </div>
                 </td>
                 <td><span class="badge ${badgeClass}">${etf.assetClass}</span></td>
-                <td><span class="etf-value-cell">${etf.ter.toFixed(2)}%</span></td>
-                <td><span class="etf-value-cell">${etf.yield.toFixed(1)}%</span></td>
+                <td><span class="etf-value-cell">${terPct.toFixed(2)}%</span></td>
+                <td><span class="etf-value-cell">${etfYield.toFixed(1)}%</span></td>
                 <td class="col-optional">${monthlyReturnHtml}</td>
                 <td class="col-optional">${threeMonthReturnHtml}</td>
                 <td class="col-optional">${sixMonthReturnHtml}</td>
                 <td class="col-optional">${ytdReturnHtml}</td>
                 <td class="col-optional">${yearlyReturnHtml}</td>
                 <td class="col-optional" style="text-align: center;">${fxCellHtml}</td>
-                <td style="text-align: right; padding-right: 8px;"><span class="risk-badge risk-${etf.risk.toLowerCase()}">${etf.risk}</span></td>
+                <td style="text-align: right; padding-right: 8px;"><span class="risk-badge risk-${(etf.risk || 'medium').toLowerCase()}">${etf.risk || 'N/A'}</span></td>
             `;
 
             // Attach row click toggle and details loading
@@ -332,6 +334,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
             // Restore detail-active highlight if this row's ETF is currently open
             if (activeDetailTicker && etf.ticker === activeDetailTicker) {
                 row.classList.add("detail-active");
+            }
+            } catch(rowErr) {
+                console.warn('[registry] Row render error for ETF', etf && etf.ticker, rowErr);
             }
         });
 
@@ -1187,43 +1192,37 @@ FORMATTING RULES:
             const style = document.createElement("style");
             style.id = "crewai-styles";
             style.innerHTML = `
-                .crewai-panel { margin-top: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; width: 100%; }
-                .crewai-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px dashed rgba(255,255,255,0.08); padding-bottom: 12px; }
+                .crewai-panel { margin-top: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+                .crewai-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px dashed rgba(255,255,255,0.08); padding-bottom: 12px; width: 100%; box-sizing: border-box; }
                 .crewai-title-group { display: flex; align-items: center; gap: 8px; }
                 .crewai-keys-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-                .crewai-key-input { background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text-primary); font-size: 11px; outline: none; width: 180px; transition: var(--transition); }
+                .crewai-key-input { background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text-primary); font-size: 11px; outline: none; width: 180px; transition: var(--transition); box-sizing: border-box; }
                 .crewai-key-input:focus { border-color: var(--accent); background: rgba(0, 0, 0, 0.4); }
-                .crewai-run-btn { background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.2); color: var(--accent); font-weight: 600; font-size: 11px; padding: 6px 14px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition); }
+                .crewai-run-btn { background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.2); color: var(--accent); font-weight: 600; font-size: 11px; padding: 6px 14px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition); white-space: nowrap; }
                 .crewai-run-btn:hover:not(:disabled) { background: rgba(0, 242, 254, 0.2); border-color: rgba(0, 242, 254, 0.4); box-shadow: 0 0 10px rgba(0, 242, 254, 0.2); }
                 .crewai-run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
                 
-                .crewai-roster-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 8px; }
-                .crewai-agent-card { background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px 16px; transition: var(--transition); display: flex; flex-direction: column; gap: 8px; }
-                .crewai-agent-card:hover { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.025); transform: translateY(-2px); }
-                .crewai-agent-role { font-size: 12px; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 6px; }
-                .crewai-agent-detail { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
-                .crewai-agent-detail strong { color: var(--text-secondary); }
-                .crewai-agent-tools { font-size: 10px; color: var(--text-muted); background: rgba(255, 255, 255, 0.03); padding: 4px 8px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05); margin-top: auto; display: inline-flex; align-items: center; gap: 4px; }
-                
-                .crewai-terminal { background: rgba(10, 10, 15, 0.95); border: 1px solid #1e293b; border-radius: var(--radius-sm); padding: 14px; font-family: 'Courier New', Courier, monospace; font-size: 11px; line-height: 1.5; color: #38bdf8; max-height: 200px; overflow-y: auto; margin-top: 12px; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); }
-                .terminal-line { margin: 4px 0; }
+                .crewai-terminal { background: rgba(10, 10, 15, 0.95); border: 1px solid #1e293b; border-radius: var(--radius-sm); padding: 12px; font-family: 'Courier New', Courier, monospace; font-size: 11px; line-height: 1.4; color: #38bdf8; max-height: 160px; overflow-y: auto; overflow-x: hidden; margin-top: 4px; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); width: 100%; max-width: 100%; box-sizing: border-box; word-break: break-word; }
+                .terminal-line { margin: 3px 0; word-break: break-word; overflow-wrap: break-word; }
                 .terminal-line.system { color: #f43f5e; }
                 .terminal-line.agent { color: #a855f7; }
                 .terminal-line.success { color: #10b981; }
                 
-                .crewai-results-box { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
-                .crewai-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+                .crewai-results-box { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+                .crewai-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; width: 100%; max-width: 100%; box-sizing: border-box; }
                 .crewai-tab-btn { background: none; border: 1px solid transparent; color: var(--text-muted); font-size: 11px; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); white-space: nowrap; }
                 .crewai-tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.02); }
                 .crewai-tab-btn.active { color: var(--accent); background: rgba(0, 242, 254, 0.05); border-color: rgba(0, 242, 254, 0.2); font-weight: 600; }
                 
-                .crewai-tab-content { background: rgba(255,255,255,0.005); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 20px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); min-height: 200px; }
-                .crewai-tab-content h3 { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 0; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 6px; }
-                .crewai-tab-content ul, .crewai-tab-content ol { padding-left: 20px; margin: 10px 0; }
-                .crewai-tab-content li { margin-bottom: 6px; }
-                .crewai-tab-content p { margin: 8px 0; }
+                .crewai-tab-content { background: rgba(255,255,255,0.005); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 18px 20px; font-size: 11px; line-height: 1.6; color: var(--text-secondary); max-height: 380px; overflow-y: auto; overflow-x: hidden; width: 100%; max-width: 100%; box-sizing: border-box; word-break: break-word; overflow-wrap: break-word; }
+                .crewai-tab-content::-webkit-scrollbar { width: 5px; }
+                .crewai-tab-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+                .crewai-tab-content h3 { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-top: 0; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px; }
+                .crewai-tab-content ul, .crewai-tab-content ol { padding-left: 18px; margin: 8px 0; }
+                .crewai-tab-content li { margin-bottom: 4px; }
+                .crewai-tab-content p { margin: 6px 0; }
                 .crewai-tab-content strong { color: var(--text-primary); }
-                .crewai-tab-content hr { border: 0; border-top: 1px solid rgba(255,255,255,0.05); margin: 15px 0; }
+                .crewai-tab-content hr { border: 0; border-top: 1px solid rgba(255,255,255,0.05); margin: 10px 0; }
                 
                 .badge-simulated { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); color: #f59e0b; padding: 2px 6px; border-radius: 50px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
                 .badge-live { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #10b981; padding: 2px 6px; border-radius: 50px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
@@ -1244,45 +1243,6 @@ FORMATTING RULES:
                         <button type="button" class="crewai-run-btn" id="crewai-run-btn">
                             <i data-lucide="play" style="width: 12px; height: 12px;"></i> Run Research Crew
                         </button>
-                    </div>
-                </div>
-
-                <div class="crewai-roster-grid">
-                    <div class="crewai-agent-card">
-                        <span class="crewai-agent-role"><i data-lucide="database" style="width:13px; height:13px;"></i> Stock Data Specialist</span>
-                        <span class="crewai-agent-detail"><strong>Goal:</strong> Fetch latest stock prices and raw financial metrics from Yahoo Finance.</span>
-                        <span class="crewai-agent-detail"><strong>Backstory:</strong> Veteran financial data analyst who audits and extracts clean numeric tickers telemetry.</span>
-                        <span class="crewai-agent-tools"><i data-lucide="cpu" style="width:10px; height:10px;"></i> ScrapeWebsiteTool</span>
-                    </div>
-                    <div class="crewai-agent-card">
-                        <span class="crewai-agent-role"><i data-lucide="globe" style="width:13px; height:13px;"></i> Research Analyst</span>
-                        <span class="crewai-agent-detail"><strong>Goal:</strong> Scrape the web for recent announcements, news signals, and investor sentiment.</span>
-                        <span class="crewai-agent-detail"><strong>Backstory:</strong> Fast-paced financial reporter gathering real-time global catalyst signals.</span>
-                        <span class="crewai-agent-tools"><i data-lucide="cpu" style="width:10px; height:10px;"></i> ExaSearchTool</span>
-                    </div>
-                    <div class="crewai-agent-card">
-                        <span class="crewai-agent-role"><i data-lucide="activity" style="width:13px; height:13px;"></i> Technical Analyst</span>
-                        <span class="crewai-agent-detail"><strong>Goal:</strong> Compute moving averages (50d/200d), RSI oscillators, MACD crossovers, and key price lines.</span>
-                        <span class="crewai-agent-detail"><strong>Backstory:</strong> CMT charterholder decoding charts and price patterns without fundamental biases.</span>
-                        <span class="crewai-agent-tools"><i data-lucide="cpu" style="width:10px; height:10px;"></i> ExaSearchTool</span>
-                    </div>
-                    <div class="crewai-agent-card">
-                        <span class="crewai-agent-role"><i data-lucide="pie-chart" style="width:13px; height:13px;"></i> Fundamentals Analyst</span>
-                        <span class="crewai-agent-detail"><strong>Goal:</strong> Audit balance sheets, cash flows, CAPEX strategies, ROE/ROIC metrics, and moat scale.</span>
-                        <span class="crewai-agent-detail"><strong>Backstory:</strong> Skeptical CFA auditing balance sheets based on Benjamin Graham's value guidelines.</span>
-                        <span class="crewai-agent-tools"><i data-lucide="cpu" style="width:10px; height:10px;"></i> ExaSearchTool</span>
-                    </div>
-                    <div class="crewai-agent-card">
-                        <span class="crewai-agent-role"><i data-lucide="edit-3" style="width:13px; height:13px;"></i> Report Writer</span>
-                        <span class="crewai-agent-detail"><strong>Goal:</strong> Synthesize all analyst logs into a structured markdown investment report.</span>
-                        <span class="crewai-agent-detail"><strong>Backstory:</strong> Expert editor assembling raw analysis feeds into professional client layouts.</span>
-                        <span class="crewai-agent-tools"><i data-lucide="cpu" style="width:10px; height:10px;"></i> No tools (Synthesizer)</span>
-                    </div>
-                    <div class="crewai-agent-card">
-                        <span class="crewai-agent-role"><i data-lucide="award" style="width:13px; height:13px;"></i> Recommendation Analyst</span>
-                        <span class="crewai-agent-detail"><strong>Goal:</strong> Combine all logs into a single actionable BUY/HOLD/SELL verdict with parameters.</span>
-                        <span class="crewai-agent-detail"><strong>Backstory:</strong> Senior committee investment officer compiling risks, catalysts, and price targets.</span>
-                        <span class="crewai-agent-tools"><i data-lucide="cpu" style="width:10px; height:10px;"></i> No tools (Decision engine)</span>
                     </div>
                 </div>
 
@@ -1466,7 +1426,6 @@ FORMATTING RULES:
                     }
 
                     resultsBox.classList.remove("hide");
-                    resultsBox.scrollIntoView({ behavior: "smooth" });
                     lucide.createIcons();
 
                 } catch (err) {

@@ -45,10 +45,21 @@ function initSensFeedModule() {
         });
     }
 
+    initTop10Report();
+
+    // Render Macro Hub chart & stats automatically on module init
+    try {
+        renderUsdZar12mChart();
+    } catch (mErr) {
+        console.warn("[macro-init] Initial chart render notice:", mErr);
+    }
+
     // Bind rendering functions to window so app.js and backtester.js can call them
     window.renderSensFeedPanel = renderSensFeedPanel;
     window.generateAiPortfolioRationale = generateAiPortfolioRationale;
     window.renderUsdZar12mChart = renderUsdZar12mChart;
+    window.renderTop10Report = renderTop10Report;
+    window.initTop10Report = initTop10Report;
 }
 
 async function renderSensFeedPanel() {
@@ -260,41 +271,90 @@ async function renderSensFeedPanel() {
 }
 
 let usdZarChartInstance = null;
-let currentMacroMode = "USDZAR";
+let currentMacroMode = "JSE40";
+let currentMacroTimeframe = "3Y";
 
 function initMacroCardToggle() {
+    const jseBtn = document.getElementById("btn-macro-jse40");
+    const nasdaqBtn = document.getElementById("btn-macro-nasdaq");
+    const dowBtn = document.getElementById("btn-macro-dow");
     const usdBtn = document.getElementById("btn-macro-usdzar");
+    const eurBtn = document.getElementById("btn-macro-eurzar");
+    const goldBtn = document.getElementById("btn-macro-gold");
+    const silverBtn = document.getElementById("btn-macro-silver");
     const cpiBtn = document.getElementById("btn-macro-sacpi");
-    if (!usdBtn || !cpiBtn) return;
 
-    if (usdBtn.dataset.listenerAttached) return;
-    usdBtn.dataset.listenerAttached = "true";
+    const btn1y = document.getElementById("btn-macro-1y");
+    const btn3y = document.getElementById("btn-macro-3y");
 
-    usdBtn.addEventListener("click", () => {
-        currentMacroMode = "USDZAR";
-        usdBtn.style.background = "var(--accent)";
-        usdBtn.style.color = "#000";
-        usdBtn.classList.add("active");
+    const allBtns = [jseBtn, nasdaqBtn, dowBtn, usdBtn, eurBtn, goldBtn, silverBtn, cpiBtn].filter(Boolean);
+    if (allBtns.length === 0) return;
 
-        cpiBtn.style.background = "transparent";
-        cpiBtn.style.color = "var(--text-muted)";
-        cpiBtn.classList.remove("active");
+    if (!allBtns[0].dataset.listenerAttached) {
+        allBtns.forEach(b => b.dataset.listenerAttached = "true");
 
-        renderUsdZar12mChart();
-    });
+        const setActiveMacroBtn = (activeBtn) => {
+            allBtns.forEach(btn => {
+                if (btn === activeBtn) {
+                    btn.style.background = "rgba(0, 242, 254, 0.12)";
+                    btn.style.color = "var(--accent)";
+                    btn.style.borderColor = "rgba(0, 242, 254, 0.3)";
+                    btn.classList.add("active");
+                } else {
+                    btn.style.background = "rgba(255, 255, 255, 0.02)";
+                    btn.style.color = "var(--text-muted)";
+                    btn.style.borderColor = "rgba(255, 255, 255, 0.08)";
+                    btn.classList.remove("active");
+                }
+            });
+        };
 
-    cpiBtn.addEventListener("click", () => {
-        currentMacroMode = "SACPI";
-        cpiBtn.style.background = "var(--accent)";
-        cpiBtn.style.color = "#000";
-        cpiBtn.classList.add("active");
+        const attach = (btn, mode) => {
+            if (btn) {
+                btn.addEventListener("click", () => {
+                    currentMacroMode = mode;
+                    setActiveMacroBtn(btn);
+                    renderUsdZar12mChart();
+                });
+            }
+        };
 
-        usdBtn.style.background = "transparent";
-        usdBtn.style.color = "var(--text-muted)";
-        usdBtn.classList.remove("active");
+        attach(jseBtn, "JSE40");
+        attach(nasdaqBtn, "NASDAQ");
+        attach(dowBtn, "DOW");
+        attach(usdBtn, "USDZAR");
+        attach(eurBtn, "EURZAR");
+        attach(goldBtn, "GOLD");
+        attach(silverBtn, "SILVER");
+        attach(cpiBtn, "SACPI");
+    }
 
-        renderUsdZar12mChart();
-    });
+    if (btn1y && btn3y && !btn1y.dataset.listenerAttached) {
+        btn1y.dataset.listenerAttached = "true";
+        btn3y.dataset.listenerAttached = "true";
+
+        btn1y.addEventListener("click", () => {
+            currentMacroTimeframe = "1Y";
+            btn1y.style.background = "var(--accent)";
+            btn1y.style.color = "#000";
+            btn1y.classList.add("active");
+            btn3y.style.background = "transparent";
+            btn3y.style.color = "var(--text-muted)";
+            btn3y.classList.remove("active");
+            renderUsdZar12mChart();
+        });
+
+        btn3y.addEventListener("click", () => {
+            currentMacroTimeframe = "3Y";
+            btn3y.style.background = "var(--accent)";
+            btn3y.style.color = "#000";
+            btn3y.classList.add("active");
+            btn1y.style.background = "transparent";
+            btn1y.style.color = "var(--text-muted)";
+            btn1y.classList.remove("active");
+            renderUsdZar12mChart();
+        });
+    }
 }
 
 async function renderUsdZar12mChart() {
@@ -316,9 +376,713 @@ async function renderUsdZar12mChart() {
     const statDirection = document.getElementById("usdzar-stat-direction");
 
     const labelSpot = statSpot ? statSpot.previousElementSibling : null;
-    const labelDiff = statDiff ? statDiff.previousElementSibling : null;
-    const labelPct = statPct ? statPct.previousElementSibling : null;
+    const labelDiff = document.getElementById("macro-label-diff") || (statDiff ? statDiff.previousElementSibling : null);
+    const labelPct = document.getElementById("macro-label-pct") || (statPct ? statPct.previousElementSibling : null);
     const labelDirection = statDirection ? statDirection.previousElementSibling : null;
+
+    const macroIcon = document.getElementById("macro-card-icon");
+    if (macroIcon) {
+        try {
+            if (currentMacroMode === "JSE40") {
+                macroIcon.setAttribute("data-lucide", "trending-up");
+                macroIcon.setAttribute("class", "lucide lucide-trending-up");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`;
+            } else if (currentMacroMode === "NASDAQ") {
+                macroIcon.setAttribute("data-lucide", "cpu");
+                macroIcon.setAttribute("class", "lucide lucide-cpu");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cpu"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>`;
+            } else if (currentMacroMode === "DOW") {
+                macroIcon.setAttribute("data-lucide", "bar-chart-2");
+                macroIcon.setAttribute("class", "lucide lucide-bar-chart-2");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart-2"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>`;
+            } else if (currentMacroMode === "EURZAR") {
+                macroIcon.setAttribute("data-lucide", "euro");
+                macroIcon.setAttribute("class", "lucide lucide-euro");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-euro"><path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12a7.9 7.9 0 0 0 7.8 8 7.7 7.7 0 0 0 5.2-2"/></svg>`;
+            } else if (currentMacroMode === "USDZAR") {
+                macroIcon.setAttribute("data-lucide", "dollar-sign");
+                macroIcon.setAttribute("class", "lucide lucide-dollar-sign");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-dollar-sign"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`;
+            } else if (currentMacroMode === "GOLD") {
+                macroIcon.setAttribute("data-lucide", "coins");
+                macroIcon.setAttribute("class", "lucide lucide-coins");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-coins"><circle cx="8" cy="8" r="6"/><path d="M18 8a6 6 0 0 1-6 6"/><path d="M9 14.5A6 6 0 0 0 15 20"/><path d="M15 6a6 6 0 0 1 6 6"/></svg>`;
+            } else if (currentMacroMode === "SILVER") {
+                macroIcon.setAttribute("data-lucide", "gem");
+                macroIcon.setAttribute("class", "lucide lucide-gem");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-gem"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M11 3 8 9l3 12 3-12-3-6z"/><path d="M2 9h20"/></svg>`;
+            } else if (currentMacroMode === "SACPI") {
+                macroIcon.setAttribute("data-lucide", "percent");
+                macroIcon.setAttribute("class", "lucide lucide-percent");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-percent"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>`;
+            }
+            if (window.lucide && typeof window.lucide.createIcons === "function") {
+                window.lucide.createIcons();
+            }
+        } catch (iconErr) {
+            console.warn("[macro-card] Icon update warning:", iconErr);
+        }
+    }
+
+    if (currentMacroMode === "JSE40" || currentMacroMode === "NASDAQ" || currentMacroMode === "DOW") {
+        let indexName = "JSE TOP 40 INDEX";
+        let indexSub = "Benchmark Index of 40 largest JSE equities (^J200.JO) — Market Daily Data";
+        let sourceBadge = "Market Feed";
+
+        if (currentMacroMode === "NASDAQ") {
+            indexName = "NASDAQ COMPOSITE INDEX";
+            indexSub = "Global tech & growth benchmark index of 3,000+ equities (NASDAQCOM) — FRED St. Louis Database Feed";
+            sourceBadge = "FRED Database Feed";
+        } else if (currentMacroMode === "DOW") {
+            indexName = "DOW JONES INDUSTRIAL AVERAGE";
+            indexSub = "30 major blue-chip US industrial enterprise equities (DJIA) — FRED St. Louis Database Feed";
+            sourceBadge = "FRED Database Feed";
+        }
+
+        const tfLabel = currentMacroTimeframe === "3Y" ? "3-YEAR FRED DAILY" : "12-MONTH DAILY";
+        if (titleEl) titleEl.textContent = `${indexName} ${tfLabel} PERFORMANCE`;
+        if (subtitleEl) subtitleEl.textContent = indexSub;
+
+        if (labelDiff) labelDiff.textContent = currentMacroTimeframe === "3Y" ? "3-Year Change (pts)" : "12-Month Change (pts)";
+        if (labelPct) labelPct.textContent = currentMacroTimeframe === "3Y" ? "3-Year Return (%)" : "12-Month Return (%)";
+
+        let indexData = null;
+        try {
+            const res = await fetch(`/api/index-data?index=${currentMacroMode}`);
+            if (res.ok) indexData = await res.json();
+        } catch (e) {
+            console.warn(`[macro-chart] Could not fetch /api/index-data?index=${currentMacroMode}:`, e);
+        }
+
+        const rawHistory = (indexData && currentMacroTimeframe === "3Y" && indexData.history3y && indexData.history3y.length > 0)
+            ? indexData.history3y
+            : ((indexData && indexData.history12m && indexData.history12m.length > 0) ? indexData.history12m : []);
+
+        const history = rawHistory.length > 0 ? rawHistory : Array(250).fill(null).map((_, idx) => {
+            const d = new Date();
+            d.setDate(d.getDate() - (250 - 1 - idx) * 1.4);
+            return { date: d.toISOString().split('T')[0], rate: 10000 + idx * 10 };
+        });
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 3) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return currentMacroTimeframe === "3Y" 
+                ? `${monthNames[monthIdx] || parts[1]} '${yr}`
+                : `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const latestRate = (indexData && indexData.rate) ? parseFloat(indexData.rate) : dataPoints[dataPoints.length - 1];
+        if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
+
+        const startRate = dataPoints[0];
+        const diffVal = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+
+        const isGain = diffVal >= 0;
+        const trendText = isGain ? "Bullish Gain ▲" : "Market Correction ▼";
+        const trendColor = isGain ? "#34d399" : "#f87171";
+        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffVal >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        if (spotBadge) spotBadge.textContent = `Level: ${latestRate.toLocaleString('en-US', {maximumFractionDigits: 2})} pts`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}${diffVal.toLocaleString('en-US', {maximumFractionDigits: 2})} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = `${sourceBadge} • ${trendText}`;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `${latestRate.toLocaleString('en-US', {maximumFractionDigits: 2})} pts`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}${diffVal.toLocaleString('en-US', {maximumFractionDigits: 2})} pts`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = trendText;
+            statDirection.style.color = trendColor;
+        }
+
+        if (typeof Chart === "undefined") return;
+        if (usdZarChartInstance) usdZarChartInstance.destroy();
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+        gradient.addColorStop(0, isGain ? "rgba(0, 242, 254, 0.28)" : "rgba(248, 113, 113, 0.28)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const minRate = Math.min(...dataPoints);
+        const maxRate = Math.max(...dataPoints);
+        const padding = (maxRate - minRate) * 0.08 || 10;
+        const yMin = Math.floor(minRate - padding);
+        const yMax = Math.ceil(maxRate + padding);
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: `${indexName} (${sourceBadge})`,
+                    data: dataPoints,
+                    borderColor: isGain ? "#00f2fe" : "#f87171",
+                    backgroundColor: gradient,
+                    borderWidth: 1.8,
+                    fill: true,
+                    tension: 0.12,
+                    spanGaps: true,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    pointHitRadius: 10,
+                    pointBackgroundColor: isGain ? "#00f2fe" : "#f87171",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        backgroundColor: "rgba(15, 23, 42, 0.92)",
+                        titleColor: "#94a3b8",
+                        bodyColor: "#00f2fe",
+                        borderColor: "rgba(0, 242, 254, 0.3)",
+                        borderWidth: 1,
+                        padding: 10,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const pctFromStart = ((val - startRate) / startRate) * 100;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` ${indexName}: ${val.toLocaleString('en-US', {maximumFractionDigits:2})} pts (${sign}${diffFromStart.toLocaleString('en-US', {maximumFractionDigits:2})} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: { color: "#94a3b8", font: { size: 10 }, autoSkip: true, maxTicksLimit: 14 }
+                    },
+                    y: {
+                        min: yMin,
+                        max: yMax,
+                        grid: { color: "rgba(255, 255, 255, 0.06)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(value) { return value.toLocaleString('en-US', {maximumFractionDigits:0}); }
+                        }
+                    }
+                }
+            }
+        });
+        return;
+    }
+
+    if (currentMacroMode === "EURZAR") {
+        if (titleEl) titleEl.textContent = "EUR/ZAR 12-Month Daily Exchange Rate Performance";
+        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per Euro (EUR) — FRED Daily Cross Rate (DEXSFUS * DEXUSEU)";
+
+        if (labelSpot) labelSpot.textContent = "Current Spot Rate";
+        if (labelDiff) labelDiff.textContent = "12-Month Daily Change (ZAR)";
+        if (labelPct) labelPct.textContent = "12-Month Daily Change (%)";
+        if (labelDirection) labelDirection.textContent = "12M Rand Movement";
+
+        let fxData = null;
+        try {
+            const res = await fetch('/api/exchange-rate?currency=EUR');
+            if (res.ok) fxData = await res.json();
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/exchange-rate?currency=EUR:", e);
+        }
+
+        const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
+            ? fxData.history12m
+            : ((fxData && fxData.history5y && fxData.history5y.length > 0)
+                ? fxData.history5y.slice(-250)
+                : [
+                    { date: "2025-08-07", rate: 19.5000 },
+                    { date: "2026-08-07", rate: 18.6958 }
+                ]);
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 3) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 18.6958);
+        if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
+
+        const startRate = dataPoints[0];
+        const diffZar = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+
+        const isAppreciation = diffZar <= 0;
+        const trendText = isAppreciation ? "Rand Appreciation ▲" : "Rand Depreciation ▼";
+        const trendColor = isAppreciation ? "#34d399" : "#f87171";
+        const trendBg = isAppreciation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isAppreciation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffZar >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        if (spotBadge) spotBadge.textContent = `Spot: R${latestRate.toFixed(2)} / EUR`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = trendText;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `R${latestRate.toFixed(2)} / EUR`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} / EUR`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = trendText;
+            statDirection.style.color = trendColor;
+        }
+
+        if (typeof Chart === "undefined") return;
+
+        if (usdZarChartInstance) {
+            usdZarChartInstance.destroy();
+        }
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, isAppreciation ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const pointRadius = history.length > 100 ? 1.5 : 2.5;
+
+        const minRate = Math.min(...dataPoints);
+        const maxRate = Math.max(...dataPoints);
+        const padding = (maxRate - minRate) * 0.12 || 0.4;
+        const yMin = Math.floor((minRate - padding) * 10) / 10;
+        const yMax = Math.ceil((maxRate + padding) * 10) / 10;
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "EUR/ZAR 12-Month Daily Cross Rate",
+                    data: dataPoints,
+                    borderColor: isAppreciation ? "#34d399" : "#f87171",
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.08,
+                    spanGaps: true,
+                    pointRadius: pointRadius,
+                    pointHoverRadius: 6,
+                    pointHitRadius: 8,
+                    pointBackgroundColor: isAppreciation ? "#34d399" : "#f87171",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const pctFromStart = ((val - startRate) / startRate) * 100;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` EUR/ZAR: R${val.toFixed(4)} (${sign}R${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            autoSkip: true,
+                            maxTicksLimit: 14
+                        }
+                    },
+                    y: {
+                        min: yMin,
+                        max: yMax,
+                        grid: { color: "rgba(255, 255, 255, 0.06)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(value) { return "R" + value.toFixed(2); }
+                        }
+                    }
+                }
+            }
+        });
+        return;
+    }
+
+    if (currentMacroMode === "GOLD") {
+        if (titleEl) titleEl.textContent = "GOLD (XAU/USD) 12-MONTH DAILY PERFORMANCE";
+        if (subtitleEl) subtitleEl.textContent = "Spot Price in US Dollars per Troy Ounce (XAU/USD) — LBMA / Global Spot Benchmark";
+
+        if (labelSpot) labelSpot.textContent = "Current Spot Price";
+        if (labelDiff) labelDiff.textContent = "12-Month Daily Change ($)";
+        if (labelPct) labelPct.textContent = "12-Month Daily Change (%)";
+        if (labelDirection) labelDirection.textContent = "12M Gold Movement";
+
+        let fxData = null;
+        try {
+            const res = await fetch('/api/gold-price');
+            if (res.ok) fxData = await res.json();
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/gold-price:", e);
+        }
+
+        const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
+            ? fxData.history12m
+            : [
+                { date: "2025-08-07", rate: 2700.50 },
+                { date: "2026-08-07", rate: 3350.50 }
+            ];
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 3) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 3350.50);
+        if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
+
+        const startRate = dataPoints[0];
+        const diffVal = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+
+        const isGain = diffVal >= 0;
+        const trendText = isGain ? "Gold Gain ▲" : "Gold Drop ▼";
+        const trendColor = isGain ? "#34d399" : "#f87171";
+        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffVal >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        if (spotBadge) spotBadge.textContent = `Spot: $${latestRate.toFixed(2)} / oz`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}$${Math.abs(diffVal).toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = trendText;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `$${latestRate.toFixed(2)} / oz`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}$${Math.abs(diffVal).toFixed(2)} / oz`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = trendText;
+            statDirection.style.color = trendColor;
+        }
+
+        if (typeof Chart === "undefined") return;
+        if (usdZarChartInstance) usdZarChartInstance.destroy();
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, isGain ? "rgba(251, 191, 36, 0.3)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const pointRadius = history.length > 100 ? 1.5 : 2.5;
+
+        const minRate = Math.min(...dataPoints);
+        const maxRate = Math.max(...dataPoints);
+        const padding = (maxRate - minRate) * 0.12 || 10;
+        const yMin = Math.floor(minRate - padding);
+        const yMax = Math.ceil(maxRate + padding);
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Gold (XAU/USD) Spot Price",
+                    data: dataPoints,
+                    borderColor: isGain ? "#fbbf24" : "#f87171",
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.08,
+                    spanGaps: true,
+                    pointRadius: pointRadius,
+                    pointHoverRadius: 6,
+                    pointHitRadius: 8,
+                    pointBackgroundColor: isGain ? "#fbbf24" : "#f87171",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const pctFromStart = ((val - startRate) / startRate) * 100;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` Gold: $${val.toFixed(2)} (${sign}$${diffFromStart.toFixed(2)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: { color: "#94a3b8", font: { size: 10 }, autoSkip: true, maxTicksLimit: 14 }
+                    },
+                    y: {
+                        min: yMin,
+                        max: yMax,
+                        grid: { color: "rgba(255, 255, 255, 0.06)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(value) { return "$" + value.toFixed(0); }
+                        }
+                    }
+                }
+            }
+        });
+        return;
+    }
+
+    if (currentMacroMode === "SILVER") {
+        if (titleEl) titleEl.textContent = "SILVER (XAG/USD) 12-MONTH DAILY PERFORMANCE";
+        if (subtitleEl) subtitleEl.textContent = "Spot Price in US Dollars per Troy Ounce (XAG/USD) — LBMA / Global Spot Benchmark";
+
+        if (labelSpot) labelSpot.textContent = "Current Spot Price";
+        if (labelDiff) labelDiff.textContent = "12-Month Daily Change ($)";
+        if (labelPct) labelPct.textContent = "12-Month Daily Change (%)";
+        if (labelDirection) labelDirection.textContent = "12M Silver Movement";
+
+        let fxData = null;
+        try {
+            const res = await fetch('/api/silver-price');
+            if (res.ok) fxData = await res.json();
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/silver-price:", e);
+        }
+
+        const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
+            ? fxData.history12m
+            : [
+                { date: "2025-08-07", rate: 29.35 },
+                { date: "2026-08-07", rate: 37.85 }
+            ];
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 3) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 37.85);
+        if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
+
+        const startRate = dataPoints[0];
+        const diffVal = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+
+        const isGain = diffVal >= 0;
+        const trendText = isGain ? "Silver Gain ▲" : "Silver Drop ▼";
+        const trendColor = isGain ? "#34d399" : "#f87171";
+        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffVal >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        if (spotBadge) spotBadge.textContent = `Spot: $${latestRate.toFixed(2)} / oz`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}$${Math.abs(diffVal).toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = trendText;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `$${latestRate.toFixed(2)} / oz`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}$${Math.abs(diffVal).toFixed(2)} / oz`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = trendText;
+            statDirection.style.color = trendColor;
+        }
+
+        if (typeof Chart === "undefined") return;
+        if (usdZarChartInstance) usdZarChartInstance.destroy();
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, isGain ? "rgba(148, 163, 184, 0.3)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const pointRadius = history.length > 100 ? 1.5 : 2.5;
+
+        const minRate = Math.min(...dataPoints);
+        const maxRate = Math.max(...dataPoints);
+        const padding = (maxRate - minRate) * 0.12 || 0.5;
+        const yMin = Math.floor((minRate - padding) * 10) / 10;
+        const yMax = Math.ceil((maxRate + padding) * 10) / 10;
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Silver (XAG/USD) Spot Price",
+                    data: dataPoints,
+                    borderColor: isGain ? "#cbd5e1" : "#f87171",
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.08,
+                    spanGaps: true,
+                    pointRadius: pointRadius,
+                    pointHoverRadius: 6,
+                    pointHitRadius: 8,
+                    pointBackgroundColor: isGain ? "#cbd5e1" : "#f87171",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const pctFromStart = ((val - startRate) / startRate) * 100;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` Silver: $${val.toFixed(2)} (${sign}$${diffFromStart.toFixed(2)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: { color: "#94a3b8", font: { size: 10 }, autoSkip: true, maxTicksLimit: 14 }
+                    },
+                    y: {
+                        min: yMin,
+                        max: yMax,
+                        grid: { color: "rgba(255, 255, 255, 0.06)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(value) { return "$" + value.toFixed(2); }
+                        }
+                    }
+                }
+            }
+        });
+        return;
+    }
 
     if (currentMacroMode === "USDZAR") {
         if (titleEl) titleEl.textContent = "USD/ZAR 12-Month Daily Exchange Rate Performance";
@@ -1107,4 +1871,277 @@ function formatMarkdown(text) {
     }
     
     return formattedLines.join("\n").replace(/<p style="margin: 6px 0;"><\/p>/g, "");
+}
+
+// ─── TOP 10 PERFORMING ETFS REPORT (1Y, 3Y, 5Y RANKINGS) ────────────────────
+let top10State = {
+    period: "1Y",      // "1Y", "3Y", "5Y"
+    terMode: "NET",    // "NET", "GROSS"
+    currency: "ZAR",   // "ZAR", "USD"
+    assetClass: "all"  // "all", "SA Equity", "Global Equity", "Real Estate", "Fixed Income", "Commodities"
+};
+
+function initTop10Report() {
+    // Time Horizon Buttons
+    const timeframeBtns = document.querySelectorAll("#top10-timeframe-group .top10-time-btn");
+    timeframeBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+            timeframeBtns.forEach(b => {
+                b.classList.remove("active");
+                b.style.background = "transparent";
+                b.style.color = "var(--text-muted)";
+            });
+            btn.classList.add("active");
+            btn.style.background = "var(--accent)";
+            btn.style.color = "#000";
+            top10State.period = btn.dataset.period;
+            renderTop10Report();
+        });
+    });
+
+    // TER Mode Buttons
+    const terBtns = document.querySelectorAll("#top10-ter-group .top10-ter-btn");
+    terBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+            terBtns.forEach(b => {
+                b.classList.remove("active");
+                b.style.background = "transparent";
+                b.style.color = "var(--text-muted)";
+            });
+            btn.classList.add("active");
+            btn.style.background = "#a855f7";
+            btn.style.color = "#fff";
+            top10State.terMode = btn.dataset.ter;
+            renderTop10Report();
+        });
+    });
+
+    // Currency Buttons
+    const currBtns = document.querySelectorAll("#top10-currency-group .top10-curr-btn");
+    currBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+            currBtns.forEach(b => {
+                b.classList.remove("active");
+                b.style.background = "transparent";
+                b.style.color = "var(--text-muted)";
+            });
+            btn.classList.add("active");
+            btn.style.background = "var(--accent)";
+            btn.style.color = "#000";
+            top10State.currency = btn.dataset.curr;
+            renderTop10Report();
+        });
+    });
+
+    // Asset Class dropdown
+    const assetSelect = document.getElementById("top10-asset-class-select");
+    if (assetSelect) {
+        assetSelect.addEventListener("change", (e) => {
+            top10State.assetClass = e.target.value;
+            renderTop10Report();
+        });
+    }
+
+    // CSV Export button
+    const exportBtn = document.getElementById("top10-export-btn");
+    if (exportBtn) {
+        exportBtn.addEventListener("click", exportTop10ReportCsv);
+    }
+}
+
+function renderTop10Report() {
+    const tbody = document.getElementById("top10-report-tbody");
+    if (!tbody) return;
+
+    const etfs = (state && state.etfs && state.etfs.length > 0) ? state.etfs : (window.etfs || []);
+    if (!etfs || etfs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">No ETF performance data available.</td></tr>`;
+        return;
+    }
+
+    const fxChange1y = (state && state.fxChange1y !== undefined) ? state.fxChange1y : -0.0819;
+    const isUsd = top10State.currency === "USD";
+    const isGross = top10State.terMode === "GROSS";
+    const currPrefix = isUsd ? "$ " : "";
+
+    const periodFxMap = {
+        "1Y": fxChange1y,
+        "3Y": fxChange1y * 2.5,
+        "5Y": fxChange1y * 4.0
+    };
+
+    const processedEtfs = etfs.map(etf => {
+        const history = etf.history || [];
+        const ter = (etf.ter && !isNaN(etf.ter)) ? parseFloat(etf.ter) : 0;
+        const curPrice = history.length > 0 ? history[history.length - 1] : (etf.startPrice || 100);
+
+        const getPeriodZarReturn = (days, fallbackKey) => {
+            if (history.length >= days) {
+                const basePrice = history[history.length - days];
+                if (basePrice && basePrice > 0) {
+                    return ((curPrice - basePrice) / basePrice) * 100;
+                }
+            }
+            if (etf[fallbackKey] !== undefined && etf[fallbackKey] !== null && !isNaN(etf[fallbackKey])) {
+                return parseFloat(etf[fallbackKey]);
+            }
+            return null;
+        };
+
+        const zar1Y = getPeriodZarReturn(250, "r250");
+        const zar3Y = getPeriodZarReturn(750, "r750");
+        const zar5Y = getPeriodZarReturn(1250, "r1250");
+
+        const adjustReturn = (zarRet, days, fxDrift) => {
+            if (zarRet === null) return null;
+            let ret = zarRet;
+            if (isGross && ter > 0) {
+                const proRatedFee = ter * (days / 250);
+                ret += proRatedFee;
+            }
+            if (isUsd) {
+                ret = (((1 + (ret / 100)) / (1 + fxDrift)) - 1) * 100;
+            }
+            return ret;
+        };
+
+        const r1Y = adjustReturn(zar1Y, 250, periodFxMap["1Y"]);
+        const r3Y = adjustReturn(zar3Y, 750, periodFxMap["3Y"]);
+        const r5Y = adjustReturn(zar5Y, 1250, periodFxMap["5Y"]);
+
+        let selectedRet = null;
+        if (top10State.period === "1Y") selectedRet = r1Y;
+        else if (top10State.period === "3Y") selectedRet = r3Y;
+        else if (top10State.period === "5Y") selectedRet = r5Y;
+
+        return {
+            ...etf,
+            r1Y,
+            r3Y,
+            r5Y,
+            selectedRet: selectedRet !== null ? selectedRet : -9999
+        };
+    });
+
+    let filtered = processedEtfs;
+    if (top10State.assetClass !== "all") {
+        filtered = filtered.filter(e => e.assetClass === top10State.assetClass || e.asset_class === top10State.assetClass);
+    }
+
+    filtered.sort((a, b) => b.selectedRet - a.selectedRet);
+    const top10 = filtered.slice(0, 10);
+
+    const leaderElem = document.getElementById("top10-kpi-leader");
+    const avgElem = document.getElementById("top10-kpi-avg");
+    const fxElem = document.getElementById("top10-kpi-fx");
+    const terElem = document.getElementById("top10-kpi-ter");
+
+    if (top10.length > 0) {
+        const top1 = top10[0];
+        const leaderVal = top1.selectedRet !== -9999 ? `${top1.selectedRet >= 0 ? '+' : ''}${top1.selectedRet.toFixed(1)}%` : "N/A";
+        if (leaderElem) leaderElem.textContent = `${top1.ticker} (${leaderVal})`;
+
+        const validReturns = top10.filter(e => e.selectedRet !== -9999).map(e => e.selectedRet);
+        const avgReturn = validReturns.length > 0 ? (validReturns.reduce((a, b) => a + b, 0) / validReturns.length) : 0;
+        if (avgElem) avgElem.textContent = `${avgReturn >= 0 ? '+' : ''}${avgReturn.toFixed(1)}% (${top10State.period})`;
+
+        const avgTer = top10.reduce((acc, e) => acc + (parseFloat(e.ter) || 0), 0) / top10.length;
+        if (terElem) terElem.textContent = `${avgTer.toFixed(2)}% p.a.`;
+
+        if (fxElem) {
+            const fxPct = (fxChange1y * 100).toFixed(2);
+            const fxText = isUsd
+                ? `USD Adj (${fxPct > 0 ? '+' : ''}${fxPct}%)`
+                : `ZAR Base (Spot R${((state && state.usdZarRate) || 16.5).toFixed(2)})`;
+            fxElem.textContent = fxText;
+        }
+    }
+
+    tbody.innerHTML = top10.map((etf, idx) => {
+        const rank = idx + 1;
+        let rankClass = "rank-standard";
+        if (rank === 1) rankClass = "rank-gold";
+        else if (rank === 2) rankClass = "rank-silver";
+        else if (rank === 3) rankClass = "rank-bronze";
+
+        const terVal = (etf.ter !== undefined && !isNaN(etf.ter)) ? `${parseFloat(etf.ter).toFixed(2)}%` : "0.00%";
+        const yieldVal = (etf.yield !== undefined && !isNaN(etf.yield)) ? `${parseFloat(etf.yield).toFixed(1)}%` : "0.0%";
+
+        const fmtRet = (val, isSelectedPeriod) => {
+            if (val === null || val === -9999 || isNaN(val)) return `<td style="padding:10px; text-align:right; color:var(--text-muted);">-</td>`;
+            const pos = val >= 0;
+            const sign = pos ? "+" : "";
+            const colorClass = pos ? "pos-change" : "neg-change";
+            const highlightStyle = isSelectedPeriod ? "background: rgba(0, 242, 254, 0.1); font-weight: 800;" : "";
+            return `<td style="padding:10px; text-align:right; ${highlightStyle}" class="${colorClass}">${currPrefix}${sign}${val.toFixed(1)}%</td>`;
+        };
+
+        const r1Html = fmtRet(etf.r1Y, top10State.period === "1Y");
+        const r3Html = fmtRet(etf.r3Y, top10State.period === "3Y");
+        const r5Html = fmtRet(etf.r5Y, top10State.period === "5Y");
+
+        const statusBadge = rank === 1
+            ? `<span class="badge" style="background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.4); font-size:9px;">#1 Leader</span>`
+            : (etf.assetClass === "Global Equity" || etf.asset_class === "Global Equity"
+                ? `<span class="badge" style="background:rgba(0,242,254,0.1); color:#00f2fe; border:1px solid rgba(0,242,254,0.3); font-size:9px;">Offshore</span>`
+                : `<span class="badge" style="background:rgba(255,255,255,0.04); color:var(--text-secondary); border:1px solid var(--border-color); font-size:9px;">Top 10</span>`);
+
+        return `
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.05); font-size:12px; transition:all 0.2s ease;">
+                <td style="padding:10px; text-align:center;">
+                    <span class="top10-rank-badge ${rankClass}">${rank}</span>
+                </td>
+                <td style="padding:10px; text-align:left; font-weight:700;">
+                    <div style="color:var(--text-primary); font-size:13px;">${etf.ticker}</div>
+                    <div style="font-size:10px; color:var(--text-muted); font-weight:400;">${etf.name || ''}</div>
+                </td>
+                <td style="padding:10px; text-align:left; color:var(--text-secondary);">${etf.issuer || 'JSE'}</td>
+                <td style="padding:10px; text-align:left;">
+                    <span class="badge" style="font-size:9px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color);">${etf.assetClass || etf.asset_class || 'SA Equity'}</span>
+                </td>
+                <td style="padding:10px; text-align:right; color:#a855f7; font-weight:600;">${terVal}</td>
+                <td style="padding:10px; text-align:right; color:var(--text-secondary);">${yieldVal}</td>
+                ${r1Html}
+                ${r3Html}
+                ${r5Html}
+                <td style="padding:10px; text-align:center;">${statusBadge}</td>
+            </tr>
+        `;
+    }).join("");
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function exportTop10ReportCsv() {
+    const tbody = document.getElementById("top10-report-tbody");
+    if (!tbody) return;
+
+    const rows = tbody.querySelectorAll("tr");
+    let csv = `Rank,Ticker,Name,Issuer,Asset Class,TER Fee %,Dividend Yield %,1Y Return %,3Y Return %,5Y Return %\n`;
+
+    rows.forEach(tr => {
+        const tds = tr.querySelectorAll("td");
+        if (tds.length >= 9) {
+            const rank = tds[0].textContent.trim();
+            const tickerText = tds[1].querySelector("div:first-child") ? tds[1].querySelector("div:first-child").textContent.trim() : "";
+            const nameText = tds[1].querySelector("div:last-child") ? tds[1].querySelector("div:last-child").textContent.trim().replace(/,/g, "") : "";
+            const issuer = tds[2].textContent.trim();
+            const assetClass = tds[3].textContent.trim();
+            const ter = tds[4].textContent.trim().replace('%', '');
+            const yieldVal = tds[5].textContent.trim().replace('%', '');
+            const r1Y = tds[6].textContent.trim().replace('%', '').replace('$ ', '');
+            const r3Y = tds[7].textContent.trim().replace('%', '').replace('$ ', '');
+            const r5Y = tds[8].textContent.trim().replace('%', '').replace('$ ', '');
+
+            csv += `${rank},"${tickerText}","${nameText}","${issuer}","${assetClass}",${ter},${yieldVal},${r1Y},${r3Y},${r5Y}\n`;
+        }
+    });
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `JSE_Top10_ETFs_Report_${top10State.period}_${top10State.currency}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
 }

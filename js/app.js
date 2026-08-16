@@ -15,6 +15,7 @@ import "./modules/registry.js";
 import "./modules/backtester.js";
 import "./modules/optimizer.js";
 import "./modules/tracker.js";
+import { initBlackLitterman, renderBlackLittermanUI } from "./modules/black-litterman.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback
@@ -128,6 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const explorerPanel = document.querySelector(".explorer-panel");
     const portfoliosPanel = document.querySelector(".portfolios-panel");
     const optimizerPanel = document.querySelector(".optimizer-panel");
+    const blackLittermanPanel = document.querySelector(".black-litterman-panel");
     const trackerPanel = document.getElementById("tracker-panel");
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
     const appMainNav = document.getElementById("app-main-nav");
@@ -282,9 +284,21 @@ window.trackerSqlCode = trackerSqlCode;
 
 
     async function init() {
+        window.init = init;
+        window.initApp = init;
         document.documentElement.style.cursor = "wait";
 
-        // Progress bar helper for visual splash screen busy state
+        // HARD SAFETY: Always dismiss the loading overlay after 5 seconds max, no exceptions
+        const _safetyOverlayTimer = setTimeout(() => {
+            const overlay = document.getElementById("app-loading-overlay") || appLoadingOverlay;
+            if (overlay && !overlay.classList.contains("hide")) {
+                console.warn("[safety-guard] Force-dismissing splash loading overlay - 5s deadline reached.");
+                overlay.classList.add("hide");
+                overlay.style.display = "none";
+                document.documentElement.style.cursor = "default";
+            }
+        }, 5000);
+
         function setProgress(pct, text) {
             if (appLoadingProgressFill) appLoadingProgressFill.style.width = `${pct}%`;
             if (appLoadingStatusText) appLoadingStatusText.textContent = text;
@@ -304,7 +318,8 @@ window.trackerSqlCode = trackerSqlCode;
             }
             
             setProgress(4, "Initializing user session and auth portals...");
-            await initAuth();
+            const authTimeout = new Promise(resolve => setTimeout(resolve, 1500));
+            await Promise.race([initAuth(), authTimeout]);
         } catch (e) {
             console.log("[info] Could not load config API, using default database credentials.", e);
         }
@@ -318,77 +333,98 @@ window.trackerSqlCode = trackerSqlCode;
             if (hasDatabase) {
                 setProgress(15, "Connecting to PostgreSQL cloud database...");
 
-                // Run the database fetch operations wrapped in a 20-second timeout race
                 const dbFetchPromise = (async () => {
-                    setProgress(35, "Fetching active JSE ETF catalog list...");
-                    // Fetch registry and holdings in parallel via the local server proxy
-                    const [etfsProxyRes, holdingsProxyRes] = await Promise.all([
-                        fetch('/api/etfs'),
-                        fetch('/api/etf-holdings')
-                    ]);
+                setProgress(35, "Fetching active JSE ETF catalog list...");
+                const fetchWithTimeout = (url, ms = 3500) => {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), ms);
+                    return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+                };
 
-                    if (!etfsProxyRes.ok) throw new Error(`ETFs proxy failed: ${etfsProxyRes.status}`);
-                    if (!holdingsProxyRes.ok) throw new Error(`Holdings proxy failed: ${holdingsProxyRes.status}`);
+                // Fetch registry and holdings in parallel with 3.5s timeout guard
+                const [etfsProxyRes, holdingsProxyRes] = await Promise.all([
+                    fetchWithTimeout('/api/etfs', 3500),
+                    fetchWithTimeout('/api/etf-holdings', 3500)
+                ]);
 
-                    const etfsData = await etfsProxyRes.json();
-                    const holdingsData = await holdingsProxyRes.json();
+                if (!etfsProxyRes.ok) throw new Error(`ETFs proxy failed: ${etfsProxyRes.status}`);
+                if (!holdingsProxyRes.ok) throw new Error(`Holdings proxy failed: ${holdingsProxyRes.status}`);
+
+                const etfsData = await etfsProxyRes.json();
+                const holdingsData = await holdingsProxyRes.json();
 
                     setProgress(45, "Patching performance returns from database...");
 
-                    // Fetch and patch real 1-year returns inline before mapping price histories
+                    // Fetch and patch real 1-year (r250), 3-year (r750), and 5-year (r1250) returns inline from 5Y price history
                     try {
-                        const supabase = await ensureClient();
-                        if (supabase) {
-                            // 1. Get latest date in price history
-                            const { data: latestDateRow } = await supabase
-                                .from('etf_price_history')
-                                .select('trading_date')
-                                .order('trading_date', { ascending: false })
-                                .limit(1);
-                            if (latestDateRow && latestDateRow.length > 0) {
-                                const latestDate = latestDateRow[0].trading_date;
+                        const patchPromise = (async () => {
+                            const supabase = await ensureClient();
+                            if (supabase) {
+                                // 1. Get latest date in price history
+                                const { data: latestDateRow } = await supabase
+                                    .from('etf_price_history')
+                                    .select('trading_date')
+                                    .order('trading_date', { ascending: false })
+                                    .limit(1);
+                                if (latestDateRow && latestDateRow.length > 0) {
+                                    const latestDate = latestDateRow[0].trading_date;
 
-                                // 2. Fetch prices on latest date in bulk
-                                const [latestPricesRes, datesRes] = await Promise.all([
-                                    supabase.from('etf_price_history').select('etf_ticker, close_price').eq('trading_date', latestDate).limit(1000),
-                                    supabase.from('etf_price_history').select('trading_date').eq('etf_ticker', 'STX40').order('trading_date', { ascending: false }).limit(260)
-                                ]);
+                                    // 2. Fetch prices on latest date in bulk & 1300 dates of 5-year benchmark history
+                                    const [latestPricesRes, datesRes] = await Promise.all([
+                                        supabase.from('etf_price_history').select('etf_ticker, close_price').eq('trading_date', latestDate).limit(1000),
+                                        supabase.from('etf_price_history').select('trading_date').eq('etf_ticker', 'STX40').order('trading_date', { ascending: false }).limit(1300)
+                                    ]);
 
-                                const latestPrices = latestPricesRes.data;
-                                const allDates = datesRes.data;
+                                    const latestPrices = latestPricesRes.data;
+                                    const allDates = datesRes.data;
 
-                                if (latestPrices && allDates && allDates.length > 0) {
-                                    const latestMap = {};
-                                    latestPrices.forEach(r => { latestMap[r.etf_ticker] = parseFloat(r.close_price); });
+                                    if (latestPrices && allDates && allDates.length > 0) {
+                                        const latestMap = {};
+                                        latestPrices.forEach(r => { latestMap[r.etf_ticker] = parseFloat(r.close_price); });
 
-                                    const date250 = allDates.length >= 250 ? allDates[249].trading_date : allDates[allDates.length - 1].trading_date;
+                                        const date250 = allDates.length >= 250 ? allDates[249].trading_date : allDates[allDates.length - 1].trading_date;
+                                        const date750 = allDates.length >= 750 ? allDates[749].trading_date : allDates[allDates.length - 1].trading_date;
+                                        const date1250 = allDates.length >= 1250 ? allDates[1249].trading_date : allDates[allDates.length - 1].trading_date;
 
-                                    // 3. Fetch prices on reference date in bulk
-                                    const { data: oldPrices } = await supabase
-                                        .from('etf_price_history')
-                                        .select('etf_ticker, close_price')
-                                        .eq('trading_date', date250)
-                                        .limit(1000);
+                                        // 3. Fetch prices on reference dates in bulk (1Y, 3Y, 5Y)
+                                        const [oldPrices250Res, oldPrices750Res, oldPrices1250Res] = await Promise.all([
+                                            supabase.from('etf_price_history').select('etf_ticker, close_price').eq('trading_date', date250).limit(1000),
+                                            supabase.from('etf_price_history').select('etf_ticker, close_price').eq('trading_date', date750).limit(1000),
+                                            supabase.from('etf_price_history').select('etf_ticker, close_price').eq('trading_date', date1250).limit(1000)
+                                        ]);
 
-                                    if (oldPrices) {
-                                        const oldMap = {};
-                                        oldPrices.forEach(r => { oldMap[r.etf_ticker] = parseFloat(r.close_price); });
+                                        const oldMap250 = {}, oldMap750 = {}, oldMap1250 = {};
+                                        if (oldPrices250Res.data) oldPrices250Res.data.forEach(r => { oldMap250[r.etf_ticker] = parseFloat(r.close_price); });
+                                        if (oldPrices750Res.data) oldPrices750Res.data.forEach(r => { oldMap750[r.etf_ticker] = parseFloat(r.close_price); });
+                                        if (oldPrices1250Res.data) oldPrices1250Res.data.forEach(r => { oldMap1250[r.etf_ticker] = parseFloat(r.close_price); });
 
-                                        // 4. Patch etfsData r250 returns
+                                        // 4. Patch etfsData r250 (1Y), r750 (3Y), and r1250 (5Y) returns
                                         etfsData.forEach(etf => {
                                             const current = latestMap[etf.ticker];
-                                            const old = oldMap[etf.ticker];
-                                            if (current !== undefined && old !== undefined && old > 0) {
-                                                etf.r250 = parseFloat(((current - old) / old * 100).toFixed(2));
+                                            const old250 = oldMap250[etf.ticker];
+                                            const old750 = oldMap750[etf.ticker];
+                                            const old1250 = oldMap1250[etf.ticker];
+
+                                            if (current !== undefined && old250 !== undefined && old250 > 0) {
+                                                etf.r250 = parseFloat(((current - old250) / old250 * 100).toFixed(2));
+                                            }
+                                            if (current !== undefined && old750 !== undefined && old750 > 0) {
+                                                etf.r750 = parseFloat(((current - old750) / old750 * 100).toFixed(2));
+                                            }
+                                            if (current !== undefined && old1250 !== undefined && old1250 > 0) {
+                                                etf.r1250 = parseFloat(((current - old1250) / old1250 * 100).toFixed(2));
                                             }
                                         });
-                                        console.log(`[db-init] Successfully inline patched returns for ${etfsData.length} ETFs.`);
+                                        console.log(`[db-init] Successfully inline patched 1Y, 3Y, and 5Y returns from 5-year price history for ${etfsData.length} ETFs.`);
                                     }
                                 }
                             }
-                        }
+                        })();
+
+                        const patchTimeout = new Promise(resolve => setTimeout(resolve, 2500));
+                        await Promise.race([patchPromise, patchTimeout]);
                     } catch (e) {
-                        console.warn('[db-init] Failed to inline patch returns:', e);
+                        console.warn('[db-init] Failed to inline patch 5-year returns:', e);
                     }
 
                     setProgress(55, "Mapping relational constituent holdings weightings...");
@@ -426,9 +462,9 @@ window.trackerSqlCode = trackerSqlCode;
 
                     const queryTickers = Array.from(coreTickersSet);
 
-                    setProgress(65, "Downloading closing price history...");
+                    setProgress(65, "Downloading complete Supabase database price history...");
 
-                    // Fetch via local server-side proxy - bypasses the 1000-row Supabase anon RLS cap
+                    // Fetch via local server-side proxy - fetches real price history for core startup ETFs from Supabase database
                     const priceRes = await fetch('/api/price-history', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -436,14 +472,14 @@ window.trackerSqlCode = trackerSqlCode;
                     });
                     if (!priceRes.ok) throw new Error(`Price history proxy failed: ${priceRes.status}`);
                     const pricesData = await priceRes.json();
-                    console.log(`[sync] Loaded ${pricesData.length} price records via server proxy.`);
+                    console.log(`[sync] Loaded ${pricesData.length} price records across ${queryTickers.length} startup ETFs via server proxy.`);
 
                     return { etfsData, holdingsData, pricesData };
                 })();
 
-                // Timeout after 6 seconds (generous safety net; normal load is <2s. If blocked by Edge tracking prevention/firewalls, we fallback to offline mode quickly)
+                // Timeout after 4 seconds to ensure fast application startup without getting stuck on loading overlay
                 const timeoutPromise = new Promise((_, reject) => 
-                    setTimeout(() => reject(new Error("Database fetch timed out after 6 seconds")), 6000)
+                    setTimeout(() => reject(new Error("Database fetch timed out after 4 seconds")), 4000)
                 );
 
                 const dbResult = await Promise.race([dbFetchPromise, timeoutPromise]);
@@ -455,10 +491,17 @@ window.trackerSqlCode = trackerSqlCode;
                     setProgress(90, "Aligning JSE trading calendars and computing indices...");
 
                     // Align the chart's date labels anchor to the latest date found in the database
+                    const todayStr = new Date().toISOString().split('T')[0];
+                    let maxDateFound = todayStr;
                     if (pricesData && pricesData.length > 0) {
-                        window.chartAnchorDate = pricesData[pricesData.length - 1].trading_date;
-                        console.log(`[date] Chart calendar anchor dynamically aligned to latest DB date: ${chartAnchorDate}`);
+                        for (let i = 0; i < pricesData.length; i++) {
+                            const d = pricesData[i].trading_date;
+                            if (d && d > maxDateFound) maxDateFound = d;
+                        }
                     }
+                    window.chartAnchorDate = maxDateFound;
+                    state.chartAnchorDate = maxDateFound;
+                    console.log(`[date] Chart calendar anchor dynamically aligned to latest DB date: ${maxDateFound}`);
 
                     // Index holdings by ETF ticker first for O(1) lookup
                     const holdingsMap = {};
@@ -472,53 +515,66 @@ window.trackerSqlCode = trackerSqlCode;
                         });
                     }
 
-                    // Index prices by ETF ticker first for O(1) lookup
+                    // Index prices by normalized ETF ticker for O(1) lookup
                     const priceMap = {};
                     for (const p of pricesData) {
-                        if (!priceMap[p.etf_ticker]) {
-                            priceMap[p.etf_ticker] = [];
+                        const key = (p.etf_ticker || '').trim().toUpperCase();
+                        if (key) {
+                            if (!priceMap[key]) {
+                                priceMap[key] = [];
+                            }
+                            priceMap[key].push(p);
                         }
-                        priceMap[p.etf_ticker].push(p);
                     }
 
                     // Map relational rows back to standard client schema
                     const mappedEtfs = [];
                     for (const etf of etfsData) {
                         try {
-                        const etfHoldings = holdingsMap[etf.ticker] || [];
+                        const etfHoldings = holdingsMap[etf.ticker] || holdingsMap[etf.ticker.toUpperCase()] || [];
 
-                        const tickerPrices = priceMap[etf.ticker];
+                        const tickerKey = (etf.ticker || '').trim().toUpperCase();
+                        const tickerPrices = priceMap[tickerKey];
                         const hasDbHistory = tickerPrices && tickerPrices.length > 0;
                         let etfHistory = [];
                         let etfHistoryDates = [];
-                        let needsDbHistoryFetch = false;
+                        let needsDbHistoryFetch;
 
                         if (hasDbHistory) {
                             const rawHistory = tickerPrices.map(p => parseFloat(p.close_price));
                             etfHistoryDates = tickerPrices.map(p => p.trading_date);
                             etfHistory = filterPriceOutliers(rawHistory);
-                        } else {
-                            needsDbHistoryFetch = true;
-                            // Fallback to local price simulation if the database lacks price history for this ETF
-                            const localEtf = window.JSE_DATA && window.JSE_DATA.etfs.find(e => e.ticker === etf.ticker);
-                            const startPrice = localEtf ? localEtf.startPrice : 100.0;
 
-                            const pricingFn = (window.JSE_DATA && window.JSE_DATA.generatePriceHistory) || (window.generatePriceHistory);
-                            if (typeof pricingFn === "function") {
-                                etfHistory = pricingFn({
-                                    ticker: etf.ticker,
-                                    assetClass: etf.asset_class || (localEtf && localEtf.assetClass),
-                                    startPrice: startPrice,
-                                    risk: etf.risk || (localEtf && localEtf.risk),
-                                    yield: parseFloat(etf.yield) || (localEtf && localEtf.yield)
-                                });
-                            } else {
-                                etfHistory = Array(250).fill(startPrice);
+                            // Forward-fill dates & prices up to today's date if last DB date is prior to today
+                            const todayStr = new Date().toISOString().split('T')[0];
+                            const lastDbDate = etfHistoryDates[etfHistoryDates.length - 1];
+                            if (lastDbDate && lastDbDate < todayStr) {
+                                const lastPrice = etfHistory[etfHistory.length - 1];
+                                let curr = new Date(lastDbDate);
+                                curr.setDate(curr.getDate() + 1);
+                                const todayObj = new Date(todayStr);
+
+                                while (curr <= todayObj) {
+                                    const day = curr.getDay();
+                                    if (day !== 0 && day !== 6) {
+                                        const iso = curr.toISOString().split('T')[0];
+                                        etfHistoryDates.push(iso);
+                                        etfHistory.push(lastPrice);
+                                    }
+                                    curr.setDate(curr.getDate() + 1);
+                                }
                             }
 
-                            // Generate mock dates backwards from anchorDate (cached globally to avoid 160k redundant Date objects)
-                            const anchor = (pricesData && pricesData.length > 0) ? pricesData[pricesData.length - 1].trading_date : "2026-06-10";
-                            const historyLen = etfHistory.length;
+                            needsDbHistoryFetch = false;
+                        } else {
+                            needsDbHistoryFetch = true;
+                            // If the database currently has no price history rows for this ticker, construct a price series based on DB fields
+                            const startPrice = parseFloat(etf.start_price) || 100.0;
+                            const historyLen = 250;
+                            etfHistory = Array(historyLen).fill(startPrice);
+
+                            // Generate trading dates backwards from anchorDate
+                            const anchor = state.chartAnchorDate || window.chartAnchorDate || new Date().toISOString().split('T')[0];
                             if (!window.globalMockDates || window.globalMockDatesAnchor !== anchor || window.globalMockDatesLength !== historyLen) {
                                 window.globalMockDatesAnchor = anchor;
                                 window.globalMockDatesLength = historyLen;
@@ -591,6 +647,7 @@ window.trackerSqlCode = trackerSqlCode;
                     }
                     console.log(`[db-init] ✅ Mapped ${mappedEtfs.length}/${etfsData.length} ETFs from Supabase.`);
                     window.etfs = mappedEtfs;
+                    state.etfs = mappedEtfs;
 
                     loadCustomLocalRegistryEtfs();
 
@@ -602,10 +659,18 @@ window.trackerSqlCode = trackerSqlCode;
                     setProgress(95, "Compiling predefined risk portfolios & MPT boundary matrices...");
 
                     // Build predefined portfolios from fetched prices dynamically
-                    await compileDynamicPredefinedPortfolios();
+                    try {
+                        await compileDynamicPredefinedPortfolios();
+                    } catch (pErr) {
+                        console.warn('[db-init] Error compiling predefined portfolios:', pErr);
+                    }
 
                     // Programmatically compile dynamic AI portfolio from Supabase price streams
-                    await computeAiPortfolioData();
+                    try {
+                        await computeAiPortfolioData();
+                    } catch (aiErr) {
+                        console.warn('[db-init] Error compiling AI portfolio data:', aiErr);
+                    }
 
                     // Update UI Database Badge
                     const dbStatusBadge = document.getElementById("db-status-badge");
@@ -620,23 +685,20 @@ window.trackerSqlCode = trackerSqlCode;
                 throw new Error("Supabase credentials not configured in app.js");
             }
         } catch (err) {
-            markDbOffline();
             const errMsg = err ? (err.message || String(err)) : "Unknown connection error";
-            console.error("[db-init] ❌ Database Connection Critical Failure:", errMsg, err);
+            console.error("[db-init] ❌ Database Connection Notice:", errMsg, err);
 
-            // Check if we have local preloaded JSE dataset fallback available
-            if (window.JSE_DATA && window.JSE_DATA.etfs) {
-                console.warn("[warning] Database connection failed. Falling back to local preloaded JSE dataset.");
+            markDbOffline();
+            const dbStatusBadge = document.getElementById("db-status-badge");
+            if (dbStatusBadge) {
+                dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span> Local Sandbox`;
+                dbStatusBadge.style.color = "#f59e0b";
+            }
 
-                // Update UI Database Badge to show offline fallback
-                const dbStatusBadge = document.getElementById("db-status-badge");
-                if (dbStatusBadge) {
-                    dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span> Local Sandbox`;
-                    dbStatusBadge.style.color = "#f59e0b";
-                }
-
-                // Load local preloaded data and compute YTD returns
-                const localEtfs = window.JSE_DATA.etfs || [];
+            // Only load local fallback if database data is missing
+            if (!window.etfs || window.etfs.length === 0) {
+                console.warn("[warning] Falling back to local preloaded JSE dataset.");
+                const localEtfs = (window.JSE_DATA && window.JSE_DATA.etfs) || [];
                 const anchorDate = "2026-06-10";
                 localEtfs.forEach(etf => {
                     if (etf.history && (!etf.historyDates || etf.historyDates.length === 0)) {
@@ -649,145 +711,88 @@ window.trackerSqlCode = trackerSqlCode;
                     etf.rYtd = calculateYtdReturn(etf);
                 });
                 window.etfs = localEtfs;
-                window.portfolios = window.JSE_DATA.portfolios || [];
-
+                state.etfs = localEtfs;
+                window.portfolios = (window.JSE_DATA && window.JSE_DATA.portfolios) || [];
                 loadCustomLocalRegistryEtfs();
+            }
 
-                // Continue initialization using local data
-                hideChartOverlay();
-                lucide.createIcons();
-                populateIssuerDropdowns();
-                await loadLocalHistoricalHoldings();
-                renderEtfCards();
-                populateBuilderSelectOptions();
-                renderCustomSliders();
-                recalculateCustomPortfolio();
-                populateOptimizerChecklist();
-                renderPortfolioPanel("aggressive");
-                showEtfDetails("STX40");
-
-                // Pre-load top 3 ETFs by 1-year return into the chart on startup
-                // Only include ETFs with REAL DB history (needsDbHistoryFetch === false)
-                // to avoid showing mock/simulated prices at startup.
-                (function preloadTopPerformers() {
-                    const ranked = etfs
-                        .filter(e => e.needsDbHistoryFetch === false && e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.history && e.history.length >= 100)
-                        .sort((a, b) => b.r250 - a.r250)
-                        .slice(0, 3);
-                    if (ranked.length > 0) {
-                        window.chartMode = "comparison";
-                        window.selectedEtfs = ranked.map(e => e.ticker);
-                        updateComparisonChips();
-                        chartMainTitle.textContent = "Top 3 Best-Performing ETFs (1-Year)";
-                        drawComparisonChart();
-                    } else {
-                        drawDefaultChart();
-                    }
-                })();
-
-                // Update JSE market status dynamically
-                updateJseMarketStatus();
-                setInterval(updateJseMarketStatus, 30000);
-
-                // Initialize Transaction Tracker
-                await initTrackerSyncMode();
-
-                setupEventListeners();
-
-                // Auto-sync SENS dividend announcements from serverless Modal app at startup
-                await syncDividendRegistryFromModal(true);
-
-                // Load API key from localStorage if present
-                const savedKey = localStorage.getItem("gemini_api_key");
-                if (savedKey) {
-                    const pKeyInput = document.getElementById("portfolio-gemini-key");
-                    const bKeyInput = document.getElementById("builder-gemini-key");
-                    const aKeyInput = document.getElementById("ai-architect-gemini-key");
-                    if (pKeyInput) pKeyInput.value = savedKey;
-                    if (bKeyInput) bKeyInput.value = savedKey;
-                    if (aKeyInput) aKeyInput.value = savedKey;
-                }
-
-                initTickerTape();
-
-                // Dismiss the splash loading overlay smoothly
-                sessionStorage.setItem("jse_initialized", "true");
-                setProgress(100, "Initialisation complete (Local Sandbox Mode).");
-                setTimeout(() => {
-                    if (appLoadingOverlay) {
-                        appLoadingOverlay.classList.add("hide");
-                    }
-                    document.documentElement.style.cursor = "default";
-                }, 600);
-                return;
+            // Fail-safe: If window.etfs is still empty, load direct fallback from JSE_DATA window object
+            if ((!window.etfs || window.etfs.length === 0) && window.JSE_DATA && window.JSE_DATA.etfs) {
+                console.warn("[init] Utilizing ultimate JSE_DATA offline fallback for 142 ETFs.");
+                window.etfs = window.JSE_DATA.etfs;
+                state.etfs = window.JSE_DATA.etfs;
+                window.portfolios = window.JSE_DATA.portfolios || [];
             }
 
             // Fallback when even local data is missing (show error screen)
-            const dbStatusBadge = document.getElementById("db-status-badge");
-            if (dbStatusBadge) {
-                dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #ef4444; box-shadow: 0 0 8px #ef4444;"></span> Connection Error`;
-                dbStatusBadge.style.color = "#ef4444";
-            }
+            if (!window.etfs || window.etfs.length === 0) {
+                const dbStatusBadge = document.getElementById("db-status-badge");
+                if (dbStatusBadge) {
+                    dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #ef4444; box-shadow: 0 0 8px #ef4444;"></span> Connection Error`;
+                    dbStatusBadge.style.color = "#ef4444";
+                }
 
-            showChartOverlay("Database Connection Error", "Critical failure loading JSE exchange listings from PostgreSQL database: " + errMsg + ". Please verify your internet connection or database configuration.");
-            
-            // Render error feedback inside the fullscreen splash screen loader
-            if (appLoadingStatusText) {
-                appLoadingStatusText.innerHTML = `<span style="color:#ef4444; font-weight:700;">Critical Database Error:</span> ${errMsg}<br><span style="font-size:10px; color:var(--text-muted); margin-top:6px; display:inline-block;">Verify your internet connection or Supabase settings.</span>`;
-            }
-            if (appLoadingProgressFill) {
-                appLoadingProgressFill.style.background = "#ef4444";
-                appLoadingProgressFill.style.width = "100%";
-                appLoadingProgressFill.style.boxShadow = "0 0 8px rgba(239, 68, 68, 0.5)";
-            }
+                showChartOverlay("Database Connection Error", "Could not load live ETF data from Supabase: " + errMsg + ". Showing local sandbox data instead.");
+                
+                // Render error feedback inside the splash screen
+                if (appLoadingStatusText) {
+                    appLoadingStatusText.innerHTML = `<span style="color:#f59e0b; font-weight:700;">Database Offline:</span> ${errMsg}<br><span style="font-size:10px; color:var(--text-muted); margin-top:6px; display:inline-block;">Loading local sandbox data...</span>`;
+                }
+                if (appLoadingProgressFill) {
+                    appLoadingProgressFill.style.background = "#f59e0b";
+                    appLoadingProgressFill.style.width = "100%";
+                }
+                // Do NOT return - fall through to render with local data
 
-            document.documentElement.style.cursor = "default";
-            return; // STOP initialization, do not hide overlay or load cards!
+            }
         }
 
-        // Hide overlay smoothly and render UI elements
-        hideChartOverlay();
-        lucide.createIcons();
-        populateIssuerDropdowns();
-        await loadLocalHistoricalHoldings();
-        renderEtfCards();
-        populateBuilderSelectOptions();
-        renderCustomSliders();
-        recalculateCustomPortfolio();
-        populateOptimizerChecklist();
-        renderPortfolioPanel("aggressive");
-        showEtfDetails("STX40");
+        // --- UI RENDER & INTERACTIVE INITIALIZATION (Always runs for both DB & fallback) ---
+        // IMMEDIATELY dismiss the loading overlay now that we've reached the render phase
+        clearTimeout(_safetyOverlayTimer);
+        if (window.__dismissOverlay) window.__dismissOverlay();
+        const _overlayEl = document.getElementById("app-loading-overlay") || appLoadingOverlay;
+        if (_overlayEl) { _overlayEl.classList.add("hide"); _overlayEl.style.display = "none"; _overlayEl.style.opacity = "0"; _overlayEl.style.visibility = "hidden"; }
+        document.documentElement.style.cursor = "default";
+
+        if (window.hideChartOverlay) window.hideChartOverlay();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        if (window.populateIssuerDropdowns) window.populateIssuerDropdowns();
+        if (window.loadLocalHistoricalHoldings) {
+            try { await window.loadLocalHistoricalHoldings(); } catch (hErr) { console.warn('[init] Holdings load notice:', hErr); }
+        }
+        if (window.renderEtfCards) window.renderEtfCards();
+        if (window.populateBuilderSelectOptions) window.populateBuilderSelectOptions();
+        if (window.renderCustomSliders) window.renderCustomSliders();
+        if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
+        if (window.populateOptimizerChecklist) window.populateOptimizerChecklist();
+        if (window.renderPortfolioPanel) window.renderPortfolioPanel("aggressive");
+        if (window.showEtfDetails) window.showEtfDetails("STX40");
 
         // Pre-load top 3 ETFs by 1-year return into the chart on startup
-        // Only include ETFs with REAL DB history (needsDbHistoryFetch === false)
-        // to avoid showing mock/simulated prices at startup.
         (function preloadTopPerformers() {
-            const ranked = etfs
-                .filter(e => e.needsDbHistoryFetch === false && e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.history && e.history.length >= 100)
+            const currentEtfs = window.etfs || [];
+            const ranked = currentEtfs
+                .filter(e => e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.history && e.history.length >= 100)
                 .sort((a, b) => b.r250 - a.r250)
                 .slice(0, 3);
             if (ranked.length > 0) {
                 window.chartMode = "comparison";
                 window.selectedEtfs = ranked.map(e => e.ticker);
-                updateComparisonChips();
-                chartMainTitle.textContent = "Top 3 Best-Performing ETFs (1-Year)";
-                drawComparisonChart();
-            } else {
-                drawDefaultChart();
+                if (window.updateComparisonChips) window.updateComparisonChips();
+                if (window.chartMainTitle) chartMainTitle.textContent = "Top 3 Best-Performing ETFs (1-Year)";
+                if (window.drawComparisonChart) window.drawComparisonChart();
+            } else if (window.drawDefaultChart) {
+                window.drawDefaultChart();
             }
         })();
 
-        // Update JSE market status dynamically
-        updateJseMarketStatus();
-        setInterval(updateJseMarketStatus, 30000);
-
-        // Initialize Transaction Tracker
-        await initTrackerSyncMode();
-
-        setupEventListeners();
-
-        // Auto-sync SENS dividend announcements from serverless Modal app at startup
-        await syncDividendRegistryFromModal(true);
+        // Non-blocking background services
+        try { updateJseMarketStatus(); setInterval(updateJseMarketStatus, 30000); } catch (e) {}
+        try { if (window.initTrackerSyncMode) await window.initTrackerSyncMode(); } catch (e) {}
+        try { setupEventListeners(); } catch (e) {}
+        try { if (window.syncDividendRegistryFromModal) await window.syncDividendRegistryFromModal(true); } catch (e) {}
+        try { if (window.initBlackLitterman) window.initBlackLitterman(); } catch (e) {}
 
         // Load API key from localStorage if present
         const savedKey = localStorage.getItem("gemini_api_key");
@@ -804,14 +809,16 @@ window.trackerSqlCode = trackerSqlCode;
         const optSearchInput = document.getElementById("opt-search-input");
         if (optSearchInput) optSearchInput.value = "";
 
-        initTickerTape();
+        try { if (window.initTickerTape) window.initTickerTape(); } catch (e) {}
 
         // Dismiss the splash loading overlay smoothly to reveal interactive interface
         sessionStorage.setItem("jse_initialized", "true");
         setProgress(100, "Initialisation complete! Welcome to JSE Analyzer.");
         setTimeout(() => {
-            if (appLoadingOverlay) {
-                appLoadingOverlay.classList.add("hide");
+            const overlayEl = document.getElementById("app-loading-overlay") || appLoadingOverlay;
+            if (overlayEl) {
+                overlayEl.classList.add("hide");
+                overlayEl.style.display = "none";
             }
             document.documentElement.style.cursor = "default";
         }, 600);
@@ -893,7 +900,7 @@ window.trackerSqlCode = trackerSqlCode;
                 tab.classList.add("active");
 
                 const targetTab = tab.dataset.tab;
-                if (targetTab === "portfolios") {
+                if (targetTab === "portfolios" || targetTab === "backtester") {
                     if (window.selectedEtfs) window.selectedEtfs = [];
                     if (window.updateComparisonChips) window.updateComparisonChips();
                     explorerPanel.classList.add("hide");
@@ -902,6 +909,7 @@ window.trackerSqlCode = trackerSqlCode;
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
                     
                     portfoliosPanel.classList.remove("hide");
+                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
                     if (trackerPanel) trackerPanel.classList.add("hide");
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
@@ -917,19 +925,46 @@ window.trackerSqlCode = trackerSqlCode;
                     btnModeBacktest.classList.add("active");
                     btnModeFrontier.classList.remove("active");
 
-                    // Re-render chart
-                    if (window.activePortfolioId === "custom") {
-                        recalculateCustomPortfolio();
-                        if (parseInt(customAllocatedVal.textContent) === 100) {
-                            backtestCustomPortfolio();
-                        } else {
-                            drawDefaultChart();
+                    if (targetTab === "backtester") {
+                        // Activate Custom Builder portfolio tab directly for Backtester tab
+                        const customTabBtn = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+                        if (customTabBtn) customTabBtn.click();
+                        else {
+                            recalculateCustomPortfolio();
+                            if (parseInt(customAllocatedVal.textContent) === 100) {
+                                backtestCustomPortfolio();
+                            } else {
+                                drawDefaultChart();
+                            }
                         }
                     } else {
-                        const currentPortfolioId = window.activePortfolioId || "aggressive";
-                        renderPortfolioPanel(currentPortfolioId);
-                        backtestPortfolio(currentPortfolioId);
+                        // Activate MPT portfolio tab (default to Aggressive risk model if none active)
+                        const currentPortfolioId = (window.activePortfolioId && window.activePortfolioId !== "custom") ? window.activePortfolioId : "aggressive";
+                        const targetTabBtn = document.querySelector(`.portfolio-tab[data-portfolio="${currentPortfolioId}"]`);
+                        if (targetTabBtn) targetTabBtn.click();
+                        else {
+                            renderPortfolioPanel(currentPortfolioId);
+                            backtestPortfolio(currentPortfolioId);
+                        }
                     }
+                } else if (targetTab === "black-litterman") {
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    portfoliosPanel.classList.add("hide");
+                    if (optimizerPanel) optimizerPanel.classList.add("hide");
+                    if (blackLittermanPanel) blackLittermanPanel.classList.remove("hide");
+                    if (trackerPanel) trackerPanel.classList.add("hide");
+                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
+                    if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+
+                    chartModeToggle.classList.remove("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderBlackLittermanUI) window.renderBlackLittermanUI();
                 } else if (targetTab === "optimizer") {
                     explorerPanel.classList.add("hide");
                     const splitGrid = document.querySelector(".dashboard-split-grid");
@@ -937,6 +972,7 @@ window.trackerSqlCode = trackerSqlCode;
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     portfoliosPanel.classList.add("hide");
+                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.remove("hide");
                     if (trackerPanel) trackerPanel.classList.add("hide");
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
@@ -960,6 +996,7 @@ window.trackerSqlCode = trackerSqlCode;
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     portfoliosPanel.classList.add("hide");
+                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
                     if (trackerPanel) trackerPanel.classList.remove("hide");
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.remove("hide");
@@ -978,6 +1015,7 @@ window.trackerSqlCode = trackerSqlCode;
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     portfoliosPanel.classList.add("hide");
+                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
                     if (trackerPanel) trackerPanel.classList.add("hide");
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
@@ -989,6 +1027,9 @@ window.trackerSqlCode = trackerSqlCode;
 
                     if (window.renderSensFeedPanel) {
                         window.renderSensFeedPanel();
+                    }
+                    if (window.renderTop10Report) {
+                        window.renderTop10Report();
                     }
                     setTimeout(() => {
                         if (window.renderUsdZar12mChart) {
@@ -1002,6 +1043,7 @@ window.trackerSqlCode = trackerSqlCode;
                     if (btnToggleExplorer) btnToggleExplorer.classList.add("active-btn");
 
                     portfoliosPanel.classList.add("hide");
+                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.add("hide");
                     if (trackerPanel) trackerPanel.classList.add("hide");
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
@@ -1285,7 +1327,7 @@ window.trackerSqlCode = trackerSqlCode;
         }
         if (helpStep3) {
             helpStep3.addEventListener("click", () => {
-                const backtestNav = document.querySelector('.nav-tab[data-tab="portfolios"]');
+                const backtestNav = document.querySelector('.nav-tab[data-tab="backtester"]');
                 if (backtestNav) backtestNav.click();
                 const customTab = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
                 if (customTab) customTab.click();
@@ -1907,7 +1949,13 @@ window.initTickerTape = initTickerTape;
 
 
 document.addEventListener("DOMContentLoaded", () => {
-  checkSessionAndLaunch();
+  if (typeof window.checkSessionAndLaunch === "function") {
+    window.checkSessionAndLaunch();
+  } else if (typeof checkSessionAndLaunch === "function") {
+    checkSessionAndLaunch();
+  } else if (typeof initApp === "function") {
+    initApp();
+  }
 
   // Fetch live FRED spot rate to keep global state.usdZarRate in 100% sync
   fetch('/api/exchange-rate')

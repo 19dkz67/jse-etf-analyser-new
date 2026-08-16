@@ -301,7 +301,9 @@
     visibility: hidden;
     pointer-events: none;
     transform: scale(1.05);
+    display: none;
 }
+
 
 .app-loading-spinner-container {
     position: relative;

@@ -28,7 +28,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         if (hasDb) {
             try {
                 const supabaseClient = getSupabaseClient();
-                const { data: { session } } = await supabaseClient.auth.getSession();
+                const sessionPromise = supabaseClient.auth.getSession();
+                const timeoutPromise = new Promise(resolve => setTimeout(() => resolve({ data: { session: null } }), 1500));
+                const { data: { session } } = await Promise.race([sessionPromise, timeoutPromise]);
                 if (session && session.user) {
                     window.currentUser = session.user;
                 }
@@ -342,21 +344,23 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
             console.log("[info] Configuration API not ready, using default credentials.");
         }
 
-        // Initialize Supabase if available, and check session
+        // Initialize Supabase if available, and check session (with strict 1.5s timeout)
         const hasDb = isDbAvailable();
         if (hasDb) {
             try {
                 const supabaseClient = getSupabaseClient();
-                const { data: { session } } = await supabaseClient.auth.getSession();
+                const sessionTimeout = new Promise(resolve => setTimeout(() => resolve({ data: { session: null } }), 1500));
+                const sessionResult = await Promise.race([supabaseClient.auth.getSession(), sessionTimeout]);
+                const session = sessionResult && sessionResult.data && sessionResult.data.session;
                 if (session && session.user) {
                     window.currentUser = session.user;
                 }
             } catch (e) {
-                console.warn("Pre-launch database session check failed:", e);
+                console.warn("Pre-launch database session check failed (skipping):", e);
             }
         }
 
-        // Check local storage session fallback
+        // Auto-initialize sandbox/guest user if no user logged in
         if (!window.currentUser) {
             const localUser = localStorage.getItem("auth_current_user");
             if (localUser) {
@@ -367,24 +371,36 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 }
             }
         }
+        if (!window.currentUser) {
+            window.currentUser = {
+                id: "guest-sandbox-user",
+                email: "investor@jse-analyzer.co.za",
+                isGuest: true
+            };
+        }
 
-        // Show/hide screen overlays based on user session status
+        // Show loader content, hide landing auth card, and trigger application DB init
         const loaderContent = document.getElementById("loader-content");
         const landingAuthCard = document.getElementById("landing-auth-card");
         const appLoadingOverlay = document.getElementById("app-loading-overlay");
 
-        if (window.currentUser) {
-            if (loaderContent) loaderContent.classList.remove("hide");
-            if (landingAuthCard) landingAuthCard.classList.add("hide");
-            // Call database init
+        if (loaderContent) loaderContent.classList.remove("hide");
+        if (landingAuthCard) landingAuthCard.classList.add("hide");
+
+        // Hard safety: dismiss overlay in 5 seconds no matter what
+        setTimeout(() => {
+            if (appLoadingOverlay && !appLoadingOverlay.classList.contains("hide")) {
+                console.warn("[checkSessionAndLaunch] Safety timeout: force-dismissing splash overlay.");
+                appLoadingOverlay.classList.add("hide");
+                appLoadingOverlay.style.display = "none";
+                document.documentElement.style.cursor = "default";
+            }
+        }, 5000);
+
+        if (typeof window.init === "function") {
+            window.init();
+        } else if (typeof init === "function") {
             init();
-        } else {
-            if (loaderContent) loaderContent.classList.add("hide");
-            if (landingAuthCard) landingAuthCard.classList.remove("hide");
-            if (appLoadingOverlay) appLoadingOverlay.classList.remove("hide");
-            
-            // Set up landing auth card UI triggers
-            initLandingAuthUI();
         }
     }
 

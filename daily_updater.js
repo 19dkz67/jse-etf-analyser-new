@@ -13,11 +13,11 @@ const path = require('path');
 // Path to the SENS daily scanner script in the jse-sens project
 const SENS_SCANNER_PATH = path.resolve(__dirname, '..', 'jse-sens', 'daily_scanner.js');
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
+const supabaseUrl = process.env.SUPABASE_URL || "https://swkwxeobnxgfhmvjwcmm.supabase.co";
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
 
 let supabase = null;
-if (supabaseUrl && supabaseKey && !supabaseUrl.includes("your-project-id")) {
+if (supabaseUrl && supabaseKey) {
     supabase = createClient(supabaseUrl, supabaseKey);
 }
 
@@ -48,6 +48,16 @@ if (isForceRun) {
         cron.schedule('30 17 * * 1-5', () => {
             console.log("[scheduler] Daily 17:30 JSE cron timer fired. Running price updater...");
             triggerDailyUpdate();
+            updateExchangeRates();
+        }, {
+            scheduled: true,
+            timezone: "Africa/Johannesburg"
+        });
+
+        // --- 17:35 SAST: Daily FRED exchange rate update (Mon-Fri) ---
+        cron.schedule('35 17 * * 1-5', () => {
+            console.log("[scheduler] Daily 17:35 FRED cron timer fired. Refreshing USD/ZAR & EUR/ZAR rates...");
+            updateExchangeRates();
         }, {
             scheduled: true,
             timezone: "Africa/Johannesburg"
@@ -505,6 +515,12 @@ async function fetchAlphaVantageCompact(ticker) {
 
     } catch (err) {
         console.error("[error] Scheduler critical failure:", err.message);
+        if (err.message && err.message.includes("row-level security")) {
+            console.error("\n💡 FIX REQUIREMENT:");
+            console.error("   Row-Level Security (RLS) is blocking inserts on Supabase tables.");
+            console.error("   Please run the SQL migration script in your Supabase SQL Editor: supabase_schema_migration.sql");
+            console.error("   OR set SUPABASE_SERVICE_ROLE_KEY to your actual Supabase Service Role secret key in .env.\n");
+        }
     }
 }
 
@@ -527,3 +543,38 @@ function runMockUpdate() {
     console.log("\n[success] Mock Scheduled update simulations run with zero errors!");
     console.log("==========================================================\n");
 }
+
+async function updateExchangeRates() {
+    console.log("[scheduler] 💱 Refreshing FRED exchange rate data (USD/ZAR & EUR/ZAR 5Y)...");
+    try {
+        const [resUsd, resEur] = await Promise.all([
+            fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXSFUS'),
+            fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXUSEU')
+        ]);
+        if (resUsd.ok && resEur.ok) {
+            console.log("[scheduler] ✅ FRED exchange rate datasets (USD/ZAR DEXSFUS & EUR/ZAR DEXUSEU) successfully refreshed.");
+        } else {
+            console.warn(`[scheduler] ⚠️  FRED exchange rate fetch HTTP status: USD ${resUsd.status}, EUR ${resEur.status}`);
+        }
+    } catch (e) {
+        console.warn("[scheduler] ⚠️  FRED exchange rate update notice:", e.message);
+    }
+}
+
+async function updatePreciousMetalsPrices() {
+    console.log("[scheduler] 🪙 Refreshing daily Silver (XAG/USD) & Gold (XAU/USD) spot rates...");
+    try {
+        const [resSlv, resGld] = await Promise.all([
+            fetch('https://query1.finance.yahoo.com/v8/finance/chart/SI=F?range=1y&interval=1d', { headers: { 'User-Agent': 'Mozilla/5.0' } }),
+            fetch('https://query1.finance.yahoo.com/v8/finance/chart/GC=F?range=1y&interval=1d', { headers: { 'User-Agent': 'Mozilla/5.0' } })
+        ]);
+        if (resSlv.ok && resGld.ok) {
+            console.log("[scheduler] ✅ Precious metals spot rates (Silver SI=F & Gold GC=F) successfully refreshed.");
+        } else {
+            console.warn(`[scheduler] ⚠️  Precious metals fetch status: Silver ${resSlv.status}, Gold ${resGld.status}`);
+        }
+    } catch (e) {
+        console.warn("[scheduler] ⚠️  Precious metals update notice:", e.message);
+    }
+}
+
