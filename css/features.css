@@ -1991,6 +1991,43 @@
     transform: translateY(0);
 }
 
+.ai-download-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text-primary);
+    font-weight: 700;
+    font-size: 11px;
+    font-family: inherit;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+.ai-download-btn:hover {
+    background: rgba(0, 242, 254, 0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.ai-download-btn.universe-pdf-btn {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(0, 242, 254, 0.18) 100%);
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    color: #e2e8f0;
+}
+
+.ai-download-btn.universe-pdf-btn:hover {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.35) 0%, rgba(0, 242, 254, 0.35) 100%);
+    border-color: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.25);
+}
+
 .ai-analyst-result-box {
     background: rgba(0, 0, 0, 0.18);
     border: 1px solid var(--border-color);
@@ -2078,6 +2115,224 @@
 .ai-result-content .highlight-ok {
     color: var(--success);
     font-weight: 700;
+}
+
+/* --- DEDICATED SIMILARITY REPORT SECTION --- */
+.similarity-section-wrapper {
+    margin-top: 24px;
+}
+
+.similarity-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.similarity-section-header h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.similarity-section-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(168, 85, 247, 0.12);
+    color: #c084fc;
+    border: 1px solid rgba(168, 85, 247, 0.25);
+}
+
+.similarity-report-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border: 1px solid rgba(168, 85, 247, 0.2);
+    background: linear-gradient(180deg, rgba(168, 85, 247, 0.04) 0%, rgba(15, 23, 42, 0.4) 100%);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.similarity-control-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.similarity-info-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 520px;
+}
+
+.similarity-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.2px;
+}
+
+.similarity-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.similarity-actions-cluster {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.gemini-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-color);
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    transition: var(--transition);
+}
+
+.gemini-input-wrapper:focus-within {
+    border-color: var(--purple);
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.25);
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.gemini-input-wrapper input {
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 11px;
+    color: var(--text-primary);
+    width: 170px;
+    font-family: inherit;
+}
+
+/* KPI Chips inside Similarity Report */
+.similarity-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.similarity-kpi-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: var(--transition);
+}
+
+.similarity-kpi-card:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.similarity-kpi-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.similarity-kpi-val {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.similarity-kpi-sub {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+}
+
+/* Overlapping Holdings List Cards */
+.overlap-holdings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+    margin-bottom: 16px;
+}
+
+.overlap-holding-item {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.overlap-holding-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.overlap-holding-name {
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--text-primary);
+}
+
+.overlap-holding-pct {
+    font-weight: 800;
+    font-size: 12px;
+    color: #f43f5e;
+}
+
+.overlap-bar-bg {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.overlap-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f43f5e, #fb7185);
+    border-radius: 2px;
+}
+
+.overlap-holding-sources {
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.overlap-source-tag {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 9.5px;
+    color: var(--text-secondary);
 }
 
 .ai-result-content .highlight-info {

@@ -46,6 +46,9 @@ function initSensFeedModule() {
     }
 
     initTop10Report();
+    if (window.initSensOverlapReport) {
+        window.initSensOverlapReport();
+    }
 
     // Render Macro Hub chart & stats automatically on module init
     try {
@@ -1553,7 +1556,7 @@ async function summarizeNotice(story) {
     try {
         const prompt = `You are an expert South African financial analyst. Please summarize the following JSE SENS announcement in 3-5 concise, high-impact bullet points focusing on the key takeaways (like distribution amount, schedule dates, type of announcement, and potential yield implications). SENS Title: ${story.title}. Content: ${story.content}. Return ONLY the clean markdown list of bullets without introductory or trailing conversational text.`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1814,7 +1817,7 @@ async function generateAiPortfolioRationale(force = false) {
     try {
         const prompt = `You are a high-end investment portfolio manager. Please write a highly professional, 2-3 paragraph strategic investment rationale for a portfolio named '${portfolioName}' with JSE ETF allocations: ${allocationsText}. Analyze the allocation mix, the specific diversification benefits (e.g. equity growth vs property cash yields vs bond risk-hedges), and why this is structurally sound. Format the response with clean HTML paragraph tags and bold key points. Return only the HTML body content.`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

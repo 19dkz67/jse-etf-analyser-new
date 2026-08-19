@@ -333,12 +333,26 @@
                             ℹ <strong>MPT Expected Return</strong> is the Markowitz 250-day mean return rate. <strong>Trailing 1Y Historic</strong> is the backward-looking 365-day price change.
                         </div>
                         <div id="opt-sb-weights-container" style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;"></div>
+                        <div style="margin-bottom:8px; padding:6px 8px; background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.2); border-radius:var(--radius-sm); display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:9.5px; color:var(--text-secondary); display:flex; align-items:center; gap:4px;">
+                                <i data-lucide="layers" style="width:11px; height:11px; color:#c084fc;"></i> Constituent Overlap:
+                            </span>
+                            <span id="opt-sb-overlap-kpi" style="font-size:10px; font-weight:800; color:#34d399;">0.00%</span>
+                        </div>
                         <div style="display:flex; gap:6px; margin-top:8px;">
                             <button type="button" class="register-trigger-btn" id="opt-sb-load-btn" style="flex:1; justify-content: center; font-size: 10px; padding: 6px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;">
                                 <i data-lucide="sliders" style="width: 11px; height: 11px;"></i> Load weights
                             </button>
                             <button type="button" class="register-trigger-btn" id="opt-sb-copy-btn" style="justify-content: center; font-size: 10px; padding: 6px 10px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;" title="Copy weights to clipboard">
                                 <i data-lucide="copy" style="width: 11px; height: 11px;"></i> Copy
+                            </button>
+                        </div>
+                        <div style="display:flex; gap:6px; margin-top:6px;">
+                            <button type="button" class="register-trigger-btn" id="opt-sb-audit-btn" style="flex:1; justify-content:center; font-size:9.5px; padding:5px 8px; background:rgba(168,85,247,0.12); color:#c084fc; border:1px solid rgba(168,85,247,0.3); border-radius:var(--radius-sm); cursor:pointer; display:flex; align-items:center; gap:5px; font-weight:700; font-family:inherit;" title="View MPT Overlap Report">
+                                <i data-lucide="shield-check" style="width:11px; height:11px;"></i> Audit Overlap
+                            </button>
+                            <button type="button" class="register-trigger-btn" id="opt-sb-download-pdf-btn" style="justify-content:center; font-size:9.5px; padding:5px 8px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.25); border-radius:var(--radius-sm); cursor:pointer; display:flex; align-items:center; gap:5px; font-weight:700; font-family:inherit;" title="Download MPT Overlap PDF Dossier">
+                                <i data-lucide="download" style="width:11px; height:11px;"></i> PDF
                             </button>
                         </div>
                     </div>
@@ -1474,7 +1488,7 @@
                                 <div class="analytics-container" id="portfolio-sankey-container">
                                     <!-- Dynamic SVG Sankey diagram injected here -->
                                 </div>
-                                <div class="analytics-interpretation-guide" style="margin-top: 14px; padding: 12px 14px; background: rgba(59, 130, 246, 0.02); border-left: 3px solid #3b82f6; border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 14px;">
+                                <div class="analytics-interpretation-guide" style="margin-top: 14px; padding: 12px 14px; background: rgba(59, 130, 246, 0.02); border-left: 3px solid #3b82f6; border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
                                     <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
                                         <i data-lucide="help-circle" style="width: 12px; height: 12px; color: #3b82f6;"></i> Understanding the Holdings Flow (Sankey Diagram)
                                     </div>
@@ -1485,34 +1499,52 @@
                                         <li><strong>Flow Convergence (Overlap Analysis):</strong> When multiple ETFs hold shares in the same underlying company (e.g., Naspers, FirstRand), their flows merge into a single stock node on the right. This visualizes overlap and helps you identify hidden concentration risks across your portfolio.</li>
                                     </ul>
                                 </div>
-                                <!-- AI Overlap Analyst Panel -->
-                                <div class="sankey-ai-analyst-wrapper" id="portfolio-ai-analyst-wrapper">
-                                    <div class="ai-analyst-header">
-                                        <div class="ai-analyst-title-group">
-                                            <i data-lucide="sparkles" class="ai-sparkles-icon"></i>
-                                            <h6>AI Holdings Overlap & Similarity Analyst</h6>
-                                        </div>
-                                        <div class="ai-analyst-actions">
-                                            <input type="password" class="gemini-key-input" id="portfolio-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
-                                            <button type="button" class="ai-analyze-btn" id="portfolio-ai-btn">
-                                                <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Overlap
-                                            </button>
-                                            <button type="button" class="ai-download-btn hide" id="portfolio-ai-download-btn" style="display:inline-flex; align-items:center; gap:6px; background:rgba(16, 185, 129, 0.15); border:1px solid #10b981; color:#34d399; font-family:inherit; font-weight:700; font-size:11px; padding:6px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); margin-left:8px;" title="Download PDF Report">
-                                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Download PDF
-                                            </button>
-                                        </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dedicated Holdings Overlap & Similarity Intelligence Report Section -->
+                    <div class="builder-analytics-section similarity-section-wrapper" id="portfolio-similarity-section">
+                        <div class="similarity-section-header">
+                            <h4>
+                                <i data-lucide="sparkles" style="color: #a855f7;"></i>
+                                Holdings Overlap &amp; Similarity Intelligence Suite
+                            </h4>
+                            <span class="similarity-section-badge">Deep Portfolio Audit</span>
+                        </div>
+                        
+                        <div class="glass-box similarity-report-card" id="portfolio-ai-analyst-wrapper">
+                            <div class="similarity-control-bar">
+                                <div class="similarity-info-meta">
+                                    <span class="similarity-title">Constituent Overlap, Clustering &amp; Factor Tilt Audit</span>
+                                    <span class="similarity-subtitle">Cross-checks all underlying holdings to quantify concentration risks, duplicate management fees, and co-movement linkages.</span>
+                                </div>
+                                <div class="similarity-actions-cluster">
+                                    <div class="gemini-input-wrapper" title="Enter your Gemini API key for deep generative synthesis (saved locally)">
+                                        <i data-lucide="key" style="width: 12px; height: 12px; color: var(--text-muted);"></i>
+                                        <input type="password" class="gemini-key-input" id="portfolio-gemini-key" placeholder="Gemini API Key (Optional)...">
                                     </div>
-                                    <div class="ai-analyst-result-box">
-                                        <div class="ai-result-placeholder">
-                                            <i data-lucide="info" style="width: 13px; height: 13px;"></i>
-                                            <span>Select ETFs and click 'Analyze Overlap' to generate a comparison of holdings, similarities, and differences.</span>
-                                        </div>
-                                        <div class="ai-result-content hide"></div>
-                                        <div class="ai-result-loading hide">
-                                            <div class="sankey-spinner"></div>
-                                            <span>AI Analyst is studying ETF portfolios, holding weights, and cross-asset correlations...</span>
-                                        </div>
-                                    </div>
+                                    <button type="button" class="ai-analyze-btn" id="portfolio-ai-btn">
+                                        <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Generate Similarity Report
+                                    </button>
+                                    <a href="/overlap_report.pdf" target="_blank" class="ai-download-btn universe-pdf-btn" id="portfolio-full-overlap-pdf-btn" title="Open / Download the Full 36-ETF Overlap & Correlation Network PDF Report" style="text-decoration: none;">
+                                        <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF (36 ETFs)
+                                    </a>
+                                    <button type="button" class="ai-download-btn hide" id="portfolio-ai-download-btn" title="Export complete multi-page PDF dossier">
+                                        <i data-lucide="download" style="width: 13px; height: 13px;"></i> Download PDF Dossier
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="ai-analyst-result-box" id="portfolio-ai-result-box">
+                                <div class="ai-result-placeholder">
+                                    <i data-lucide="info" style="width: 14px; height: 14px;"></i>
+                                    <span>Click <strong>'Generate Similarity Report'</strong> above to calculate underlying constituent overlap, correlation clusters, and diversification verdicts.</span>
+                                </div>
+                                <div class="ai-result-content hide"></div>
+                                <div class="ai-result-loading hide">
+                                    <div class="sankey-spinner"></div>
+                                    <span>AI Analyst is auditing underlying ETF constituents, holding weights, and cross-asset correlations...</span>
                                 </div>
                             </div>
                         </div>
@@ -1923,34 +1955,49 @@
                                         <li><strong>Flow Convergence (Overlap Analysis):</strong> When multiple ETFs hold shares in the same underlying company (e.g., Naspers, FirstRand), their flows merge into a single stock node on the right. This visualizes overlap and helps you identify hidden concentration risks across your portfolio.</li>
                                     </ul>
                                 </div>
-                                <!-- AI Overlap Analyst Panel -->
-                                <div class="sankey-ai-analyst-wrapper" id="builder-ai-analyst-wrapper">
-                                    <div class="ai-analyst-header">
-                                        <div class="ai-analyst-title-group">
-                                            <i data-lucide="sparkles" class="ai-sparkles-icon"></i>
-                                            <h6>AI Holdings Overlap & Similarity Analyst</h6>
-                                        </div>
-                                        <div class="ai-analyst-actions">
-                                            <input type="password" class="gemini-key-input" id="builder-gemini-key" placeholder="Enter Gemini Key..." title="Your API key is saved locally in your browser's localStorage">
-                                            <button type="button" class="ai-analyze-btn" id="builder-ai-btn">
-                                                <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Overlap
-                                            </button>
-                                            <button type="button" class="ai-download-btn hide" id="builder-ai-download-btn" style="display:inline-flex; align-items:center; gap:6px; background:rgba(16, 185, 129, 0.15); border:1px solid #10b981; color:#34d399; font-family:inherit; font-weight:700; font-size:11px; padding:6px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); margin-left:8px;" title="Download PDF Report">
-                                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Download PDF
-                                            </button>
-                                        </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dedicated Holdings Overlap & Similarity Intelligence Report Section (Custom Builder) -->
+                    <div class="builder-analytics-section similarity-section-wrapper hide" id="builder-similarity-section">
+                        <div class="similarity-section-header">
+                            <h4>
+                                <i data-lucide="sparkles" style="color: #a855f7;"></i>
+                                Custom Portfolio Overlap &amp; Similarity Intelligence Suite
+                            </h4>
+                            <span class="similarity-section-badge">Deep Portfolio Audit</span>
+                        </div>
+                        
+                        <div class="glass-box similarity-report-card" id="builder-ai-analyst-wrapper">
+                            <div class="similarity-control-bar">
+                                <div class="similarity-info-meta">
+                                    <span class="similarity-title">Constituent Overlap, Clustering &amp; Factor Tilt Audit</span>
+                                    <span class="similarity-subtitle">Cross-checks all custom ETF allocations to quantify concentration risks, duplicate management fees, and co-movement linkages.</span>
+                                </div>
+                                <div class="similarity-actions-cluster">
+                                    <div class="gemini-input-wrapper" title="Enter your Gemini API key for deep generative synthesis (saved locally)">
+                                        <i data-lucide="key" style="width: 12px; height: 12px; color: var(--text-muted);"></i>
+                                        <input type="password" class="gemini-key-input" id="builder-gemini-key" placeholder="Gemini API Key (Optional)...">
                                     </div>
-                                    <div class="ai-analyst-result-box">
-                                        <div class="ai-result-placeholder">
-                                            <i data-lucide="info" style="width: 13px; height: 13px;"></i>
-                                            <span>Select ETFs and click 'Analyze Overlap' to generate a comparison of holdings, similarities, and differences.</span>
-                                        </div>
-                                        <div class="ai-result-content hide"></div>
-                                        <div class="ai-result-loading hide">
-                                            <div class="sankey-spinner"></div>
-                                            <span>AI Analyst is studying ETF portfolios, holding weights, and cross-asset correlations...</span>
-                                        </div>
-                                    </div>
+                                    <button type="button" class="ai-analyze-btn" id="builder-ai-btn">
+                                        <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Generate Similarity Report
+                                    </button>
+                                    <button type="button" class="ai-download-btn hide" id="builder-ai-download-btn" title="Export complete multi-page PDF dossier">
+                                        <i data-lucide="download" style="width: 13px; height: 13px;"></i> Download PDF Dossier
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="ai-analyst-result-box" id="builder-ai-result-box">
+                                <div class="ai-result-placeholder">
+                                    <i data-lucide="info" style="width: 14px; height: 14px;"></i>
+                                    <span>Select at least 2 ETFs with non-zero weights and click <strong>'Generate Similarity Report'</strong> above.</span>
+                                </div>
+                                <div class="ai-result-content hide"></div>
+                                <div class="ai-result-loading hide">
+                                    <div class="sankey-spinner"></div>
+                                    <span>AI Analyst is auditing underlying ETF constituents, holding weights, and cross-asset correlations...</span>
                                 </div>
                             </div>
                         </div>
@@ -2105,6 +2152,70 @@
                                     </button>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dedicated MPT Holdings Overlap & Similarity Intelligence Report Section -->
+                <div class="builder-analytics-section similarity-section-wrapper" id="optimizer-similarity-section" style="padding: 0 20px 20px 20px;">
+                    <div class="similarity-section-header">
+                        <h4>
+                            <i data-lucide="sparkles" style="color: #a855f7;"></i>
+                            MPT Holdings Overlap &amp; Similarity Intelligence Suite
+                        </h4>
+                        <span class="similarity-section-badge">Markowitz Portfolio Audit</span>
+                    </div>
+                    
+                    <div class="glass-box similarity-report-card" id="optimizer-ai-analyst-wrapper">
+                        <div class="similarity-control-bar">
+                            <div class="similarity-info-meta">
+                                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+                                    <span class="similarity-title">Constituent Overlap &amp; Co-Movement Audit</span>
+                                    <!-- Solution Selector Tabs -->
+                                    <div class="mpt-overlap-solution-pills" style="display:flex; background:rgba(0,0,0,0.35); padding:3px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); gap:4px;">
+                                        <button type="button" class="mpt-sol-btn active" id="mpt-sol-ms" data-sol="ms" style="padding:3px 8px; font-size:10px; font-weight:700; border:none; background:rgba(0,242,254,0.15); color:var(--accent); border-radius:5px; cursor:pointer; transition:all 0.2s;">🎯 Tangency (Max Sharpe)</button>
+                                        <button type="button" class="mpt-sol-btn" id="mpt-sol-mv" data-sol="mv" style="padding:3px 8px; font-size:10px; font-weight:700; border:none; background:transparent; color:var(--text-muted); border-radius:5px; cursor:pointer; transition:all 0.2s;">🛡️ Min Variance</button>
+                                        <button type="button" class="mpt-sol-btn" id="mpt-sol-sb" data-sol="sb" style="padding:3px 8px; font-size:10px; font-weight:700; border:none; background:transparent; color:var(--text-muted); border-radius:5px; cursor:pointer; transition:all 0.2s;">🎛️ Frontier Sandbox</button>
+                                    </div>
+                                </div>
+                                <span class="similarity-subtitle">Audits underlying stock holdings, duplicate exposure risks, and Pearson correlations across Markowitz efficient frontier allocations.</span>
+                            </div>
+                            <div class="similarity-actions-cluster">
+                                <div class="gemini-input-wrapper" title="Enter your Gemini API key for deep generative synthesis (saved locally)">
+                                    <i data-lucide="key" style="width: 12px; height: 12px; color: var(--text-muted);"></i>
+                                    <input type="password" class="gemini-key-input" id="optimizer-gemini-key" placeholder="Gemini API Key (Optional)...">
+                                </div>
+                                <button type="button" class="ai-analyze-btn" id="optimizer-ai-btn">
+                                    <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Detailed AI Report (Gemini 3.6)
+                                </button>
+                                <a href="/overlap_report.pdf" target="_blank" class="ai-download-btn universe-pdf-btn" id="optimizer-full-overlap-pdf-btn" title="Open / Download the Full 36-ETF Overlap & Correlation Network PDF Report" style="text-decoration: none;">
+                                    <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF (36 ETFs)
+                                </a>
+                                <button type="button" class="ai-download-btn hide" id="optimizer-download-simplified-btn" title="Download Simplified Overlap PDF">
+                                    <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Download Report
+                                </button>
+                                <button type="button" class="ai-download-btn hide" id="optimizer-download-detailed-btn" title="Export complete multi-page PDF dossier with Gemini insights">
+                                    <i data-lucide="download" style="width: 13px; height: 13px;"></i> Download Detailed PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- SIMPLIFIED OVERLAP REPORT CONTAINER (Auto-renders upon solver run or solution switch) -->
+                        <div id="optimizer-simplified-overlap-box" style="margin-top: 4px;">
+                            <div class="ai-result-placeholder" id="optimizer-overlap-placeholder">
+                                <i data-lucide="info" style="width: 14px; height: 14px;"></i>
+                                <span>Run the Markowitz solver above to automatically generate a simplified constituent overlap audit for your efficient frontier portfolios.</span>
+                            </div>
+                            <div id="optimizer-simplified-overlap-content" class="hide"></div>
+                        </div>
+
+                        <!-- DETAILED GEMINI AI RESULT BOX (Rendered on demand) -->
+                        <div class="ai-analyst-result-box hide" id="optimizer-ai-result-box" style="margin-top: 12px; border-top: 1px dashed rgba(168,85,247,0.25); padding-top: 14px;">
+                            <div class="ai-result-loading hide" id="optimizer-ai-loading">
+                                <div class="sankey-spinner"></div>
+                                <span>Gemini 3.6 AI Analyst is synthesizing MPT constituent overlaps, Pearson co-movements, and diversification strategy...</span>
+                            </div>
+                            <div class="ai-result-content hide" id="optimizer-ai-content"></div>
                         </div>
                     </div>
                 </div>

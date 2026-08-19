@@ -1024,7 +1024,7 @@ FORMATTING RULES:
 - Write with professional, objective, and executive tone.`;
 
         try {
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -1917,7 +1917,7 @@ FORMATTING RULES:
 - In each card, provide the "Compelling Evidence" as a paragraph style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;" starting with a bold prefix "Compelling Evidence:".
 - Keep the writing extremely professional, factual, and quantitative.`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -2259,33 +2259,111 @@ FORMATTING RULES:
         const { overlaps, totalOverlapPct } = overlapData;
         const n = universe.length;
 
+        // Determine verdict parameters
+        let verdictClass = "highlight-ok";
+        let verdictText = "High Diversification Benefit";
+        let verdictBadgeBg = "rgba(16, 185, 129, 0.15)";
+        let verdictBadgeColor = "#34d399";
+        let verdictDesc = "The portfolio contains funds with little to no holdings overlap and spans multiple distinct asset classes, providing excellent risk reduction.";
+
+        if (totalOverlapPct > 40) {
+            verdictClass = "highlight-overlap";
+            verdictText = "High Concentration Risk (Low Diversification)";
+            verdictBadgeBg = "rgba(244, 63, 94, 0.15)";
+            verdictBadgeColor = "#fb7185";
+            verdictDesc = "More than 40% of your portfolio flows into identical underlying stocks. You may be paying duplicate management fees for similar exposure. Consider swapping index funds with overlapping books.";
+        } else if (totalOverlapPct > 15) {
+            verdictClass = "highlight-info";
+            verdictText = "Moderate Diversification Balance";
+            verdictBadgeBg = "rgba(0, 242, 254, 0.12)";
+            verdictBadgeColor = "#00f2fe";
+            verdictDesc = "There is minor overlap in core holdings, typical for portfolios combining general equity and sector-specific equity index funds. The portfolio is reasonably balanced.";
+        }
+
+        const maxSingleOverlap = overlaps.length > 0 ? overlaps[0] : null;
+        const maxSinglePct = maxSingleOverlap ? maxSingleOverlap.totalPortfolioWeight.toFixed(2) : "0.00";
+        const maxSingleName = maxSingleOverlap ? maxSingleOverlap.name : "None";
+
         let reportHtml = "";
 
+        // Top Status Strip
         reportHtml += `
-            <p style="font-size: 10px; color: var(--accent); font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 4px;">
-                <i data-lucide="check-circle" style="width:12px; height:12px; stroke-width:3;"></i> Rule-Based Local Analysis Complete (Unlock Full LLM reasoning with API key)
-            </p>
-            <h4>Portfolio Overlap & Similarities</h4>
-            <p>Studying the underlying constituents of the <strong>${universe.length} selected ETFs</strong> reveals a combined portfolio overlap of <span class="highlight-overlap">${totalOverlapPct.toFixed(2)}%</span>.</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size: 11px; color: var(--accent); font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="check-circle-2" style="width:13px; height:13px; color:#34d399;"></i> Quantitative Similarity &amp; Overlap Audit
+                </div>
+                <span style="font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: ${verdictBadgeBg}; color: ${verdictBadgeColor};">
+                    ${verdictText}
+                </span>
+            </div>
+
+            <!-- Summary KPI Cards -->
+            <div class="similarity-kpi-grid">
+                <div class="similarity-kpi-card">
+                    <span class="similarity-kpi-label">Combined Overlap</span>
+                    <span class="similarity-kpi-val ${totalOverlapPct > 40 ? 'highlight-overlap' : (totalOverlapPct > 15 ? 'highlight-info' : 'highlight-ok')}">
+                        ${totalOverlapPct.toFixed(2)}%
+                    </span>
+                    <span class="similarity-kpi-sub">of total portfolio weight</span>
+                </div>
+                <div class="similarity-kpi-card">
+                    <span class="similarity-kpi-label">Shared Constituents</span>
+                    <span class="similarity-kpi-val">${overlaps.length}</span>
+                    <span class="similarity-kpi-sub">held across &ge; 2 funds</span>
+                </div>
+                <div class="similarity-kpi-card">
+                    <span class="similarity-kpi-label">Top Shared Asset</span>
+                    <span class="similarity-kpi-val" style="font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${maxSingleName}">
+                        ${maxSingleName}
+                    </span>
+                    <span class="similarity-kpi-sub">${maxSinglePct}% portfolio weight</span>
+                </div>
+                <div class="similarity-kpi-card">
+                    <span class="similarity-kpi-label">Audited Universe</span>
+                    <span class="similarity-kpi-val">${universe.length} ETFs</span>
+                    <span class="similarity-kpi-sub">100% weights allocated</span>
+                </div>
+            </div>
         `;
 
+        // Overlapping Constituents List
+        reportHtml += `<h4>Underlying Stock Overlap &amp; Concentration Tilt</h4>`;
         if (overlaps.length > 0) {
-            reportHtml += `<p>The following assets are shared across multiple ETFs in your portfolio, creating unintended concentration risk:</p><ul>`;
+            reportHtml += `
+                <p>The following underlying companies are held simultaneously across multiple ETFs in your allocation, increasing concentration in single business models:</p>
+                <div class="overlap-holdings-grid">
+            `;
+
             overlaps.forEach(o => {
-                const etfShares = Object.entries(o.etfWeights).map(([t, w]) => `<strong>${t}</strong> (${w.toFixed(1)}%)`).join(" and ");
+                const sourceTags = Object.entries(o.etfWeights).map(([ticker, w]) => 
+                    `<span class="overlap-source-tag">${ticker} (${w.toFixed(1)}%)</span>`
+                ).join("");
+
+                const maxBar = Math.min(100, (o.totalPortfolioWeight / Math.max(1, totalOverlapPct)) * 100);
+
                 reportHtml += `
-                    <li>
-                        <strong>${o.name}</strong> accounts for <span class="highlight-overlap">${o.totalPortfolioWeight.toFixed(2)}%</span> of your total portfolio, held in both ${etfShares}.
-                    </li>
+                    <div class="overlap-holding-item">
+                        <div class="overlap-holding-head">
+                            <span class="overlap-holding-name">${o.name}</span>
+                            <span class="overlap-holding-pct">${o.totalPortfolioWeight.toFixed(2)}%</span>
+                        </div>
+                        <div class="overlap-bar-bg">
+                            <div class="overlap-bar-fill" style="width: ${maxBar}%;"></div>
+                        </div>
+                        <div class="overlap-holding-sources">
+                            ${sourceTags}
+                        </div>
+                    </div>
                 `;
             });
-            reportHtml += `</ul>`;
+
+            reportHtml += `</div>`;
         } else {
-            reportHtml += `<p class="highlight-ok"><i data-lucide="shield-check" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:4px;"></i> Zero direct underlying stock overlap detected! The selected funds have completely disjoint stock books.</p>`;
+            reportHtml += `<p class="highlight-ok" style="margin-bottom: 14px;"><i data-lucide="shield-check" style="width:13px; height:13px; display:inline-block; vertical-align:middle; margin-right:4px;"></i> Zero direct underlying stock overlap detected! The selected funds have completely disjoint stock books.</p>`;
         }
 
         // Return Correlation Matrix Analysis Section
-        reportHtml += `<h4>Historical Return Correlation Analysis (Pearson Matrix)</h4>`;
+        reportHtml += `<h4>Historical Return Correlation Linkages (Pearson Matrix)</h4>`;
         reportHtml += `<p>Based on historical daily returns, here is the correlation breakdown between your selected assets:</p><ul>`;
         
         let hasHighCorr = false;
@@ -2315,7 +2393,7 @@ FORMATTING RULES:
         reportHtml += `</ul>`;
         
         // Hierarchical Clustering (Dendrogram) Interpretation Section
-        reportHtml += `<h4>Hierarchical Clustering Interpretation (Dendrogram)</h4>`;
+        reportHtml += `<h4>Hierarchical Clustering &amp; Asset Linkages</h4>`;
         if (hasHighCorr && hasNegCorr) {
             reportHtml += `<p>The hierarchical clustering tree groups your portfolio into highly-linked branches (such as overlapping equity funds) and distinct, long-distance branches (such as fixed income or hedges). Focus on increasing allocations in the distinct branches to reduce overall covariance.</p>`;
         } else if (hasHighCorr) {
@@ -2324,37 +2402,23 @@ FORMATTING RULES:
             reportHtml += `<p>The dendrogram exhibits long linkage branches, confirming that your portfolio spans distinct asset groupings that behave independently. This hierarchical separation is a sign of robust asset class diversification.</p>`;
         }
 
-        reportHtml += `<h4>Structural Differences & Divergences</h4>`;
-        reportHtml += `<p>Although they reside in the same portfolio, the selected funds have key differences in strategy and focus:</p><ul>`;
+        reportHtml += `<h4>Fund Profile &amp; Fee Comparison</h4>`;
+        reportHtml += `<p>Key strategic differences across the selected funds:</p><ul>`;
 
         universe.forEach(etf => {
             reportHtml += `
                 <li>
-                    <strong>${etf.ticker} (${etf.issuer})</strong>: Focuses on the <span class="highlight-info">${etf.assetClass}</span> asset class with a <span class="highlight-info">${etf.risk} Risk</span> profile and a fee (TER) of <strong>${etf.ter.toFixed(2)}%</strong>.
+                    <strong>${etf.ticker} (${etf.issuer})</strong>: Focuses on <span class="highlight-info">${etf.assetClass}</span> with a <span class="highlight-info">${etf.risk} Risk</span> profile and a TER fee of <strong>${etf.ter.toFixed(2)}%</strong>.
                 </li>
             `;
         });
         reportHtml += `</ul>`;
 
-        let verdictClass = "highlight-ok";
-        let verdictText = "High Diversification Benefit";
-        let verdictDesc = "The portfolio contains funds with little to no holdings overlap and spans multiple distinct asset classes, providing excellent risk reduction.";
-
-        if (totalOverlapPct > 40) {
-            verdictClass = "highlight-overlap";
-            verdictText = "Low Diversification Benefit (High Concentration)";
-            verdictDesc = "More than 40% of your portfolio flows into identical underlying stocks. You may be paying double management fees for similar exposure. Consider swapping index funds with overlapping books.";
-        } else if (totalOverlapPct > 15) {
-            verdictClass = "highlight-info";
-            verdictText = "Medium Diversification Benefit";
-            verdictDesc = "There is minor overlap in core holdings, typical for portfolios combining general equity and sector-specific equity index funds. The portfolio is reasonably balanced.";
-        }
-
         reportHtml += `
-            <div class="ai-verdict-box">
-                <span class="filter-label" style="font-size: 8px;">Diversification Verdict</span>
-                <h5 class="${verdictClass}" style="margin: 4px 0; font-size: 11px; font-weight: 800; text-transform: uppercase;">${verdictText}</h5>
-                <p style="margin: 0; font-size: 11px; line-height: 1.4; color: var(--text-secondary);">${verdictDesc}</p>
+            <div class="ai-verdict-box" style="margin-top: 16px;">
+                <span class="filter-label" style="font-size: 8px;">Executive Diversification Verdict</span>
+                <h5 class="${verdictClass}" style="margin: 4px 0; font-size: 12px; font-weight: 800; text-transform: uppercase;">${verdictText}</h5>
+                <p style="margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--text-secondary);">${verdictDesc}</p>
             </div>
         `;
 
@@ -2418,7 +2482,7 @@ FORMATTING RULES:
 - Write with professional, objective, and executive tone.`;
 
         try {
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -2450,14 +2514,16 @@ FORMATTING RULES:
         }
     }
 
-    async function triggerAiHoldingsAnalysis(panelId) {
+    async function triggerAiHoldingsAnalysis(panelId = "portfolio") {
         const isCustom = panelId === "builder";
+        const isSens = panelId === "sens";
 
         aiAnalysisRequestCount++;
         const currentRequestNum = aiAnalysisRequestCount;
 
-        const wrapper = document.getElementById(`${panelId}-ai-analyst-wrapper`);
-        const keyInput = document.getElementById(`${panelId}-gemini-key`);
+        const wrapper = document.getElementById(`${panelId}-ai-analyst-wrapper`) || document.getElementById("sens-ai-analyst-wrapper") || document.getElementById("portfolio-ai-analyst-wrapper");
+        if (!wrapper) return;
+        const keyInput = document.getElementById(`${panelId}-gemini-key`) || document.getElementById("sens-gemini-key") || document.getElementById("portfolio-gemini-key");
         const resultBox = wrapper.querySelector(".ai-analyst-result-box");
         const placeholder = wrapper.querySelector(".ai-result-placeholder");
         const content = wrapper.querySelector(".ai-result-content");
@@ -2469,34 +2535,53 @@ FORMATTING RULES:
             downloadBtn.classList.add("hide");
         }
 
-        const apiKey = keyInput.value.trim();
+        const apiKey = keyInput ? keyInput.value.trim() : "";
         if (apiKey) {
             localStorage.setItem("gemini_api_key", apiKey);
-            const otherId = isCustom ? "portfolio" : "builder";
-            const otherInput = document.getElementById(`${otherId}-gemini-key`);
-            if (otherInput) otherInput.value = apiKey;
-            const regInput = document.getElementById("registry-gemini-key");
-            if (regInput) regInput.value = apiKey;
-        } else {
-            localStorage.removeItem("gemini_api_key");
-            const otherId = isCustom ? "portfolio" : "builder";
-            const otherInput = document.getElementById(`${otherId}-gemini-key`);
-            if (otherInput) otherInput.value = "";
-            const regInput = document.getElementById("registry-gemini-key");
-            if (regInput) regInput.value = "";
+            ["portfolio", "builder", "sens", "registry", "sens-feed"].forEach(id => {
+                const inp = document.getElementById(`${id}-gemini-key`);
+                if (inp) inp.value = apiKey;
+            });
         }
 
         let activeTickers = [];
         let allocations = {};
 
-        if (isCustom) {
+        if (isSens) {
+            const selectEl = document.getElementById("sens-overlap-portfolio-select");
+            const selectedVal = selectEl ? selectEl.value : "active";
+            if (selectedVal === "active") {
+                if (activePortfolioId === "custom") {
+                    activeTickers = Object.keys(customAllocations || {});
+                    allocations = customAllocations || {};
+                } else {
+                    const p = portfolios.find(p => p.id === activePortfolioId) || portfolios[0];
+                    if (p) {
+                        activeTickers = Object.keys(p.allocations || {});
+                        allocations = p.allocations || {};
+                    }
+                }
+            } else if (selectedVal === "custom") {
+                activeTickers = Object.keys(customAllocations || {});
+                allocations = customAllocations || {};
+            } else if (selectedVal === "top_jse") {
+                activeTickers = ["STX40", "NFEMOM", "STXCAP", "CSEW40", "SYG40"];
+                allocations = { STX40: 20, NFEMOM: 20, STXCAP: 20, CSEW40: 20, SYG40: 20 };
+            } else {
+                const p = portfolios.find(p => p.id === selectedVal);
+                if (p) {
+                    activeTickers = Object.keys(p.allocations || {});
+                    allocations = p.allocations || {};
+                }
+            }
+        } else if (isCustom) {
             activeTickers = Object.keys(customAllocations);
             allocations = customAllocations;
         } else {
-            const portfolio = portfolios.find(p => p.id === activePortfolioId);
+            const portfolio = portfolios.find(p => p.id === activePortfolioId) || portfolios[0];
             if (portfolio) {
-                activeTickers = Object.keys(portfolio.allocations);
-                allocations = portfolio.allocations;
+                activeTickers = Object.keys(portfolio.allocations || {});
+                allocations = portfolio.allocations || {};
             }
         }
 
@@ -2509,6 +2594,7 @@ FORMATTING RULES:
         if (universe.length < 2) return;
 
         analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<span class="sankey-spinner" style="width:12px;height:12px;display:inline-block;vertical-align:middle;margin-right:4px;"></span> Analyzing...`;
         placeholder.classList.add("hide");
         content.classList.add("hide");
         loading.classList.remove("hide");
@@ -2575,6 +2661,11 @@ FORMATTING RULES:
                 reportHtml = generateLocalHeuristicReport(universe, allocations, overlapData, corrMatrix);
             }
 
+            if (!apiKey) {
+                // Add a small 250ms smooth transition so local analysis has clear visual feedback
+                await new Promise(r => setTimeout(r, 250));
+            }
+
             if (currentRequestNum !== aiAnalysisRequestCount) {
                 return;
             }
@@ -2582,6 +2673,7 @@ FORMATTING RULES:
             content.innerHTML = reportHtml;
             loading.classList.add("hide");
             content.classList.remove("hide");
+            content.style.animation = "fadeIn 0.3s ease";
             if (downloadBtn) {
                 downloadBtn.classList.remove("hide");
             }
@@ -2606,26 +2698,53 @@ FORMATTING RULES:
         } finally {
             if (currentRequestNum === aiAnalysisRequestCount) {
                 analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Analyze Overlap`;
+                if (window.lucide) lucide.createIcons();
             }
         }
     }
 
-    function downloadAiReport(panelId) {
+    function downloadAiReport(panelId = "portfolio") {
         const isCustom = panelId === "builder";
+        const isSens = panelId === "sens";
         
         let pName = "";
         let allocations = {};
-        if (isCustom) {
+
+        if (isSens) {
+            const selectEl = document.getElementById("sens-overlap-portfolio-select");
+            const selectedVal = selectEl ? selectEl.value : "active";
+            if (selectedVal === "active") {
+                if (activePortfolioId === "custom") {
+                    pName = "Custom Portfolio";
+                    allocations = customAllocations || {};
+                } else {
+                    const p = portfolios.find(x => x.id === activePortfolioId) || portfolios[0];
+                    pName = p ? p.name : "Active Portfolio";
+                    allocations = p ? p.allocations : {};
+                }
+            } else if (selectedVal === "custom") {
+                pName = "Custom Portfolio";
+                allocations = customAllocations || {};
+            } else if (selectedVal === "top_jse") {
+                pName = "Top 5 Core JSE Equity ETFs";
+                allocations = { STX40: 20, NFEMOM: 20, STXCAP: 20, CSEW40: 20, SYG40: 20 };
+            } else {
+                const p = portfolios.find(x => x.id === selectedVal);
+                pName = p ? p.name : "Portfolio";
+                allocations = p ? p.allocations : {};
+            }
+        } else if (isCustom) {
             pName = "Custom Portfolio";
             allocations = customAllocations;
         } else {
-            const p = portfolios.find(x => x.id === activePortfolioId);
+            const p = portfolios.find(x => x.id === activePortfolioId) || portfolios[0];
             pName = p ? p.name : "Portfolio";
             allocations = p ? p.allocations : {};
         }
 
         // Get the generated AI Report text from DOM
-        const wrapper = document.getElementById(`${panelId}-ai-analyst-wrapper`);
+        const wrapper = document.getElementById(`${panelId}-ai-analyst-wrapper`) || document.getElementById("sens-ai-analyst-wrapper");
         const reportContent = wrapper ? wrapper.querySelector(".ai-result-content").innerHTML : "";
 
         // Get Pearson Correlation Heatmap HTML table from DOM
@@ -3229,17 +3348,60 @@ FORMATTING RULES:
         updateTerStyles();
     }
 
+    function initSensOverlapReport() {
+        const sensAiBtn = document.getElementById("sens-ai-btn");
+        const sensDownloadBtn = document.getElementById("sens-ai-download-btn");
+        const sensKeyInput = document.getElementById("sens-gemini-key");
+        const sensPortfolioSelect = document.getElementById("sens-overlap-portfolio-select");
+
+        if (sensKeyInput) {
+            const savedKey = localStorage.getItem("gemini_api_key");
+            if (savedKey) sensKeyInput.value = savedKey;
+            if (!sensKeyInput.dataset.bound) {
+                sensKeyInput.dataset.bound = "true";
+                sensKeyInput.addEventListener("input", (e) => {
+                    const val = e.target.value.trim();
+                    localStorage.setItem("gemini_api_key", val);
+                    ["portfolio", "builder", "sens-feed", "registry"].forEach(id => {
+                        const inp = document.getElementById(`${id}-gemini-key`);
+                        if (inp && inp !== sensKeyInput) inp.value = val;
+                    });
+                });
+            }
+        }
+
+        if (sensAiBtn && !sensAiBtn.dataset.bound) {
+            sensAiBtn.dataset.bound = "true";
+            sensAiBtn.addEventListener("click", () => triggerAiHoldingsAnalysis("sens"));
+        }
+
+        if (sensDownloadBtn && !sensDownloadBtn.dataset.bound) {
+            sensDownloadBtn.dataset.bound = "true";
+            sensDownloadBtn.addEventListener("click", () => downloadAiReport("sens"));
+        }
+
+        if (sensPortfolioSelect && !sensPortfolioSelect.dataset.bound) {
+            sensPortfolioSelect.dataset.bound = "true";
+            sensPortfolioSelect.addEventListener("change", () => {
+                triggerAiHoldingsAnalysis("sens");
+            });
+        }
+    }
+
     if (typeof window !== "undefined") {
         window.initCurrencyToggle = initCurrencyToggle;
         window.initTerToggle = initTerToggle;
+        window.initSensOverlapReport = initSensOverlapReport;
         if (document.readyState === "loading") {
             document.addEventListener("DOMContentLoaded", () => {
                 setTimeout(initCurrencyToggle, 100);
                 setTimeout(initTerToggle, 100);
+                setTimeout(initSensOverlapReport, 100);
             });
         } else {
             setTimeout(initCurrencyToggle, 100);
             setTimeout(initTerToggle, 100);
+            setTimeout(initSensOverlapReport, 100);
         }
     }
 
@@ -3266,6 +3428,7 @@ window.generateLocalHeuristicReport = generateLocalHeuristicReport;
 window.generateGeminiLLMReport = generateGeminiLLMReport;
 window.triggerAiHoldingsAnalysis = triggerAiHoldingsAnalysis;
 window.downloadAiReport = downloadAiReport;
+window.initSensOverlapReport = initSensOverlapReport;
 window.initCurrencyToggle = initCurrencyToggle;
 
 export {
@@ -3291,5 +3454,6 @@ export {
   generateGeminiLLMReport,
   triggerAiHoldingsAnalysis,
   downloadAiReport,
+  initSensOverlapReport,
   initRegistryEventListeners
 };

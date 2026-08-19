@@ -395,7 +395,7 @@ Schema:
   "income": { "allocations": { ... }, "description": "...", "rationale": "..." }
 }`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
@@ -2406,10 +2406,14 @@ Schema:
             }
 
             builderAnalyticsSection.classList.remove("hide");
+            const builderSimSection = document.getElementById("builder-similarity-section");
+            if (builderSimSection) builderSimSection.classList.remove("hide");
             renderPortfolioAnalytics(tickers, customAllocations, builderHeatmapContainer, builderDendrogramContainer, document.getElementById("builder-sankey-container"));
         } else {
             customCurrentPoint = null;
             builderAnalyticsSection.classList.add("hide");
+            const builderSimSection = document.getElementById("builder-similarity-section");
+            if (builderSimSection) builderSimSection.classList.add("hide");
             renderPortfolioAnalytics([], {}, builderHeatmapContainer, builderDendrogramContainer, document.getElementById("builder-sankey-container"));
         }
 
@@ -3180,7 +3184,7 @@ RETURN FORMAT: A single raw JSON object — NO markdown, NO code blocks, NO extr
 }`;
 
     const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`,
         {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

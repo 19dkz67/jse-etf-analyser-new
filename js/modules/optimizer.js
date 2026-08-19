@@ -479,6 +479,11 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
                 window.drawEfficientFrontier(state.optimizerFrontierPoints, state.optimizerOptimalPoint, null, state.optimizerMinVolPoint);
             }
 
+            // Automatically compute and render MPT Simplified Overlap report for Tangency solution
+            setTimeout(() => {
+                renderMptSimplifiedOverlap("ms");
+            }, 100);
+
             // Restore button UI
             if (optRunBtn) {
                 optRunBtn.disabled = false;
@@ -694,6 +699,23 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
 
                 if (window.runMonteCarloProjection) {
                     window.runMonteCarloProjection(displayRet / 100, displayVol / 100);
+                }
+
+                // Update sandbox overlap badge & live simplified overlap if active
+                if (universe.length >= 2 && window.calculateHoldingsOverlap) {
+                    const sbAllocations = {};
+                    universe.forEach((etf, idx) => {
+                        sbAllocations[etf.ticker] = (closest.weights[idx] || 0) * 100;
+                    });
+                    const sbOverlapData = window.calculateHoldingsOverlap(universe, sbAllocations);
+                    const sbOverlapKpi = document.getElementById("opt-sb-overlap-kpi");
+                    if (sbOverlapKpi) {
+                        sbOverlapKpi.textContent = `${sbOverlapData.totalOverlapPct.toFixed(2)}%`;
+                        sbOverlapKpi.style.color = sbOverlapData.totalOverlapPct > 40 ? '#f87171' : (sbOverlapData.totalOverlapPct > 15 ? '#00f2fe' : '#34d399');
+                    }
+                    if (activeMptSolution === "sb") {
+                        renderMptSimplifiedOverlap("sb");
+                    }
                 }
             }
         };
@@ -1106,6 +1128,799 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
     }
 
 
+// ─── MPT Overlap & Similarity Intelligence Suite ───
+
+let activeMptSolution = "ms"; // "ms" = Tangency Max Sharpe, "mv" = Min Variance, "sb" = Sandbox
+
+function getMptSolutionData(solType = activeMptSolution) {
+    const tickers = (state.optimizerResultsTickers && state.optimizerResultsTickers.length > 0) 
+        ? state.optimizerResultsTickers 
+        : (window.customAllocations ? Object.keys(window.customAllocations) : []);
+    const universe = tickers.map(t => etfs.find(e => e.ticker === t)).filter(Boolean);
+
+    let weights = null;
+    let name = "Tangency (Max Sharpe) Portfolio";
+    let ret = document.getElementById("opt-ms-return")?.textContent || "0.0%";
+    let vol = document.getElementById("opt-ms-vol")?.textContent || "0.0%";
+    let sharpe = document.getElementById("opt-ms-sharpe")?.textContent || "0.00";
+
+    if (solType === "mv") {
+        weights = state.optimizerMinVolWeights;
+        name = "Minimum Variance (Lowest Risk) Portfolio";
+        ret = document.getElementById("opt-mv-return")?.textContent || ret;
+        vol = document.getElementById("opt-mv-vol")?.textContent || vol;
+        sharpe = document.getElementById("opt-mv-sharpe")?.textContent || sharpe;
+    } else if (solType === "sb") {
+        weights = optimizerCurrentWeights || state.optimizerOptimalWeights;
+        name = "Frontier Sandbox (Custom Target) Portfolio";
+        ret = document.getElementById("opt-sb-return")?.textContent || ret;
+        vol = document.getElementById("opt-sb-vol")?.textContent || vol;
+        sharpe = document.getElementById("opt-sb-sharpe")?.textContent || sharpe;
+    } else {
+        weights = state.optimizerOptimalWeights;
+    }
+
+    if (!weights || weights.length !== universe.length) {
+        return null;
+    }
+
+    const allocations = {};
+    let totalPct = 0;
+    universe.forEach((etf, idx) => {
+        const pct = Math.round(weights[idx] * 100);
+        allocations[etf.ticker] = pct;
+        totalPct += pct;
+    });
+
+    if (totalPct !== 100 && universe.length > 0) {
+        allocations[universe[0].ticker] += (100 - totalPct);
+    }
+
+    return {
+        universe,
+        weights,
+        allocations,
+        name,
+        metrics: { ret, vol, sharpe }
+    };
+}
+
+function calculateMptCorrelationMatrix(universe) {
+    const n = universe.length;
+    const monthlyReturns = [];
+    const meanReturns = [];
+    const minLen = Math.max(21, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
+    
+    universe.forEach((etf) => {
+        const prices = (etf.history && etf.history.length) ? etf.history.slice(-minLen) : [];
+        const returns = [];
+        let sum = 0;
+        for (let i = prices.length - 1; i >= 21; i -= 21) {
+            const r = (prices[i] - prices[i - 21]) / prices[i - 21];
+            returns.unshift(r);
+            sum += r;
+        }
+        monthlyReturns.push(returns);
+        meanReturns.push(returns.length > 0 ? sum / returns.length : 0);
+    });
+
+    const covMatrix = [];
+    const len = monthlyReturns[0]?.length || 0;
+    for (let i = 0; i < n; i++) {
+        covMatrix[i] = [];
+        for (let j = 0; j < n; j++) {
+            let covSum = 0;
+            const meanI = meanReturns[i];
+            const meanJ = meanReturns[j];
+            for (let t = 0; t < len; t++) {
+                covSum += (monthlyReturns[i][t] - meanI) * (monthlyReturns[j][t] - meanJ);
+            }
+            covMatrix[i][j] = len > 1 ? covSum / (len - 1) : 0;
+        }
+    }
+
+    const stdDevs = [];
+    const corrMatrix = [];
+    for (let i = 0; i < n; i++) {
+        stdDevs[i] = Math.sqrt(Math.max(0, covMatrix[i][i]));
+    }
+
+    for (let i = 0; i < n; i++) {
+        corrMatrix[i] = [];
+        for (let j = 0; j < n; j++) {
+            if (i === j) {
+                corrMatrix[i][j] = 1.0;
+            } else {
+                const den = stdDevs[i] * stdDevs[j];
+                corrMatrix[i][j] = den > 1e-12 ? Math.min(1.0, Math.max(-1.0, covMatrix[i][j] / den)) : 0.0;
+            }
+        }
+    }
+
+    return corrMatrix;
+}
+
+function renderMptSimplifiedOverlap(solType = activeMptSolution) {
+    activeMptSolution = solType;
+    const solData = getMptSolutionData(solType);
+    const placeholder = document.getElementById("optimizer-overlap-placeholder");
+    const content = document.getElementById("optimizer-simplified-overlap-content");
+    const downloadSimplifiedBtn = document.getElementById("optimizer-download-simplified-btn");
+
+    // Update solution buttons active styling
+    ["ms", "mv", "sb"].forEach(s => {
+        const btn = document.getElementById(`mpt-sol-${s}`);
+        if (btn) {
+            if (s === solType) {
+                btn.classList.add("active");
+                btn.style.background = "rgba(0,242,254,0.15)";
+                btn.style.color = "var(--accent)";
+            } else {
+                btn.classList.remove("active");
+                btn.style.background = "transparent";
+                btn.style.color = "var(--text-muted)";
+            }
+        }
+    });
+
+    if (!solData || solData.universe.length < 2) {
+        if (placeholder) placeholder.classList.remove("hide");
+        if (content) content.classList.add("hide");
+        if (downloadSimplifiedBtn) downloadSimplifiedBtn.classList.add("hide");
+        return;
+    }
+
+    const { universe, allocations, name, metrics } = solData;
+    const overlapData = window.calculateHoldingsOverlap(universe, allocations);
+    const { overlaps, totalOverlapPct } = overlapData;
+
+    // Update compact KPI in sidebar
+    const sbOverlapKpi = document.getElementById("opt-sb-overlap-kpi");
+    if (sbOverlapKpi) {
+        sbOverlapKpi.textContent = `${totalOverlapPct.toFixed(2)}%`;
+        sbOverlapKpi.style.color = totalOverlapPct > 40 ? '#f87171' : (totalOverlapPct > 15 ? '#00f2fe' : '#34d399');
+    }
+
+    // Verdict parameters
+    let verdictClass = "highlight-ok";
+    let verdictText = "High Diversification Benefit";
+    let verdictBadgeBg = "rgba(16, 185, 129, 0.15)";
+    let verdictBadgeColor = "#34d399";
+    let verdictDesc = "The selected Markowitz portfolio exhibits minimal direct constituent overlap across distinct asset classes, providing excellent risk reduction.";
+
+    if (totalOverlapPct > 40) {
+        verdictClass = "highlight-overlap";
+        verdictText = "High Concentration Risk";
+        verdictBadgeBg = "rgba(244, 63, 94, 0.15)";
+        verdictBadgeColor = "#fb7185";
+        verdictDesc = `Over 40% of this portfolio flows into identical underlying companies. While MPT optimizes return/volatility, underlying single-stock concentration remains high.`;
+    } else if (totalOverlapPct > 15) {
+        verdictClass = "highlight-info";
+        verdictText = "Moderate Diversification Balance";
+        verdictBadgeBg = "rgba(0, 242, 254, 0.12)";
+        verdictBadgeColor = "#00f2fe";
+        verdictDesc = "There is standard overlap typical for core equity indexing. The portfolio is structurally balanced.";
+    }
+
+    const maxSingleOverlap = overlaps.length > 0 ? overlaps[0] : null;
+    const maxSinglePct = maxSingleOverlap ? maxSingleOverlap.totalPortfolioWeight.toFixed(2) : "0.00";
+    const maxSingleName = maxSingleOverlap ? maxSingleOverlap.name : "None";
+
+    let html = `
+        <!-- Top Active Solution & Verdict Status Strip -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06);">
+            <div style="font-size: 11px; color: var(--accent); font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                <i data-lucide="check-circle-2" style="width:13px; height:13px; color:#34d399;"></i> ${name} — Overlap Audit
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; background:rgba(0,0,0,0.3); padding:2px 8px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
+                    Exp. Ret: <strong style="color:#00f2fe;">${metrics.ret}</strong> | Vol: <strong style="color:var(--text-primary);">${metrics.vol}</strong> | Sharpe: <strong style="color:#f59e0b;">${metrics.sharpe}</strong>
+                </span>
+                <span style="font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: ${verdictBadgeBg}; color: ${verdictBadgeColor};">
+                    ${verdictText}
+                </span>
+            </div>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div class="similarity-kpi-grid">
+            <div class="similarity-kpi-card">
+                <span class="similarity-kpi-label">Combined Overlap</span>
+                <span class="similarity-kpi-val ${totalOverlapPct > 40 ? 'highlight-overlap' : (totalOverlapPct > 15 ? 'highlight-info' : 'highlight-ok')}">
+                    ${totalOverlapPct.toFixed(2)}%
+                </span>
+                <span class="similarity-kpi-sub">of total portfolio weight</span>
+            </div>
+            <div class="similarity-kpi-card">
+                <span class="similarity-kpi-label">Shared Constituents</span>
+                <span class="similarity-kpi-val">${overlaps.length}</span>
+                <span class="similarity-kpi-sub">held across &ge; 2 funds</span>
+            </div>
+            <div class="similarity-kpi-card">
+                <span class="similarity-kpi-label">Top Shared Asset</span>
+                <span class="similarity-kpi-val" style="font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${maxSingleName}">
+                    ${maxSingleName}
+                </span>
+                <span class="similarity-kpi-sub">${maxSinglePct}% portfolio weight</span>
+            </div>
+            <div class="similarity-kpi-card">
+                <span class="similarity-kpi-label">Audited Universe</span>
+                <span class="similarity-kpi-val">${universe.length} ETFs</span>
+                <span class="similarity-kpi-sub">100% Markowitz weights</span>
+            </div>
+        </div>
+    `;
+
+    // Overlapping Constituents List
+    html += `<h4 style="font-size:12px; margin-top:14px; margin-bottom:8px; font-weight:700; color:var(--text-primary);">Underlying Stock Overlap &amp; Concentration Tilt</h4>`;
+    if (overlaps.length > 0) {
+        html += `<div class="overlap-holdings-grid">`;
+        overlaps.slice(0, 12).forEach(o => {
+            const sourceTags = Object.entries(o.etfWeights).map(([ticker, w]) => 
+                `<span class="overlap-source-tag">${ticker} (${w.toFixed(1)}%)</span>`
+            ).join("");
+            const maxBar = Math.min(100, (o.totalPortfolioWeight / Math.max(1, totalOverlapPct)) * 100);
+
+            html += `
+                <div class="overlap-holding-item">
+                    <div class="overlap-holding-head">
+                        <span class="overlap-holding-name">${o.name}</span>
+                        <span class="overlap-holding-pct">${o.totalPortfolioWeight.toFixed(2)}%</span>
+                    </div>
+                    <div class="overlap-bar-bg">
+                        <div class="overlap-bar-fill" style="width: ${maxBar}%;"></div>
+                    </div>
+                    <div class="overlap-holding-sources">
+                        ${sourceTags}
+                    </div>
+                </div>
+            `;
+        });
+        html += `</div>`;
+    } else {
+        html += `<p class="highlight-ok" style="margin-bottom: 14px; font-size:11.5px;"><i data-lucide="shield-check" style="width:13px; height:13px; display:inline-block; vertical-align:middle; margin-right:4px;"></i> Zero direct underlying stock overlap detected! The selected funds have completely disjoint constituent books.</p>`;
+    }
+
+    // Executive Verdict Box
+    html += `
+        <div class="ai-verdict-box" style="margin-top: 14px; padding: 12px; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.06); background: rgba(0,0,0,0.2);">
+            <span class="filter-label" style="font-size: 8.5px; text-transform:uppercase; color:var(--text-muted); font-weight:700;">Executive Diversification Verdict</span>
+            <h5 class="${verdictClass}" style="margin: 4px 0; font-size: 12px; font-weight: 800; text-transform: uppercase;">${verdictText}</h5>
+            <p style="margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-secondary);">${verdictDesc}</p>
+        </div>
+    `;
+
+    if (placeholder) placeholder.classList.add("hide");
+    if (content) {
+        content.innerHTML = html;
+        content.classList.remove("hide");
+    }
+    if (downloadSimplifiedBtn) downloadSimplifiedBtn.classList.remove("hide");
+    if (window.lucide) lucide.createIcons();
+
+    // Automatically trigger the Gemini / AI Detailed Holdings & Diversification View
+    triggerMptAiHoldingsAnalysis(true);
+}
+
+async function triggerMptAiHoldingsAnalysis(isSilent = false) {
+    const solData = getMptSolutionData(activeMptSolution);
+    if (!solData || solData.universe.length < 2) {
+        if (!isSilent) {
+            alert("Please run the Markowitz solver first to select an asset universe.");
+        }
+        return;
+    }
+
+    const aiBtn = document.getElementById("optimizer-ai-btn");
+    const aiResultBox = document.getElementById("optimizer-ai-result-box");
+    const aiLoading = document.getElementById("optimizer-ai-loading");
+    const aiContent = document.getElementById("optimizer-ai-content");
+    const downloadDetailedBtn = document.getElementById("optimizer-download-detailed-btn");
+
+    if (downloadDetailedBtn) downloadDetailedBtn.classList.add("hide");
+    if (aiResultBox) aiResultBox.classList.remove("hide");
+    if (aiLoading) aiLoading.classList.remove("hide");
+    if (aiContent) aiContent.classList.add("hide");
+
+    if (aiBtn) {
+        aiBtn.disabled = true;
+        aiBtn.innerHTML = `<span class="sankey-spinner" style="width:12px;height:12px;display:inline-block;vertical-align:middle;margin-right:4px;"></span> Analyzing...`;
+    }
+
+    const keyInput = document.getElementById("optimizer-gemini-key");
+    const apiKey = (keyInput ? keyInput.value.trim() : "") || localStorage.getItem("gemini_api_key") || "";
+
+    if (apiKey) {
+        localStorage.setItem("gemini_api_key", apiKey);
+        if (typeof window.handleGeminiKeyChange === "function") {
+            window.handleGeminiKeyChange(apiKey);
+        }
+    }
+
+    try {
+        const { universe, allocations } = solData;
+        const overlapData = window.calculateHoldingsOverlap(universe, allocations);
+        const corrMatrix = calculateMptCorrelationMatrix(universe);
+
+        let reportHtml = "";
+        if (apiKey) {
+            reportHtml = await window.generateGeminiLLMReport(universe, allocations, overlapData, corrMatrix, apiKey);
+        } else {
+            await new Promise(r => setTimeout(r, 300));
+            reportHtml = window.generateLocalHeuristicReport(universe, allocations, overlapData, corrMatrix);
+        }
+
+        if (aiContent) {
+            aiContent.innerHTML = reportHtml;
+            aiContent.classList.remove("hide");
+            aiContent.style.animation = "fadeIn 0.3s ease";
+        }
+        if (downloadDetailedBtn) downloadDetailedBtn.classList.remove("hide");
+    } catch (err) {
+        console.error("MPT AI Analysis failed:", err);
+        if (aiContent) {
+            aiContent.innerHTML = `
+                <div style="color: var(--danger); font-size: 11px; display: flex; align-items: center; gap: 8px; padding: 10px;">
+                    <i data-lucide="alert-octagon" style="width: 16px; height: 16px;"></i>
+                    <span>AI Analysis Failed: ${err.message}. Please verify your Gemini API key or clear it to run the local audit.</span>
+                </div>
+            `;
+            aiContent.classList.remove("hide");
+        }
+    } finally {
+        if (aiLoading) aiLoading.classList.add("hide");
+        if (aiBtn) {
+            aiBtn.disabled = false;
+            aiBtn.innerHTML = `<i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Detailed AI Report (Gemini 3.6)`;
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+}
+
+function downloadMptSimplifiedReport() {
+    const solData = getMptSolutionData(activeMptSolution);
+    if (!solData || solData.universe.length < 2) {
+        alert("Please run the Markowitz solver first before exporting the report.");
+        return;
+    }
+
+    const { universe, allocations, name, metrics } = solData;
+    const overlapData = window.calculateHoldingsOverlap(universe, allocations);
+    const { overlaps, totalOverlapPct } = overlapData;
+
+    let constituentsRows = "";
+    Object.entries(allocations).forEach(([ticker, weight]) => {
+        const etf = etfs.find(e => e.ticker === ticker);
+        if (!etf) return;
+        const r250 = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
+        const retColor = r250 >= 0 ? '#10b981' : '#ef4444';
+        const retText = `${r250 >= 0 ? '+' : ''}${r250.toFixed(1)}%`;
+
+        constituentsRows += `
+            <tr>
+                <td><span style="font-weight:bold; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:10px; background:#f8fafc; color:#334155;">${etf.ticker}</span></td>
+                <td><strong>${etf.name}</strong></td>
+                <td>${etf.assetClass}</td>
+                <td style="color:#7c3aed; font-weight:bold;">${weight}%</td>
+                <td style="color:${retColor}; font-weight:bold;">${retText}</td>
+                <td><strong>${etf.ter.toFixed(2)}%</strong></td>
+            </tr>
+        `;
+    });
+
+    let overlapsRows = "";
+    if (overlaps.length > 0) {
+        overlaps.forEach(o => {
+            const contributing = Object.entries(o.etfWeights).map(([t, w]) => `${t} (${w.toFixed(1)}%)`).join(", ");
+            overlapsRows += `
+                <tr>
+                    <td><strong>${o.name}</strong></td>
+                    <td style="color:#ef4444; font-weight:bold;">${o.totalPortfolioWeight.toFixed(2)}%</td>
+                    <td style="color:#64748b; font-size:10px;">${contributing}</td>
+                </tr>
+            `;
+        });
+    } else {
+        overlapsRows = `<tr><td colspan="3" style="text-align:center; color:#10b981; font-weight:bold;">Zero direct underlying stock overlap detected across selected funds.</td></tr>`;
+    }
+
+    const dateStr = new Date().toLocaleDateString("en-ZA", { day: 'numeric', month: 'short', year: 'numeric' });
+    const printWindow = window.open("", "_blank", "width=850,height=900");
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>MPT Portfolio Overlap Audit (Simplified Report)</title>
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+            <style>
+                body {
+                    font-family: 'Outfit', sans-serif;
+                    background: #fff;
+                    color: #1e293b;
+                    margin: 0;
+                    padding: 40px;
+                    line-height: 1.5;
+                    font-size: 13px;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+                .report-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    border-bottom: 2px solid #7c3aed;
+                    padding-bottom: 20px;
+                    margin-bottom: 24px;
+                }
+                .logo-text h1 { font-size: 22px; font-weight: 800; margin: 0; color: #0f172a; }
+                .logo-text h1 span { color: #7c3aed; }
+                .logo-sub { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+                .report-meta { text-align: right; font-size: 11px; color: #64748b; }
+                .section-card {
+                    border: 1px solid #e2e8f0;
+                    border-radius: 8px;
+                    padding: 16px;
+                    margin-bottom: 20px;
+                    page-break-inside: avoid;
+                    background: #f8fafc;
+                }
+                .section-card-title {
+                    font-size: 12px;
+                    font-weight: 800;
+                    text-transform: uppercase;
+                    color: #0f172a;
+                    border-bottom: 1px solid #e2e8f0;
+                    padding-bottom: 6px;
+                    margin-bottom: 12px;
+                    letter-spacing: 0.5px;
+                }
+                table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
+                th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+                th { background: #f1f5f9; color: #475569; font-weight: 700; text-transform: uppercase; font-size: 10px; }
+                .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+                .kpi-box { background: #ffffff; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; text-align: center; }
+                .kpi-lbl { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: bold; }
+                .kpi-val { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+            </style>
+        </head>
+        <body>
+            <div class="report-header">
+                <div class="logo-text">
+                    <h1>JSE ETF <span>QUANT ARCHITECT</span></h1>
+                    <div class="logo-sub">Modern Portfolio Theory Overlap &amp; Diversification Audit</div>
+                </div>
+                <div class="report-meta">
+                    <div><strong>Date Generated:</strong> ${dateStr}</div>
+                    <div><strong>Solution:</strong> ${name}</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-card-title">Markowitz Portfolio Profile &amp; Risk Metrics</div>
+                <div class="kpi-grid">
+                    <div class="kpi-box">
+                        <div class="kpi-lbl">Expected Return (MPT)</div>
+                        <div class="kpi-val" style="color:#0284c7;">${metrics.ret}</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-lbl">Annual Volatility (Risk)</div>
+                        <div class="kpi-val" style="color:#475569;">${metrics.vol}</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-lbl">Sharpe Ratio</div>
+                        <div class="kpi-val" style="color:#d97706;">${metrics.sharpe}</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-lbl">Combined Overlap</div>
+                        <div class="kpi-val" style="color:${totalOverlapPct > 40 ? '#dc2626' : (totalOverlapPct > 15 ? '#0284c7' : '#16a34a')};">${totalOverlapPct.toFixed(2)}%</div>
+                    </div>
+                </div>
+
+                <div class="section-card-title" style="margin-top: 16px;">Target Constituent Allocations</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ticker</th>
+                            <th>ETF Name</th>
+                            <th>Asset Class</th>
+                            <th>Allocation</th>
+                            <th>Trailing 1Y</th>
+                            <th>TER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${constituentsRows}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section-card">
+                <div class="section-card-title">Underlying Constituent Overlap &amp; Shared Assets</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Underlying Company / Holding</th>
+                            <th>Total Weighted Exposure</th>
+                            <th>Contributing ETFs (Weights)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${overlapsRows}
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px;">
+                Generated by JSE ETF Analyzer &bull; Modern Portfolio Theory &amp; Constituent Risk Engine &bull; Strictly for informational purposes.
+            </div>
+
+            <script>
+                window.onload = function() {
+                    window.print();
+                };
+            </script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+}
+
+function downloadMptDetailedReport() {
+    const solData = getMptSolutionData(activeMptSolution);
+    if (!solData || solData.universe.length < 2) {
+        alert("Please run the Markowitz solver first before exporting the dossier.");
+        return;
+    }
+
+    const { universe, allocations, name, metrics } = solData;
+    const aiContentEl = document.getElementById("optimizer-ai-content");
+    const aiReportHtml = aiContentEl ? aiContentEl.innerHTML : "";
+
+    if (!aiReportHtml || aiReportHtml.trim() === "") {
+        alert("Please generate the Detailed AI Report first before downloading the dossier.");
+        return;
+    }
+
+    const corrMatrix = calculateMptCorrelationMatrix(universe);
+    const n = universe.length;
+
+    let corrTableHtml = `
+        <table class="heatmap-table">
+            <thead>
+                <tr>
+                    <th style="text-align:left;">ETF</th>
+                    ${universe.map(u => `<th>${u.ticker}</th>`).join("")}
+                </tr>
+            </thead>
+            <tbody>
+    `;
+    for (let i = 0; i < n; i++) {
+        corrTableHtml += `<tr><td class="heatmap-row-label"><strong>${universe[i].ticker}</strong></td>`;
+        for (let j = 0; j < n; j++) {
+            const r = corrMatrix[i][j];
+            const rText = r >= 0 ? `+${r.toFixed(2)}` : r.toFixed(2);
+            let bg = "#f8fafc";
+            let color = "#334155";
+            if (i === j) {
+                bg = "#e0e7ff";
+                color = "#4338ca";
+            } else if (r > 0.7) {
+                bg = "#fee2e2";
+                color = "#991b1b";
+            } else if (r < -0.05) {
+                bg = "#dcfce7";
+                color = "#166534";
+            }
+            corrTableHtml += `<td style="background:${bg}; color:${color};">${rText}</td>`;
+        }
+        corrTableHtml += `</tr>`;
+    }
+    corrTableHtml += `</tbody></table>`;
+
+    let constituentsRows = "";
+    Object.entries(allocations).forEach(([ticker, weight]) => {
+        const etf = etfs.find(e => e.ticker === ticker);
+        if (!etf) return;
+        const r250 = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
+        const retColor = r250 >= 0 ? '#10b981' : '#ef4444';
+        const retText = `${r250 >= 0 ? '+' : ''}${r250.toFixed(1)}%`;
+
+        constituentsRows += `
+            <tr>
+                <td><span style="font-weight:bold; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:10px; background:#f8fafc; color:#334155;">${etf.ticker}</span></td>
+                <td><strong>${etf.name}</strong></td>
+                <td>${etf.assetClass}</td>
+                <td style="color:#7c3aed; font-weight:bold;">${weight}%</td>
+                <td style="color:${retColor}; font-weight:bold;">${retText}</td>
+                <td><strong>${etf.ter.toFixed(2)}%</strong></td>
+            </tr>
+        `;
+    });
+
+    const dateStr = new Date().toLocaleDateString("en-ZA", { day: 'numeric', month: 'short', year: 'numeric' });
+    const printWindow = window.open("", "_blank", "width=850,height=900");
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Detailed MPT AI Overlap &amp; Similarity Dossier</title>
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+            <style>
+                body {
+                    font-family: 'Outfit', sans-serif;
+                    background: #fff;
+                    color: #1e293b;
+                    margin: 0;
+                    padding: 40px;
+                    line-height: 1.5;
+                    font-size: 13px;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+                .report-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    border-bottom: 2px solid #7c3aed;
+                    padding-bottom: 20px;
+                    margin-bottom: 24px;
+                }
+                .logo-text h1 { font-size: 22px; font-weight: 800; margin: 0; color: #0f172a; }
+                .logo-text h1 span { color: #7c3aed; }
+                .logo-sub { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+                .report-meta { text-align: right; font-size: 11px; color: #64748b; }
+                .section-card {
+                    border: 1px solid #e2e8f0;
+                    border-radius: 8px;
+                    padding: 16px;
+                    margin-bottom: 20px;
+                    page-break-inside: avoid;
+                    background: #f8fafc;
+                }
+                .section-card-title {
+                    font-size: 12px;
+                    font-weight: 800;
+                    text-transform: uppercase;
+                    color: #0f172a;
+                    border-bottom: 1px solid #e2e8f0;
+                    padding-bottom: 6px;
+                    margin-bottom: 12px;
+                    letter-spacing: 0.5px;
+                }
+                table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
+                th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+                th { background: #f1f5f9; color: #475569; font-weight: 700; text-transform: uppercase; font-size: 10px; }
+                .heatmap-table td { text-align: center; font-weight: bold; border: 1px solid #e2e8f0; padding: 6px; }
+                .highlight-overlap { color: #dc2626 !important; font-weight: bold; }
+                .highlight-ok { color: #16a34a !important; font-weight: bold; }
+                .highlight-info { color: #0284c7 !important; font-weight: bold; }
+                .ai-verdict-box {
+                    border: 2px solid #7c3aed;
+                    background: #faf5ff;
+                    border-radius: 8px;
+                    padding: 16px;
+                    margin-top: 20px;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="report-header">
+                <div class="logo-text">
+                    <h1>JSE ETF <span>QUANT ARCHITECT</span></h1>
+                    <div class="logo-sub">Detailed Modern Portfolio Theory Overlap &amp; Similarity Dossier (Gemini 3.6)</div>
+                </div>
+                <div class="report-meta">
+                    <div><strong>Date Generated:</strong> ${dateStr}</div>
+                    <div><strong>Solution:</strong> ${name}</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-card-title">Markowitz Portfolio Profile &amp; Allocations</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ticker</th>
+                            <th>ETF Name</th>
+                            <th>Asset Class</th>
+                            <th>Allocation</th>
+                            <th>Trailing 1Y</th>
+                            <th>TER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${constituentsRows}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section-card">
+                <div class="section-card-title">Pearson Historical Return Correlation Matrix (Monthly)</div>
+                ${corrTableHtml}
+            </div>
+
+            <div class="section-card">
+                <div class="section-card-title">AI Quantitative Intelligence &amp; Overlap Audit</div>
+                ${aiReportHtml}
+            </div>
+
+            <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px;">
+                Generated by JSE ETF Analyzer &bull; Gemini 3.6 AI Quantitative Engine &bull; Strictly for informational purposes.
+            </div>
+
+            <script>
+                window.onload = function() {
+                    window.print();
+                };
+            </script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+}
+
+function initMptOverlapEventListeners() {
+    // Solution tabs
+    ["ms", "mv", "sb"].forEach(sol => {
+        const btn = document.getElementById(`mpt-sol-${sol}`);
+        if (btn) {
+            btn.addEventListener("click", () => renderMptSimplifiedOverlap(sol));
+        }
+    });
+
+    // Action buttons
+    const aiBtn = document.getElementById("optimizer-ai-btn");
+    if (aiBtn) aiBtn.addEventListener("click", triggerMptAiHoldingsAnalysis);
+
+    const downloadSimplifiedBtn = document.getElementById("optimizer-download-simplified-btn");
+    if (downloadSimplifiedBtn) downloadSimplifiedBtn.addEventListener("click", downloadMptSimplifiedReport);
+
+    const downloadDetailedBtn = document.getElementById("optimizer-download-detailed-btn");
+    if (downloadDetailedBtn) downloadDetailedBtn.addEventListener("click", downloadMptDetailedReport);
+
+    // Sidebar sandbox buttons
+    const optSbAuditBtn = document.getElementById("opt-sb-audit-btn");
+    if (optSbAuditBtn) {
+        optSbAuditBtn.addEventListener("click", () => {
+            const optTab = document.querySelector('.nav-tab[data-tab="optimizer"]');
+            if (optTab) optTab.click();
+            renderMptSimplifiedOverlap("sb");
+            const simSec = document.getElementById("optimizer-similarity-section");
+            if (simSec) simSec.scrollIntoView({ behavior: "smooth" });
+        });
+    }
+
+    const optSbDownloadPdfBtn = document.getElementById("opt-sb-download-pdf-btn");
+    if (optSbDownloadPdfBtn) {
+        optSbDownloadPdfBtn.addEventListener("click", () => {
+            activeMptSolution = "sb";
+            downloadMptSimplifiedReport();
+        });
+    }
+
+    // Key input sync
+    const optKeyInput = document.getElementById("optimizer-gemini-key");
+    if (optKeyInput) {
+        const storedKey = localStorage.getItem("gemini_api_key");
+        if (storedKey) optKeyInput.value = storedKey;
+
+        optKeyInput.addEventListener("input", (e) => {
+            const val = e.target.value.trim();
+            if (typeof window.handleGeminiKeyChange === "function") {
+                window.handleGeminiKeyChange(val);
+            } else {
+                localStorage.setItem("gemini_api_key", val);
+            }
+        });
+    }
+}
+
 // ─── Global Bindings ───
 window.computeAiPortfolioData = computeAiPortfolioData;
 window.populateOptimizerChecklist = populateOptimizerChecklist;
@@ -1119,6 +1934,11 @@ window.parseWeightsText = parseWeightsText;
 window.applyAllocationsToBuilder = applyAllocationsToBuilder;
 window.promptManualPaste = promptManualPaste;
 window.pasteCopiedWeightsIntoBuilder = pasteCopiedWeightsIntoBuilder;
+window.renderMptSimplifiedOverlap = renderMptSimplifiedOverlap;
+window.triggerMptAiHoldingsAnalysis = triggerMptAiHoldingsAnalysis;
+window.downloadMptSimplifiedReport = downloadMptSimplifiedReport;
+window.downloadMptDetailedReport = downloadMptDetailedReport;
+window.initMptOverlapEventListeners = initMptOverlapEventListeners;
 
 export {
   computeAiPortfolioData,
@@ -1132,5 +1952,10 @@ export {
   parseWeightsText,
   applyAllocationsToBuilder,
   promptManualPaste,
-  pasteCopiedWeightsIntoBuilder
+  pasteCopiedWeightsIntoBuilder,
+  renderMptSimplifiedOverlap,
+  triggerMptAiHoldingsAnalysis,
+  downloadMptSimplifiedReport,
+  downloadMptDetailedReport,
+  initMptOverlapEventListeners
 };

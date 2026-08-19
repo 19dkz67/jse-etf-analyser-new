@@ -21,7 +21,8 @@ const MIME_TYPES = {
     '.webp':  'image/webp',
     '.ico':   'image/x-icon',
     '.woff':  'font/woff',
-    '.woff2': 'font/woff2'
+    '.woff2': 'font/woff2',
+    '.pdf':   'application/pdf'
 };
 
 require('dotenv').config();
@@ -1541,8 +1542,8 @@ const server = http.createServer(async (req, res) => {
     const extname = path.extname(filePath);
     const contentType = MIME_TYPES[extname] || 'application/octet-stream';
 
-    // Force no-caching for JS and CSS so the browser always fetches the latest version.
-    const noCacheExts = ['.js', '.css', '.html'];
+    // Force no-caching for JS, CSS, and PDF so the browser always fetches the latest version.
+    const noCacheExts = ['.js', '.css', '.html', '.pdf'];
     const cacheHeader = noCacheExts.includes(extname)
         ? { 'Cache-Control': 'no-store, no-cache, must-revalidate', 'Pragma': 'no-cache' }
         : {};

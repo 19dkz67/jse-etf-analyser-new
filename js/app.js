@@ -984,7 +984,9 @@ window.trackerSqlCode = trackerSqlCode;
 
                     if (window.optimizerFrontierPoints && window.optimizerFrontierPoints.length > 0) {
                         drawEfficientFrontier(window.optimizerFrontierPoints, window.optimizerOptimalPoint, window.optimizerCurrentPoint, window.optimizerMinVolPoint);
-                    } else if (window.runMarkowitzSolver) {
+                    } else if (typeof window.runMarkowitzOptimization === "function") {
+                        window.runMarkowitzOptimization();
+                    } else if (typeof window.runMarkowitzSolver === "function") {
                         window.runMarkowitzSolver();
                     } else {
                         showChartOverlay("Efficient Frontier Sandbox", "Select ETFs from the list below and click 'Run Markowitz Solver' to compile their frontier scatter plot.");
@@ -1030,6 +1032,9 @@ window.trackerSqlCode = trackerSqlCode;
                     }
                     if (window.renderTop10Report) {
                         window.renderTop10Report();
+                    }
+                    if (window.initSensOverlapReport) {
+                        window.initSensOverlapReport();
                     }
                     setTimeout(() => {
                         if (window.renderUsdZar12mChart) {
@@ -1729,8 +1734,17 @@ window.trackerSqlCode = trackerSqlCode;
             const rKey = document.getElementById("registry-gemini-key");
             if (rKey && rKey.value !== value) rKey.value = value;
 
+            const sensKey = document.getElementById("sens-gemini-key");
+            if (sensKey && sensKey.value !== value) sensKey.value = value;
+
+            const sensFeedKey = document.getElementById("sens-feed-gemini-key");
+            if (sensFeedKey && sensFeedKey.value !== value) sensFeedKey.value = value;
+
             const ratingKey = document.getElementById("issuer-rating-gemini-key");
             if (ratingKey && ratingKey.value !== value) ratingKey.value = value;
+
+            const optKey = document.getElementById("optimizer-gemini-key");
+            if (optKey && optKey.value !== value) optKey.value = value;
 
             console.log("[app] Gemini key updated, re-compiling predefined portfolios...");
             try {
@@ -1799,6 +1813,7 @@ window.trackerSqlCode = trackerSqlCode;
         // Call module-specific event listener setups
         if (window.initRegistryEventListeners) window.initRegistryEventListeners();
         if (window.initTrackerEventListeners) window.initTrackerEventListeners();
+        if (window.initMptOverlapEventListeners) window.initMptOverlapEventListeners();
     }
 
     function gotoEtfRegistry(tickerSymbol) {
