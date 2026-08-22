@@ -16,6 +16,13 @@ import "./modules/backtester.js";
 import "./modules/optimizer.js";
 import "./modules/tracker.js";
 import { initBlackLitterman, renderBlackLittermanUI } from "./modules/black-litterman.js";
+import { initCompareModule, renderCompareView } from "./modules/compare.js";
+import { initScreenerModule, renderScreenerView } from "./modules/screener.js";
+import { initAnalyticsModule, renderAnalyticsView, selectAnalyticsTicker } from "./modules/analytics.js";
+import { initXrayModule, renderXrayView, setXrayPortfolio } from "./modules/xray.js";
+import { initOverlapModule, renderOverlapView, setOverlapTickers } from "./modules/overlap.js";
+import { initOptimizerViewModule, renderOptimizerView } from "./modules/optimizer-view.js";
+import { initToolsModule, renderBacktesterView, renderFrontierView, renderAdvancedQuantView } from "./modules/tools.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback
@@ -127,8 +134,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // SPA Panel Switcher Elements
     const explorerPanel = document.querySelector(".explorer-panel");
+    const comparePanel = document.getElementById("compare-panel");
+    const screenerPanel = document.getElementById("screener-panel");
+    const analyticsPanel = document.getElementById("analytics-panel");
+    const xrayPanel = document.getElementById("xray-panel");
+    const overlapPanel = document.getElementById("overlap-panel");
     const portfoliosPanel = document.querySelector(".portfolios-panel");
     const optimizerPanel = document.querySelector(".optimizer-panel");
+    const backtesterToolPanel = document.getElementById("backtester-tool-panel");
+    const frontierToolPanel = document.getElementById("frontier-tool-panel");
+    const quantToolPanel = document.getElementById("quant-tool-panel");
+    const currenciesIndexesPanel = document.getElementById("currencies-indexes-panel");
     const blackLittermanPanel = document.querySelector(".black-litterman-panel");
     const trackerPanel = document.getElementById("tracker-panel");
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
@@ -286,19 +302,60 @@ window.trackerSqlCode = trackerSqlCode;
     async function init() {
         window.init = init;
         window.initApp = init;
-        document.documentElement.style.cursor = "wait";
 
-        // HARD SAFETY: Always dismiss the loading overlay after 5 seconds max, no exceptions
-        const _safetyOverlayTimer = setTimeout(() => {
-            const overlay = document.getElementById("app-loading-overlay") || appLoadingOverlay;
-            if (overlay && !overlay.classList.contains("hide")) {
-                console.warn("[safety-guard] Force-dismissing splash loading overlay - 5s deadline reached.");
-                overlay.classList.add("hide");
-                overlay.style.display = "none";
-                document.documentElement.style.cursor = "default";
+        // ── PHASE 1: INSTANT STARTUP ─────────────────────────────────────────
+        // Dismiss the splash overlay FIRST, synchronously, before any await.
+        // The app must be interactive immediately; Supabase loads in background.
+        if (window.__dismissOverlay) window.__dismissOverlay();
+        if (window.hideChartOverlay) window.hideChartOverlay();
+        const _splashOverlay = document.getElementById("app-loading-overlay");
+        if (_splashOverlay) {
+            _splashOverlay.classList.add("hide");
+            _splashOverlay.style.display = "none";
+            _splashOverlay.style.opacity = "0";
+            _splashOverlay.style.visibility = "hidden";
+            _splashOverlay.style.pointerEvents = "none";
+        }
+        document.documentElement.style.cursor = "default";
+
+        // ── PHASE 2: RENDER LOCAL DATA IMMEDIATELY ───────────────────────────
+        // Use bundled static data to populate the UI while Supabase loads
+        if (window.JSE_DATA && window.JSE_DATA.etfs && window.JSE_DATA.etfs.length > 0) {
+            if (!window.etfs || window.etfs.length === 0) {
+                window.etfs = [...window.JSE_DATA.etfs];
+                state.etfs = window.etfs;
             }
-        }, 5000);
+            if (!window.portfolios || window.portfolios.length === 0) {
+                window.portfolios = window.JSE_DATA.portfolios || [];
+                state.portfolios = window.portfolios;
+            }
+        }
 
+        // Attach all interaction listeners and render all panels
+        try { setupEventListeners(); } catch (e) { console.warn("[init] setupEventListeners:", e); }
+        try { if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(); } catch(e) {}
+        try { if (window.populateIssuerDropdowns) window.populateIssuerDropdowns(); } catch(e) {}
+        try { if (window.renderEtfCards) window.renderEtfCards(); } catch(e) {}
+        try { if (window.populateBuilderSelectOptions) window.populateBuilderSelectOptions(); } catch(e) {}
+        try { if (window.renderCustomSliders) window.renderCustomSliders(); } catch(e) {}
+        try { if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio(); } catch(e) {}
+        try { if (window.renderPortfolioPanel) window.renderPortfolioPanel("aggressive"); } catch(e) {}
+        try { if (window.showEtfDetails) window.showEtfDetails("STX40"); } catch(e) {}
+        try { if (window.drawDefaultChart) window.drawDefaultChart(); } catch(e) {}
+        try { updateJseMarketStatus(); setInterval(updateJseMarketStatus, 30000); } catch(e) {}
+        try { if (window.initCompareModule) window.initCompareModule(); } catch(e) {}
+        try { if (window.initScreenerModule) window.initScreenerModule(); } catch(e) {}
+        try { if (window.initAnalyticsModule) window.initAnalyticsModule(); } catch(e) {}
+        try { if (window.initXrayModule) window.initXrayModule(); } catch(e) {}
+        try { if (window.initOverlapModule) window.initOverlapModule(); } catch(e) {}
+        try { if (window.initOptimizerViewModule) window.initOptimizerViewModule(); } catch(e) {}
+        try { if (window.initToolsModule) window.initToolsModule(); } catch(e) {}
+        try { if (window.initTickerTape) window.initTickerTape(); } catch(e) {}
+        try { if (window.initBlackLitterman) window.initBlackLitterman(); } catch(e) {}
+
+        // ── PHASE 3: BACKGROUND SUPABASE SYNC (non-blocking) ─────────────────
+        // All Supabase network calls run here, after UI is already interactive.
+        // Any errors here are safe — they only affect live data quality, not usability.
         function setProgress(pct, text) {
             if (appLoadingProgressFill) appLoadingProgressFill.style.width = `${pct}%`;
             if (appLoadingStatusText) appLoadingStatusText.textContent = text;
@@ -318,14 +375,13 @@ window.trackerSqlCode = trackerSqlCode;
             }
             
             setProgress(4, "Initializing user session and auth portals...");
-            const authTimeout = new Promise(resolve => setTimeout(resolve, 1500));
+            const authTimeout = new Promise(resolve => setTimeout(resolve, 2000));
             await Promise.race([initAuth(), authTimeout]);
         } catch (e) {
             console.log("[info] Could not load config API, using default database credentials.", e);
         }
 
         setProgress(5, "Establishing secure connection to Supabase cloud database...");
-        showChartOverlay("Connecting to Database", "Loading live JSE ETF listings, top underlying constituents, and daily historical price arrays from Supabase...");
 
         try {
             const hasDatabase = isDbAvailable();
@@ -335,16 +391,16 @@ window.trackerSqlCode = trackerSqlCode;
 
                 const dbFetchPromise = (async () => {
                 setProgress(35, "Fetching active JSE ETF catalog list...");
-                const fetchWithTimeout = (url, ms = 3500) => {
+                const fetchWithTimeout = (url, ms = 10000) => {
                     const controller = new AbortController();
                     const timer = setTimeout(() => controller.abort(), ms);
                     return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
                 };
 
-                // Fetch registry and holdings in parallel with 3.5s timeout guard
+                // Fetch registry and holdings in parallel with 10s timeout guard
                 const [etfsProxyRes, holdingsProxyRes] = await Promise.all([
-                    fetchWithTimeout('/api/etfs', 3500),
-                    fetchWithTimeout('/api/etf-holdings', 3500)
+                    fetchWithTimeout('/api/etfs', 10000),
+                    fetchWithTimeout('/api/etf-holdings', 10000)
                 ]);
 
                 if (!etfsProxyRes.ok) throw new Error(`ETFs proxy failed: ${etfsProxyRes.status}`);
@@ -421,7 +477,7 @@ window.trackerSqlCode = trackerSqlCode;
                             }
                         })();
 
-                        const patchTimeout = new Promise(resolve => setTimeout(resolve, 2500));
+                        const patchTimeout = new Promise(resolve => setTimeout(resolve, 5000));
                         await Promise.race([patchPromise, patchTimeout]);
                     } catch (e) {
                         console.warn('[db-init] Failed to inline patch 5-year returns:', e);
@@ -477,9 +533,9 @@ window.trackerSqlCode = trackerSqlCode;
                     return { etfsData, holdingsData, pricesData };
                 })();
 
-                // Timeout after 4 seconds to ensure fast application startup without getting stuck on loading overlay
+                // Resilient timeout to accommodate real cloud PostgreSQL latency
                 const timeoutPromise = new Promise((_, reject) => 
-                    setTimeout(() => reject(new Error("Database fetch timed out after 4 seconds")), 4000)
+                    setTimeout(() => reject(new Error("Database fetch timed out after 12 seconds")), 12000)
                 );
 
                 const dbResult = await Promise.race([dbFetchPromise, timeoutPromise]);
@@ -749,7 +805,7 @@ window.trackerSqlCode = trackerSqlCode;
 
         // --- UI RENDER & INTERACTIVE INITIALIZATION (Always runs for both DB & fallback) ---
         // IMMEDIATELY dismiss the loading overlay now that we've reached the render phase
-        clearTimeout(_safetyOverlayTimer);
+        clearTimeout(window.__overlayKillTimer);
         if (window.__dismissOverlay) window.__dismissOverlay();
         const _overlayEl = document.getElementById("app-loading-overlay") || appLoadingOverlay;
         if (_overlayEl) { _overlayEl.classList.add("hide"); _overlayEl.style.display = "none"; _overlayEl.style.opacity = "0"; _overlayEl.style.visibility = "hidden"; }
@@ -787,14 +843,11 @@ window.trackerSqlCode = trackerSqlCode;
             }
         })();
 
-        // Non-blocking background services
-        try { updateJseMarketStatus(); setInterval(updateJseMarketStatus, 30000); } catch (e) {}
+        // Post-Supabase background services (safe to run after UI is ready)
         try { if (window.initTrackerSyncMode) await window.initTrackerSyncMode(); } catch (e) {}
-        try { setupEventListeners(); } catch (e) {}
         try { if (window.syncDividendRegistryFromModal) await window.syncDividendRegistryFromModal(true); } catch (e) {}
-        try { if (window.initBlackLitterman) window.initBlackLitterman(); } catch (e) {}
 
-        // Load API key from localStorage if present
+        // Restore saved API key inputs
         const savedKey = localStorage.getItem("gemini_api_key");
         if (savedKey) {
             const pKeyInput = document.getElementById("portfolio-gemini-key");
@@ -805,23 +858,13 @@ window.trackerSqlCode = trackerSqlCode;
             if (aKeyInput) aKeyInput.value = savedKey;
         }
 
-        if (searchInput) searchInput.value = "";
-        const optSearchInput = document.getElementById("opt-search-input");
-        if (optSearchInput) optSearchInput.value = "";
+        const statusCountEl = document.getElementById("sidebar-etf-count-status");
+        if (statusCountEl && window.etfs && window.etfs.length > 0) {
+            statusCountEl.textContent = `${window.etfs.length} ETFs · Updated today`;
+        }
 
-        try { if (window.initTickerTape) window.initTickerTape(); } catch (e) {}
-
-        // Dismiss the splash loading overlay smoothly to reveal interactive interface
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
         sessionStorage.setItem("jse_initialized", "true");
-        setProgress(100, "Initialisation complete! Welcome to JSE Analyzer.");
-        setTimeout(() => {
-            const overlayEl = document.getElementById("app-loading-overlay") || appLoadingOverlay;
-            if (overlayEl) {
-                overlayEl.classList.add("hide");
-                overlayEl.style.display = "none";
-            }
-            document.documentElement.style.cursor = "default";
-        }, 600);
     }
 
     // --- DYNAMIC JSE MARKET STATUS ---
@@ -892,6 +935,24 @@ window.trackerSqlCode = trackerSqlCode;
 
         // SPA App Main Nav Tabs Switcher
         if (appMainNav) {
+            const hideAllWorkspacePanels = () => {
+                if (portfoliosPanel) portfoliosPanel.classList.add("hide");
+                if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
+                if (optimizerPanel) optimizerPanel.classList.add("hide");
+                if (trackerPanel) trackerPanel.classList.add("hide");
+                if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
+                if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+                if (comparePanel) comparePanel.classList.add("hide");
+                if (screenerPanel) screenerPanel.classList.add("hide");
+                if (analyticsPanel) analyticsPanel.classList.add("hide");
+                if (xrayPanel) xrayPanel.classList.add("hide");
+                if (overlapPanel) overlapPanel.classList.add("hide");
+                if (backtesterToolPanel) backtesterToolPanel.classList.add("hide");
+                if (frontierToolPanel) frontierToolPanel.classList.add("hide");
+                if (quantToolPanel) quantToolPanel.classList.add("hide");
+                if (currenciesIndexesPanel) currenciesIndexesPanel.classList.add("hide");
+            };
+
             appMainNav.addEventListener("click", (e) => {
                 const tab = e.target.closest(".nav-tab");
                 if (!tab) return;
@@ -900,7 +961,7 @@ window.trackerSqlCode = trackerSqlCode;
                 tab.classList.add("active");
 
                 const targetTab = tab.dataset.tab;
-                if (targetTab === "portfolios" || targetTab === "backtester") {
+                if (targetTab === "portfolios" || targetTab === "builder") {
                     if (window.selectedEtfs) window.selectedEtfs = [];
                     if (window.updateComparisonChips) window.updateComparisonChips();
                     explorerPanel.classList.add("hide");
@@ -908,12 +969,8 @@ window.trackerSqlCode = trackerSqlCode;
                     if (splitGrid) splitGrid.classList.remove("show-explorer");
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
                     
+                    hideAllWorkspacePanels();
                     portfoliosPanel.classList.remove("hide");
-                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
-                    if (optimizerPanel) optimizerPanel.classList.add("hide");
-                    if (trackerPanel) trackerPanel.classList.add("hide");
-                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
-                    if (sensFeedPanel) sensFeedPanel.classList.add("hide");
                     
                     chartModeToggle.classList.remove("hide");
                     if (window.chartMode === "backtest") {
@@ -925,102 +982,210 @@ window.trackerSqlCode = trackerSqlCode;
                     btnModeBacktest.classList.add("active");
                     btnModeFrontier.classList.remove("active");
 
-                    if (targetTab === "backtester") {
-                        // Activate Custom Builder portfolio tab directly for Backtester tab
-                        const customTabBtn = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
-                        if (customTabBtn) customTabBtn.click();
-                        else {
-                            recalculateCustomPortfolio();
-                            if (parseInt(customAllocatedVal.textContent) === 100) {
-                                backtestCustomPortfolio();
-                            } else {
-                                drawDefaultChart();
-                            }
-                        }
+                    // Activate Custom Builder portfolio tab directly
+                    const customTabBtn = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+                    if (customTabBtn) customTabBtn.click();
+                    
+                    if (typeof window.populateBuilderSelectOptions === "function") window.populateBuilderSelectOptions();
+                    if (typeof window.renderCustomSliders === "function") window.renderCustomSliders();
+                    if (typeof window.recalculateCustomPortfolio === "function") window.recalculateCustomPortfolio();
+
+                    const allocatedEl = document.getElementById("custom-allocated-val");
+                    if (allocatedEl && parseInt(allocatedEl.textContent) === 100) {
+                        if (typeof window.backtestCustomPortfolio === "function") window.backtestCustomPortfolio();
                     } else {
-                        // Activate MPT portfolio tab (default to Aggressive risk model if none active)
-                        const currentPortfolioId = (window.activePortfolioId && window.activePortfolioId !== "custom") ? window.activePortfolioId : "aggressive";
-                        const targetTabBtn = document.querySelector(`.portfolio-tab[data-portfolio="${currentPortfolioId}"]`);
-                        if (targetTabBtn) targetTabBtn.click();
-                        else {
-                            renderPortfolioPanel(currentPortfolioId);
-                            backtestPortfolio(currentPortfolioId);
-                        }
+                        if (typeof window.drawDefaultChart === "function") window.drawDefaultChart();
                     }
-                } else if (targetTab === "black-litterman") {
+                } else if (targetTab === "xray") {
+                    // ANALYSE -> Portfolio Look-Through X-Ray
                     explorerPanel.classList.add("hide");
                     const splitGrid = document.querySelector(".dashboard-split-grid");
                     if (splitGrid) splitGrid.classList.remove("show-explorer");
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
-                    portfoliosPanel.classList.add("hide");
-                    if (optimizerPanel) optimizerPanel.classList.add("hide");
-                    if (blackLittermanPanel) blackLittermanPanel.classList.remove("hide");
-                    if (trackerPanel) trackerPanel.classList.add("hide");
-                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
-                    if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+                    hideAllWorkspacePanels();
+                    if (xrayPanel) xrayPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderXrayView) window.renderXrayView();
+                } else if (targetTab === "overlap") {
+                    // ANALYSE -> Overlap & Exposure Intelligence
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (overlapPanel) overlapPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderOverlapView) window.renderOverlapView();
+                } else if (targetTab === "analytics") {
+                    // ANALYSE -> ETF Analytics Deep Dive
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (analyticsPanel) analyticsPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderAnalyticsView) window.renderAnalyticsView();
+                } else if (targetTab === "compare") {
+                    // DISCOVER -> Compare ETFs: Show Compare Matrix & Comparison Chart
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (comparePanel) comparePanel.classList.remove("hide");
 
                     chartModeToggle.classList.remove("hide");
-                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
                     setChartExpanded(true);
 
-                    if (window.renderBlackLittermanUI) window.renderBlackLittermanUI();
-                } else if (targetTab === "optimizer") {
+                    if (window.renderCompareView) window.renderCompareView();
+                    if (window.drawComparisonChart) window.drawComparisonChart();
+                } else if (targetTab === "screener") {
+                    // DISCOVER -> ETF Screener: Show Multi-Factor Screener Workspace
                     explorerPanel.classList.add("hide");
                     const splitGrid = document.querySelector(".dashboard-split-grid");
                     if (splitGrid) splitGrid.classList.remove("show-explorer");
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
-                    portfoliosPanel.classList.add("hide");
-                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
-                    if (optimizerPanel) optimizerPanel.classList.remove("hide");
-                    if (trackerPanel) trackerPanel.classList.add("hide");
-                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
-                    if (sensFeedPanel) sensFeedPanel.classList.add("hide");
-                    
+                    hideAllWorkspacePanels();
+                    if (screenerPanel) screenerPanel.classList.remove("hide");
+
                     chartModeToggle.classList.add("hide");
-                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
                     setChartExpanded(true);
 
-                    if (window.optimizerFrontierPoints && window.optimizerFrontierPoints.length > 0) {
-                        drawEfficientFrontier(window.optimizerFrontierPoints, window.optimizerOptimalPoint, window.optimizerCurrentPoint, window.optimizerMinVolPoint);
-                    } else if (typeof window.runMarkowitzOptimization === "function") {
-                        window.runMarkowitzOptimization();
-                    } else if (typeof window.runMarkowitzSolver === "function") {
-                        window.runMarkowitzSolver();
-                    } else {
-                        showChartOverlay("Efficient Frontier Sandbox", "Select ETFs from the list below and click 'Run Markowitz Solver' to compile their frontier scatter plot.");
-                    }
-                } else if (targetTab === "tracker") {
+                    if (window.renderScreenerView) window.renderScreenerView();
+                } else if (targetTab === "dividends") {
+                    // MONITOR -> Dividends & Income
                     explorerPanel.classList.add("hide");
                     const splitGrid = document.querySelector(".dashboard-split-grid");
                     if (splitGrid) splitGrid.classList.remove("show-explorer");
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
-                    portfoliosPanel.classList.add("hide");
-                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
-                    if (optimizerPanel) optimizerPanel.classList.add("hide");
-                    if (trackerPanel) trackerPanel.classList.remove("hide");
+                    hideAllWorkspacePanels();
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.remove("hide");
-                    if (sensFeedPanel) sensFeedPanel.classList.add("hide");
-                    
+
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
                     setChartExpanded(true);
 
-                    loadTrackerData();
-                    renderDividendRegistry();
-                } else if (targetTab === "sens-feed") {
+                    if (window.renderDividendsIncomeView) {
+                        window.renderDividendsIncomeView();
+                    } else if (window.renderDividendRegistry) {
+                        window.renderDividendRegistry();
+                    }
+                } else if (targetTab === "frontier") {
+                    // TOOLS -> Efficient Frontier
                     explorerPanel.classList.add("hide");
                     const splitGrid = document.querySelector(".dashboard-split-grid");
                     if (splitGrid) splitGrid.classList.remove("show-explorer");
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
-                    portfoliosPanel.classList.add("hide");
-                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
-                    if (optimizerPanel) optimizerPanel.classList.add("hide");
-                    if (trackerPanel) trackerPanel.classList.add("hide");
-                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
+                    hideAllWorkspacePanels();
+                    if (frontierToolPanel) frontierToolPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderFrontierView) window.renderFrontierView();
+                } else if (targetTab === "backtester") {
+                    // TOOLS -> Backtester
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (backtesterToolPanel) backtesterToolPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderBacktesterView) window.renderBacktesterView();
+                } else if (targetTab === "black-litterman" || targetTab === "quant") {
+                    // TOOLS -> Advanced Quant
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (quantToolPanel) quantToolPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
+                } else if (targetTab === "currencies-indexes") {
+                    // TOOLS -> Currencies & Indexes
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (currenciesIndexesPanel) currenciesIndexesPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    setChartExpanded(true);
+
+                    // Trigger macro chart load on first visit
+                    if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
+                    if (window.lucide) window.lucide.createIcons();
+                } else if (targetTab === "optimizer") {
+                    // BUILD -> Portfolio Optimizer
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (optimizerPanel) optimizerPanel.classList.remove("hide");
+                    
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderOptimizerView) window.renderOptimizerView();
+                } else if (targetTab === "tracker") {
+                    // MONITOR -> Portfolio Tracker
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (trackerPanel) trackerPanel.classList.remove("hide");
+                    
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(true);
+
+                    if (window.renderPortfolioTrackerView) {
+                        window.renderPortfolioTrackerView();
+                    } else if (window.calculateAndRenderTracker) {
+                        window.calculateAndRenderTracker();
+                    }
+                } else if (targetTab === "sens-feed") {
+                    // MONITOR -> SENS & Alerts
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
                     if (sensFeedPanel) sensFeedPanel.classList.remove("hide");
                     
                     chartModeToggle.classList.add("hide");
@@ -1047,17 +1212,37 @@ window.trackerSqlCode = trackerSqlCode;
                     if (splitGrid) splitGrid.classList.remove("show-explorer");
                     if (btnToggleExplorer) btnToggleExplorer.classList.add("active-btn");
 
-                    portfoliosPanel.classList.add("hide");
-                    if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
-                    if (optimizerPanel) optimizerPanel.classList.add("hide");
-                    if (trackerPanel) trackerPanel.classList.add("hide");
-                    if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
-                    if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+                    hideAllWorkspacePanels();
                     
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
                 }
             });
+        }
+
+        // Sidebar Collapse Toggle Listener
+        const collapseBtn = document.getElementById("btn-sidebar-collapse");
+        const sidebarEl = document.getElementById("app-sidebar");
+        if (collapseBtn && sidebarEl) {
+            collapseBtn.addEventListener("click", () => {
+                sidebarEl.classList.toggle("collapsed");
+                const isCollapsed = sidebarEl.classList.contains("collapsed");
+                localStorage.setItem("jse_sidebar_collapsed", isCollapsed ? "true" : "false");
+                const icon = collapseBtn.querySelector("i");
+                if (icon) {
+                    icon.setAttribute("data-lucide", isCollapsed ? "panel-left-open" : "panel-left-close");
+                    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                }
+                setTimeout(() => {
+                    if (typeof chartInstance !== "undefined" && chartInstance) chartInstance.resize();
+                }, 300);
+            });
+
+            if (localStorage.getItem("jse_sidebar_collapsed") === "true") {
+                sidebarEl.classList.add("collapsed");
+                const icon = collapseBtn.querySelector("i");
+                if (icon) icon.setAttribute("data-lucide", "panel-left-open");
+            }
         }
 
         // Toggle JSE Directory Sidebar / Tab click listener
@@ -1810,10 +1995,304 @@ window.trackerSqlCode = trackerSqlCode;
             optSbCopyBtn.addEventListener("click", () => copyOptimizerWeights("sb"));
         }
 
+        // Phase 2 Onboarding & Cloud Vault Save buttons
+        const btnBuilderSaveCloud = document.getElementById("btn-builder-save-cloud");
+        if (btnBuilderSaveCloud) {
+            btnBuilderSaveCloud.addEventListener("click", () => {
+                if (window.openClaimPortfolioModal) {
+                    window.openClaimPortfolioModal({
+                        name: "Custom Portfolio Strategy",
+                        allocations: state.customAllocations
+                    });
+                }
+            });
+        }
+
+        const btnAddSlot = document.getElementById("btn-add-portfolio-slot");
+        if (btnAddSlot) {
+            btnAddSlot.addEventListener("click", () => {
+                if (state.isGuest) {
+                    if (window.openClaimPortfolioModal) {
+                        window.openClaimPortfolioModal({
+                            name: "TFSA / Retirement Strategy",
+                            allocations: state.customAllocations
+                        });
+                    }
+                } else {
+                    const slotName = prompt("Enter a name for your new Cloud Portfolio slot:", "TFSA Growth Strategy");
+                    if (slotName && slotName.trim()) {
+                        if (!state.cloudPortfolios) state.cloudPortfolios = [];
+                        state.cloudPortfolios.push({
+                            id: "slot-" + Date.now(),
+                            name: slotName.trim(),
+                            allocations: {}
+                        });
+                        alert(`Created new Cloud Portfolio slot: "${slotName.trim()}".`);
+                    }
+                }
+            });
+        }
+
+        const btnCreateNew = document.getElementById("btn-create-new-portfolio");
+        if (btnCreateNew) {
+            btnCreateNew.addEventListener("click", () => {
+                const portName = prompt("Name your new ETF Portfolio:", "My Custom Strategy");
+                if (portName && portName.trim()) {
+                    state.guestPortfolioName = portName.trim();
+                    saveCustomAllocations({});
+                    const titleEl = document.getElementById("custom-builder-title");
+                    if (titleEl) titleEl.textContent = portName.trim();
+                    recalculateCustomPortfolio();
+                }
+            });
+        }
+
+        const btnAutoBalance = document.getElementById("btn-auto-balance-100");
+        if (btnAutoBalance) {
+            btnAutoBalance.addEventListener("click", () => {
+                const tickers = Object.keys(state.customAllocations || {});
+                if (tickers.length === 0) return alert("Add at least one ETF to your portfolio first.");
+                const currentSum = Object.values(state.customAllocations).reduce((a, b) => a + b, 0);
+                if (currentSum === 0) {
+                    const eqW = Math.floor(100 / tickers.length);
+                    const newAlloc = {};
+                    tickers.forEach((t, i) => {
+                        newAlloc[t] = (i === tickers.length - 1) ? (100 - (eqW * (tickers.length - 1))) : eqW;
+                    });
+                    saveCustomAllocations(newAlloc);
+                } else {
+                    const newAlloc = {};
+                    let runningSum = 0;
+                    tickers.forEach((t, i) => {
+                        if (i === tickers.length - 1) {
+                            newAlloc[t] = Math.max(0, 100 - runningSum);
+                        } else {
+                            const scaled = Math.round((state.customAllocations[t] / currentSum) * 100);
+                            newAlloc[t] = scaled;
+                            runningSum += scaled;
+                        }
+                    });
+                    saveCustomAllocations(newAlloc);
+                }
+                recalculateCustomPortfolio();
+                if (window.backtestCustomPortfolio) window.backtestCustomPortfolio();
+            });
+        }
+
+        const btnEqualWeight = document.getElementById("btn-equal-weight");
+        if (btnEqualWeight) {
+            btnEqualWeight.addEventListener("click", () => {
+                const tickers = Object.keys(state.customAllocations || {});
+                if (tickers.length === 0) return alert("Add at least one ETF to your portfolio first.");
+                const eqW = Math.floor(100 / tickers.length);
+                const newAlloc = {};
+                tickers.forEach((t, i) => {
+                    newAlloc[t] = (i === tickers.length - 1) ? (100 - (eqW * (tickers.length - 1))) : eqW;
+                });
+                saveCustomAllocations(newAlloc);
+                recalculateCustomPortfolio();
+                if (window.backtestCustomPortfolio) window.backtestCustomPortfolio();
+            });
+        }
+
         // Call module-specific event listener setups
         if (window.initRegistryEventListeners) window.initRegistryEventListeners();
         if (window.initTrackerEventListeners) window.initTrackerEventListeners();
         if (window.initMptOverlapEventListeners) window.initMptOverlapEventListeners();
+        initOnboardingMicroBanner();
+        initSharePortfolioModal();
+    }
+
+    function initOnboardingMicroBanner() {
+        const banner = document.getElementById("onboarding-micro-banner");
+        if (!banner) return;
+
+        const isDismissed = localStorage.getItem("jse_onboarding_dismissed") === "true";
+        if (!isDismissed) {
+            banner.classList.remove("hide");
+        }
+
+        const btnDismiss = document.getElementById("btn-dismiss-onboarding");
+        if (btnDismiss) {
+            btnDismiss.addEventListener("click", () => {
+                banner.classList.add("hide");
+                localStorage.setItem("jse_onboarding_dismissed", "true");
+            });
+        }
+
+        const chipTop40 = document.getElementById("chip-explore-top40");
+        if (chipTop40) {
+            chipTop40.addEventListener("click", () => {
+                const mptTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
+                if (mptTab) mptTab.click();
+                const aggTab = document.querySelector('.portfolio-tab[data-portfolio="aggressive"]');
+                if (aggTab) aggTab.click();
+            });
+        }
+
+        const chipCustom = document.getElementById("chip-build-custom");
+        if (chipCustom) {
+            chipCustom.addEventListener("click", () => {
+                const mptTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
+                if (mptTab) mptTab.click();
+                const customTab = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+                if (customTab) customTab.click();
+            });
+        }
+
+        const chipOverlap = document.getElementById("chip-audit-overlap");
+        if (chipOverlap) {
+            chipOverlap.addEventListener("click", () => {
+                const optTab = document.querySelector('.nav-tab[data-tab="optimizer"]');
+                if (optTab) optTab.click();
+                const simSec = document.getElementById("optimizer-similarity-section");
+                if (simSec) {
+                    setTimeout(() => simSec.scrollIntoView({ behavior: "smooth" }), 200);
+                }
+            });
+        }
+    }
+
+    function initSharePortfolioModal() {
+        const modal = document.getElementById("share-portfolio-modal");
+        if (!modal) return;
+
+        const btnClose = document.getElementById("btn-close-share-modal");
+        if (btnClose) {
+            btnClose.addEventListener("click", () => modal.classList.add("hide"));
+        }
+
+        const btnBuilderShare = document.getElementById("btn-builder-share");
+        if (btnBuilderShare) {
+            btnBuilderShare.addEventListener("click", () => {
+                const urlInput = document.getElementById("share-url-input");
+                const summaryArea = document.getElementById("share-summary-textarea");
+                const statusMsg = document.getElementById("share-status-message");
+
+                if (urlInput && window.generateShareablePortfolioUrl) {
+                    urlInput.value = window.generateShareablePortfolioUrl(state.customAllocations, state.guestPortfolioName);
+                }
+                if (summaryArea && window.exportPortfolioAsText) {
+                    summaryArea.value = window.exportPortfolioAsText(state.customAllocations, state.guestPortfolioName);
+                }
+                if (statusMsg) {
+                    statusMsg.className = "auth-status hide";
+                }
+
+                modal.classList.remove("hide");
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+
+        const btnCopyUrl = document.getElementById("btn-copy-share-url");
+        if (btnCopyUrl) {
+            btnCopyUrl.addEventListener("click", async () => {
+                const urlInput = document.getElementById("share-url-input");
+                const statusMsg = document.getElementById("share-status-message");
+                if (!urlInput || !urlInput.value) return;
+
+                try {
+                    await navigator.clipboard.writeText(urlInput.value);
+                    if (statusMsg) {
+                        statusMsg.className = "auth-status success";
+                        statusMsg.textContent = "Shareable link copied to clipboard!";
+                        statusMsg.classList.remove("hide");
+                    }
+                } catch (err) {
+                    urlInput.select();
+                    document.execCommand("copy");
+                    if (statusMsg) {
+                        statusMsg.className = "auth-status success";
+                        statusMsg.textContent = "Link copied!";
+                        statusMsg.classList.remove("hide");
+                    }
+                }
+            });
+        }
+
+        const btnCopySummary = document.getElementById("btn-copy-share-summary");
+        if (btnCopySummary) {
+            btnCopySummary.addEventListener("click", async () => {
+                const summaryArea = document.getElementById("share-summary-textarea");
+                const statusMsg = document.getElementById("share-status-message");
+                if (!summaryArea || !summaryArea.value) return;
+
+                try {
+                    await navigator.clipboard.writeText(summaryArea.value);
+                    if (statusMsg) {
+                        statusMsg.className = "auth-status success";
+                        statusMsg.textContent = "Portfolio summary copied for WhatsApp / Reddit!";
+                        statusMsg.classList.remove("hide");
+                    }
+                } catch (err) {
+                    summaryArea.select();
+                    document.execCommand("copy");
+                    if (statusMsg) {
+                        statusMsg.className = "auth-status success";
+                        statusMsg.textContent = "Summary copied!";
+                        statusMsg.classList.remove("hide");
+                    }
+                }
+            });
+        }
+
+        // Shared Strategy Banner Actions
+        const sharedBanner = document.getElementById("shared-portfolio-banner");
+        const btnShareClone = document.getElementById("btn-share-clone");
+        const btnShareSaveCloud = document.getElementById("btn-share-save-cloud");
+        const btnShareDismiss = document.getElementById("btn-share-dismiss");
+
+        if (btnShareClone && sharedBanner) {
+            btnShareClone.addEventListener("click", () => {
+                sharedBanner.classList.add("hide");
+            });
+        }
+
+        if (btnShareSaveCloud) {
+            btnShareSaveCloud.addEventListener("click", () => {
+                if (window.openClaimPortfolioModal) {
+                    window.openClaimPortfolioModal({
+                        name: state.guestPortfolioName || "Shared Portfolio Strategy",
+                        allocations: state.customAllocations
+                    });
+                }
+            });
+        }
+
+        if (btnShareDismiss && sharedBanner) {
+            btnShareDismiss.addEventListener("click", () => {
+                sharedBanner.classList.add("hide");
+            });
+        }
+    }
+
+    function checkAndApplySharedPortfolioUrl() {
+        if (!window.parseSharedPortfolioUrl) return;
+        const shared = window.parseSharedPortfolioUrl();
+        if (!shared || !shared.allocations || Object.keys(shared.allocations).length === 0) return;
+
+        console.log("[share] Loaded shared portfolio strategy:", shared);
+
+        state.customAllocations = shared.allocations;
+        state.guestPortfolioName = shared.name;
+
+        // Show shared banner
+        const sharedBanner = document.getElementById("shared-portfolio-banner");
+        const bannerTitle = document.getElementById("shared-banner-title");
+        if (sharedBanner) sharedBanner.classList.remove("hide");
+        if (bannerTitle) bannerTitle.textContent = shared.name;
+
+        // Navigate to Custom Portfolio view
+        setTimeout(() => {
+            const mptTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
+            if (mptTab) mptTab.click();
+            const customTab = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+            if (customTab) customTab.click();
+
+            if (typeof window.recalculateCustomPortfolio === "function") {
+                window.recalculateCustomPortfolio();
+            }
+        }, 400);
     }
 
     function gotoEtfRegistry(tickerSymbol) {
@@ -1849,6 +2328,16 @@ window.trackerSqlCode = trackerSqlCode;
         if (trackerPanel) trackerPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+        const comparePanel = document.getElementById("compare-panel");
+        const screenerPanel = document.getElementById("screener-panel");
+        const analyticsPanel = document.getElementById("analytics-panel");
+        const xrayPanel = document.getElementById("xray-panel");
+        const overlapPanel = document.getElementById("overlap-panel");
+        if (comparePanel) comparePanel.classList.add("hide");
+        if (screenerPanel) screenerPanel.classList.add("hide");
+        if (analyticsPanel) analyticsPanel.classList.add("hide");
+        if (xrayPanel) xrayPanel.classList.add("hide");
+        if (overlapPanel) overlapPanel.classList.add("hide");
 
         if (chartModeToggle) chartModeToggle.classList.add("hide");
         if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
@@ -1963,14 +2452,11 @@ window.initTickerTape = initTickerTape;
 
 
 
-document.addEventListener("DOMContentLoaded", () => {
-  if (typeof window.checkSessionAndLaunch === "function") {
-    window.checkSessionAndLaunch();
-  } else if (typeof checkSessionAndLaunch === "function") {
-    checkSessionAndLaunch();
-  } else if (typeof initApp === "function") {
-    initApp();
-  }
+window.init = init;
+window.initApp = init;
+
+function startDashboard() {
+  init();
 
   // Fetch live FRED spot rate to keep global state.usdZarRate in 100% sync
   fetch('/api/exchange-rate')
@@ -2005,4 +2491,13 @@ document.addEventListener("DOMContentLoaded", () => {
           gotoEtfRegistry(paramTicker);
       }, 600);
   }
-});
+
+  // Check for shared portfolio deep link
+  checkAndApplySharedPortfolioUrl();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startDashboard);
+} else {
+  startDashboard();
+}

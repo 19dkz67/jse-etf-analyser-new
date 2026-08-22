@@ -314,19 +314,24 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 row.classList.add("detail-active");
                 activeDetailTicker = etf.ticker;
 
-                // Show skeleton immediately while data loads
+                // Render details immediately with available data (zero delay)
                 detailsPlaceholder.classList.add("hide");
-                detailsContent.classList.add("hide");
-                if (detailsSkeleton) detailsSkeleton.classList.remove("hide");
-
-                await ensureEtfHistoryLoaded(etf.ticker);
-                updateTableRowReturns(row, etf);
-
-                // Hide skeleton — showEtfDetails will reveal detailsContent
                 if (detailsSkeleton) detailsSkeleton.classList.add("hide");
+                detailsContent.classList.remove("hide");
 
                 toggleEtfSelection(etf.ticker);
                 showEtfDetails(etf.ticker);
+
+                // Fetch latest price history from Supabase in background
+                if (etf.needsDbHistoryFetch) {
+                    try {
+                        await ensureEtfHistoryLoaded(etf.ticker);
+                        updateTableRowReturns(row, etf);
+                        showEtfDetails(etf.ticker);
+                    } catch (err) {
+                        console.warn('[registry] Background history fetch notice:', err);
+                    }
+                }
             });
 
             cardsContainer.appendChild(row);
@@ -344,140 +349,269 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         renderMonthlyReturnsMatrix(filtered);
     }
 
-    // --- FILTERED ETF MONTHLY RETURNS MATRIX HEATMAP ENGINE ---
+    // --- ETF PERFORMANCE PULSE GRID ENGINE ---
+    let pulseState = { period: 12, sort: "1y", lastFilteredEtfs: [] };
+
     function renderMonthlyReturnsMatrix(filteredEtfs) {
         const matrixTable = document.getElementById("returns-matrix-table");
         const badge = document.getElementById("returns-filtered-badge");
         if (!matrixTable) return;
 
-        // Update badge text to show active class selection
+        pulseState.lastFilteredEtfs = filteredEtfs || [];
+
         if (badge) {
             badge.textContent = activeClassFilter === "all" ? "All Asset Classes" : activeClassFilter;
         }
 
+        // Wire period buttons (idempotent — safe to call multiple times)
+        document.querySelectorAll(".pulse-period-btn").forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll(".pulse-period-btn").forEach(b => {
+                    b.style.background = "transparent"; b.style.color = "var(--text-muted)";
+                });
+                btn.style.background = "var(--accent)"; btn.style.color = "#000";
+                pulseState.period = parseInt(btn.dataset.period);
+                _renderPulseGrid();
+            };
+        });
+
+        // Wire sort dropdown
+        const sortSel = document.getElementById("pulse-sort-select");
+        if (sortSel) sortSel.onchange = (e) => { pulseState.sort = e.target.value; _renderPulseGrid(); };
+
+        _renderPulseGrid();
+    }
+
+    function _renderPulseGrid() {
+        const matrixTable = document.getElementById("returns-matrix-table");
+        if (!matrixTable) return;
+
+        const filteredEtfs = pulseState.lastFilteredEtfs;
+        const nMonths = pulseState.period; // 3, 6, or 12
+
         if (!filteredEtfs || filteredEtfs.length === 0) {
             matrixTable.innerHTML = `
                 <tr>
-                    <td style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 11px;">
-                        <i data-lucide="filter-x" style="width: 20px; height: 20px; display: block; margin: 0 auto 8px; stroke-width: 1.5; color: var(--text-muted);"></i>
-                        No ETF asset performance data matches the current filters.
+                    <td colspan="16" style="padding: 30px; text-align: center; color: var(--text-muted); font-size: 11px;">
+                        <i data-lucide="filter-x" style="width: 22px; height: 22px; display: block; margin: 0 auto 8px; stroke-width: 1.5; color: var(--text-muted);"></i>
+                        No ETF data matches the current filters. Select an asset class above.
                     </td>
                 </tr>
             `;
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
             return;
         }
 
-        // Helper to dynamically calculate 12 trailing month labels ending at current month - 1
-        function get12TrailingMonthLabels() {
+        // Build trailing month labels
+        function getTrailingMonthLabels(n) {
             const labels = [];
             const now = new Date();
-            const anchorDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-            for (let i = 11; i >= 0; i--) {
-                const d = new Date(anchorDate.getFullYear(), anchorDate.getMonth() - i, 1);
-                const monthStr = d.toLocaleString('en-US', { month: 'short' });
-                const yearStr = d.getFullYear().toString().slice(-2);
-                labels.push(`${monthStr} '${yearStr}`);
+            const anchor = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            for (let i = n - 1; i >= 0; i--) {
+                const d = new Date(anchor.getFullYear(), anchor.getMonth() - i, 1);
+                labels.push(d.toLocaleString('en-US', { month: 'short' }) + " '" + d.getFullYear().toString().slice(-2));
             }
             return labels;
         }
 
-        // Build Table Header (dynamic 12 trailing month labels starting from current month - 1 going back 1 year)
-        const headerLabels = get12TrailingMonthLabels();
-        let headerHtml = `<thead>
-            <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.02);">
-                <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 8.5px; width: 60px;">Ticker</th>
-                <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 8.5px; max-width: 120px; min-width: 100px;">Fund Name</th>
-                <th style="padding: 6px 4px; color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 8.5px; text-align: center; width: 75px; background: rgba(0, 242, 254, 0.03); border-left: 1px solid rgba(255,255,255,0.04); border-right: 2px solid rgba(255,255,255,0.15);">1-Yr Return</th>`;
+        const headerLabels = getTrailingMonthLabels(nMonths);
 
+        // Pre-process ETFs — compute monthly returns and metadata
+        // Minimum history required scales with the selected period
+        const minHistory = nMonths * 21;   // e.g. 12M → 252, 6M → 126, 3M → 63
+        const processed = filteredEtfs.map(etf => {
+            const prices = etf.history || [];
+            if (prices.length < minHistory) return null;
+            const L = prices.length;
+
+            const monthReturns = headerLabels.map((_, idx) => {
+                const reverseIdx = (nMonths - 1) - idx;
+                const start = Math.max(0, L - 21 * (reverseIdx + 1));
+                const end   = reverseIdx === 0 ? L - 1 : Math.max(0, L - 21 * reverseIdx);
+                // Skip slots where clamping produced the same index (no window available)
+                if (start >= end) return null;
+                const sp = prices[start];
+                const ep = prices[end];
+                // Compute exactly as the legacy did — discard only truly invalid results
+                const ret = ((ep - sp) / sp) * 100;
+                return (isFinite(ret) && !isNaN(ret)) ? ret : null;
+            });
+
+            const yRet = typeof etf.r250 === 'number' ? etf.r250 : null;
+
+            // Calculate green streak (consecutive positive months from most recent)
+            let greenStreak = 0;
+            for (let i = monthReturns.length - 1; i >= 0; i--) {
+                if (monthReturns[i] !== null && monthReturns[i] > 0) greenStreak++;
+                else break;
+            }
+
+            return { etf, monthReturns, yRet, greenStreak };
+        }).filter(Boolean);
+
+        // Sort
+        let sorted = [...processed];
+        if (pulseState.sort === "1y") sorted.sort((a, b) => (b.yRet ?? -999) - (a.yRet ?? -999));
+        else if (pulseState.sort === "worst") sorted.sort((a, b) => (a.yRet ?? 999) - (b.yRet ?? 999));
+        else if (pulseState.sort === "streak") sorted.sort((a, b) => b.greenStreak - a.greenStreak);
+        else if (pulseState.sort === "name") sorted.sort((a, b) => a.etf.ticker.localeCompare(b.etf.ticker));
+
+        // Build HTML
+        let headerHtml = `<thead>
+            <tr style="background: rgba(0,0,0,0.3);">
+                <th style="text-align:left; padding: 6px 8px; color: var(--text-muted); font-size: 9px; font-weight: 700; text-transform: uppercase; white-space: nowrap; min-width: 54px; border-bottom: 1px solid var(--border-color);">Ticker</th>
+                <th style="text-align:left; padding: 6px 8px; color: var(--text-muted); font-size: 9px; font-weight: 700; text-transform: uppercase; min-width: 90px; border-bottom: 1px solid var(--border-color);">Fund</th>
+                <th style="padding: 6px 5px; color: var(--accent); font-size: 9px; font-weight: 800; text-transform: uppercase; text-align: center; min-width: 58px; border-bottom: 1px solid var(--border-color); border-right: 2px solid rgba(0,242,254,0.2);">1-Yr</th>`;
         headerLabels.forEach(label => {
-            headerHtml += `<th style="padding: 6px 4px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 8.5px; text-align: center;">${label}</th>`;
+            headerHtml += `<th style="padding: 6px 3px; color: var(--text-muted); font-size: 8.5px; font-weight: 600; text-transform: uppercase; text-align: center; min-width: 46px; border-bottom: 1px solid var(--border-color); white-space: nowrap;">${label}</th>`;
         });
         headerHtml += `</tr></thead><tbody>`;
 
-        // Build Table Rows
         let rowsHtml = "";
-        filteredEtfs.forEach(etf => {
-            const prices = etf.history;
-            if (!prices || prices.length < 21) return; // Must have at least 1 month of history
+        sorted.forEach((item, rowIdx) => {
+            const { etf, monthReturns, yRet, greenStreak } = item;
+            const animDelay = Math.min(rowIdx * 35, 600);
 
-            const L = prices.length;
-            // Define monthly bounds dynamically for the 12 trailing months (ending at current month - 1)
-            const monthsData = headerLabels.map((label, idx) => {
-                const reverseIdx = 11 - idx;
-                const start = Math.max(0, L - 21 * (reverseIdx + 1));
-                const end = reverseIdx === 0 ? L - 1 : Math.max(0, L - 21 * reverseIdx);
-                return { label, start, end };
-            });
-            if (!prices || prices.length < 250) return;
-
-            // Compute Yearly Return styling and values
-            const yRet = etf.r250;
-            let yStyle = "";
-            let yChangeText = "";
-            if (yRet > 0) {
-                const opacity = Math.min(0.4, 0.06 + (yRet * 0.015));
-                yStyle = `background: rgba(16, 185, 129, ${opacity}); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; border-radius: var(--radius-sm); box-shadow: 0 0 6px rgba(16, 185, 129, 0.15);`;
-                yChangeText = `+${yRet.toFixed(1)}%`;
-            } else if (yRet < 0) {
-                const absRet = Math.abs(yRet);
-                const opacity = Math.min(0.4, 0.06 + (absRet * 0.015));
-                yStyle = `background: rgba(239, 68, 68, ${opacity}); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; border-radius: var(--radius-sm); box-shadow: 0 0 6px rgba(239, 68, 68, 0.15);`;
-                yChangeText = `${yRet.toFixed(1)}%`;
-            } else {
-                yStyle = `background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: var(--radius-sm);`;
-                yChangeText = "0.0%";
-            }
-
-            const yTooltip = `ETF Ticker: ${etf.ticker}\nFund Name: ${etf.name}\n1-Year Cumulative Return: ${yChangeText}`;
-
-            rowsHtml += `<tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.03); transition: background 0.12s ease;">
-                <td style="text-align: left; padding: 4px 6px;"><span class="c-ticker-chip" style="font-size: 9px; font-weight: 800; border-radius: 4px; padding: 1px 4px; display: inline-block;">${etf.ticker}</span></td>
-                <td style="text-align: left; padding: 4px 6px; font-weight: 500; color: var(--text-primary); max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px;" title="${etf.name}">${etf.name}</td>
-                <td style="padding: 4px 3px; background: rgba(0, 242, 254, 0.015); border-left: 1px solid rgba(255,255,255,0.02); border-right: 2px solid rgba(255,255,255,0.15);">
-                    <div style="padding: 3px 4px; cursor: help; text-align: center; font-size: 8.5px; transition: all 0.12s ease; ${yStyle}" title="${yTooltip}" onmouseover="this.style.filter='brightness(1.2)'" onmouseout="this.style.filter='none'">
-                        ${yChangeText}
+            // 1-Year cell
+            const fmtYCell = (val) => {
+                if (val === null) return `<td style="padding: 5px 3px; border-right: 2px solid rgba(0,242,254,0.2);"><div style="padding:5px 4px; border-radius:5px; text-align:center; font-size:9px; color:var(--text-muted); background:rgba(255,255,255,0.03);">—</div></td>`;
+                const pos = val >= 0;
+                const intensity = Math.min(1, Math.abs(val) / 20);
+                const bg = pos
+                    ? `rgba(16,185,129,${0.08 + intensity * 0.32})`
+                    : `rgba(239,68,68,${0.08 + intensity * 0.32})`;
+                const border = pos ? `rgba(16,185,129,${0.2 + intensity * 0.3})` : `rgba(239,68,68,${0.2 + intensity * 0.3})`;
+                const color = pos ? "#34d399" : "#f87171";
+                const glow = pos ? `0 0 8px rgba(16,185,129,${0.1 + intensity * 0.25})` : `0 0 8px rgba(239,68,68,${0.1 + intensity * 0.25})`;
+                const sign = pos ? "+" : "";
+                return `<td style="padding: 5px 3px; border-right: 2px solid rgba(0,242,254,0.2);">
+                    <div style="padding:5px 4px; border-radius:5px; text-align:center; font-size:9.5px; font-weight:800; color:${color}; background:${bg}; border:1px solid ${border}; box-shadow:${glow}; cursor:default; transition:filter 0.15s;" title="1-Year Return: ${sign}${val.toFixed(1)}%"
+                         onmouseover="this.style.filter='brightness(1.25)'" onmouseout="this.style.filter='none'">
+                        ${sign}${val.toFixed(1)}%
                     </div>
                 </td>`;
+            };
 
-            monthsData.forEach(m => {
-                const startPrice = prices[m.start];
-                const endPrice = prices[m.end];
-                const ret = ((endPrice - startPrice) / startPrice) * 100;
-
-                // Color coding logic: positive return = shades of green, negative = shades of red
-                let cellStyle = "";
-                let changeText = "";
-
-                if (ret > 0) {
-                    const opacity = Math.min(0.35, 0.05 + (ret * 0.05));
-                    cellStyle = `background: rgba(16, 185, 129, ${opacity}); border: 1px solid rgba(16, 185, 129, 0.25); color: #34d399; font-weight: 700; border-radius: var(--radius-sm);`;
-                    changeText = `+${ret.toFixed(1)}%`;
-                } else if (ret < 0) {
-                    const absRet = Math.abs(ret);
-                    const opacity = Math.min(0.35, 0.05 + (absRet * 0.05));
-                    cellStyle = `background: rgba(239, 68, 68, ${opacity}); border: 1px solid rgba(239, 68, 68, 0.25); color: #f87171; font-weight: 700; border-radius: var(--radius-sm);`;
-                    changeText = `${ret.toFixed(1)}%`;
-                } else {
-                    cellStyle = `background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: var(--radius-sm);`;
-                    changeText = "0.0%";
-                }
-
-                const cellTooltip = `ETF Ticker: ${etf.ticker}\nMonth: ${m.label}\nMonthly Return: ${changeText}\nPrice Interval: R${startPrice.toFixed(2)} -> R${endPrice.toFixed(2)}`;
-
-                rowsHtml += `<td style="padding: 4px 3px;">
-                    <div style="padding: 3px 4px; cursor: help; text-align: center; font-size: 8.5px; transition: all 0.12s ease; ${cellStyle}" title="${cellTooltip}" onmouseover="this.style.filter='brightness(1.2)'" onmouseout="this.style.filter='none'">
-                        ${changeText}
+            // Monthly cell factory
+            const fmtCell = (val, label) => {
+                if (val === null || val === undefined) return `<td style="padding: 3px 2px;"><div style="padding:5px 3px; border-radius:4px; text-align:center; font-size:8.5px; color:var(--text-muted); background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04);">—</div></td>`;
+                if (val === 0) return `<td style="padding: 3px 2px;"><div style="padding:5px 3px; border-radius:4px; text-align:center; font-size:8.5px; font-weight:600; color:var(--text-muted); background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); cursor:help;" title="${etf.ticker} · ${label}&#10;Monthly Return: 0.00%">0.0%</div></td>`;
+                const pos = val > 0;
+                const intensity = Math.min(1, Math.abs(val) / 10);
+                const bg = pos ? `rgba(16,185,129,${0.05 + intensity * 0.3})` : `rgba(239,68,68,${0.05 + intensity * 0.3})`;
+                const border = pos ? `rgba(16,185,129,${0.15 + intensity * 0.25})` : `rgba(239,68,68,${0.15 + intensity * 0.25})`;
+                const color = pos ? "#34d399" : "#f87171";
+                const sign = pos ? "+" : "";
+                const tooltip = `${etf.ticker} · ${label}&#10;Monthly Return: ${sign}${val.toFixed(2)}%`;
+                return `<td style="padding: 3px 2px;">
+                    <div style="padding:5px 3px; border-radius:4px; text-align:center; font-size:8.5px; font-weight:700; color:${color}; background:${bg}; border:1px solid ${border}; cursor:help; transition:filter 0.12s, transform 0.12s;"
+                         title="${tooltip}"
+                         onmouseover="this.style.filter='brightness(1.3)'; this.style.transform='scale(1.08)'" 
+                         onmouseout="this.style.filter='none'; this.style.transform='scale(1)'">
+                        ${sign}${val.toFixed(1)}%
                     </div>
                 </td>`;
-            });
+            };
 
-            rowsHtml += `</tr>`;
+            // Streak badge
+            const streakBadge = greenStreak >= 2
+                ? `<span style="font-size:7.5px; font-weight:700; color:#f59e0b; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.25); border-radius:3px; padding:1px 4px; margin-left:3px; vertical-align:middle;" title="${greenStreak} consecutive green months">🔥${greenStreak}</span>`
+                : "";
+
+            rowsHtml += `<tr style="opacity: 0; animation: pulseRowFadeIn 0.4s ease forwards; animation-delay: ${animDelay}ms; border-bottom: 1px solid rgba(255,255,255,0.025); transition: background 0.15s;" 
+                             onmouseover="this.style.background='rgba(0,242,254,0.03)'" onmouseout="this.style.background='transparent'">
+                <td style="padding: 5px 6px; white-space: nowrap;">
+                    <span style="font-size: 9px; font-weight: 800; color: var(--accent); background: rgba(0,242,254,0.07); border: 1px solid rgba(0,242,254,0.15); border-radius: 4px; padding: 2px 5px; display: inline-block;">
+                        ${etf.ticker}
+                    </span>${streakBadge}
+                </td>
+                <td style="padding: 5px 6px; font-size: 9.5px; color: var(--text-secondary); max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${etf.name}">${etf.name}</td>
+                ${fmtYCell(yRet)}
+                ${monthReturns.map((v, i) => fmtCell(v, headerLabels[i])).join("")}
+            </tr>`;
         });
 
-        matrixTable.innerHTML = headerHtml + rowsHtml + `</tbody>`;
-        lucide.createIcons();
+        matrixTable.innerHTML = headerHtml + rowsHtml + "</tbody>";
+
+        // Inject animation keyframe once
+        if (!document.getElementById("pulse-keyframe-style")) {
+            const s = document.createElement("style");
+            s.id = "pulse-keyframe-style";
+            s.textContent = `
+                @keyframes pulseRowFadeIn {
+                    from { opacity: 0; transform: translateY(4px); }
+                    to   { opacity: 1; transform: translateY(0); }
+                }
+            `;
+            document.head.appendChild(s);
+        }
+
+        if (window.lucide) lucide.createIcons();
+
+        // Populate Winners / Losers / Streaks side panels
+        _renderPulseSidePanels(sorted);
     }
+
+    function _renderPulseSidePanels(sorted) {
+        const winnersEl = document.getElementById("pulse-winners-list");
+        const losersEl  = document.getElementById("pulse-losers-list");
+        const streakEl  = document.getElementById("pulse-streaks-list");
+
+        const withReturns = sorted.filter(d => d.yRet !== null);
+
+        // Top 5 Winners
+        if (winnersEl) {
+            const top5 = [...withReturns].sort((a, b) => b.yRet - a.yRet).slice(0, 5);
+            const maxRet = top5[0]?.yRet || 1;
+            winnersEl.innerHTML = top5.length === 0
+                ? `<span style="font-size:10px; color:var(--text-muted);">No data</span>`
+                : top5.map(d => {
+                    const barW = Math.max(4, (d.yRet / maxRet) * 100);
+                    return `<div style="display:flex; align-items:center; gap:7px;">
+                        <span style="font-size:9px; font-weight:800; color:var(--accent); min-width:46px; background:rgba(0,242,254,0.07); border:1px solid rgba(0,242,254,0.15); border-radius:3px; padding:2px 4px; text-align:center;">${d.etf.ticker}</span>
+                        <div style="flex:1; background:rgba(255,255,255,0.05); border-radius:3px; height:8px; overflow:hidden;">
+                            <div style="width:${barW}%; height:100%; background:linear-gradient(90deg, rgba(16,185,129,0.6), rgba(16,185,129,0.9)); border-radius:3px; transition:width 0.5s ease;"></div>
+                        </div>
+                        <span style="font-size:9px; font-weight:700; color:#34d399; min-width:38px; text-align:right;">+${d.yRet.toFixed(1)}%</span>
+                    </div>`;
+                }).join("");
+        }
+
+        // Bottom 5 Losers
+        if (losersEl) {
+            const bot5 = [...withReturns].sort((a, b) => a.yRet - b.yRet).slice(0, 5);
+            const minRet = Math.abs(bot5[0]?.yRet || 1);
+            losersEl.innerHTML = bot5.length === 0
+                ? `<span style="font-size:10px; color:var(--text-muted);">No data</span>`
+                : bot5.map(d => {
+                    const barW = Math.max(4, (Math.abs(d.yRet) / minRet) * 100);
+                    const sign = d.yRet >= 0 ? "+" : "";
+                    return `<div style="display:flex; align-items:center; gap:7px;">
+                        <span style="font-size:9px; font-weight:800; color:#f87171; min-width:46px; background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.15); border-radius:3px; padding:2px 4px; text-align:center;">${d.etf.ticker}</span>
+                        <div style="flex:1; background:rgba(255,255,255,0.05); border-radius:3px; height:8px; overflow:hidden;">
+                            <div style="width:${barW}%; height:100%; background:linear-gradient(90deg, rgba(239,68,68,0.6), rgba(239,68,68,0.9)); border-radius:3px; transition:width 0.5s ease;"></div>
+                        </div>
+                        <span style="font-size:9px; font-weight:700; color:#f87171; min-width:38px; text-align:right;">${sign}${d.yRet.toFixed(1)}%</span>
+                    </div>`;
+                }).join("");
+        }
+
+        // Streak Leaders (3+ consecutive green months)
+        if (streakEl) {
+            const streakers = sorted.filter(d => d.greenStreak >= 2).sort((a, b) => b.greenStreak - a.greenStreak).slice(0, 5);
+            streakEl.innerHTML = streakers.length === 0
+                ? `<div style="font-size:10px; color:var(--text-muted); text-align:center; padding:10px 0;">No green streaks detected</div>`
+                : streakers.map(d => `
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding: 5px 7px; background:rgba(245,158,11,0.05); border:1px solid rgba(245,158,11,0.12); border-radius:5px;">
+                        <span style="font-size:9.5px; font-weight:800; color:var(--accent);">${d.etf.ticker}</span>
+                        <div style="display:flex; gap:2px;">
+                            ${Array.from({length: Math.min(d.greenStreak, 8)}).map(() => `<span style="width:6px; height:10px; background:#34d399; border-radius:1px; opacity:0.85; display:inline-block;"></span>`).join("")}
+                        </div>
+                        <span style="font-size:9px; color:#f59e0b; font-weight:700;">${d.greenStreak}M 🔥</span>
+                    </div>`).join("");
+        }
+    }
+
 
     // --- HOLDINGS HISTORICAL SYNC AND FALLBACK HELPERS ---
     async function loadLocalHistoricalHoldings() {

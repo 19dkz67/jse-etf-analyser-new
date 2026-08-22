@@ -3903,3 +3903,511 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     100% { opacity: 0.4; }
 }
 
+/* ==========================================================================
+   ONBOARDING UX ARCHITECTURE & SESSION INDICATORS (Phase 1)
+   ========================================================================== */
+
+/* Header Session Indicator Pill */
+.session-indicator-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 8px 3px 10px;
+    border-radius: 50px;
+    font-size: 10px;
+    font-weight: 700;
+    transition: var(--transition);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+}
+
+.session-indicator-pill.guest {
+    border-color: rgba(0, 242, 254, 0.25);
+    background: linear-gradient(135deg, rgba(0, 242, 254, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%);
+}
+
+.session-indicator-pill.auth {
+    border-color: rgba(34, 197, 94, 0.3);
+    background: rgba(34, 197, 94, 0.08);
+}
+
+.session-pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse 2s infinite;
+}
+
+.session-indicator-pill.auth .session-pill-dot {
+    background: #22c55e;
+    box-shadow: 0 0 6px #22c55e;
+}
+
+.session-pill-label {
+    color: var(--text-primary);
+    letter-spacing: 0.2px;
+}
+
+.session-pill-action-btn {
+    background: rgba(0, 242, 254, 0.12);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    color: var(--accent);
+    font-size: 9.5px;
+    font-weight: 700;
+    font-family: inherit;
+    padding: 2px 7px;
+    border-radius: 20px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: var(--transition);
+}
+
+.session-pill-action-btn:hover {
+    background: rgba(0, 242, 254, 0.25);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 0 8px rgba(0, 242, 254, 0.3);
+}
+
+.session-pill-synced {
+    font-size: 9px;
+    color: #22c55e;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(34, 197, 94, 0.12);
+    padding: 2px 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+/* Quick-Start Onboarding Micro-Banner */
+.onboarding-micro-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 10px 20px 6px 20px;
+    padding: 9px 16px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 27, 75, 0.6) 100%);
+    border: 1px solid rgba(168, 85, 247, 0.3);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(12px);
+    animation: fadeIn 0.4s ease;
+}
+
+.onboarding-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.onboarding-sparkle-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: rgba(168, 85, 247, 0.15);
+    border: 1px solid rgba(168, 85, 247, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.onboarding-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.onboarding-banner-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 0.3px;
+}
+
+.onboarding-banner-sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+}
+
+.onboarding-chips-cluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.onboarding-action-chip {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-primary);
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: inherit;
+    padding: 5px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: var(--transition);
+}
+
+.onboarding-action-chip:hover {
+    background: rgba(0, 242, 254, 0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);
+}
+
+.onboarding-action-chip:active {
+    transform: translateY(0);
+}
+
+.onboarding-dismiss-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: var(--transition);
+}
+
+.onboarding-dismiss-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================================================
+   PHASE 2 ONBOARDING: CLAIM MODAL, CONTEXTUAL SAVE & MULTI-SLOT STYLES
+   ========================================================================== */
+
+/* Claim Your Portfolio Modal */
+.claim-portfolio-modal-card {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 27, 75, 0.92) 100%) !important;
+    border: 1px solid rgba(0, 242, 254, 0.3) !important;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 242, 254, 0.15) !important;
+}
+
+.claim-modal-preview-box {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.claim-preview-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.claim-preview-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.claim-preview-badge {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: rgba(0, 242, 254, 0.12);
+    color: var(--accent);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+}
+
+.claim-preview-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.claim-chip {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-secondary);
+}
+
+.claim-chip strong {
+    color: var(--accent);
+    margin-left: 2px;
+}
+
+.claim-preview-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.claim-metric-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+}
+
+.claim-metric-label {
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: var(--text-muted);
+}
+
+.claim-metric-val {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+/* Save Strategy Cloud Buttons */
+.save-cloud-btn {
+    background: linear-gradient(135deg, rgba(0, 242, 254, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+    border: 1px solid rgba(0, 242, 254, 0.4);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: var(--transition);
+}
+
+.save-cloud-btn:hover {
+    background: linear-gradient(135deg, rgba(0, 242, 254, 0.35) 0%, rgba(168, 85, 247, 0.35) 100%);
+    border-color: var(--accent);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+}
+
+.save-cloud-btn:active {
+    transform: translateY(0);
+}
+
+.builder-cloud-status-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.04);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.builder-cloud-status-badge.synced {
+    color: #22c55e;
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+}
+
+/* New Slot Tab Button */
+.slot-add-tab {
+    border: 1px dashed rgba(0, 242, 254, 0.4) !important;
+    background: rgba(0, 242, 254, 0.04) !important;
+    color: var(--accent) !important;
+    opacity: 0.85;
+    transition: var(--transition);
+}
+
+.slot-add-tab:hover {
+    opacity: 1;
+    border-color: var(--accent) !important;
+    background: rgba(0, 242, 254, 0.12) !important;
+    transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   PHASE 3 ONBOARDING: SHARED BANNER, SHARE MODAL & VIRAL LINKS
+   ========================================================================== */
+
+/* Shared Strategy Incoming Banner */
+.shared-portfolio-banner {
+    background: linear-gradient(135deg, rgba(30, 27, 75, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
+    border: 1px solid rgba(0, 242, 254, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 20px rgba(0, 242, 254, 0.12);
+    animation: fadeInDown 0.3s ease;
+}
+
+.shared-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+}
+
+.shared-banner-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(0, 242, 254, 0.1);
+    border: 1px solid rgba(0, 242, 254, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.shared-banner-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.shared-banner-pill {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: rgba(168, 85, 247, 0.15);
+    color: #c084fc;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.shared-banner-desc {
+    margin: 3px 0 0 0;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+.shared-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.shared-action-btn {
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: var(--transition);
+}
+
+.shared-action-btn.primary {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--text-primary);
+}
+
+.shared-action-btn.primary:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: #ffffff;
+}
+
+.shared-action-btn.accent {
+    background: var(--accent-gradient);
+    border: none;
+    color: var(--bg-main);
+    font-weight: 800;
+}
+
+.shared-action-btn.accent:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.35);
+}
+
+.shared-dismiss-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: var(--transition);
+}
+
+.shared-dismiss-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* Share Strategy Trigger Button */
+.share-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    padding: 8px 13px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: var(--transition);
+}
+
+.share-btn:hover {
+    background: rgba(0, 242, 254, 0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+}
+
+/* Share Modal Card */
+.share-modal-card {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.97) 0%, rgba(30, 27, 75, 0.94) 100%) !important;
+    border: 1px solid rgba(0, 242, 254, 0.3) !important;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 242, 254, 0.15) !important;
+}
+
+
+
+

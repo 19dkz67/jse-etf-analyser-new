@@ -7,6 +7,7 @@
  */
 
 import { ensureEtfHistoryLoaded } from "../core/db.js";
+import { state, saveCustomAllocations } from "../core/state.js";
 
 // Core default universe of JSE ETFs for Black-Litterman model
 const DEFAULT_BL_TICKERS = ["STX40", "SYG500", "SYG4IR", "STXRES", "STXIND", "GLD", "STXDIV", "STXTRA"];
@@ -839,6 +840,10 @@ export function renderBlackLittermanUI() {
 
     // Render Target Allocation Progress Bars
     renderWeightsProgressBars(result);
+
+    if (window.lucide && window.lucide.createIcons) {
+        window.lucide.createIcons();
+    }
 }
 
 function renderViewsList() {
@@ -945,6 +950,192 @@ export function backtestBlackLittermanPortfolio() {
     }
 }
 
+// --- COPY WEIGHTS & PORTFOLIO INTEGRATION ---
+
+/**
+ * Copies Black-Litterman weights (Posterior optimal or Prior market equilibrium)
+ * directly into the Custom Portfolio Builder for interactive backtesting and saving.
+ */
+export function copyBlWeightsToCustomBuilder(useEquilibrium = false) {
+    const universeEtfs = (window.etfs || []).filter(e => DEFAULT_BL_TICKERS.includes(e.ticker));
+    const result = currentBlResult || solveBlackLittermanModel(universeEtfs);
+    if (!result) return;
+
+    const preset = BL_PORTFOLIO_PRESETS[activeBlPortfolioId] || BL_PORTFOLIO_PRESETS.aggressive;
+    const weightsSource = useEquilibrium ? result.w_mkt : result.posteriorWeights;
+    const label = useEquilibrium 
+        ? `${preset.name} — Market Equilibrium Baseline` 
+        : `${preset.name} (Black-Litterman)`;
+
+    // Convert decimal weights to percentages summing to 100%
+    const allocations = {};
+    let totalAssigned = 0;
+    result.tickers.forEach((ticker, idx) => {
+        const wPct = parseFloat((weightsSource[idx] * 100).toFixed(1));
+        if (wPct > 0) {
+            allocations[ticker] = wPct;
+            totalAssigned += wPct;
+        }
+    });
+
+    // Handle floating point rounding to ensure exactly 100.0%
+    const diff = parseFloat((100.0 - totalAssigned).toFixed(1));
+    if (diff !== 0 && result.tickers.length > 0) {
+        const firstKey = Object.keys(allocations)[0];
+        if (firstKey) allocations[firstKey] = parseFloat((allocations[firstKey] + diff).toFixed(1));
+    }
+
+    // Save into state and localStorage
+    window.activePortfolioId = "custom";
+    if (typeof state !== 'undefined') {
+        state.customAllocations = { ...allocations };
+        state.guestPortfolioName = label;
+        state.hasUnsavedGuestPortfolio = true;
+    }
+    window.customAllocations = { ...allocations };
+    window.customPortfolioName = label;
+    saveCustomAllocations();
+
+    // Navigate to MPT / Portfolios tab
+    const portfoliosNavBtn = document.querySelector('.nav-tab[data-tab="portfolios"]');
+    if (portfoliosNavBtn) portfoliosNavBtn.click();
+
+    setTimeout(() => {
+        const customTabBtn = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+        if (customTabBtn) customTabBtn.click();
+
+        if (typeof window.populateBuilderPresetSelect === 'function') window.populateBuilderPresetSelect();
+        if (typeof window.populateBuilderSelectOptions === 'function') window.populateBuilderSelectOptions();
+        if (typeof window.renderCustomSliders === 'function') window.renderCustomSliders();
+        if (typeof window.recalculateCustomPortfolio === 'function') window.recalculateCustomPortfolio();
+        if (typeof window.renderCustomDonutChart === 'function') window.renderCustomDonutChart();
+        if (typeof window.backtestCustomPortfolio === 'function') window.backtestCustomPortfolio();
+
+        const weightsBadgeEl = document.getElementById("builder-weights-summary-badge");
+        if (weightsBadgeEl) {
+            const weightsText = Object.entries(allocations).map(([t, w]) => `<strong style="color:#00f2fe;">${t}</strong>: ${w}%`).join(' · ');
+            weightsBadgeEl.innerHTML = `<strong>Loaded from ${label}:</strong> ${weightsText}`;
+            weightsBadgeEl.style.display = "block";
+        }
+
+        const customBuilderCard = document.querySelector(".custom-portfolio-card");
+        if (customBuilderCard) customBuilderCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+}
+
+/**
+ * Copies the portfolio weights to the system clipboard in clean formatted text / markdown.
+ */
+export async function copyBlWeightsToClipboard(useEquilibrium = false, btnElement = null) {
+    const universeEtfs = (window.etfs || []).filter(e => DEFAULT_BL_TICKERS.includes(e.ticker));
+    const result = currentBlResult || solveBlackLittermanModel(universeEtfs);
+    if (!result) return;
+
+    const preset = BL_PORTFOLIO_PRESETS[activeBlPortfolioId] || BL_PORTFOLIO_PRESETS.aggressive;
+    const weightsSource = useEquilibrium ? result.w_mkt : result.posteriorWeights;
+    const title = useEquilibrium 
+        ? `JSE ETF Black-Litterman Market Equilibrium (CAPM Prior)` 
+        : `JSE ETF Black-Litterman Portfolio: ${preset.name}`;
+
+    const lines = [
+        `📊 **${title}**`,
+        `Risk Aversion (λ): ${blRiskAversion.toFixed(1)} | Uncertainty (τ): ${blTau.toFixed(2)}`,
+        `Expected Return: ${(result.blExpReturn * 100).toFixed(2)}% | Volatility: ${(result.blVol * 100).toFixed(2)}% | Sharpe Ratio: ${result.blSharpe.toFixed(2)}`,
+        ``,
+        `**Asset Allocations:**`,
+        ...result.tickers.map((t, idx) => {
+            const etf = result.activeEtfs.find(e => e.ticker === t);
+            const name = etf ? ` (${etf.name})` : '';
+            const wPct = (weightsSource[idx] * 100).toFixed(1);
+            return `- **${t}**: ${wPct}%${name}`;
+        }),
+        ``,
+        `Modeled via JSE ETF Analyzer Black-Litterman Engine`
+    ];
+
+    const textToCopy = lines.join("\n");
+
+    try {
+        await navigator.clipboard.writeText(textToCopy);
+        if (btnElement) {
+            const origHtml = btnElement.innerHTML;
+            btnElement.innerHTML = `<i data-lucide="check" style="width:12px;height:12px;color:#10b981;"></i> Copied!`;
+            btnElement.style.borderColor = "#10b981";
+            btnElement.style.color = "#10b981";
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            setTimeout(() => {
+                btnElement.innerHTML = origHtml;
+                btnElement.style.borderColor = "";
+                btnElement.style.color = "";
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            }, 2000);
+        }
+    } catch (e) {
+        console.warn("Failed to copy Black-Litterman weights to clipboard:", e);
+    }
+}
+
+/**
+ * Copies the complete Equilibrium vs Posterior Return & Allocation Matrix Table as Markdown.
+ */
+export async function copyBlMatrixToClipboard(btnElement = null) {
+    const universeEtfs = (window.etfs || []).filter(e => DEFAULT_BL_TICKERS.includes(e.ticker));
+    const result = currentBlResult || solveBlackLittermanModel(universeEtfs);
+    if (!result) return;
+
+    const header = "| Ticker | Fund Name | Prior (Pi) | Posterior E[R] | Benchmark (w_mkt) | Posterior (w_BL) | Active Tilt (Δw) |\n| :--- | :--- | :---: | :---: | :---: | :---: | :---: |\n";
+    const rows = result.tickers.map((t, idx) => {
+        const etf = result.activeEtfs.find(e => e.ticker === t);
+        const name = etf ? etf.name.replace(/\|/g, '-') : t;
+        const piVal = (result.Pi[idx] * 100).toFixed(2);
+        const erVal = (result.posteriorReturns[idx] * 100).toFixed(2);
+        const mktW = (result.w_mkt[idx] * 100).toFixed(1);
+        const blW = (result.posteriorWeights[idx] * 100).toFixed(1);
+        const diffW = ((result.posteriorWeights[idx] - result.w_mkt[idx]) * 100).toFixed(1);
+        const diffSign = diffW >= 0 ? "+" : "";
+        return `| **${t}** | ${name} | ${piVal}% | ${erVal}% | ${mktW}% | **${blW}%** | ${diffSign}${diffW}% |`;
+    }).join("\n");
+
+    const tableText = header + rows;
+
+    try {
+        await navigator.clipboard.writeText(tableText);
+        if (btnElement) {
+            const origHtml = btnElement.innerHTML;
+            btnElement.innerHTML = `<i data-lucide="check" style="width:11px;height:11px;color:#10b981;"></i> Copied Table!`;
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            setTimeout(() => {
+                btnElement.innerHTML = origHtml;
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            }, 2000);
+        }
+    } catch (e) {
+        console.warn("Failed to copy Black-Litterman matrix table:", e);
+    }
+}
+
+/**
+ * Opens the deep-linking / social export share modal for the active Black-Litterman portfolio.
+ */
+export function shareBlStrategy() {
+    const universeEtfs = (window.etfs || []).filter(e => DEFAULT_BL_TICKERS.includes(e.ticker));
+    const result = currentBlResult || solveBlackLittermanModel(universeEtfs);
+    if (!result) return;
+
+    const preset = BL_PORTFOLIO_PRESETS[activeBlPortfolioId] || BL_PORTFOLIO_PRESETS.aggressive;
+    const allocations = {};
+    result.tickers.forEach((t, idx) => {
+        allocations[t] = parseFloat((result.posteriorWeights[idx] * 100).toFixed(1));
+    });
+
+    if (typeof window.openSharePortfolioModal === 'function') {
+        window.openSharePortfolioModal({
+            name: `${preset.name} (Black-Litterman)`,
+            allocations
+        });
+    }
+}
+
 // --- INITIALIZER & EVENT BINDING ---
 
 export function initBlackLitterman() {
@@ -1044,14 +1235,90 @@ export function initBlackLitterman() {
         });
     }
 
+    // Bind Copy Weights to Custom Builder buttons
+    document.querySelectorAll(".btn-copy-bl-weights-builder, #btn-bl-copy-builder, #btn-bl-copy-builder-quick").forEach(btn => {
+        btn.addEventListener("click", () => {
+            copyBlWeightsToCustomBuilder(false);
+        });
+    });
+
+    // Bind Copy Market Equilibrium Benchmark to Builder buttons
+    document.querySelectorAll(".btn-copy-bl-equilibrium-builder, #btn-bl-copy-eq-builder").forEach(btn => {
+        btn.addEventListener("click", () => {
+            copyBlWeightsToCustomBuilder(true);
+        });
+    });
+
+    // Bind Copy Weights to Clipboard buttons
+    document.querySelectorAll(".btn-copy-bl-weights-clipboard, #btn-bl-copy-clipboard, #btn-bl-copy-clipboard-quick").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            const targetBtn = e.currentTarget || btn;
+            copyBlWeightsToClipboard(false, targetBtn);
+        });
+    });
+
+    // Bind Copy Matrix Table button
+    const copyMatrixBtn = document.getElementById("btn-copy-bl-matrix");
+    if (copyMatrixBtn) {
+        copyMatrixBtn.addEventListener("click", () => {
+            copyBlMatrixToClipboard(copyMatrixBtn);
+        });
+    }
+
+    // Bind Share BL Strategy button
+    const shareBtn = document.getElementById("btn-bl-share");
+    if (shareBtn) {
+        shareBtn.addEventListener("click", () => {
+            shareBlStrategy();
+        });
+    }
+
     // Render UI initial state
     renderBlackLittermanUI();
 }
 
+// Document-level delegated click handler for all Black-Litterman actions
+if (typeof document !== "undefined") {
+    document.addEventListener("click", (e) => {
+        const builderBtn = e.target.closest(".btn-copy-bl-weights-builder, #btn-bl-copy-builder, #btn-bl-copy-builder-quick");
+        if (builderBtn) {
+            copyBlWeightsToCustomBuilder(false);
+            return;
+        }
+        const eqBtn = e.target.closest(".btn-copy-bl-equilibrium-builder, #btn-bl-copy-eq-builder");
+        if (eqBtn) {
+            copyBlWeightsToCustomBuilder(true);
+            return;
+        }
+        const clipBtn = e.target.closest(".btn-copy-bl-weights-clipboard, #btn-bl-copy-clipboard, #btn-bl-copy-clipboard-quick");
+        if (clipBtn) {
+            copyBlWeightsToClipboard(false, clipBtn);
+            return;
+        }
+        const matrixBtn = e.target.closest("#btn-copy-bl-matrix");
+        if (matrixBtn) {
+            copyBlMatrixToClipboard(matrixBtn);
+            return;
+        }
+        const shareBtn = e.target.closest("#btn-bl-share");
+        if (shareBtn) {
+            shareBlStrategy();
+            return;
+        }
+    });
+}
+
 // Global window registrations
+window.BL_PORTFOLIO_PRESETS = BL_PORTFOLIO_PRESETS;
 window.solveBlackLittermanModel = solveBlackLittermanModel;
 window.renderBlackLittermanUI = renderBlackLittermanUI;
 window.backtestBlackLittermanPortfolio = backtestBlackLittermanPortfolio;
 window.switchBlPortfolio = switchBlPortfolio;
+window.setBlRiskAversion = setBlRiskAversion;
+window.setBlTau = setBlTau;
 window.synthesizeAiBlViews = synthesizeAiBlViews;
+window.copyBlWeightsToCustomBuilder = copyBlWeightsToCustomBuilder;
+window.copyBlWeightsToClipboard = copyBlWeightsToClipboard;
+window.copyBlMatrixToClipboard = copyBlMatrixToClipboard;
+window.shareBlStrategy = shareBlStrategy;
 window.initBlackLitterman = initBlackLitterman;

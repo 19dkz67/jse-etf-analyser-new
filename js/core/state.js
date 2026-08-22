@@ -60,6 +60,12 @@ export const state = {
     dividendSyncMode: "local",
     dripEnabled: true,
     pricesData: [],
+
+    // Guest & Cloud Session State (Onboarding UX Architecture)
+    isGuest: true,
+    guestPortfolioName: "My Custom Portfolio",
+    hasUnsavedGuestPortfolio: false,
+    cloudPortfolios: [],
 };
 
 // Hydrate customAllocations from localStorage on module load
@@ -85,6 +91,30 @@ export function notify(key) {
 
 export function saveCustomAllocations() {
     localStorage.setItem("jse_etf_custom_allocations", JSON.stringify(state.customAllocations));
+    state.hasUnsavedGuestPortfolio = Object.keys(state.customAllocations || {}).length > 0 && state.isGuest;
+}
+
+export function getGuestPortfolioSnapshot() {
+    const allocations = state.customAllocations || {};
+    const tickers = Object.keys(allocations);
+    const totalWeight = Object.values(allocations).reduce((a, b) => a + Number(b || 0), 0);
+    return {
+        name: state.guestPortfolioName || "My Custom Portfolio",
+        allocations,
+        tickers,
+        totalWeight,
+        hasAllocations: tickers.length > 0,
+        savedAt: new Date().toISOString()
+    };
+}
+
+export function markGuestPortfolioSaved(cloudPortfolio) {
+    state.hasUnsavedGuestPortfolio = false;
+    if (cloudPortfolio) {
+        if (!state.cloudPortfolios.find(p => p.id === cloudPortfolio.id)) {
+            state.cloudPortfolios.push(cloudPortfolio);
+        }
+    }
 }
 
 // Bind all state properties to window for global access across modules
@@ -113,7 +143,96 @@ Object.keys(state).forEach(key => {
     });
 });
 
+export function generateShareablePortfolioUrl(allocations = null, name = null) {
+    const allocs = allocations || state.customAllocations || {};
+    const pName = name || state.guestPortfolioName || "Custom Portfolio";
+    const entries = Object.entries(allocs).filter(([_, w]) => Number(w) > 0);
+    if (entries.length === 0) return window.location.origin + window.location.pathname;
+
+    const allocStr = entries.map(([ticker, w]) => `${ticker}:${Number(w).toFixed(0)}`).join(",");
+    const url = new URL(window.location.origin + window.location.pathname);
+    url.searchParams.set("alloc", allocStr);
+    url.searchParams.set("title", pName);
+    return url.toString();
+}
+
+export function parseSharedPortfolioUrl() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const allocStr = params.get("alloc");
+        const title = params.get("title") || "Shared Strategy";
+        if (!allocStr) return null;
+
+        const allocations = {};
+        const pairs = allocStr.split(",");
+        for (const pair of pairs) {
+            const [ticker, weightStr] = pair.split(":");
+            if (ticker && weightStr) {
+                const w = parseFloat(weightStr);
+                if (!isNaN(w) && w > 0) {
+                    allocations[ticker.trim().toUpperCase()] = w;
+                }
+            }
+        }
+
+        if (Object.keys(allocations).length === 0) return null;
+        return { name: title, allocations };
+    } catch (e) {
+        console.warn("Failed to parse shared portfolio URL params:", e);
+        return null;
+    }
+}
+
+export function exportPortfolioAsText(allocations = null, name = null) {
+    const allocs = allocations || state.customAllocations || {};
+    const pName = name || state.guestPortfolioName || "Custom Portfolio";
+    const entries = Object.entries(allocs).filter(([_, w]) => Number(w) > 0);
+    const totalAlloc = entries.reduce((acc, [_, w]) => acc + Number(w), 0);
+
+    let totalTer = 0;
+    let totalYield = 0;
+    let totalRet = 0;
+
+    entries.forEach(([ticker, w]) => {
+        const weightFrac = Number(w) / Math.max(1, totalAlloc);
+        const etf = (state.etfs || []).find(e => e.ticker === ticker);
+        if (etf) {
+            totalTer += (etf.ter || 0) * weightFrac;
+            totalYield += (etf.yield || 0) * weightFrac;
+            if (etf.r250 !== null && etf.r250 !== undefined) {
+                totalRet += etf.r250 * weightFrac;
+            }
+        }
+    });
+
+    const lines = [
+        `📊 **JSE ETF Strategy: ${pName}**`,
+        `🔗 View & Backtest: ${generateShareablePortfolioUrl(allocs, pName)}`,
+        ``,
+        `**Asset Allocations (Total: ${totalAlloc.toFixed(0)}%):**`,
+        ...entries.map(([ticker, w]) => {
+            const etf = (state.etfs || []).find(e => e.ticker === ticker);
+            const nameStr = etf ? ` (${etf.name})` : "";
+            return `- **${ticker}**: ${Number(w).toFixed(0)}%${nameStr}`;
+        }),
+        ``,
+        `**Key Portfolio Metrics:**`,
+        `- Expected 1Y Return: ${totalRet >= 0 ? '+' : ''}${totalRet.toFixed(1)}%`,
+        `- Dividend Yield: ${totalYield.toFixed(2)}%`,
+        `- Weighted TER Fee: ${totalTer.toFixed(2)}%`,
+        `- Modeled via JSE ETF Analyzer & Backtester`
+    ];
+
+    return lines.join("\n");
+}
+
 // Bind subscribe and notify globally for easy cross-module subscription
 window.subscribe = subscribe;
 window.notify = notify;
+window.saveCustomAllocations = saveCustomAllocations;
+window.getGuestPortfolioSnapshot = getGuestPortfolioSnapshot;
+window.markGuestPortfolioSaved = markGuestPortfolioSaved;
+window.generateShareablePortfolioUrl = generateShareablePortfolioUrl;
+window.parseSharedPortfolioUrl = parseSharedPortfolioUrl;
+window.exportPortfolioAsText = exportPortfolioAsText;
 

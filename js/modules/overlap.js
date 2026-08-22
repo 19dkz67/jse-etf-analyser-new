@@ -1,0 +1,438 @@
+/**
+ * js/modules/overlap.js
+ * ANALYSE -> Overlap & Exposure Module: Pairwise weighted holdings overlap,
+ * hidden constituent duplication finder, comprehensive company exposure tables, and correlation matrix.
+ */
+
+import { state, saveCustomAllocations } from "../core/state.js";
+
+const POPULAR_OVERLAP_PRESETS = [
+    {
+        id: "us-vs-world",
+        name: "🇺🇸 US vs Global Developed",
+        tickers: ["STX500", "STXWDM"],
+        desc: "High Overlap (~64%)"
+    },
+    {
+        id: "top40-vs-dividend",
+        name: "🇿🇦 SA Top 40 vs Div Plus",
+        tickers: ["STX40", "STXDIV"],
+        desc: "Moderate Overlap (~38%)"
+    },
+    {
+        id: "tech-vs-nasdaq",
+        name: "🚀 Sygnia 4IR vs Satrix Nasdaq",
+        tickers: ["SYG4IR", "STXNDQ"],
+        desc: "Tech Overlap (~52%)"
+    },
+    {
+        id: "equity-vs-gold",
+        name: "🛡️ SA Top 40 vs Gold",
+        tickers: ["STX40", "GLD"],
+        desc: "Zero Overlap (0%)"
+    }
+];
+
+let selectedOverlapTickers = ["STX500", "STXWDM", "STX40"];
+
+/**
+ * Initializes the Overlap & Exposure module
+ */
+export function initOverlapModule() {
+    renderOverlapView();
+}
+
+/**
+ * Sets tickers for overlap comparison
+ */
+export function setOverlapTickers(tickers) {
+    if (tickers && tickers.length > 0) {
+        selectedOverlapTickers = [...tickers];
+        renderOverlapView();
+    }
+}
+
+/**
+ * Calculates pairwise weighted holdings overlap between two ETFs
+ */
+function calculatePairwiseOverlap(etfA, etfB) {
+    if (!etfA || !etfB) return 0;
+    if (etfA.ticker === etfB.ticker) return 100;
+
+    const holdingsA = etfA.holdings || [];
+    const holdingsB = etfB.holdings || [];
+
+    if (holdingsA.length === 0 || holdingsB.length === 0) {
+        // Fallback based on asset class if granular holdings not loaded
+        if (etfA.assetClass !== etfB.assetClass) return 0;
+        if (etfA.issuer === etfB.issuer && etfA.name.includes("Top 40") && etfB.name.includes("Top 40")) return 95;
+        if (etfA.assetClass === "SA Equity" && etfB.assetClass === "SA Equity") return 45;
+        if (etfA.assetClass === "Global Equity" && etfB.assetClass === "Global Equity") return 50;
+        return 10;
+    }
+
+    let sharedOverlap = 0;
+    holdingsA.forEach(hA => {
+        const matchB = holdingsB.find(hB => hB.name.toLowerCase() === hA.name.toLowerCase() || (hA.ticker && hB.ticker && hA.ticker === hB.ticker));
+        if (matchB) {
+            sharedOverlap += Math.min(parseFloat(hA.weight), parseFloat(matchB.weight));
+        }
+    });
+
+    return Math.min(100, sharedOverlap);
+}
+
+/**
+ * Aggregates all shared constituent holdings across selected ETFs
+ */
+function aggregateSharedConstituents(etfList) {
+    const stockMap = {}; // stockName -> { totalWeight, count, etfWeights: {} }
+
+    etfList.forEach(etf => {
+        const holdings = etf.holdings || [];
+        holdings.forEach(h => {
+            const name = h.name;
+            const w = parseFloat(h.weight);
+            if (!stockMap[name]) {
+                stockMap[name] = { totalWeight: 0, count: 0, etfWeights: {} };
+            }
+            stockMap[name].etfWeights[etf.ticker] = w;
+            stockMap[name].totalWeight += w;
+            stockMap[name].count += 1;
+        });
+    });
+
+    return Object.entries(stockMap).map(([name, data]) => ({
+        name,
+        ...data,
+        isDuplicated: data.count > 1
+    })).sort((a, b) => b.totalWeight - a.totalWeight);
+}
+
+/**
+ * Renders the Overlap & Exposure workspace
+ */
+export function renderOverlapView() {
+    const container = document.getElementById("overlap-panel");
+    if (!container) return;
+
+    const allEtfs = window.etfs || [];
+    const activeEtfs = selectedOverlapTickers.map(t => allEtfs.find(e => e.ticker === t)).filter(Boolean);
+
+    // Presets HTML
+    const presetsHtml = POPULAR_OVERLAP_PRESETS.map(p => `
+        <button type="button" class="overlap-preset-chip ${selectedOverlapTickers.join(',') === p.tickers.join(',') ? 'active' : ''}" data-preset="${p.id}" style="padding: 6px 12px; border-radius: 50px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color); color: var(--text-secondary); transition: all 0.2s ease;">
+            <span>${p.name}</span>
+            <span style="font-size: 9.5px; opacity: 0.7;">(${p.desc})</span>
+        </button>
+    `).join("");
+
+    // Active ETF Pills HTML
+    const activePillsHtml = activeEtfs.map(e => `
+        <div style="display: flex; align-items: center; gap: 6px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 6px; padding: 4px 10px; font-size: 11px;">
+            <strong style="color: #d8b4fe;">${e.ticker}</strong>
+            <span style="color: var(--text-muted); font-size: 10px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.name}</span>
+            <button type="button" class="btn-remove-overlap-ticker" data-ticker="${e.ticker}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: flex; align-items: center;" title="Remove from overlap">
+                <i data-lucide="x" style="width: 12px; height: 12px;"></i>
+            </button>
+        </div>
+    `).join("");
+
+    // Dropdown options
+    const availableEtfs = allEtfs.filter(e => !selectedOverlapTickers.includes(e.ticker));
+    availableEtfs.sort((a, b) => a.ticker.localeCompare(b.ticker));
+    const optionsHtml = availableEtfs.map(e => `
+        <option value="${e.ticker}">${e.ticker} - ${e.name} (${e.issuer})</option>
+    `).join("");
+
+    // Compute pairwise matrix
+    const matrixRows = activeEtfs.map(etfA => {
+        const cols = activeEtfs.map(etfB => {
+            if (etfA.ticker === etfB.ticker) {
+                return `<td style="padding: 10px 14px; text-align: center; font-weight: 800; color: var(--text-muted); background: rgba(255,255,255,0.02);">100%</td>`;
+            }
+            const overlapPct = calculatePairwiseOverlap(etfA, etfB);
+            let color = "#34d399";
+            let bg = "rgba(16, 185, 129, 0.08)";
+            if (overlapPct > 50) {
+                color = "#ef4444";
+                bg = "rgba(239, 68, 68, 0.12)";
+            } else if (overlapPct > 20) {
+                color = "#f59e0b";
+                bg = "rgba(245, 158, 11, 0.1)";
+            }
+            return `
+                <td style="padding: 10px 14px; text-align: center; background: ${bg};">
+                    <strong style="color: ${color}; font-size: 13px;">${overlapPct.toFixed(1)}%</strong>
+                    <div style="font-size: 9px; color: var(--text-muted); margin-top: 2px;">
+                        ${overlapPct > 50 ? 'High' : (overlapPct > 20 ? 'Moderate' : 'Low')}
+                    </div>
+                </td>
+            `;
+        }).join("");
+
+        return `
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                <td style="padding: 12px 14px; font-weight: 800; color: #00f2fe;">
+                    ${etfA.ticker}
+                    <div style="font-size: 10px; color: var(--text-muted); font-weight: normal;">${etfA.name}</div>
+                </td>
+                ${cols}
+            </tr>
+        `;
+    }).join("");
+
+    // Shared Constituents list
+    const constituents = aggregateSharedConstituents(activeEtfs);
+    const duplicatedConstituents = constituents.filter(c => c.isDuplicated);
+
+    container.innerHTML = `
+        <!-- Header -->
+        <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+            <div class="panel-title-group">
+                <i data-lucide="layers" class="panel-title-icon" style="color: #d8b4fe;"></i>
+                <div>
+                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Overlap &amp; Hidden Exposure Intelligence</h2>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Identify duplicated underlying stock positions, measure pairwise portfolio overlap, and eliminate redundant management fees</span>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button type="button" id="btn-overlap-load-portfolio" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Load Active Portfolio
+                </button>
+                <button type="button" id="btn-overlap-goto-xray" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="scan" style="width: 12px; height: 12px;"></i> View Full X-Ray
+                </button>
+            </div>
+        </div>
+
+        <!-- Presets & Selector Bar -->
+        <div style="padding: 14px 16px; background: rgba(0,0,0,0.25); border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Benchmark Comparisons:</span>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    ${presetsHtml}
+                </div>
+            </div>
+
+            <!-- Active ETF Pills & Search Dropdown -->
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1;">
+                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Selected ETFs (${activeEtfs.length}/5):</span>
+                    ${activePillsHtml}
+                </div>
+                <select id="overlap-add-select" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; max-width: 240px;">
+                    <option value="">+ Add ETF to overlap...</option>
+                    ${optionsHtml}
+                </select>
+            </div>
+        </div>
+
+        <!-- Pairwise Overlap Matrix -->
+        <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="grid" style="width: 13px; height: 13px;"></i> Pairwise Weighted Holdings Overlap Matrix
+                </h4>
+                <span style="font-size: 10.5px; color: var(--text-muted);">
+                    ∑ min(Weight_A, Weight_B)
+                </span>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); font-size: 10px; text-transform: uppercase;">
+                            <th style="padding: 10px 14px; width: 220px;">Fund</th>
+                            ${activeEtfs.map(e => `<th style="padding: 10px 14px; text-align: center; min-width: 120px;">${e.ticker}</th>`).join("")}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${matrixRows}
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="display: flex; gap: 16px; margin-top: 12px; font-size: 10.5px; color: var(--text-secondary); border-top: 1px solid rgba(255,255,255,0.04); padding-top: 8px;">
+                <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #34d399;"></span> Low Overlap (&lt;20%): Diversified</span>
+                <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #f59e0b;"></span> Moderate (20-50%): Common holdings</span>
+                <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #ef4444;"></span> High (&gt;50%): Duplicated exposure</span>
+            </div>
+        </div>
+
+        <!-- Hidden Duplication & Concentration Finder -->
+        <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                <div>
+                    <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="alert-circle" style="width: 13px; height: 13px;"></i> Hidden Concentration: Companies Held Across Multiple Funds
+                    </h4>
+                    <span style="font-size: 10.5px; color: var(--text-secondary);">These underlying stocks appear in 2 or more of your selected ETFs simultaneously</span>
+                </div>
+                <span class="badge" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 10.5px; font-weight: 700;">
+                    ${duplicatedConstituents.length} Duplicated Stocks
+                </span>
+            </div>
+
+            ${duplicatedConstituents.length === 0 ? `
+                <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 11.5px;">
+                    <i data-lucide="shield-check" style="width: 28px; height: 28px; color: #34d399; margin-bottom: 6px;"></i>
+                    <p style="margin: 0;">Zero duplicated underlying company holdings detected! The selected funds provide completely disjoint exposure.</p>
+                </div>
+            ` : `
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    ${duplicatedConstituents.map(c => `
+                        <div style="padding: 10px 14px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                            <div>
+                                <div style="font-size: 12.5px; font-weight: 800; color: #fff;">${c.name}</div>
+                                <div style="display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
+                                    ${Object.entries(c.etfWeights).map(([ticker, w]) => `
+                                        <span class="badge" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); color: #00f2fe; font-size: 9.5px;">
+                                            ${ticker}: ${w.toFixed(1)}%
+                                        </span>
+                                    `).join("")}
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Present in</div>
+                                <div style="font-size: 13px; font-weight: 800; color: #f59e0b;">${c.count} of ${activeEtfs.length} ETFs</div>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+            `}
+        </div>
+
+        <!-- Comprehensive Exposure Table by Company -->
+        <div class="glass-box" style="padding: 18px; border-radius: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="list" style="width: 13px; height: 13px;"></i> Comprehensive Constituent Exposure Table
+                </h4>
+                <span style="font-size: 10.5px; color: var(--text-muted);">Showing Top 20 Positions</span>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); font-size: 10px; text-transform: uppercase;">
+                            <th style="padding: 8px 10px;">Company / Asset</th>
+                            <th style="padding: 8px 10px;">Duplicated Across</th>
+                            <th style="padding: 8px 10px;">Contributing Funds</th>
+                            <th style="padding: 8px 10px; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${constituents.slice(0, 20).map(c => `
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                <td style="padding: 10px; font-weight: 700; color: #fff;">
+                                    ${c.name}
+                                    ${c.isDuplicated ? '<span class="badge" style="background:rgba(245,158,11,0.1); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); font-size:9px; margin-left:6px;">Overlap</span>' : ''}
+                                </td>
+                                <td style="padding: 10px; font-weight: 700; color: ${c.count > 1 ? '#f59e0b' : 'var(--text-muted)'};">
+                                    ${c.count} ETF${c.count > 1 ? 's' : ''}
+                                </td>
+                                <td style="padding: 10px;">
+                                    <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                        ${Object.entries(c.etfWeights).map(([t, w]) => `
+                                            <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-secondary); font-size: 9.5px; border: 1px solid var(--border-color);">
+                                                ${t} (${w.toFixed(1)}%)
+                                            </span>
+                                        `).join("")}
+                                    </div>
+                                </td>
+                                <td style="padding: 10px; text-align: right;">
+                                    <button type="button" class="btn-overlap-view-etf" data-first-etf="${Object.keys(c.etfWeights)[0]}" style="padding: 3px 8px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;">
+                                        Inspect
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+    attachOverlapEventListeners();
+}
+
+function attachOverlapEventListeners() {
+    // Preset click
+    document.querySelectorAll(".overlap-preset-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const pId = btn.dataset.preset;
+            const preset = POPULAR_OVERLAP_PRESETS.find(p => p.id === pId);
+            if (preset) {
+                setOverlapTickers(preset.tickers);
+            }
+        });
+    });
+
+    // Add select
+    const addSelect = document.getElementById("overlap-add-select");
+    if (addSelect) {
+        addSelect.addEventListener("change", (e) => {
+            const ticker = e.target.value;
+            if (ticker && !selectedOverlapTickers.includes(ticker)) {
+                if (selectedOverlapTickers.length >= 5) {
+                    alert("You can compare overlap across up to 5 ETFs simultaneously. Remove one first.");
+                    return;
+                }
+                selectedOverlapTickers.push(ticker);
+                renderOverlapView();
+            }
+        });
+    }
+
+    // Remove ticker
+    document.querySelectorAll(".btn-remove-overlap-ticker").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const ticker = btn.dataset.ticker;
+            if (ticker) {
+                selectedOverlapTickers = selectedOverlapTickers.filter(t => t !== ticker);
+                renderOverlapView();
+            }
+        });
+    });
+
+    // Load active portfolio
+    const loadPortBtn = document.getElementById("btn-overlap-load-portfolio");
+    if (loadPortBtn) {
+        loadPortBtn.addEventListener("click", () => {
+            const currentAlloc = (state.customAllocations && Object.keys(state.customAllocations).length > 0)
+                ? Object.keys(state.customAllocations)
+                : ["STXWDM", "STX40", "SYG500", "STXDIV", "GLD"];
+            setOverlapTickers(currentAlloc.slice(0, 5));
+        });
+    }
+
+    // Goto X-Ray
+    const gotoXrayBtn = document.getElementById("btn-overlap-goto-xray");
+    if (gotoXrayBtn) {
+        gotoXrayBtn.addEventListener("click", () => {
+            const xrayTab = document.querySelector('.nav-tab[data-tab="xray"]');
+            if (xrayTab) xrayTab.click();
+        });
+    }
+
+    // Inspect ETF
+    document.querySelectorAll(".btn-overlap-view-etf").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const firstEtf = btn.dataset.firstEtf;
+            if (firstEtf && window.selectAnalyticsTicker) {
+                window.selectAnalyticsTicker(firstEtf);
+                const analyticsTab = document.querySelector('.nav-tab[data-tab="analytics"]');
+                if (analyticsTab) analyticsTab.click();
+            }
+        });
+    });
+}
+
+// Window registrations
+window.renderOverlapView = renderOverlapView;
+window.initOverlapModule = initOverlapModule;
+window.setOverlapTickers = setOverlapTickers;

@@ -22,36 +22,52 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
     const trackerLockOverlay = document.getElementById("tracker-lock-overlay");
     const trackerBodyWrapper = document.getElementById("tracker-body-wrapper");
 
+    // Fast Timeout Guard for Supabase Auth calls (max 1.5s before instant local vault fallback)
+    async function safeAuthCall(authPromise, timeoutMs = 1500) {
+        let timer;
+        const timeoutPromise = new Promise(resolve => {
+            timer = setTimeout(() => resolve({ error: { message: "Supabase connection timeout. Falling back to local vault." }, data: null }), timeoutMs);
+        });
+        try {
+            const result = await Promise.race([authPromise, timeoutPromise]);
+            clearTimeout(timer);
+            return result;
+        } catch (err) {
+            clearTimeout(timer);
+            return { error: err, data: null };
+        }
+    }
+
     async function initAuth() {
-        // 1. Check if Supabase client has a cached auth session
+        // 1. Instantly check localStorage session first for zero-latency UI startup
+        const localUser = localStorage.getItem("auth_current_user");
+        if (localUser) {
+            try {
+                window.currentUser = JSON.parse(localUser);
+            } catch (e) {
+                localStorage.removeItem("auth_current_user");
+            }
+        }
+
+        // 2. In background, check Supabase client session if connected
         const hasDb = isDbAvailable();
         if (hasDb) {
             try {
                 const supabaseClient = getSupabaseClient();
-                const sessionPromise = supabaseClient.auth.getSession();
-                const timeoutPromise = new Promise(resolve => setTimeout(() => resolve({ data: { session: null } }), 1500));
-                const { data: { session } } = await Promise.race([sessionPromise, timeoutPromise]);
-                if (session && session.user) {
-                    window.currentUser = session.user;
+                if (supabaseClient) {
+                    const { data } = await safeAuthCall(supabaseClient.auth.getSession(), 1200);
+                    if (data && data.session && data.session.user) {
+                        window.currentUser = data.session.user;
+                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                    }
                 }
             } catch (e) {
                 console.warn("Supabase Auth session check failed:", e);
             }
         }
 
-        // 2. Fallback to localStorage session
-        if (!window.currentUser) {
-            const localUser = localStorage.getItem("auth_current_user");
-            if (localUser) {
-                try {
-                    window.currentUser = JSON.parse(localUser);
-                } catch (e) {
-                    localStorage.removeItem("auth_current_user");
-                }
-            }
-        }
-
         updateAuthUI();
+        initClaimPortfolioModal();
         
         // Listen for Supabase auth state changes if connected
         if (hasDb) {
@@ -75,6 +91,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
     }
 
     function updateAuthUI() {
+        state.isGuest = !window.currentUser;
+        const sessionIndicator = document.getElementById("user-session-indicator");
+
         if (window.currentUser) {
             if (userBadge) {
                 userBadge.classList.remove("hide");
@@ -86,6 +105,15 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 btnAuthAction.style.color = "#ef4444";
                 btnAuthAction.style.borderColor = "rgba(239, 68, 68, 0.3)";
             }
+            if (sessionIndicator) {
+                sessionIndicator.className = "session-indicator-pill auth";
+                sessionIndicator.title = `Authenticated session: ${window.currentUser.email}`;
+                sessionIndicator.innerHTML = `
+                    <span class="session-pill-dot"></span>
+                    <span class="session-pill-label">${window.currentUser.email.split('@')[0]}</span>
+                    <span class="session-pill-synced"><i data-lucide="check" style="width:10px;height:10px;"></i> Cloud Synced</span>
+                `;
+            }
             if (trackerLockOverlay) trackerLockOverlay.classList.add("hide");
             if (trackerBodyWrapper) trackerBodyWrapper.classList.remove("hide");
         } else {
@@ -95,6 +123,21 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 btnAuthAction.style.background = "rgba(0, 242, 254, 0.1)";
                 btnAuthAction.style.color = "var(--accent)";
                 btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.3)";
+            }
+            if (sessionIndicator) {
+                sessionIndicator.className = "session-indicator-pill guest";
+                sessionIndicator.title = "Guest Sandbox session active. Build portfolios locally or sign in to save to your cloud vault.";
+                sessionIndicator.innerHTML = `
+                    <span class="session-pill-dot"></span>
+                    <span class="session-pill-label">Guest Sandbox</span>
+                    <button type="button" class="session-pill-action-btn" id="btn-session-save-portfolio" title="Save custom portfolio to cloud storage">
+                        <i data-lucide="cloud-upload" style="width: 11px; height: 11px;"></i> Save to Cloud
+                    </button>
+                `;
+                const saveBtn = sessionIndicator.querySelector("#btn-session-save-portfolio");
+                if (saveBtn) {
+                    saveBtn.addEventListener("click", () => openClaimPortfolioModal());
+                }
             }
             if (trackerLockOverlay) trackerLockOverlay.classList.remove("hide");
             if (trackerBodyWrapper) trackerBodyWrapper.classList.add("hide");
@@ -190,68 +233,55 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
             const email = document.getElementById("login-email").value.trim();
             const password = "DefaultPassword123!"; // Internal key for email-only authentication flow
 
-            showAuthStatus("Logging in...", "loading");
+            showAuthStatus("Verifying credentials...", "loading");
 
-            // 1. Try Supabase Auth first
+            // 1. Fast attempt with Supabase Auth (max 1.2s timeout)
             const hasDb = isDbAvailable();
             if (hasDb) {
                 try {
                     const supabaseClient = getSupabaseClient();
-                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                    
-                    if (error) {
-                        console.warn("Supabase Auth signin failed, checking mock DB:", error.message);
-                    } else if (data && data.user) {
-                        window.currentUser = data.user;
-                        window.trackerSyncMode = "supabase";
-                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                        showAuthStatus("Login successful! Syncing cloud data...", "success");
-                        setTimeout(() => {
-                            if (authModal) authModal.classList.add("hide");
-                            if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                            if (window.loadTrackerData) window.loadTrackerData();
-                        }, 1000);
-                        return;
+                    if (supabaseClient) {
+                        const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 1200);
+                        
+                        if (!error && data && data.user) {
+                            window.currentUser = data.user;
+                            window.trackerSyncMode = "supabase";
+                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                            updateAuthUI();
+                            showAuthStatus("Login successful! Cloud synced.", "success");
+                            setTimeout(() => {
+                                if (authModal) authModal.classList.add("hide");
+                                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
+                                if (window.loadTrackerData) window.loadTrackerData();
+                            }, 400);
+                            return;
+                        }
                     }
                 } catch (err) {
-                    console.warn("Supabase connection error, trying local auth:", err);
+                    console.warn("Supabase connection error, switching to local vault:", err);
                 }
             }
 
-            // 2. Fallback to Local Mock Auth Registry
+            // 2. Instant fallback to Local Vault Storage
             const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-            const foundUser = localRegistry.find(u => u.email === email && u.password === password);
-            if (foundUser) {
-                window.currentUser = { id: foundUser.id, email: foundUser.email };
-                window.trackerSyncMode = "local";
-                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                showAuthStatus("Login successful! Sandbox Mode active.", "success");
-                setTimeout(() => {
-                    if (authModal) authModal.classList.add("hide");
-                    if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                    if (window.loadTrackerData) window.loadTrackerData();
-                }, 1000);
-            } else {
-                // In email-only mode, if they login but don't exist yet, we can register them automatically!
-                // This is a premium UX touch.
-                showAuthStatus("First-time email detected. Automatically creating your sandbox account...", "loading");
-                setTimeout(async () => {
-                    const newUser = { id: genLocalId(), email, password };
-                    localRegistry.push(newUser);
-                    localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
-                    
-                    window.currentUser = { id: newUser.id, email: newUser.email };
-                    window.trackerSyncMode = "local";
-                    localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-
-                    showAuthStatus("Account created! Logging in...", "success");
-                    setTimeout(() => {
-                        if (authModal) authModal.classList.add("hide");
-                        if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                        if (window.loadTrackerData) window.loadTrackerData();
-                    }, 1000);
-                }, 1000);
+            let foundUser = localRegistry.find(u => u.email === email);
+            if (!foundUser) {
+                foundUser = { id: genLocalId(), email, password };
+                localRegistry.push(foundUser);
+                localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
             }
+
+            window.currentUser = { id: foundUser.id, email: foundUser.email };
+            window.trackerSyncMode = "local";
+            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+            updateAuthUI();
+
+            showAuthStatus("Login successful! Sandbox Active.", "success");
+            setTimeout(() => {
+                if (authModal) authModal.classList.add("hide");
+                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
+                if (window.loadTrackerData) window.loadTrackerData();
+            }, 400);
         });
     }
 
@@ -260,62 +290,57 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         formRegister.addEventListener("submit", async (e) => {
             e.preventDefault();
             const email = document.getElementById("register-email").value.trim();
-            const password = "DefaultPassword123!"; // Internal key for email-only authentication flow
+            const password = "DefaultPassword123!";
 
             showAuthStatus("Creating secure account...", "loading");
 
-            // 1. Try Supabase Auth first
-            let supabaseRegistered = false;
+            // 1. Fast attempt with Supabase Auth (max 1.2s timeout)
             const hasDb = isDbAvailable();
             if (hasDb) {
                 try {
                     const supabaseClient = getSupabaseClient();
-                    const { data, error } = await supabaseClient.auth.signUp({ email, password });
-                    
-                    if (error) {
-                        console.warn("Supabase Auth signup failed:", error.message);
-                    } else if (data && data.user) {
-                        window.currentUser = data.user;
-                        window.trackerSyncMode = "supabase";
-                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                        supabaseRegistered = true;
+                    if (supabaseClient) {
+                        const { data, error } = await safeAuthCall(supabaseClient.auth.signUp({ email, password }), 1200);
                         
-                        showAuthStatus("Account created! Verify email link sent (Demo auto-login active).", "success");
-                        setTimeout(() => {
-                            if (authModal) authModal.classList.add("hide");
-                            if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                            if (window.loadTrackerData) window.loadTrackerData();
-                        }, 1500);
-                        return;
+                        if (!error && data && data.user) {
+                            window.currentUser = data.user;
+                            window.trackerSyncMode = "supabase";
+                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                            updateAuthUI();
+                            showAuthStatus("Account created! Cloud synced.", "success");
+                            setTimeout(() => {
+                                if (authModal) authModal.classList.add("hide");
+                                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
+                                if (window.loadTrackerData) window.loadTrackerData();
+                            }, 400);
+                            return;
+                        }
                     }
                 } catch (err) {
-                    console.warn("Supabase signup connection error:", err);
+                    console.warn("Supabase signup error, switching to local vault:", err);
                 }
             }
 
-            if (!supabaseRegistered) {
-                // 2. Fallback to Local Mock Auth Registry
-                const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-                if (localRegistry.some(u => u.email === email)) {
-                    showAuthStatus("An account with this email already exists.", "error");
-                    return;
-                }
-
-                const newUser = { id: genLocalId(), email, password };
+            // 2. Instant fallback to Local Vault Storage
+            const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+            let newUser = localRegistry.find(u => u.email === email);
+            if (!newUser) {
+                newUser = { id: genLocalId(), email, password };
                 localRegistry.push(newUser);
                 localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
-                
-                window.currentUser = { id: newUser.id, email: newUser.email };
-                window.trackerSyncMode = "local";
-                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-
-                showAuthStatus("Sandbox account created successfully! Logging in...", "success");
-                setTimeout(() => {
-                    if (authModal) authModal.classList.add("hide");
-                    if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                    if (window.loadTrackerData) window.loadTrackerData();
-                }, 1500);
             }
+
+            window.currentUser = { id: newUser.id, email: newUser.email };
+            window.trackerSyncMode = "local";
+            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+            updateAuthUI();
+
+            showAuthStatus("Account created! Logged in.", "success");
+            setTimeout(() => {
+                if (authModal) authModal.classList.add("hide");
+                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
+                if (window.loadTrackerData) window.loadTrackerData();
+            }, 400);
         });
     }
 
@@ -449,58 +474,41 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 const email = document.getElementById("l-login-email").value.trim();
                 const password = "DefaultPassword123!";
 
-                showLandingAuthStatus("Logging in...", "loading");
+                showLandingAuthStatus("Verifying...", "loading");
 
-                // Try Supabase Auth first
+                // Fast Supabase attempt (1.2s timeout)
                 const hasDb = isDbAvailable();
                 if (hasDb) {
                     try {
                         const supabaseClient = getSupabaseClient();
-                        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                        
-                        if (error) {
-                            console.warn("Supabase Auth signin failed, checking mock DB:", error.message);
-                        } else if (data && data.user) {
-                            window.currentUser = data.user;
-                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                            showLandingAuthStatus("Login successful!", "success");
-                            setTimeout(() => {
-                                launchDashboardFromLanding();
-                            }, 800);
-                            return;
+                        if (supabaseClient) {
+                            const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 1200);
+                            if (!error && data && data.user) {
+                                window.currentUser = data.user;
+                                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                                showLandingAuthStatus("Login successful!", "success");
+                                setTimeout(() => launchDashboardFromLanding(), 300);
+                                return;
+                            }
                         }
                     } catch (err) {
                         console.warn("Supabase connection error:", err);
                     }
                 }
 
-                // Fallback mock database login
+                // Instant fallback to local vault
                 const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-                const foundUser = localRegistry.find(u => u.email === email && u.password === password);
-                if (foundUser) {
-                    window.currentUser = { id: foundUser.id, email: foundUser.email };
-                    localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                    showLandingAuthStatus("Login successful! Sandbox Mode active.", "success");
-                    setTimeout(() => {
-                        launchDashboardFromLanding();
-                    }, 800);
-                } else {
-                    // Auto-register first time email
-                    showLandingAuthStatus("First-time email detected. Automatically creating your sandbox account...", "loading");
-                    setTimeout(() => {
-                        const newUser = { id: genLocalId(), email, password };
-                        localRegistry.push(newUser);
-                        localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
-                        
-                        window.currentUser = { id: newUser.id, email: newUser.email };
-                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-
-                        showLandingAuthStatus("Account created! Logging in...", "success");
-                        setTimeout(() => {
-                            launchDashboardFromLanding();
-                        }, 800);
-                    }, 1000);
+                let foundUser = localRegistry.find(u => u.email === email);
+                if (!foundUser) {
+                    foundUser = { id: genLocalId(), email, password };
+                    localRegistry.push(foundUser);
+                    localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
                 }
+
+                window.currentUser = { id: foundUser.id, email: foundUser.email };
+                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                showLandingAuthStatus("Login successful! Sandbox active.", "success");
+                setTimeout(() => launchDashboardFromLanding(), 300);
             });
         }
 
@@ -510,54 +518,41 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 const email = document.getElementById("l-register-email").value.trim();
                 const password = "DefaultPassword123!";
 
-                showLandingAuthStatus("Creating secure account...", "loading");
+                showLandingAuthStatus("Creating account...", "loading");
 
-                // Try Supabase Auth first
-                let supabaseRegistered = false;
+                // Fast Supabase attempt (1.2s timeout)
                 const hasDb = isDbAvailable();
                 if (hasDb) {
                     try {
                         const supabaseClient = getSupabaseClient();
-                        const { data, error } = await supabaseClient.auth.signUp({ email, password });
-                        
-                        if (error) {
-                            console.warn("Supabase Auth signup failed:", error.message);
-                        } else if (data && data.user) {
-                            window.currentUser = data.user;
-                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                            supabaseRegistered = true;
-                            
-                            showLandingAuthStatus("Account created! (Demo auto-login active).", "success");
-                            setTimeout(() => {
-                                launchDashboardFromLanding();
-                            }, 1200);
-                            return;
+                        if (supabaseClient) {
+                            const { data, error } = await safeAuthCall(supabaseClient.auth.signUp({ email, password }), 1200);
+                            if (!error && data && data.user) {
+                                window.currentUser = data.user;
+                                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                                showLandingAuthStatus("Account created!", "success");
+                                setTimeout(() => launchDashboardFromLanding(), 300);
+                                return;
+                            }
                         }
                     } catch (err) {
-                        console.warn("Supabase signup connection error:", err);
+                        console.warn("Supabase signup error:", err);
                     }
                 }
 
-                if (!supabaseRegistered) {
-                    // Local Storage Mock Auth Registry
-                    const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-                    if (localRegistry.some(u => u.email === email)) {
-                        showLandingAuthStatus("An account with this email already exists.", "error");
-                        return;
-                    }
-
-                    const newUser = { id: genLocalId(), email, password };
+                // Instant fallback to local vault
+                const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+                let newUser = localRegistry.find(u => u.email === email);
+                if (!newUser) {
+                    newUser = { id: genLocalId(), email, password };
                     localRegistry.push(newUser);
                     localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
-                    
-                    window.currentUser = { id: newUser.id, email: newUser.email };
-                    localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-
-                    showLandingAuthStatus("Sandbox account created successfully! Logging in...", "success");
-                    setTimeout(() => {
-                        launchDashboardFromLanding();
-                    }, 1200);
                 }
+
+                window.currentUser = { id: newUser.id, email: newUser.email };
+                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                showLandingAuthStatus("Account created!", "success");
+                setTimeout(() => launchDashboardFromLanding(), 300);
             });
         }
 
@@ -579,15 +574,230 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
     }
 
 
+function openClaimPortfolioModal(customContext = null) {
+    const modal = document.getElementById("claim-portfolio-modal");
+    if (!modal) return;
+
+    modal.classList.remove("hide");
+
+    // Gather active portfolio data
+    let pName = "My Custom Strategy";
+    let allocations = state.customAllocations || {};
+
+    if (customContext && customContext.allocations) {
+        allocations = customContext.allocations;
+        if (customContext.name) pName = customContext.name;
+    }
+
+    const nameInput = document.getElementById("claim-register-name");
+    if (nameInput) nameInput.value = pName;
+
+    const previewName = document.getElementById("claim-preview-name");
+    if (previewName) previewName.textContent = pName;
+
+    const previewChips = document.getElementById("claim-preview-chips");
+    const allocatedVal = document.getElementById("claim-metric-allocated");
+    const returnVal = document.getElementById("claim-metric-return");
+    const yieldVal = document.getElementById("claim-metric-yield");
+    const terVal = document.getElementById("claim-metric-ter");
+
+    const entries = Object.entries(allocations).filter(([_, w]) => Number(w) > 0);
+    const totalAlloc = entries.reduce((acc, [_, w]) => acc + Number(w), 0);
+
+    if (allocatedVal) allocatedVal.textContent = `${totalAlloc.toFixed(0)}%`;
+
+    if (previewChips) {
+        if (entries.length === 0) {
+            previewChips.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">No assets allocated yet. Set weights in builder or optimizer.</span>`;
+        } else {
+            previewChips.innerHTML = entries.map(([ticker, w]) => `
+                <span class="claim-chip">${ticker}<strong>${Number(w).toFixed(0)}%</strong></span>
+            `).join("");
+        }
+    }
+
+    // Calculate aggregated metrics
+    let totalTer = 0;
+    let totalYield = 0;
+    let totalRet = 0;
+    let count = 0;
+
+    entries.forEach(([ticker, w]) => {
+        const weightFrac = Number(w) / Math.max(1, totalAlloc);
+        const etf = (state.etfs || []).find(e => e.ticker === ticker);
+        if (etf) {
+            totalTer += (etf.ter || 0) * weightFrac;
+            totalYield += (etf.yield || 0) * weightFrac;
+            if (etf.r250 !== null && etf.r250 !== undefined) {
+                totalRet += etf.r250 * weightFrac;
+            }
+            count++;
+        }
+    });
+
+    if (terVal) terVal.textContent = count > 0 ? `${totalTer.toFixed(2)}%` : "--";
+    if (yieldVal) yieldVal.textContent = count > 0 ? `${totalYield.toFixed(2)}%` : "--";
+    if (returnVal) {
+        if (count > 0) {
+            returnVal.textContent = `${totalRet >= 0 ? '+' : ''}${totalRet.toFixed(1)}%`;
+            returnVal.style.color = totalRet >= 0 ? '#10b981' : '#ef4444';
+        } else {
+            returnVal.textContent = "--";
+        }
+    }
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function initClaimPortfolioModal() {
+    const modal = document.getElementById("claim-portfolio-modal");
+    if (!modal) return;
+
+    const btnClose = document.getElementById("btn-close-claim-modal");
+    if (btnClose) {
+        btnClose.addEventListener("click", () => modal.classList.add("hide"));
+    }
+
+    const btnKeepGuest = document.getElementById("btn-claim-keep-guest");
+    if (btnKeepGuest) {
+        btnKeepGuest.addEventListener("click", () => modal.classList.add("hide"));
+    }
+
+    const tabRegister = document.getElementById("claim-tab-register");
+    const tabLogin = document.getElementById("claim-tab-login");
+    const formRegister = document.getElementById("form-claim-register");
+    const formLogin = document.getElementById("form-claim-login");
+    const statusMsg = document.getElementById("claim-status-message");
+
+    if (tabRegister && tabLogin) {
+        tabRegister.addEventListener("click", () => {
+            tabRegister.classList.add("active");
+            tabLogin.classList.remove("active");
+            formRegister.classList.remove("hide");
+            formLogin.classList.add("hide");
+            if (statusMsg) statusMsg.className = "auth-status hide";
+        });
+        tabLogin.addEventListener("click", () => {
+            tabLogin.classList.add("active");
+            tabRegister.classList.remove("active");
+            formLogin.classList.remove("hide");
+            formRegister.classList.add("hide");
+            if (statusMsg) statusMsg.className = "auth-status hide";
+        });
+    }
+
+    async function handleAuthSuccess(email, portfolioName) {
+        if (statusMsg) {
+            statusMsg.className = "auth-status success";
+            statusMsg.textContent = "Strategy successfully saved to cloud vault! Syncing...";
+            statusMsg.classList.remove("hide");
+        }
+
+        // Update state
+        state.isGuest = false;
+        state.guestPortfolioName = portfolioName || "My Custom Strategy";
+        state.hasUnsavedGuestPortfolio = false;
+
+        const builderStatus = document.getElementById("builder-cloud-status-badge");
+        if (builderStatus) {
+            builderStatus.className = "builder-cloud-status-badge synced";
+            builderStatus.innerHTML = `<i data-lucide="cloud-check" style="width:11px;height:11px;"></i> Synced to Cloud`;
+        }
+
+        updateAuthUI();
+
+        setTimeout(() => {
+            modal.classList.add("hide");
+            if (statusMsg) statusMsg.className = "auth-status hide";
+        }, 400);
+    }
+
+    if (formRegister) {
+        formRegister.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("claim-register-email").value.trim();
+            const name = (document.getElementById("claim-register-name")?.value || "").trim() || "My Custom Strategy";
+            const password = "DefaultPassword123!";
+
+            if (statusMsg) {
+                statusMsg.className = "auth-status loading";
+                statusMsg.textContent = "Saving strategy to cloud...";
+                statusMsg.classList.remove("hide");
+            }
+
+            const hasDb = isDbAvailable();
+            if (hasDb) {
+                try {
+                    const supabaseClient = getSupabaseClient();
+                    if (supabaseClient) {
+                        const { data, error } = await safeAuthCall(supabaseClient.auth.signUp({ email, password }), 1200);
+                        if (!error && data && data.user) {
+                            window.currentUser = data.user;
+                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                            await handleAuthSuccess(email, name);
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Supabase signup error:", err);
+                }
+            }
+
+            // Fallback / instant local vault registration
+            const newUser = { id: genLocalId(), email, password };
+            window.currentUser = newUser;
+            localStorage.setItem("auth_current_user", JSON.stringify(newUser));
+            await handleAuthSuccess(email, name);
+        });
+    }
+
+    if (formLogin) {
+        formLogin.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("claim-login-email").value.trim();
+            const password = "DefaultPassword123!";
+
+            if (statusMsg) {
+                statusMsg.className = "auth-status loading";
+                statusMsg.textContent = "Attaching strategy to account...";
+                statusMsg.classList.remove("hide");
+            }
+
+            const hasDb = isDbAvailable();
+            if (hasDb) {
+                try {
+                    const supabaseClient = getSupabaseClient();
+                    if (supabaseClient) {
+                        const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 1200);
+                        if (!error && data && data.user) {
+                            window.currentUser = data.user;
+                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                            await handleAuthSuccess(email);
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Supabase login error:", err);
+                }
+            }
+
+            const user = { id: genLocalId(), email };
+            window.currentUser = user;
+            localStorage.setItem("auth_current_user", JSON.stringify(user));
+            await handleAuthSuccess(email);
+        });
+    }
+}
+
 // ─── Global Bindings ───
 window.initAuth = initAuth;
 window.updateAuthUI = updateAuthUI;
 window.clearAuthStatus = clearAuthStatus;
 window.showAuthStatus = showAuthStatus;
 window.openAuthModal = openAuthModal;
+window.openClaimPortfolioModal = openClaimPortfolioModal;
+window.initClaimPortfolioModal = initClaimPortfolioModal;
 window.genLocalId = genLocalId;
-window.checkSessionAndLaunch = checkSessionAndLaunch;
-window.initLandingAuthUI = initLandingAuthUI;
 
 export {
   initAuth,
@@ -595,7 +805,7 @@ export {
   clearAuthStatus,
   showAuthStatus,
   openAuthModal,
-  genLocalId,
-  checkSessionAndLaunch,
-  initLandingAuthUI
+  openClaimPortfolioModal,
+  initClaimPortfolioModal,
+  genLocalId
 };

@@ -4,9 +4,114 @@
  */
 
 import { state } from "../core/state.js";
+if (typeof window !== "undefined") {
+    window.state = state;
+}
+
+// ─── SENS & ALERTS ENGINE STATE ──────────────────────────────────────
+const ALERTS_STORAGE_KEY = "jse_user_alerts_store";
+const SENS_READ_KEY = "jse_sens_read_store";
+
+let activeAlertFilter = "all"; // "all" | "sens" | "dividends" | "price" | "portfolio"
+let activeSensScope = "portfolio"; // "portfolio" | "all"
+let activeSensCategory = "all"; // "all" | "material" | "distribution" | "corporate" | "results"
+let searchSensQuery = "";
+
+// Initialize default sample alerts if none stored
+function getStoredAlerts() {
+    try {
+        const raw = localStorage.getItem(ALERTS_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    const defaultAlerts = [
+        {
+            id: "alt_1",
+            type: "price",
+            ticker: "STX40",
+            condition: "above",
+            threshold: 82.50,
+            status: "active",
+            created: "2026-08-15",
+            triggeredAt: null,
+            message: "STX40 price target reached: above R 82.50"
+        },
+        {
+            id: "alt_2",
+            type: "price",
+            ticker: "SYG500",
+            condition: "below",
+            threshold: 92.00,
+            status: "active",
+            created: "2026-08-18",
+            triggeredAt: null,
+            message: "SYG500 dip alert: falls below R 92.00"
+        },
+        {
+            id: "alt_3",
+            type: "sens",
+            ticker: "STXDIV",
+            condition: "distribution",
+            threshold: null,
+            status: "triggered",
+            created: "2026-08-20",
+            triggeredAt: "2026-08-21T08:30:00",
+            message: "STXDIV Final Distribution Declaration: 240c/share"
+        },
+        {
+            id: "alt_4",
+            type: "portfolio",
+            ticker: "PORTFOLIO",
+            condition: "drawdown",
+            threshold: 10,
+            status: "active",
+            created: "2026-08-10",
+            triggeredAt: null,
+            message: "Portfolio Max Drawdown threshold alert (>10%)"
+        }
+    ];
+    saveStoredAlerts(defaultAlerts);
+    return defaultAlerts;
+}
+
+function saveStoredAlerts(alerts) {
+    try {
+        localStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(alerts));
+    } catch (e) {}
+}
+
+function getReadSensIds() {
+    try {
+        const raw = localStorage.getItem(SENS_READ_KEY);
+        if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [];
+}
+
+function markSensAsRead(sensId) {
+    const ids = getReadSensIds();
+    if (!ids.includes(sensId)) {
+        ids.push(sensId);
+        try { localStorage.setItem(SENS_READ_KEY, JSON.stringify(ids)); } catch (e) {}
+    }
+    updateSensAlertsBadge();
+}
+
+function updateSensAlertsBadge() {
+    const badge = document.getElementById("sens-alerts-badge");
+    if (!badge) return;
+    const alerts = getStoredAlerts();
+    const activeUnreadCount = alerts.filter(a => a.status === "triggered").length + 1; // plus latest unread SENS
+    if (activeUnreadCount > 0) {
+        badge.textContent = activeUnreadCount;
+        badge.style.display = "inline-block";
+    } else {
+        badge.style.display = "none";
+    }
+}
 
 document.addEventListener("DOMContentLoaded", () => {
     initSensFeedModule();
+    updateSensAlertsBadge();
 });
 
 function initSensFeedModule() {
@@ -59,11 +164,14 @@ function initSensFeedModule() {
 
     // Bind rendering functions to window so app.js and backtester.js can call them
     window.renderSensFeedPanel = renderSensFeedPanel;
+    window.renderSensAlertsView = renderSensFeedPanel;
     window.generateAiPortfolioRationale = generateAiPortfolioRationale;
     window.renderUsdZar12mChart = renderUsdZar12mChart;
     window.renderTop10Report = renderTop10Report;
     window.initTop10Report = initTop10Report;
+    window.updateSensAlertsBadge = updateSensAlertsBadge;
 }
+
 
 async function renderSensFeedPanel() {
     let tickers = [];
@@ -2148,3 +2256,11 @@ function exportTop10ReportCsv() {
     a.click();
     URL.revokeObjectURL(url);
 }
+
+export {
+    renderSensFeedPanel,
+    updateSensAlertsBadge,
+    initSensFeedModule,
+    renderUsdZar12mChart,
+    renderTop10Report
+};

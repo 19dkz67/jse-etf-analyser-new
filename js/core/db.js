@@ -68,52 +68,72 @@ export function markDbOffline() {
 
 // ─── Lazy Price History Loader ────────────────────────────────────────────
 /**
- * Fetches full price history for one ETF from Supabase on first access.
+ * Fetches full price history for one ETF from Supabase / API on first access.
  * Subsequent calls for the same ticker are no-ops (needsDbHistoryFetch flag).
  * Also recalculates all performance statistics (r30, r90, r180, r250, rYtd).
  *
  * @param {string} ticker
  */
 export async function ensureEtfHistoryLoaded(ticker) {
-    const etf = state.etfs.find(e => e.ticker === ticker);
-    if (!etf || !etf.needsDbHistoryFetch) return;
+    if (!ticker) return;
+    const allEtfLists = [state.etfs, window.etfs].filter(Boolean);
+    let targetEtf = null;
+    for (const list of allEtfLists) {
+        const found = list.find(e => e.ticker === ticker);
+        if (found) {
+            targetEtf = found;
+            break;
+        }
+    }
+    if (!targetEtf) return;
+    if (targetEtf.history && targetEtf.history.length > 50 && !targetEtf.needsDbHistoryFetch) return;
 
     try {
-        if (isDbAvailable()) {
-            const res = await fetch('/api/price-history', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tickers: [ticker] })
-            });
-            if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-            
-            const data = await res.json();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch('/api/price-history', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tickers: [ticker] }),
+            signal: controller.signal
+        }).finally(() => clearTimeout(timer));
 
-            if (data && data.length > 0) {
-                const rawPrices = data.map(p => parseFloat(p.close_price));
-                etf.history = filterPriceOutliers(rawPrices);
-                etf.historyDates = data.map(p => p.trading_date);
-                etf.needsDbHistoryFetch = false;
-                console.log(`[db] Lazy loaded ${ticker} price history (${etf.history.length} records).`);
+        if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
+        
+        const data = await res.json();
 
-                // Recalculate statistics
-                const current = etf.history[etf.history.length - 1];
-                const d30  = etf.history[etf.history.length - 21]  || etf.history[0];
-                const d90  = etf.history[etf.history.length - 63]  || etf.history[0];
-                const d180 = etf.history[etf.history.length - 126] || etf.history[0];
+        if (data && data.length > 0) {
+            const rawPrices = data.map(p => parseFloat(p.close_price));
+            const filteredHistory = filterPriceOutliers(rawPrices);
+            const historyDates = data.map(p => p.trading_date);
 
-                etf.r30  = parseFloat(((current - d30)  / d30  * 100).toFixed(2));
-                etf.r90  = parseFloat(((current - d90)  / d90  * 100).toFixed(2));
-                etf.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
-                etf.rYtd = calculateYtdReturn(etf);
+            // Update all instances across state.etfs and window.etfs
+            allEtfLists.forEach(list => {
+                const item = list.find(e => e.ticker === ticker);
+                if (item) {
+                    item.history = filteredHistory;
+                    item.historyDates = historyDates;
+                    item.needsDbHistoryFetch = false;
 
-                if (etf.history.length >= 250) {
-                    const d250 = etf.history[etf.history.length - 250];
-                    etf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
-                } else {
-                    etf.r250 = null;
+                    const current = item.history[item.history.length - 1];
+                    const d30  = item.history[item.history.length - 21]  || item.history[0];
+                    const d90  = item.history[item.history.length - 63]  || item.history[0];
+                    const d180 = item.history[item.history.length - 126] || item.history[0];
+
+                    item.r30  = parseFloat(((current - d30)  / d30  * 100).toFixed(2));
+                    item.r90  = parseFloat(((current - d90)  / d90  * 100).toFixed(2));
+                    item.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
+                    item.rYtd = calculateYtdReturn(item);
+
+                    if (item.history.length >= 250) {
+                        const d250 = item.history[item.history.length - 250];
+                        item.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+                    } else {
+                        item.r250 = null;
+                    }
                 }
-            }
+            });
+            console.log(`[db] Lazy loaded ${ticker} price history (${filteredHistory.length} records from Supabase).`);
         }
     } catch (err) {
         console.warn(`[db] Failed to load price history for ${ticker}:`, err.message || err);
