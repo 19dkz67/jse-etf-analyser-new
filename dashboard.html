@@ -16,29 +16,43 @@
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
+        /* ── THEME INIT: Apply before first paint to prevent flash ── */
         (function() {
-            var theme = localStorage.getItem('jse_theme') || 'dark';
+            var THEME_KEY = 'jse-etf-analyzer-theme';
+            var theme = localStorage.getItem(THEME_KEY) || 'dark';
             document.documentElement.setAttribute('data-theme', theme);
-            document.addEventListener('DOMContentLoaded', function() {
-                var icons = document.querySelectorAll('.theme-toggle-icon');
-                for (var i = 0; i < icons.length; i++) {
-                    icons[i].setAttribute('data-lucide', theme === 'dark' ? 'moon' : 'sun');
-                }
-                if (window.lucide) window.lucide.createIcons();
-            });
         })();
-        function toggleTheme() {
-            var html = document.documentElement;
-            var current = html.getAttribute('data-theme') || 'dark';
-            var next = current === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', next);
-            localStorage.setItem('jse_theme', next);
-            var icons = document.querySelectorAll('.theme-toggle-icon');
-            for (var i = 0; i < icons.length; i++) {
-                icons[i].setAttribute('data-lucide', next === 'dark' ? 'moon' : 'sun');
+
+        /* ── THEME TOGGLE: called by segmented control buttons ── */
+        function setTheme(theme) {
+            var THEME_KEY = 'jse-etf-analyzer-theme';
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem(THEME_KEY, theme);
+            /* Update segmented control active state */
+            var btns = document.querySelectorAll('.theme-seg-btn');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.toggle('active', btns[i].dataset.theme === theme);
             }
+            /* Re-render active charts with theme-aware colours */
+            if (window.applyChartTheme) window.applyChartTheme(theme);
+            /* Refresh lucide icons in case any change colour */
             if (window.lucide) window.lucide.createIcons();
         }
+
+        /* ── Legacy alias for any remaining callers ── */
+        function toggleTheme() {
+            var current = document.documentElement.getAttribute('data-theme') || 'dark';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        /* ── Sync segmented control on DOMContentLoaded ── */
+        document.addEventListener('DOMContentLoaded', function() {
+            var theme = document.documentElement.getAttribute('data-theme') || 'dark';
+            var btns = document.querySelectorAll('.theme-seg-btn');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.toggle('active', btns[i].dataset.theme === theme);
+            }
+        });
     </script>
 </head>
 <body>
@@ -142,124 +156,134 @@
                 <nav class="app-nav" id="app-main-nav">
                     <!-- SECTION 1: DISCOVER -->
                     <div class="nav-section-header">DISCOVER</div>
-                    <button class="nav-tab active" data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
+                    <a href="explorer.html" class="nav-tab active" data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
                         <i data-lucide="search"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Explorer</span>
                             <span class="nav-tab-sub">Browse and analyse 142+ JSE ETFs</span>
                         </span>
-                    </button>
-                    <button class="nav-tab" data-tab="compare" data-tooltip="Compare ETFs — Compare funds side by side">
+                    </a>
+                    <a href="compare.html" class="nav-tab" data-tab="compare" data-tooltip="Compare ETFs — Compare funds side by side">
                         <i data-lucide="arrow-left-right"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Compare ETFs</span>
                             <span class="nav-tab-sub">Compare funds side by side</span>
                         </span>
-                    </button>
-                    <button class="nav-tab" data-tab="screener" data-tooltip="ETF Screener — Filter ETFs by cost, return, risk and more">
+                    </a>
+                    <a href="screener.html" class="nav-tab" data-tab="screener" data-tooltip="ETF Screener — Filter ETFs by cost, return, risk and more">
                         <i data-lucide="sliders-horizontal"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Screener</span>
                             <span class="nav-tab-sub">Filter ETFs by cost, return, risk and more</span>
                         </span>
-                    </button>
+                    </a>
 
                     <!-- SECTION 2: ANALYSE -->
                     <div class="nav-section-header">ANALYSE</div>
-                    <button class="nav-tab" data-tab="analytics" data-tooltip="ETF Analytics — Deep dive into an individual ETF">
+                    <a href="analytics.html" class="nav-tab" data-tab="analytics" data-tooltip="ETF Analytics — Deep dive into an individual ETF">
                         <i data-lucide="bar-chart-2"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Analytics</span>
                             <span class="nav-tab-sub">Deep dive into an individual ETF</span>
                         </span>
-                    </button>
-                    <button class="nav-tab" data-tab="xray" data-tooltip="Portfolio X-Ray — See what you actually own">
+                    </a>
+                    <a href="xray.html" class="nav-tab" data-tab="xray" data-tooltip="Portfolio X-Ray — See what you actually own">
                         <i data-lucide="scan"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Portfolio X-Ray</span>
                             <span class="nav-tab-sub">See what you actually own</span>
                         </span>
-                    </button>
-                    <button class="nav-tab" data-tab="overlap" data-tooltip="Overlap &amp; Exposure — Find hidden concentration and duplicated holdings">
+                    </a>
+                    <a href="overlap.html" class="nav-tab" data-tab="overlap" data-tooltip="Overlap &amp; Exposure — Find hidden concentration and duplicated holdings">
                         <i data-lucide="layers"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Overlap &amp; Exposure</span>
                             <span class="nav-tab-sub">Find hidden concentration and duplicated holdings</span>
                         </span>
-                    </button>
+                    </a>
 
                     <!-- SECTION 3: BUILD -->
                     <div class="nav-section-header">BUILD</div>
-                    <button class="nav-tab" data-tab="portfolios" data-tooltip="Portfolio Builder — Create and manage an ETF portfolio">
+                    <a href="portfolios.html" class="nav-tab" data-tab="portfolios" data-tooltip="Portfolio Builder — Create and manage an ETF portfolio">
                         <i data-lucide="briefcase"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Portfolio Builder</span>
                             <span class="nav-tab-sub">Create and manage an ETF portfolio</span>
                         </span>
-                    </button>
-                    <button class="nav-tab" data-tab="optimizer" data-tooltip="Portfolio Optimizer — Find an allocation for your objectives">
+                    </a>
+                    <a href="optimizer.html" class="nav-tab" data-tab="optimizer" data-tooltip="Portfolio Optimizer — Find an allocation for your objectives">
                         <i data-lucide="sliders"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Portfolio Optimizer</span>
                             <span class="nav-tab-sub">Find an allocation for your objectives</span>
                         </span>
-                    </button>
+                    </a>
 
                     <!-- SECTION 4: MONITOR -->
                     <div class="nav-section-header">MONITOR</div>
-                    <button class="nav-tab" data-tab="tracker" data-tooltip="Portfolio Tracker — Track positions, P&amp;L and performance">
+                    <a href="tracker.html" class="nav-tab" data-tab="tracker" data-tooltip="Portfolio Tracker — Track positions, P&amp;L and performance">
                         <i data-lucide="wallet"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Portfolio Tracker</span>
                             <span class="nav-tab-sub">Track positions, P&amp;L and performance</span>
                         </span>
-                    </button>
-                    <button class="nav-tab" data-tab="dividends" data-tooltip="Dividends &amp; Income — Track distributions and portfolio income">
+                    </a>
+                    <a href="dividends.html" class="nav-tab" data-tab="dividends" data-tooltip="Dividends &amp; Income — Track distributions and portfolio income">
                         <i data-lucide="coins"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Dividends &amp; Income</span>
                             <span class="nav-tab-sub">Track distributions and portfolio income</span>
                         </span>
-                    </button>
-                    <button class="nav-tab" data-tab="sens-feed" data-tooltip="SENS &amp; Alerts — Disclosures, events and important alerts">
+                    </a>
+                    <a href="sens.html" class="nav-tab" data-tab="sens-feed" data-tooltip="SENS &amp; Alerts — Disclosures, events and important alerts">
                         <i data-lucide="bell"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">SENS &amp; Alerts</span>
                             <span class="nav-tab-sub">Disclosures, events and important alerts</span>
                         </span>
                         <span class="nav-badge" id="sens-alerts-badge" style="display:none; margin-left:auto; background:#ef4444; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px; box-shadow:0 0 8px rgba(239,68,68,0.5);">3</span>
-                    </button>
+                    </a>
 
                     <!-- SECTION 5: TOOLS -->
                     <div class="nav-section-header tools-header">TOOLS</div>
-                    <button class="nav-tab nav-tab-secondary" data-tab="backtester" data-tooltip="Backtester — Test historical portfolio performance">
+                    <a href="backtester.html" class="nav-tab nav-tab-secondary" data-tab="backtester" data-tooltip="Backtester — Test historical portfolio performance">
                         <i data-lucide="history"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Backtester</span>
                             <span class="nav-tab-sub">Test historical portfolio performance</span>
                         </span>
-                    </button>
-                    <button class="nav-tab nav-tab-secondary" data-tab="frontier" data-tooltip="Efficient Frontier — Explore risk and return trade-offs">
+                    </a>
+                    <a href="frontier.html" class="nav-tab nav-tab-secondary" data-tab="frontier" data-tooltip="Efficient Frontier — Explore risk and return trade-offs">
                         <i data-lucide="activity"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Efficient Frontier</span>
                             <span class="nav-tab-sub">Explore risk and return trade-offs</span>
                         </span>
-                    </button>
-                    <button class="nav-tab nav-tab-secondary" data-tab="quant" data-tooltip="Advanced Quant — MPT, Black-Litterman and quantitative models">
+                    </a>
+                    <a href="quant.html" class="nav-tab nav-tab-secondary" data-tab="quant" data-tooltip="Advanced Quant — MPT, Black-Litterman and quantitative models">
                         <i data-lucide="cpu"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Advanced Quant</span>
                             <span class="nav-tab-sub">MPT, Black-Litterman and quantitative models</span>
                         </span>
-                    </button>
-                    <button class="nav-tab nav-tab-secondary" data-tab="currencies-indexes" data-tooltip="Currencies & Indexes — JSE, global indices and FX rates">
+                    </a>
+                    <a href="currencies.html" class="nav-tab nav-tab-secondary" data-tab="currencies-indexes" data-tooltip="Currencies & Indexes — JSE, global indices and FX rates">
                         <i data-lucide="globe"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Currencies & Indexes</span>
                             <span class="nav-tab-sub">JSE, global indices and FX rates</span>
                         </span>
-                    </button>
+                    </a>
+
+                    <!-- SECTION 6: LEARN -->
+                    <div class="nav-section-header">LEARN</div>
+                    <a href="help.html" class="nav-tab nav-tab-secondary" data-tab="help" id="nav-tab-help" data-tooltip="Help & Learn — Guides, tutorials, formulas and glossary">
+                        <i data-lucide="help-circle"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Help &amp; Learn</span>
+                            <span class="nav-tab-sub">Guides, tutorials, formulas &amp; glossary</span>
+                        </span>
+                    </a>
                 </nav>
 
                 <div class="sidebar-footer">
@@ -292,35 +316,43 @@
                             <span class="stat-label">JSE Status</span>
                             <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
                         </div>
-                        <div class="stat-bubble" id="header-currency-bubble" style="cursor: pointer;" title="Click to toggle currency between ZAR (R) and USD ($)">
-                            <span class="stat-label">Base Currency</span>
-                            <span class="stat-val" id="header-base-currency">ZAR (R)</span>
-                        </div>
                     </div>
-                    <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 10px;">
+                    <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 5px;">
                         <div id="user-session-indicator" class="session-indicator-pill guest" title="Guest Sandbox session active. Build portfolios locally or sign in to save to your cloud vault.">
-                            <span class="session-pill-dot"></span>
-                            <span class="session-pill-label" id="session-pill-label">Guest Sandbox</span>
-                            <button type="button" class="session-pill-action-btn" id="btn-session-save-portfolio" title="Save custom portfolio to cloud storage">
-                                <i data-lucide="cloud-upload" style="width: 11px; height: 11px;"></i> Save
-                            </button>
+                            <div class="session-pill-row-top">
+                                <span class="session-pill-dot"></span>
+                                <span class="session-pill-label" id="session-pill-label">Guest</span>
+                            </div>
+                            <div class="session-pill-row-bottom">
+                                <button type="button" class="session-pill-action-btn" id="btn-session-save-portfolio" title="Save custom portfolio to cloud storage">
+                                    <i data-lucide="cloud-upload" style="width: 8px; height: 8px;"></i> Save
+                                </button>
+                            </div>
                         </div>
-                        <div id="user-badge" class="hide" style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.03); padding: 4px 10px; border-radius: 50px; border: 1px solid var(--border-color);">
-                            <i data-lucide="user" style="width: 12px; height: 12px; color: var(--accent);"></i>
-                            <span id="user-email" style="font-size: 10px; font-weight: 600; color: var(--text-secondary);"></span>
+                        <div id="user-badge" class="hide" style="display: none;">
+                            <span id="user-email"></span>
                         </div>
-                        <button type="button" class="action-btn" id="btn-toggle-explorer" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: flex; align-items: center; gap: 4px;">
-                            <i data-lucide="compass" style="width: 10px; height: 10px;"></i> JSE Directory
+                        <button type="button" class="action-btn" id="btn-header-help" onclick="if(window.switchTabTo){window.switchTabTo('help');}else{const t=document.getElementById('nav-tab-help');if(t)t.click();}" style="font-size: 10px; padding: 4px 10px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.08); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.25); font-weight: 700; display: flex; align-items: center; gap: 3px; white-space: nowrap;">
+                            <i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Help &amp; Learn
                         </button>
-                        <a href="vantage.html" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(168, 85, 247, 0.1); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 4px;">
-                            <i data-lucide="line-chart" style="width: 10px; height: 10px;"></i> AV Explorer
-                        </a>
-                        <button type="button" class="action-btn" id="btn-auth-action" style="font-size: 10px; padding: 6px 14px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700;">
+                        <button type="button" class="action-btn" id="btn-auth-action" style="font-size: 10px; padding: 4px 11px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; white-space: nowrap;">
                             Log In
                         </button>
-                        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle theme">
-                            <i class="theme-toggle-icon" data-lucide="moon" style="width:16px;height:16px;"></i>
-                        </button>
+                        <!-- Theme Toggle: Segmented Control -->
+                        <div class="theme-segmented-ctrl" role="group" aria-label="Switch visual theme">
+                            <button class="theme-seg-btn active" data-theme="dark"
+                                    onclick="setTheme('dark')"
+                                    title="Existing Theme"
+                                    aria-label="Switch to Existing dark theme">
+                                ☾ Existing
+                            </button>
+                            <button class="theme-seg-btn" data-theme="light"
+                                    onclick="setTheme('light')"
+                                    title="Light Theme"
+                                    aria-label="Switch to Light theme">
+                                ☀ Light
+                            </button>
+                        </div>
                     </div>
                 </header>
 
@@ -333,25 +365,26 @@
                 <div id="onboarding-micro-banner" class="onboarding-micro-banner hide">
                     <div class="onboarding-banner-left">
                         <div class="onboarding-sparkle-icon">
-                            <i data-lucide="sparkles" style="width: 14px; height: 14px; color: #a855f7;"></i>
+                            <i data-lucide="sparkles" style="width: 12px; height: 12px; color: #a855f7;"></i>
                         </div>
                         <div class="onboarding-banner-text">
                             <span class="onboarding-banner-title">Welcome to JSE ETF Analyzer</span>
-                            <span class="onboarding-banner-sub">Guest Sandbox Active • 100% unrestricted analytical engines &amp; real-time JSE feeds</span>
+                            <span class="onboarding-banner-divider">•</span>
+                            <span class="onboarding-banner-sub">Guest Sandbox Active</span>
                         </div>
                     </div>
                     <div class="onboarding-chips-cluster">
                         <button type="button" class="onboarding-action-chip" id="chip-explore-top40" title="Explore predefined core market portfolios">
-                            <i data-lucide="pie-chart" style="width: 12px; height: 12px; color: #00f2fe;"></i> Top 40 Core Model
+                            <i data-lucide="pie-chart" style="width: 11px; height: 11px; color: #00f2fe;"></i> Top 40 Core Model
                         </button>
                         <button type="button" class="onboarding-action-chip" id="chip-build-custom" title="Construct and backtest a custom allocation">
-                            <i data-lucide="sliders" style="width: 12px; height: 12px; color: #a855f7;"></i> Build 3-Fund Portfolio
+                            <i data-lucide="sliders" style="width: 11px; height: 11px; color: #a855f7;"></i> Build 3-Fund Portfolio
                         </button>
                         <button type="button" class="onboarding-action-chip" id="chip-audit-overlap" title="Audit underlying stock overlaps across the ETF universe">
-                            <i data-lucide="layers" style="width: 12px; height: 12px; color: #34d399;"></i> Audit 36-ETF Overlaps
+                            <i data-lucide="layers" style="width: 11px; height: 11px; color: #34d399;"></i> Audit 36-ETF Overlaps
                         </button>
                         <button type="button" class="onboarding-dismiss-btn" id="btn-dismiss-onboarding" title="Dismiss banner">
-                            <i data-lucide="x" style="width: 13px; height: 13px;"></i>
+                            <i data-lucide="x" style="width: 12px; height: 12px;"></i>
                         </button>
                     </div>
                 </div>
@@ -630,8 +663,8 @@
                                             <th data-sort-key="ticker" style="width: 6.5%;">Ticker<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="name" style="width: 17%;">Fund Name & Issuer<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th style="width: 9%;">Asset Class</th>
-                                            <th data-sort-key="ter" style="width: 4.5%;" title="Total Expense Ratio — annual cost of holding the fund">TER<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th data-sort-key="yield" style="width: 4.5%;" title="Dividend Yield — annualised income distribution as % of NAV">Div Yield<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                                            <th data-sort-key="ter" style="width: 4.5%;" title="Total Expense Ratio — annual cost of holding the fund">TER <span class="help-metric-badge" data-term-id="ter" title="Learn more about TER">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
+                                            <th data-sort-key="yield" style="width: 4.5%;" title="Dividend Yield — annualised income distribution as % of NAV">Div Yield <span class="help-metric-badge" data-term-id="dividend-yield" title="Learn more about Dividend Yield">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
                                             <th data-sort-key="r30" style="width: 5.5%;" class="col-optional" title="1-Month Price Return">1-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="r90" style="width: 5.5%;" class="col-optional" title="3-Month Price Return">3-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="r180" style="width: 5.5%;" class="col-optional" title="6-Month Price Return">6-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
@@ -767,7 +800,7 @@
 
                 <!-- Forms split grid (Record Trade & Manage Cash) -->
                 <div class="tracker-detail-section glass-box" style="padding: 16px; display: flex; flex-direction: column; gap: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 20px;">
-                    <div class="tracker-list-tabs" id="tracker-list-tabs" style="display: flex; gap: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px;">
+                    <div class="tracker-list-tabs" id="tracker-list-tabs" style="display: flex; justify-content: center; gap: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px;">
                         <button class="list-tab active" data-view="holdings" style="font-size: 10px; font-weight: 700; padding: 6px 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; text-transform: uppercase; display: flex; align-items: center; gap: 6px; transition: var(--transition);">
                             <i data-lucide="briefcase" style="width:12px; height:12px;"></i> Current Holdings
                         </button>
@@ -952,6 +985,13 @@
                                     <label for="trade-fees" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Brokerage Fees (ZAR)</label>
                                     <input type="number" id="trade-fees" min="0.00" step="0.01" value="0.00" placeholder="R0.00" style="width: 100%; padding: 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
                                 </div>
+                            </div>
+                            <div class="form-row" id="trade-recurring-group" style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: var(--radius-xs); background: rgba(0, 242, 254, 0.05); border: 1px dashed rgba(0, 242, 254, 0.35); margin-top: 2px;">
+                                <label style="display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; color: var(--accent); cursor: pointer; margin: 0;">
+                                    <input type="checkbox" id="trade-recurring-check" style="width: 13px; height: 13px; accent-color: var(--accent); cursor: pointer;">
+                                    Auto-Invest Monthly (Recurring Debit Order)
+                                </label>
+                                <span style="font-size: 8.5px; font-weight: 800; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 1px 5px; border-radius: 4px;">DCA</span>
                             </div>
                             <div class="form-actions-row" style="margin-top: auto; padding-top: 10px;">
                                 <button type="submit" class="submit-btn" id="btn-add-trade" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); border: none; color: #000; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
@@ -1628,7 +1668,7 @@
                             </div>
                             
                             <button class="action-btn" id="backtest-portfolio-btn">
-                                <i data-lucide="line-chart"></i> Backtest & Plot Portfolio (R10,000 Growth)
+                                <i data-lucide="line-chart"></i> Backtest Portfolio
                             </button>
                             <button class="action-btn" id="load-portfolio-weights-btn" style="margin-top: 10px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 8px;">
                                 <i data-lucide="sliders" style="width: 14px; height: 14px;"></i> Load Weights into Custom Builder
@@ -2129,11 +2169,26 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Left: Action Buttons shifted to the left column -->
+                            <div class="builder-cta-actions">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                    <button class="action-btn disabled" id="optimize-custom-weights-btn" disabled style="background:rgba(0, 242, 254, 0.15); border:1px solid #00f2fe; color:#00f2fe; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; padding:10px 12px; border-radius:var(--radius-sm); cursor:pointer; font-size:12px;">
+                                        <i data-lucide="cpu"></i> Optimize Weights
+                                    </button>
+                                    <button class="action-btn builder-trigger-btn disabled" id="backtest-custom-btn" disabled style="display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; padding:10px 12px; border-radius:var(--radius-sm); cursor:pointer; font-size:12px;">
+                                        <i data-lucide="line-chart"></i> Backtest Portfolio
+                                    </button>
+                                </div>
+                                <span class="alert-subtext" id="builder-weight-warning" style="text-align: center; margin-top: 2px;">
+                                    <i data-lucide="alert-triangle"></i> Allocation total must be exactly 100% to run backtest
+                                </span>
+                            </div>
                         </div>
 
-                        <!-- Right: Analysis and visual backtest trigger -->
+                        <!-- Right: Analysis and visual weight breakdown -->
                         <div class="builder-actions-panel">
-                            <div class="allocations-chart-panel" style="display:flex; flex-direction:column; align-items:center; background:rgba(0, 0, 0, 0.2); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:16px; margin-bottom:16px;">
+                            <div class="allocations-chart-panel" style="display:flex; flex-direction:column; align-items:center; background:rgba(0, 0, 0, 0.2); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:16px; height:100%; box-sizing:border-box;">
                                 <h4 style="margin:0 0 12px 0; font-size:12px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
                                     <i data-lucide="pie-chart" style="width:14px; height:14px;"></i> Asset Weight Breakdown
                                 </h4>
@@ -2148,17 +2203,6 @@
                                     <!-- Mini weight vertical visual bars -->
                                 </div>
                             </div>
-
-                            <button class="action-btn disabled" id="optimize-custom-weights-btn" disabled style="background:rgba(0, 242, 254, 0.15); border:1px solid #00f2fe; color:#00f2fe; margin-bottom: 10px; display:flex; align-items:center; justify-content:center; gap:6px;">
-                                <i data-lucide="cpu"></i> Optimize Weights (Efficient Frontier)
-                            </button>
-
-                            <button class="action-btn builder-trigger-btn disabled" id="backtest-custom-btn" disabled>
-                                <i data-lucide="line-chart"></i> Backtest & Plot Custom Portfolio
-                            </button>
-                            <span class="alert-subtext" id="builder-weight-warning">
-                                <i data-lucide="alert-triangle"></i> Allocation total must be exactly 100% to run backtest
-                            </span>
                         </div>
                     </div>
                     
@@ -2362,8 +2406,8 @@
                 </div>
 
                 <!-- Profile Selection Tabs Bar -->
-                <div style="padding: 12px 20px 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.15);">
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="bl-portfolio-tabs-container">
+                <div style="padding: 12px 20px 0 20px; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.15);">
+                    <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;" id="bl-portfolio-tabs-container">
                         <button type="button" class="bl-portfolio-tab active" data-bl-portfolio="aggressive" style="padding: 7px 14px; border-radius: 8px; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
                             <i data-lucide="flame" style="width: 13px; height: 13px;"></i> Aggressive (&lambda;=1.8)
                         </button>
@@ -2413,7 +2457,7 @@
                                     <div id="bl-volatility" style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">--%</div>
                                 </div>
                                 <div class="stat-bubble" style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); text-align: center;">
-                                    <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
+                                    <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio <span class="help-metric-badge" data-term-id="sharpe-ratio" title="Learn more about Sharpe Ratio">?</span></span>
                                     <div id="bl-sharpe-ratio" style="font-size: 13px; font-weight: 800; color: #10b981; margin-top: 2px;">--</div>
                                 </div>
                                 <div class="stat-bubble" style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); text-align: center;">
@@ -3110,6 +3154,11 @@
                         </div>
                     </div>
                 </div>
+            </section>
+
+            <!-- HELP & LEARN PANEL -->
+            <section class="panel help-panel hide" id="help-panel" style="min-height: 500px;"></section>
+
             <!-- --- FOOTER --- -->
             <footer class="app-footer">
                 <span class="footer-left"><i data-lucide="shield-alert" class="footer-icon"></i> <strong>Disclaimer:</strong> Financial analytics tools are provided for demonstration purposes only. Historical ETF backtests do not guarantee future returns. Always read the Minimum Disclosure Document (MDD) before investing.</span>
@@ -3391,6 +3440,21 @@
 
     <!-- SENS Parser Drawer Backdrop -->
     <div class="drawer-backdrop hide" id="parser-drawer-backdrop"></div>
+
+    <!-- Help & Learn Right-Side Slide-Out Drawer -->
+    <div class="help-drawer-backdrop hide" id="help-drawer-backdrop"></div>
+    <aside class="help-drawer hide" id="help-drawer" aria-label="Help Documentation and Formula Details">
+        <button type="button" class="help-drawer-close-btn" id="btn-close-help-drawer" title="Close Learn More Drawer">&times;</button>
+        <div class="help-drawer-content" id="help-drawer-content">
+            <!-- Content dynamically populated by openHelpDrawer() -->
+        </div>
+    </aside>
+
+    <!-- Guided Product Tour Overlay & Floating Card -->
+    <div class="tour-backdrop-overlay hide" id="tour-overlay"></div>
+    <div class="tour-floating-card hide" id="tour-card" role="dialog" aria-modal="true" aria-label="Interactive Guided Product Tour">
+        <!-- Step content populated dynamically by renderTourStep() -->
+    </div>
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

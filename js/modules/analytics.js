@@ -5,7 +5,7 @@
  */
 
 import { state, saveCustomAllocations } from "../core/state.js";
-import { ensureEtfHistoryLoaded } from "../core/db.js";
+import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
 
 // Canonical Sector / Geographic mapping heuristics for JSE ETFs
 const SECTOR_MAPPINGS = {
@@ -66,6 +66,17 @@ export function renderAnalyticsView() {
     if (!etf) {
         etf = allEtfs.find(e => e.ticker === "STX40") || allEtfs[0];
         activeAnalyticsTicker = etf.ticker;
+    }
+
+    calculateEtfMetrics(etf);
+
+    // Lazy load price history if needed and re-render
+    if (!etf.history || etf.history.length === 0 || etf.needsDbHistoryFetch) {
+        ensureEtfHistoryLoaded(etf.ticker).then(() => {
+            if (document.getElementById("analytics-panel") && activeAnalyticsTicker === etf.ticker) {
+                renderAnalyticsView();
+            }
+        });
     }
 
     // Calculations

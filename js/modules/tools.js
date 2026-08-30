@@ -1915,3 +1915,1528 @@ window.renderBacktesterView = renderBacktesterView;
 window.renderFrontierView = renderFrontierView;
 window.renderAdvancedQuantView = renderAdvancedQuantView;
 window.initToolsModule = initToolsModule;
+
+// ============================================================================
+// 4. HELP & LEARN SYSTEM — KNOWLEDGE BASE, GLOSSARY, TOUR & DRAWER
+// ============================================================================
+
+export const GLOSSARY_CATEGORIES = [
+    { id: 'all', label: 'All Terms' },
+    { id: 'etf', label: 'ETF Fundamentals' },
+    { id: 'performance', label: 'Performance & Returns' },
+    { id: 'risk', label: 'Risk & Volatility' },
+    { id: 'portfolio', label: 'Portfolio Construction' },
+    { id: 'quant', label: 'Quantitative & MPT' }
+];
+
+export const GLOSSARY_TERMS = [
+    {
+        id: 'etf',
+        term: 'ETF (Exchange Traded Fund)',
+        category: 'etf',
+        shortDesc: 'A marketable security tracking an index, commodity, bonds, or a basket of assets that trades like a regular stock on an exchange like the JSE.',
+        definition: 'An Exchange Traded Fund (ETF) is a pooled investment vehicle that holds a collection of underlying assets (such as equities, bonds, commodities, or property) and trades on a public exchange throughout the trading day at market prices.',
+        whyItMatters: 'ETFs give you instant, cost-effective diversification into dozens or hundreds of securities through a single trade, eliminating single-company idiosyncratic risk.',
+        example: 'STX40 (Satrix Top 40 ETF) holds the 40 largest companies on the JSE in proportion to their market capitalization. Buying 1 unit gives you fractional ownership in all 40 companies.',
+        relatedTerms: ['Index', 'Benchmark', 'NAV', 'TER'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'index',
+        term: 'Index',
+        category: 'etf',
+        shortDesc: 'A statistical benchmark representing the aggregate performance of a specific market segment or asset class.',
+        definition: 'An index is a hypothetical portfolio of investment holdings which represents a segment of the financial market. ETF managers construct funds to mirror the holdings and weights of these indices.',
+        whyItMatters: 'Indices define the rules-based objective for passive ETFs and serve as standard yardsticks to measure investment success.',
+        example: 'FTSE/JSE Top 40 Index, S&P 500 Index, MSCI World Index.',
+        relatedTerms: ['Benchmark', 'Tracking Error', 'ETF'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'benchmark',
+        term: 'Benchmark',
+        category: 'etf',
+        shortDesc: 'A standard index against which the performance, risk, and asset allocation of an ETF or portfolio is measured.',
+        definition: 'A reference standard, typically a broad market index, used to evaluate whether an ETF is meeting its objective and whether a portfolio is generating excess returns (alpha).',
+        whyItMatters: 'Without a benchmark, it is impossible to determine whether an investment is performing well relative to its broader asset class.',
+        example: 'For a South African equity ETF, the FTSE/JSE All Share (ALSI) or Capped SWIX is a standard benchmark.',
+        relatedTerms: ['Index', 'Tracking Error', 'Beta'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'ter',
+        term: 'TER (Total Expense Ratio)',
+        category: 'etf',
+        shortDesc: 'The annual percentage fee charged by the fund manager to cover management fees, audit, and operational expenses.',
+        definition: 'Total Expense Ratio (TER) measures the total cost of managing and operating an investment fund as a percentage of the total fund value, deducted directly from the fund NAV on a daily basis.',
+        whyItMatters: 'Fees compound over time. A 0.20% TER versus a 1.20% TER can result in a massive difference in accumulated wealth over a 15-to-20 year investment horizon.',
+        example: 'If an ETF has a TER of 0.25%, for every R100,000 invested, approximately R250 per year is deducted automatically to manage the fund.',
+        formula: 'TER = (Total Fund Operating & Management Costs ÷ Average Total Fund Assets) × 100',
+        relatedTerms: ['NAV', 'Tracking Error', 'Distribution'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'nav',
+        term: 'NAV (Net Asset Value)',
+        category: 'etf',
+        shortDesc: 'The underlying value of one unit of the ETF, calculated by dividing total assets minus liabilities by total outstanding shares.',
+        definition: 'Net Asset Value represents the per-share intrinsic value of the ETF, determined at the close of each trading day by totaling the value of all underlying securities held and dividing by the number of fund shares in issue.',
+        whyItMatters: 'Market prices can trade at a slight premium or discount to NAV based on intraday supply and demand, though Market Makers continually arbitrage this spread close to zero.',
+        example: 'If an ETF holds R100 million in equities and has 2 million shares in issue, its NAV per share is R50.00.',
+        formula: 'NAV = (Total Assets - Total Liabilities) ÷ Total Outstanding Shares',
+        relatedTerms: ['TER', 'ETF', 'Tracking Error'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'tracking-error',
+        term: 'Tracking Error',
+        category: 'etf',
+        shortDesc: 'The standard deviation of excess returns of an ETF relative to its benchmark index.',
+        definition: 'Tracking error measures how consistently an ETF follows its benchmark index. It reflects discrepancies caused by fund management fees, cash drag, trading friction, and dividend timing.',
+        whyItMatters: 'A low tracking error indicates the ETF is faithfully replicating its target index without unexpected deviations.',
+        example: 'An ETF with a tracking error of 0.15% hugs its index very tightly, whereas 1.50% indicates significant tracking divergence.',
+        formula: 'Tracking Error = Standard Deviation of (R_ETF - R_Benchmark)',
+        relatedTerms: ['Benchmark', 'Index', 'TER'],
+        difficulty: 'advanced'
+    },
+    {
+        id: 'dividend-yield',
+        term: 'Dividend / Distribution Yield',
+        category: 'performance',
+        shortDesc: 'The annual income paid out by the ETF expressed as a percentage of its current share price.',
+        definition: 'Distribution yield is the trailing 12-month sum of all dividends or interest distributions paid by the ETF divided by the current market price per unit.',
+        whyItMatters: 'Crucial for income-seeking investors relying on cash flow from their portfolios, such as retirees or high-yield strategists.',
+        example: 'If an ETF trades at R100.00 and distributed a total of R4.50 over the past four quarters, its dividend yield is 4.50%.',
+        formula: 'Yield (%) = (Trailing 12-Month Total Distributions per Share ÷ Current Share Price) × 100',
+        relatedTerms: ['Total Return', 'CAGR', 'Compounding'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'total-return',
+        term: 'Total Return',
+        category: 'performance',
+        shortDesc: 'The overall rate of return of an investment including both capital appreciation (price gain) and reinvested dividends.',
+        definition: 'Total return captures the full economic benefit of holding an ETF by combining price changes with cash distributions, assuming all distributions are immediately reinvested to compound.',
+        whyItMatters: 'Looking only at price charts underestimates the true return of high-yielding funds. Total return is the true measure of investor wealth accumulation.',
+        example: 'An ETF price rose 8% and paid 4% in dividends. Its total return for the year is approximately 12%.',
+        relatedTerms: ['CAGR', 'Annualized Return', 'Dividend Yield'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'cagr',
+        term: 'CAGR (Compound Annual Growth Rate)',
+        category: 'performance',
+        shortDesc: 'The smoothed annual rate of growth that an investment would have achieved if it grew at a steady compounding pace.',
+        definition: 'CAGR measures the annualized geometric progression of an investment over multiple years, dampening the distorting effects of volatile year-over-year swings.',
+        whyItMatters: 'CAGR allows you to fairly compare the long-term compounding efficiency of two funds over identical historical time horizons.',
+        example: 'A portfolio growing from R100,000 to R200,000 over 5 years achieves a CAGR of 14.87% per annum.',
+        formula: 'CAGR = (Ending Value ÷ Beginning Value)^(1 ÷ nYears) - 1',
+        relatedTerms: ['Total Return', 'Annualized Return', 'Compounding'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'volatility',
+        term: 'Volatility (Standard Deviation)',
+        category: 'risk',
+        shortDesc: 'The statistical measure of dispersion of daily returns around their average, representing the uncertainty or swing of price movement.',
+        definition: 'Volatility is quantified as the annualized standard deviation of periodic (usually daily) returns. It indicates how widely an ETF or portfolio price swings away from its historical mean.',
+        whyItMatters: 'Higher volatility means larger potential drawdowns and emotional stress. Knowing the volatility of a fund helps you align allocations with your personal risk tolerance.',
+        example: 'A low-risk South African government bond ETF might have a volatility of 6%, while a tech or commodity ETF could exhibit 22% volatility.',
+        formula: 'Annualized Volatility (σ) = Standard Deviation(Daily Returns) × √252',
+        relatedTerms: ['Sharpe Ratio', 'Drawdown', 'Beta'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'drawdown',
+        term: 'Maximum Drawdown (MDD)',
+        category: 'risk',
+        shortDesc: 'The largest peak-to-trough percentage drop in asset value before a new peak is achieved.',
+        definition: 'Maximum drawdown measures the worst-case historical decline an investor experienced from the highest historical price high to the lowest subsequent low.',
+        whyItMatters: 'It reveals the historical pain threshold of an ETF or portfolio, showing how much capital you could have lost during a severe market crisis.',
+        example: 'During the March 2020 market crash, a fund falling from R100 to R65 experienced a Maximum Drawdown of -35%.',
+        formula: 'Drawdown_t = (Value_t - Peak_t) ÷ Peak_t',
+        relatedTerms: ['Volatility', 'Sharpe Ratio', 'Risk-Adjusted Return'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'sharpe-ratio',
+        term: 'Sharpe Ratio',
+        category: 'risk',
+        shortDesc: 'A ratio comparing the excess return of an investment above the risk-free rate relative to its total volatility.',
+        definition: 'Developed by Nobel laureate William Sharpe, this metric calculates how much return you receive for every extra unit of volatility risk you shoulder.',
+        whyItMatters: 'A high return is not impressive if achieved through reckless volatility. A higher Sharpe ratio indicates superior risk-adjusted performance efficiency.',
+        example: 'Fund A generates 14% return with 10% volatility (Sharpe ~0.60 above 8% risk-free rate), while Fund B generates 15% return with 20% volatility (Sharpe ~0.35). Fund A is more efficient.',
+        formula: 'Sharpe Ratio = (Annualized Return - Risk-Free Rate) ÷ Annualized Volatility',
+        relatedTerms: ['Volatility', 'Risk-Adjusted Return', 'Modern Portfolio Theory'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'correlation',
+        term: 'Correlation Matrix',
+        category: 'portfolio',
+        shortDesc: 'A statistical measure ranging from -1.0 to +1.0 indicating how two assets move in relation to one another.',
+        definition: 'Correlation evaluates the strength and direction of a linear relationship between the returns of two securities: +1.0 means perfect unison, 0 means completely independent, and -1.0 means perfect inverse movement.',
+        whyItMatters: 'Combining assets with low or negative correlation is the core principle of diversification, reducing portfolio volatility without necessarily sacrificing expected returns.',
+        example: 'JSE Equities and SA Cash typically have a correlation near 0.05. Combining both significantly smooths your overall portfolio ride.',
+        formula: 'Correlation(X, Y) = Covariance(X, Y) ÷ (σ_X × σ_Y)',
+        relatedTerms: ['Covariance', 'Diversification', 'Modern Portfolio Theory'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'covariance',
+        term: 'Covariance',
+        category: 'quant',
+        shortDesc: 'A measure of how much two random asset returns vary together over time.',
+        definition: 'Covariance measures the joint variability of two assets. Positive covariance means returns move in the same direction, while negative covariance means they move opposite.',
+        whyItMatters: 'Covariance is the mathematical engine behind Modern Portfolio Theory and the calculation of overall portfolio variance.',
+        example: 'Calculated across all pairwise combinations of ETFs in a matrix to compute optimal portfolio weights.',
+        formula: 'Cov(X, Y) = E[(X - E[X]) × (Y - E[Y])]',
+        relatedTerms: ['Correlation', 'Efficient Frontier', 'Modern Portfolio Theory'],
+        difficulty: 'advanced'
+    },
+    {
+        id: 'asset-allocation',
+        term: 'Asset Allocation & Portfolio Weights',
+        category: 'portfolio',
+        shortDesc: 'The percentage distribution of total investment capital across different ETFs, sectors, and asset classes.',
+        definition: 'Asset allocation is the strategy of dividing a portfolio among different asset categories such as Equities, Fixed Income, Commodities, Cash, and Offshore assets according to an investor\'s horizon and goals.',
+        whyItMatters: 'Studies show that asset allocation explains over 90% of a portfolio\'s long-term return and risk variation—far more than individual security selection.',
+        example: 'A balanced portfolio might allocate 60% to Global/Local Equities (STX40, SYG500), 30% to Bonds (STXGOV), and 10% to Gold/Cash (GLD).',
+        relatedTerms: ['Diversification', 'Rebalancing', 'Concentration'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'diversification',
+        term: 'Diversification & Concentration',
+        category: 'portfolio',
+        shortDesc: 'The strategy of spreading investments across varied assets to reduce the exposure to any single asset failure.',
+        definition: 'Diversification minimizes non-systematic (unsystematic) risks by combining uncorrelated or weakly correlated holdings so that losses in one sector are offset by gains in another.',
+        whyItMatters: 'It is widely known as the only "free lunch" in finance—increasing portfolio resilience and risk-adjusted efficiency without sacrificing modeled return expectations.',
+        example: 'Holding both a tech-heavy US ETF and a resource-rich SA mining ETF buffers your wealth against localized industry slumps.',
+        relatedTerms: ['Correlation', 'Asset Allocation', 'Overlap'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'rebalancing',
+        term: 'Portfolio Rebalancing',
+        category: 'portfolio',
+        shortDesc: 'The process of realigning the weightings of a portfolio of assets back to its target asset allocation.',
+        definition: 'Over time, high-performing assets grow in proportion while laggards shrink. Rebalancing involves selling high-performing overweight assets and buying underweight assets to restore target weights.',
+        whyItMatters: 'It systematically enforces a disciplined "sell high, buy low" mechanism and prevents unintended risk drift in your portfolio.',
+        example: 'If your 60/40 Equity/Bond split drifts to 70/30 after an equity rally, you sell 10% of equities to buy bonds, resetting your risk profile.',
+        relatedTerms: ['Asset Allocation', 'Portfolio Weight', 'Diversification'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'mpt',
+        term: 'Modern Portfolio Theory (MPT)',
+        category: 'quant',
+        shortDesc: 'A mathematical framework for assembling a portfolio of assets such that expected return is maximized for a given level of risk.',
+        definition: 'Formulated by Harry Markowitz in 1952, MPT demonstrates that an asset\'s risk and return should not be assessed in isolation, but by how it contributes to an overall portfolio\'s risk and return.',
+        whyItMatters: 'It is the scientific foundation of institutional portfolio construction and index investing across global wealth management.',
+        example: 'By optimizing the historical covariance matrix of 5 JSE ETFs, MPT reveals the mathematical ideal weightings for any targeted volatility level.',
+        relatedTerms: ['Efficient Frontier', 'Sharpe Ratio', 'Covariance'],
+        difficulty: 'advanced'
+    },
+    {
+        id: 'efficient-frontier',
+        term: 'Efficient Frontier',
+        category: 'quant',
+        shortDesc: 'The curve representing the set of optimal portfolios offering the highest expected return for a defined level of risk.',
+        definition: 'The Efficient Frontier is a graphical representation of portfolios constructed from selected securities that maximize expected return for each incremental level of portfolio variance (risk).',
+        whyItMatters: 'Portfolios beneath the frontier curve are sub-optimal because they take on unnecessary risk for the return generated. Portfolios on the curve are mathematically optimal.',
+        example: 'The analyzer calculates thousands of portfolio weight permutations to trace the parabolic frontier curve, identifying the Maximum Sharpe (tangency) and Minimum Variance portfolios.',
+        relatedTerms: ['Modern Portfolio Theory', 'Sharpe Ratio', 'Covariance'],
+        difficulty: 'advanced'
+    }
+];
+
+export const CORE_BASICS = [
+    {
+        id: 'basics-etf',
+        title: 'ETF Basics',
+        subtitle: 'What are ETFs and how do they trade on the JSE?',
+        icon: 'layers',
+        color: '#00f2fe',
+        summary: 'Learn how Exchange Traded Funds bundle hundreds of assets into a single liquid, transparent, and low-cost JSE instrument.',
+        readTime: '4 min read',
+        level: 'beginner',
+        content: `
+            <h3>What is an Exchange Traded Fund?</h3>
+            <p>An Exchange Traded Fund (ETF) is an investment fund traded on stock exchanges, much like individual shares. An ETF holds assets such as stocks, commodities, or bonds and generally operates with an arbitrage mechanism designed to keep its trading price very close to its net asset value (NAV).</p>
+            <div class="help-highlight-box" style="background:rgba(0,242,254,0.06); border-left:3px solid var(--accent); padding:10px 14px; border-radius:4px; margin:12px 0;">
+                <strong style="color:var(--accent);">Key Takeaway:</strong> ETFs offer instant diversification, low expense ratios (TER), high transparency, and intra-day liquidity on the Johannesburg Stock Exchange.
+            </div>
+            <h4>How JSE ETFs Work</h4>
+            <p>When you buy an ETF on the JSE (e.g. Satrix Top 40, 10X Total World, Sygnia Itrix S&P 500), you acquire fractional ownership in every company held within the underlying index. A Market Maker ensures there are buy and sell quotes available throughout the trading day.</p>
+            <h4>Types of ETFs on the JSE</h4>
+            <ul>
+                <li><strong>Broad Market Equities:</strong> Top 40, All Share, Capped SWIX.</li>
+                <li><strong>Global & Offshore:</strong> S&P 500, MSCI World, Nasdaq 100, Global Government Bonds.</li>
+                <li><strong>Sector & Thematic:</strong> Financials, Resources, Industrials, Clean Energy.</li>
+                <li><strong>Income & Fixed Income:</strong> SA Government Bonds, Inflation-Linked Bonds, Cash equivalents.</li>
+                <li><strong>Commodities:</strong> Physical Gold, Silver, Platinum, Palladium debentures.</li>
+            </ul>
+        `
+    },
+    {
+        id: 'basics-risk-return',
+        title: 'Risk & Return',
+        subtitle: 'Understanding volatility, drawdowns and risk-adjusted metrics',
+        icon: 'activity',
+        color: '#10b981',
+        summary: 'Understand the fundamental trade-off between higher potential reward and the probability of short-term capital drawdowns.',
+        readTime: '5 min read',
+        level: 'intermediate',
+        content: `
+            <h3>The Risk-Return Relationship</h3>
+            <p>In financial markets, risk and expected return are inextricably linked. Investments with higher potential long-term returns (like emerging market equities or thematic tech) inherently experience wider price fluctuations (volatility) and deeper drawdowns.</p>
+            <h4>Key Risk Metrics Explained</h4>
+            <ul>
+                <li><strong>CAGR (Compound Annual Growth Rate):</strong> The smoothed annual geometric growth rate over a historical period.</li>
+                <li><strong>Volatility (Standard Deviation):</strong> How widely an asset's daily returns deviate from its historical average. High volatility = larger price swings.</li>
+                <li><strong>Maximum Drawdown:</strong> The largest historical peak-to-trough drop. It represents the worst loss an investor had to endure during a market downturn.</li>
+                <li><strong>Sharpe Ratio:</strong> Measures excess return per unit of volatility. A higher Sharpe ratio indicates superior risk-adjusted efficiency.</li>
+            </ul>
+            <div class="help-highlight-box" style="background:rgba(16,185,129,0.06); border-left:3px solid #10b981; padding:10px 14px; border-radius:4px; margin:12px 0;">
+                <strong style="color:#10b981;">Crucial Rule:</strong> Never judge an ETF solely by its 1-year return. Always check its 3-year/5-year CAGR, maximum historical drawdown, and Sharpe ratio.
+            </div>
+        `
+    },
+    {
+        id: 'basics-portfolio',
+        title: 'Portfolio Construction',
+        subtitle: 'Diversification, asset allocation, and weightings',
+        icon: 'pie-chart',
+        color: '#a855f7',
+        summary: 'Master the art and science of combining complementary ETFs across asset classes to maximize compounding efficiency.',
+        readTime: '6 min read',
+        level: 'intermediate',
+        content: `
+            <h3>Why Asset Allocation Matters Most</h3>
+            <p>Empirical financial research shows that more than 90% of the variation in portfolio returns is determined by high-level asset allocation—how much you place into Equities, Bonds, Real Estate, Offshore Assets, and Cash—rather than individual stock picking.</p>
+            <h4>The Pillars of Portfolio Design</h4>
+            <ol>
+                <li><strong>Core & Satellite Approach:</strong> Place 70–80% of capital into broad, low-cost core market ETFs (e.g. S&P 500, MSCI World, Top 40) and 20–30% into targeted satellites (e.g. Technology, High Yield, Gold).</li>
+                <li><strong>Geographic Diversification:</strong> Balances exposure between South African ZAR assets (high yields, commodity exposure) and developed/emerging global markets (currency hedge, technology innovation).</li>
+                <li><strong>Periodic Rebalancing:</strong> Reviewing and resetting portfolio weights annually ensures you systematically lock in profits from outperforming assets and re-allocate into undervalued funds.</li>
+            </ol>
+        `
+    },
+    {
+        id: 'basics-quant',
+        title: 'Quantitative Analysis',
+        subtitle: 'Correlation, covariance, and the Efficient Frontier',
+        icon: 'cpu',
+        color: '#f59e0b',
+        summary: 'Explore how Modern Portfolio Theory uses mathematical matrix algebra to construct optimal portfolios.',
+        readTime: '7 min read',
+        level: 'advanced',
+        content: `
+            <h3>Modern Portfolio Theory (MPT)</h3>
+            <p>Developed by Nobel laureate Harry Markowitz, MPT mathematically proves that an asset's risk should not be assessed in isolation, but by how it contributes to the overall risk of a multi-asset portfolio through correlation and covariance.</p>
+            <h4>Correlation & Diversification Magic</h4>
+            <p>When two assets have low or negative correlation (e.g. Equities and Government Bonds, or Gold and Equities during a crisis), the portfolio's total volatility is lower than the weighted average volatility of the individual assets.</p>
+            <h4>The Efficient Frontier</h4>
+            <p>The Efficient Frontier represents the set of all portfolios that offer the maximum possible expected return for a given level of risk. Any portfolio that lies below the frontier curve is inefficient because a different weighting combination could achieve higher returns with the exact same risk.</p>
+        `
+    }
+];
+
+export const FEATURE_GUIDES = [
+    {
+        id: 'guide-explorer',
+        title: 'ETF Explorer',
+        targetTab: 'registry',
+        icon: 'search',
+        summary: 'Search, filter, and inspect over 142 JSE-listed ETFs across asset classes, issuers, and expense ratios.',
+        steps: [
+            'Use the search bar to find any ETF by ticker or fund name (e.g., STX40, SYG500, 10XWORLD).',
+            'Filter by asset class: Domestic Equities, Offshore, Bonds, Commodities, or High Yield.',
+            'Sort columns by TER (Cost), 1-Year Return, 3-Year CAGR, or Dividend Yield to identify leading funds.',
+            'Click any row to open the in-depth ETF details modal showing full historical performance and risk statistics.'
+        ]
+    },
+    {
+        id: 'guide-compare',
+        title: 'Compare ETFs',
+        targetTab: 'compare',
+        icon: 'arrow-left-right',
+        summary: 'Compare up to 5 ETFs side-by-side on performance, volatility, expense ratios, and asset overlap.',
+        steps: [
+            'Add 2 to 5 ETFs using the ticker selector or directly from the ETF Explorer.',
+            'Review side-by-side comparisons of 1M, 3M, 1Y, and 3Y cumulative returns.',
+            'Compare key metrics including Total Expense Ratio (TER), Dividend Yield, and Maximum Drawdown.',
+            'Analyze normalized overlay performance charts across custom date ranges.'
+        ]
+    },
+    {
+        id: 'guide-backtester',
+        title: 'Historical Backtesting',
+        targetTab: 'backtester',
+        icon: 'history',
+        summary: 'Simulate how any custom ETF combination would have performed over historical market cycles.',
+        steps: [
+            'Configure your ETF basket and set allocation weights to equal 100%.',
+            'Select your backtest period: 1 Year, 3 Years, 5 Years, or Max Available History.',
+            'Optionally enable Annual Rebalancing to model real-world portfolio maintenance.',
+            'Examine the backtest results: Cumulative Growth, CAGR, Max Drawdown, Sharpe Ratio, and Drawdown chart.'
+        ]
+    },
+    {
+        id: 'guide-builder',
+        title: 'Portfolio Builder',
+        targetTab: 'portfolios',
+        icon: 'briefcase',
+        summary: 'Create custom portfolios, explore pre-built institutional models, and adjust live allocation weights.',
+        steps: [
+            'Choose from pre-built models (Aggressive Growth, Balanced Core, Global Income, Capital Preserver) or start from scratch.',
+            'Use interactive allocation sliders to adjust percentages in real-time with automatic 100% normalization.',
+            'Review instant portfolio risk statistics, blended TER, and estimated annual distribution yield.',
+            'Save your custom portfolio to your profile for continuous tracking.'
+        ]
+    },
+    {
+        id: 'guide-optimizer',
+        title: 'Portfolio Optimizer',
+        targetTab: 'optimizer',
+        icon: 'sliders',
+        summary: 'Use mathematical optimization algorithms to discover optimal allocations based on your risk profile.',
+        steps: [
+            'Select candidate ETFs you wish to include in your investment universe.',
+            'Choose your optimization goal: Maximum Sharpe Ratio (Tangency), Minimum Volatility, or Maximum Return.',
+            'Set minimum and maximum asset weight constraints (e.g. max 35% per single ETF).',
+            'Click Run Optimizer to compute optimal weights, covariance matrix, and expected risk-return coordinates.'
+        ]
+    },
+    {
+        id: 'guide-frontier',
+        title: 'Efficient Frontier',
+        targetTab: 'frontier',
+        icon: 'activity',
+        summary: 'Visualize the risk vs return spectrum and explore Monte Carlo simulated portfolio clouds.',
+        steps: [
+            'Select 3 to 10 ETFs to analyze their joint risk-return landscape.',
+            'Generate hundreds of Monte Carlo portfolio permutations plotted on a Risk (X-axis) vs Return (Y-axis) scatter graph.',
+            'Identify the upper boundary curve (the Efficient Frontier).',
+            'Click any point on the frontier to view the exact ETF weighting formula that produces that risk-return profile.'
+        ]
+    },
+    {
+        id: 'guide-screener',
+        title: 'ETF Screener',
+        targetTab: 'screener',
+        icon: 'sliders-horizontal',
+        summary: 'Filter the full JSE ETF universe using multi-criteria sliders for returns, fees, and volatility.',
+        steps: [
+            'Set maximum TER thresholds to isolate ultra-low-cost funds (e.g., TER < 0.30%).',
+            'Filter by minimum 3-Year CAGR or minimum Dividend Yield.',
+            'Filter by maximum drawdown to screen for defensive, low-volatility funds.',
+            'Export or send filtered results directly to the Compare or Portfolio Builder modules.'
+        ]
+    },
+    {
+        id: 'guide-analytics',
+        title: 'ETF Analytics',
+        targetTab: 'analytics',
+        icon: 'bar-chart-2',
+        summary: 'Comprehensive quantitative teardown of any individual JSE ETF including rolling returns and drawdowns.',
+        steps: [
+            'Select any ETF ticker from the dropdown.',
+            'Inspect rolling 1-year returns and historical drawdown curves over multi-year cycles.',
+            'Review month-by-month return matrix tables and distribution history.',
+            'Assess fund liquidity, average daily turnover, and tracking performance relative to its benchmark.'
+        ]
+    },
+    {
+        id: 'guide-tracker',
+        title: 'Portfolio Tracker',
+        targetTab: 'tracker',
+        icon: 'wallet',
+        summary: 'Track live investment positions, cash transactions, profit/loss, and portfolio dividend income.',
+        steps: [
+            'Log executed trades for an individual ETF or an entire portfolio basket with transaction date and execution price.',
+            'Track your overall Portfolio Value, Cost Basis, Unrealized Profit/Loss (R and %), and Daily Change.',
+            'Manage your Cash Ledger with deposits, withdrawals, and received dividend distributions.',
+            'View automated asset breakdown charts and performance comparison against the JSE Top 40 benchmark.'
+        ]
+    },
+    {
+        id: 'guide-sens',
+        title: 'SENS & ETF Pulse Grid',
+        targetTab: 'sens-feed',
+        icon: 'bell',
+        summary: 'Real-time JSE Stock Exchange News Service alerts, corporate actions, and interactive ETF momentum heatmap.',
+        steps: [
+            'Browse official regulatory SENS announcements: dividend declarations, distribution rate announcements, and TER updates.',
+            'Explore the interactive ETF Pulse Grid: visual heatmap showing monthly returns and momentum streaks.',
+            'Switch period views between 3-Month, 6-Month, and 12-Month performance matrices.',
+            'Filter announcements by issuer (Satrix, Sygnia, 10X, CoreShares, 1nvest) or urgency level.'
+        ]
+    }
+];
+
+export const LEARNING_PATHS = [
+    {
+        id: 'path-basics',
+        title: 'ETF Basics',
+        subtitle: 'Foundational concepts for JSE ETF investors',
+        icon: 'book-open',
+        lessons: [
+            { id: 'l1', title: 'What is an ETF and how does it work on the JSE?', refTerm: 'etf' },
+            { id: 'l2', title: 'Understanding Indices and Benchmarks', refTerm: 'index' },
+            { id: 'l3', title: 'How Fund Fees (TER) Impact Long-Term Wealth', refTerm: 'ter' },
+            { id: 'l4', title: 'Understanding Dividends and Distribution Yields', refTerm: 'dividend-yield' },
+            { id: 'l5', title: 'Comparing and Evaluating JSE ETFs', refGuide: 'guide-compare' }
+        ]
+    },
+    {
+        id: 'path-portfolio',
+        title: 'Building a Portfolio',
+        subtitle: 'Strategic asset allocation and risk management',
+        icon: 'pie-chart',
+        lessons: [
+            { id: 'l6', title: 'The Power of Asset Allocation & Portfolio Weights', refTerm: 'asset-allocation' },
+            { id: 'l7', title: 'Diversification: Eliminating Single-Stock Risk', refTerm: 'diversification' },
+            { id: 'l8', title: 'How Correlation Shapes Portfolio Stability', refTerm: 'correlation' },
+            { id: 'l9', title: 'Using the Portfolio Builder to Create Allocations', refGuide: 'guide-builder' },
+            { id: 'l10', title: 'Backtesting Your Allocation Over Past Market Cycles', refGuide: 'guide-backtester' },
+            { id: 'l11', title: 'Rebalancing: Maintaining Discipline Over Time', refTerm: 'rebalancing' }
+        ]
+    },
+    {
+        id: 'path-quant',
+        title: 'Quantitative Investing',
+        subtitle: 'Advanced MPT, Sharpe ratio, and optimization',
+        icon: 'cpu',
+        lessons: [
+            { id: 'l12', title: 'Understanding Compound Annual Growth Rate (CAGR)', refTerm: 'cagr' },
+            { id: 'l13', title: 'Measuring Risk: Volatility & Maximum Drawdown', refTerm: 'volatility' },
+            { id: 'l14', title: 'Risk-Adjusted Performance with the Sharpe Ratio', refTerm: 'sharpe-ratio' },
+            { id: 'l15', title: 'Covariance Matrices and Joint Variance', refTerm: 'covariance' },
+            { id: 'l16', title: 'Modern Portfolio Theory (MPT) Core Principles', refTerm: 'mpt' },
+            { id: 'l17', title: 'Tracing the Efficient Frontier Curve', refTerm: 'efficient-frontier' },
+            { id: 'l18', title: 'Using Mathematical Optimizers & Model Limitations', refGuide: 'guide-optimizer' }
+        ]
+    }
+];
+
+export const CALCULATION_METHODOLOGIES = {
+    cagr: {
+        title: 'CAGR (Compound Annual Growth Rate)',
+        summary: 'Measures the constant annual return rate required for an investment to grow from its initial value to its final value.',
+        formula: 'CAGR = (V_final / V_initial)^(1 / Years) - 1',
+        variables: [
+            { name: 'V_final', desc: 'Ending portfolio or ETF value at the end of the historical backtest period.' },
+            { name: 'V_initial', desc: 'Starting capital at the beginning of the period.' },
+            { name: 'Years', desc: 'Total elapsed time in fractional years (calculated as elapsed calendar days ÷ 365.25).' }
+        ],
+        notes: 'CAGR assumes all distributions are reinvested and eliminates periodic volatility to show the steady compounding trajectory.'
+    },
+    volatility: {
+        title: 'Annualized Volatility (Standard Deviation)',
+        summary: 'Quantifies the dispersion and uncertainty of daily asset returns around the average return.',
+        formula: 'σ_annual = σ_daily × √252',
+        variables: [
+            { name: 'σ_daily', desc: 'Sample standard deviation of daily percentage price returns: √[ Σ(r_t - r_mean)² / (N - 1) ]' },
+            { name: '252', desc: 'Standard number of active trading days in a standard JSE calendar year.' }
+        ],
+        notes: 'Higher volatility reflects wider price swings and greater uncertainty, whereas lower volatility implies more predictable, stable performance.'
+    },
+    sharpe: {
+        title: 'Sharpe Ratio (Risk-Adjusted Return)',
+        summary: 'Calculates the excess return earned above the risk-free rate per unit of annualized total volatility.',
+        formula: 'Sharpe = (Annualized Return - R_f) / Annualized Volatility',
+        variables: [
+            { name: 'Annualized Return', desc: 'The annualized CAGR or arithmetic mean return of the ETF or portfolio.' },
+            { name: 'R_f (Risk-Free Rate)', desc: 'The benchmark risk-free cash rate (typically calibrated to South African SARB Repo / Stefi rate ~8.25% or US T-Bills).' },
+            { name: 'Annualized Volatility', desc: 'Standard deviation of returns (σ_annual).' }
+        ],
+        notes: 'A Sharpe ratio > 1.0 is considered good; > 1.5 is excellent. It penalizes strategies that generate returns through reckless volatility spikes.'
+    },
+    drawdown: {
+        title: 'Maximum Drawdown (Peak-to-Trough Decline)',
+        summary: 'Measures the largest peak-to-trough percentage drop in investment value before a new historical high is reached.',
+        formula: 'Drawdown(t) = (Value(t) - HistoricalPeak(t)) / HistoricalPeak(t)',
+        variables: [
+            { name: 'Value(t)', desc: 'Portfolio value on day t.' },
+            { name: 'HistoricalPeak(t)', desc: 'Maximum historical portfolio value reached up to day t: max(Value(0...t)).' }
+        ],
+        notes: 'The Maximum Drawdown (MDD) is the minimum value of Drawdown(t) recorded across the entire backtest window.'
+    },
+    correlation: {
+        title: 'Correlation Coefficient (r)',
+        summary: 'Evaluates the strength and direction of the linear co-movement between two ETF return series.',
+        formula: 'r(X, Y) = Cov(X, Y) / (σ_X × σ_Y)',
+        variables: [
+            { name: 'Cov(X, Y)', desc: 'Sample covariance between daily returns of asset X and asset Y.' },
+            { name: 'σ_X, σ_Y', desc: 'Standard deviations of daily returns of asset X and asset Y.' }
+        ],
+        notes: 'Values range from -1.0 (perfect inverse co-movement) to +1.0 (perfect synchrony). Low correlation (< 0.3) unlocks diversification benefits.'
+    }
+};
+
+// State for Help Module
+let currentDifficultyLevel = localStorage.getItem('jse_help_level') || 'beginner';
+let activeGlossaryCategory = 'all';
+let currentSearchQuery = '';
+
+/**
+ * Initialize Help & Learn Module
+ */
+export function initHelpModule() {
+    setupContextualHelpBadges();
+    attachGlobalHelpDrawerEvents();
+}
+
+/**
+ * Renders the full Help & Learn Workspace View
+ */
+export function renderHelpCenter(contextHint = null) {
+    const container = document.getElementById("help-panel");
+    if (!container) return;
+
+    // Load persisted progress
+    const progress = JSON.parse(localStorage.getItem('jse_learning_progress') || '{}');
+
+    // Context hint notification if opened from a specific tool
+    let contextHintBanner = '';
+    if (contextHint) {
+        contextHintBanner = `
+            <div class="help-context-shortcut-banner" style="display:flex; align-items:center; justify-content:space-between; background:rgba(201,120,22,0.1); border:1px solid rgba(201,120,22,0.3); border-radius:var(--radius-sm); padding:10px 16px; margin-bottom:16px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <i data-lucide="info" style="width:16px; height:16px; color:var(--accent);"></i>
+                    <span style="font-size:12px; color:var(--text-primary); font-weight:600;">Looking for help with <strong>${contextHint}</strong>?</span>
+                </div>
+                <button type="button" class="btn-help-pill" onclick="window.openHelpDrawer('${contextHint.toLowerCase().replace(/\s+/g, '-')}', 'feature')" style="font-size:11px; padding:4px 10px; border-radius:50px; background:var(--accent); color:#fff; border:none; cursor:pointer; font-weight:700;">Open ${contextHint} Guide →</button>
+            </div>
+        `;
+    }
+
+    container.innerHTML = `
+        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding:16px 24px; flex-wrap:wrap; gap:12px;">
+            <div class="panel-title-group" style="display:flex; align-items:center; gap:10px;">
+                <div style="width:32px; height:32px; border-radius:8px; background:rgba(0, 242, 254, 0.1); border:1px solid rgba(0, 242, 254, 0.25); display:flex; align-items:center; justify-content:center;">
+                    <i data-lucide="help-circle" style="width:18px; height:18px; color:var(--accent);"></i>
+                </div>
+                <div>
+                    <h2 style="font-size:18px; font-weight:800; margin:0; letter-spacing:-0.3px;">Help &amp; Learn Centre</h2>
+                    <span style="font-size:11.5px; color:var(--text-muted);">Learn how to use JSE ETF Analyzer and understand the numbers behind your analysis.</span>
+                </div>
+            </div>
+            <!-- Difficulty Selector -->
+            <div class="help-difficulty-toggle-group" style="display:flex; justify-content:center; align-items:center; gap:6px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:50px; padding:3px 6px; margin:0 auto;">
+                <span style="font-size:9.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; padding:0 6px;">Level:</span>
+                <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'beginner' ? 'active' : ''}" data-level="beginner" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Beginner</button>
+                <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'intermediate' ? 'active' : ''}" data-level="intermediate" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Intermediate</button>
+                <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'advanced' ? 'active' : ''}" data-level="advanced" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Advanced</button>
+            </div>
+        </div>
+
+        <div style="padding: 20px; display:flex; flex-direction:column; gap:20px;">
+            ${contextHintBanner}
+
+            <!-- START HERE: GUIDED TOUR CARD & SEARCH BAR -->
+            <div style="display:grid; grid-template-columns: 1.1fr 1fr; gap:16px;">
+                <!-- Start Guided Tour Card -->
+                <div class="glass-box" style="padding: 20px; display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(135deg, rgba(0, 242, 254, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%); border:1px solid rgba(0, 242, 254, 0.2) !important;">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                            <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.8px; background:rgba(0, 242, 254, 0.1); padding:2px 8px; border-radius:50px; border:1px solid rgba(0, 242, 254, 0.2);">Start Here</span>
+                            <span style="font-size:11px; color:var(--text-muted);">&bull; 2 min interactive tour</span>
+                        </div>
+                        <h3 style="font-size:16px; font-weight:800; margin:0 0 6px 0; color:var(--text-primary);">New to JSE ETF Analyzer?</h3>
+                        <p style="font-size:12px; color:var(--text-secondary); line-height:1.5; margin:0 0 16px 0;">Take a quick interactive product tour to learn the essential features, analytical tools, and calculation engines across the platform.</p>
+                    </div>
+                    <div style="display:flex; justify-content:center; align-items:center; gap:10px;">
+                        <button type="button" id="btn-start-tour-main" style="background:var(--accent-gradient); color:var(--bg-main); font-weight:800; font-size:12px; padding:9px 18px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 4px 14px rgba(0, 242, 254, 0.25); transition:var(--transition);">
+                            <i data-lucide="play" style="width:13px; height:13px;"></i> Start Guided Tour &rarr;
+                        </button>
+                        <button type="button" onclick="window.openHelpDrawer('cagr', 'calc')" style="background:rgba(255,255,255,0.04); color:var(--text-secondary); font-size:11.5px; padding:9px 14px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer; font-family:inherit;">
+                            View Formulas &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Search Box & Quick Chips -->
+                <div class="glass-box" style="padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <label for="help-search-input" style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:8px; text-align:center;">
+                            Search Help &amp; Learn
+                        </label>
+                        <div class="search-box" style="position:relative; width:100%; margin-bottom:12px;">
+                            <i data-lucide="search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--text-muted);"></i>
+                            <input type="search" id="help-search-input" placeholder="e.g. What is TER? How does backtesting work? Sharpe ratio..." style="width:100%; padding:10px 14px 10px 36px; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); border-radius:var(--radius-sm); color:var(--text-primary); font-size:12px; font-family:inherit; outline:none; box-sizing:border-box;">
+                        </div>
+                    </div>
+                    <div>
+                        <span style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:6px; text-align:center;">Popular Searches:</span>
+                        <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="help-query-chip" data-query="TER" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">What is TER?</button>
+                            <button type="button" class="help-query-chip" data-query="Sharpe" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Sharpe Ratio</button>
+                            <button type="button" class="help-query-chip" data-query="correlation" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Correlation</button>
+                            <button type="button" class="help-query-chip" data-query="backtest" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Backtesting</button>
+                            <button type="button" class="help-query-chip" data-query="optimizer" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Optimizer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEARCH RESULTS CONTAINER (Injected if active search) -->
+            <div id="help-search-results" class="hide" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+            <!-- SECTION 1: LEARN THE BASICS (4 Core Concept Cards) -->
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid var(--accent); padding-left:8px;">
+                        Learn the Basics
+                    </h3>
+                    <span style="font-size:11px; color:var(--text-muted);">Core investment &amp; risk principles</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
+                    ${CORE_BASICS.map(item => `
+                        <div class="glass-box help-concept-card" onclick="window.openHelpDrawer('${item.id}', 'basic')" style="padding:16px; cursor:pointer; transition:var(--transition); display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                    <div style="width:30px; height:30px; border-radius:6px; background:${item.color}15; border:1px solid ${item.color}35; display:flex; align-items:center; justify-content:center;">
+                                        <i data-lucide="${item.icon}" style="width:16px; height:16px; color:${item.color};"></i>
+                                    </div>
+                                    <span style="font-size:9.5px; font-weight:700; color:var(--text-muted);">${item.readTime}</span>
+                                </div>
+                                <h4 style="font-size:13.5px; font-weight:700; color:var(--text-primary); margin:0 0 4px 0;">${item.title}</h4>
+                                <p style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin:0;">${item.summary}</p>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:var(--accent);">
+                                Read Guide &rarr;
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <!-- SECTION 2: LEARNING PATHS -->
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid var(--purple); padding-left:8px;">
+                        Interactive Learning Paths
+                    </h3>
+                    <span style="font-size:11px; color:var(--text-muted);">Step-by-step masterclasses</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+                    ${LEARNING_PATHS.map(path => {
+                        const totalLessons = path.lessons.length;
+                        const completedCount = path.lessons.filter(l => progress[l.id]).length;
+                        const pct = Math.round((completedCount / totalLessons) * 100);
+                        return `
+                            <div class="glass-box" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                                    <div style="display:flex; gap:10px; align-items:center;">
+                                        <div style="width:28px; height:28px; border-radius:6px; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center;">
+                                            <i data-lucide="${path.icon}" style="width:15px; height:15px; color:var(--purple);"></i>
+                                        </div>
+                                        <div>
+                                            <h4 style="font-size:13px; font-weight:800; color:var(--text-primary); margin:0;">${path.title}</h4>
+                                            <span style="font-size:10px; color:var(--text-muted);">${path.subtitle}</span>
+                                        </div>
+                                    </div>
+                                    <span style="font-size:10px; font-weight:800; color:var(--purple); background:rgba(168,85,247,0.1); padding:2px 8px; border-radius:50px;">${completedCount} / ${totalLessons} Done</span>
+                                </div>
+                                <div style="width:100%; height:4px; background:rgba(255,255,255,0.05); border-radius:2px; overflow:hidden;">
+                                    <div style="width:${pct}%; height:100%; background:var(--purple-gradient); transition:width 0.3s ease;"></div>
+                                </div>
+                                <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+                                    ${path.lessons.map(lesson => {
+                                        const isDone = !!progress[lesson.id];
+                                        return `
+                                            <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border-radius:4px; background:rgba(0,0,0,0.15); font-size:11px;">
+                                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; flex:1; margin:0;">
+                                                    <input type="checkbox" class="learning-lesson-checkbox" data-lesson-id="${lesson.id}" ${isDone ? 'checked' : ''} style="cursor:pointer; accent-color:var(--purple);">
+                                                    <span style="color:${isDone ? 'var(--text-muted)' : 'var(--text-primary)'}; text-decoration:${isDone ? 'line-through' : 'none'};">${lesson.title}</span>
+                                                </label>
+                                                <button type="button" onclick="${lesson.refTerm ? `window.openHelpDrawer('${lesson.refTerm}', 'glossary')` : `window.openHelpDrawer('${lesson.refGuide}', 'feature')`}" style="background:transparent; border:none; color:var(--accent); font-size:10.5px; font-weight:700; cursor:pointer; padding:0 4px; font-family:inherit;">View &rarr;</button>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- SECTION 3: FEATURE GUIDES (10 Tools Walkthroughs) -->
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid var(--accent); padding-left:8px;">
+                        Platform Feature Guides
+                    </h3>
+                    <span style="font-size:11px; color:var(--text-muted);">How to use every tool in JSE ETF Analyzer</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
+                    ${FEATURE_GUIDES.map(guide => `
+                        <div class="glass-box help-feature-card" style="padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+                            <div>
+                                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                                    <div style="display:flex; align-items:center; gap:8px;">
+                                        <div style="width:26px; height:26px; border-radius:6px; background:rgba(0, 242, 254, 0.08); border:1px solid rgba(0, 242, 254, 0.2); display:flex; align-items:center; justify-content:center;">
+                                            <i data-lucide="${guide.icon}" style="width:14px; height:14px; color:var(--accent);"></i>
+                                        </div>
+                                        <h4 style="font-size:13px; font-weight:700; color:var(--text-primary); margin:0;">${guide.title}</h4>
+                                    </div>
+                                </div>
+                                <p style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin:0 0 10px 0;">${guide.summary}</p>
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.05); padding-top:8px;">
+                                <button type="button" onclick="window.openHelpDrawer('${guide.id}', 'feature')" style="background:transparent; border:none; color:var(--accent); font-size:11px; font-weight:700; cursor:pointer; padding:0; font-family:inherit;">
+                                    Step-by-step Guide &rarr;
+                                </button>
+                                <button type="button" onclick="window.switchTabTo('${guide.targetTab}')" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:4px; cursor:pointer; font-family:inherit;">
+                                    Open Tool
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <!-- SECTION 4: SEARCHABLE INVESTMENT GLOSSARY -->
+            <div id="help-glossary-section">
+                <div style="display:flex; flex-direction:column; align-items:center; margin-bottom:14px; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                        <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid #10b981; padding-left:8px;">
+                            Searchable Investment Glossary
+                        </h3>
+                    </div>
+                    <!-- Category Pills - Center Justified -->
+                    <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; width:100%;">
+                        ${GLOSSARY_CATEGORIES.map(cat => `
+                            <button type="button" class="glossary-category-btn ${activeGlossaryCategory === cat.id ? 'active' : ''}" data-category="${cat.id}" style="font-size:10.5px; font-weight:700; padding:5px 14px; border-radius:50px; border:1px solid var(--border-color); background:${activeGlossaryCategory === cat.id ? 'var(--accent)' : 'rgba(255,255,255,0.03)'}; color:${activeGlossaryCategory === cat.id ? '#000' : 'var(--text-secondary)'}; cursor:pointer; font-family:inherit; transition:all 0.2s;">
+                                ${cat.label}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div id="glossary-items-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
+                    <!-- Rendered by renderGlossaryItems() -->
+                </div>
+            </div>
+
+            <!-- FINANCIAL EDUCATION & ANALYTICAL DISCLAIMER -->
+            <div class="glass-box" style="padding:14px 18px; border-left:3px solid var(--warning); background:rgba(245,158,11,0.03); display:flex; gap:12px; align-items:flex-start;">
+                <i data-lucide="shield-alert" style="width:18px; height:18px; color:var(--warning); flex-shrink:0; margin-top:2px;"></i>
+                <div style="font-size:11px; color:var(--text-muted); line-height:1.5;">
+                    <strong style="color:var(--text-primary); display:block; margin-bottom:2px;">Educational &amp; Analytical Tool Notice:</strong>
+                    JSE ETF Analyzer provides historical quantitative models, performance simulations, and mathematical analytics for educational purposes. Model outputs, backtests, and optimization curves are not guarantees of future returns and do not constitute personalized financial advice.
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Render Lucide icons
+    if (window.lucide) window.lucide.createIcons();
+
+    // Attach local event listeners
+    attachHelpCenterListeners();
+    renderGlossaryItems();
+}
+
+/**
+ * Attaches Help Center DOM Event Listeners
+ */
+function attachHelpCenterListeners() {
+    // Tour Launch Button
+    const tourBtn = document.getElementById("btn-start-tour-main");
+    if (tourBtn) {
+        tourBtn.addEventListener("click", () => {
+            startGuidedTour();
+        });
+    }
+
+    // Search Input
+    const searchInput = document.getElementById("help-search-input");
+    if (searchInput) {
+        searchInput.addEventListener("input", (e) => {
+            currentSearchQuery = e.target.value.trim().toLowerCase();
+            handleHelpSearch(currentSearchQuery);
+        });
+    }
+
+    // Query Chips
+    document.querySelectorAll(".help-query-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+            const q = chip.dataset.query;
+            if (searchInput) {
+                searchInput.value = q;
+                currentSearchQuery = q.toLowerCase();
+                handleHelpSearch(currentSearchQuery);
+            }
+        });
+    });
+
+    // Difficulty Level Switcher
+    document.querySelectorAll(".help-diff-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            currentDifficultyLevel = btn.dataset.level;
+            localStorage.setItem('jse_help_level', currentDifficultyLevel);
+            document.querySelectorAll(".help-diff-btn").forEach(b => b.classList.toggle("active", b.dataset.level === currentDifficultyLevel));
+            renderGlossaryItems();
+        });
+    });
+
+    // Glossary Category Switcher
+    document.querySelectorAll(".glossary-category-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeGlossaryCategory = btn.dataset.category;
+            document.querySelectorAll(".glossary-category-btn").forEach(b => {
+                const isActive = b.dataset.category === activeGlossaryCategory;
+                b.classList.toggle("active", isActive);
+                b.style.background = isActive ? 'var(--accent)' : 'rgba(255,255,255,0.03)';
+                b.style.color = isActive ? '#000' : 'var(--text-secondary)';
+            });
+            renderGlossaryItems();
+        });
+    });
+
+    // Learning Path Checkboxes
+    document.querySelectorAll(".learning-lesson-checkbox").forEach(cb => {
+        cb.addEventListener("change", (e) => {
+            const lessonId = e.target.dataset.lessonId;
+            const progress = JSON.parse(localStorage.getItem('jse_learning_progress') || '{}');
+            if (e.target.checked) {
+                progress[lessonId] = true;
+            } else {
+                delete progress[lessonId];
+            }
+            localStorage.setItem('jse_learning_progress', JSON.stringify(progress));
+            renderHelpCenter();
+        });
+    });
+}
+
+/**
+ * Filter and render glossary terms
+ */
+function renderGlossaryItems() {
+    const grid = document.getElementById("glossary-items-grid");
+    if (!grid) return;
+
+    let filtered = GLOSSARY_TERMS;
+    if (activeGlossaryCategory !== 'all') {
+        filtered = filtered.filter(t => t.category === activeGlossaryCategory);
+    }
+
+    grid.innerHTML = filtered.map(t => `
+        <div class="glass-box help-glossary-card" onclick="window.openHelpDrawer('${t.id}', 'glossary')" style="padding:14px; cursor:pointer; transition:var(--transition); display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+            <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <strong style="font-size:12.5px; color:var(--text-primary);">${t.term}</strong>
+                    <span style="font-size:9px; font-weight:800; text-transform:uppercase; color:var(--text-muted); background:rgba(255,255,255,0.04); padding:1px 6px; border-radius:4px;">${t.difficulty}</span>
+                </div>
+                <p style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin:0;">${t.shortDesc}</p>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.04); padding-top:6px; font-size:10.5px;">
+                <span style="color:var(--text-muted); font-size:10px;">${t.formula ? '📐 Formula included' : '💡 Concept'}</span>
+                <span style="color:var(--accent); font-weight:700;">Learn more &rarr;</span>
+            </div>
+        </div>
+    `).join('');
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+/**
+ * Natural-language Search Filter for Help
+ */
+function handleHelpSearch(query) {
+    const resultsContainer = document.getElementById("help-search-results");
+    if (!resultsContainer) return;
+
+    if (!query) {
+        resultsContainer.classList.add("hide");
+        resultsContainer.innerHTML = '';
+        return;
+    }
+
+    // Match glossary terms
+    const matchedTerms = GLOSSARY_TERMS.filter(t => 
+        t.term.toLowerCase().includes(query) ||
+        t.shortDesc.toLowerCase().includes(query) ||
+        t.definition.toLowerCase().includes(query)
+    );
+
+    // Match feature guides
+    const matchedGuides = FEATURE_GUIDES.filter(g =>
+        g.title.toLowerCase().includes(query) ||
+        g.summary.toLowerCase().includes(query)
+    );
+
+    // Match basics
+    const matchedBasics = CORE_BASICS.filter(b =>
+        b.title.toLowerCase().includes(query) ||
+        b.summary.toLowerCase().includes(query)
+    );
+
+    resultsContainer.classList.remove("hide");
+    resultsContainer.innerHTML = `
+        <div class="glass-box" style="padding:16px; border-color:var(--accent) !important;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="font-size:12px; color:var(--text-primary); text-transform:uppercase;">Search Results for "${query}" (${matchedTerms.length + matchedGuides.length + matchedBasics.length})</strong>
+                <button type="button" onclick="document.getElementById('help-search-input').value=''; handleHelpSearch('');" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:11px;">Clear Search &times;</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+                ${matchedTerms.map(t => `
+                    <div onclick="window.openHelpDrawer('${t.id}', 'glossary')" style="background:rgba(0,0,0,0.2); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer;">
+                        <span style="font-size:9px; font-weight:800; color:var(--accent); text-transform:uppercase;">Glossary &bull; ${t.category}</span>
+                        <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin:2px 0;">${t.term}</div>
+                        <p style="font-size:10.5px; color:var(--text-secondary); margin:0; line-height:1.3;">${t.shortDesc}</p>
+                    </div>
+                `).join('')}
+                ${matchedGuides.map(g => `
+                    <div onclick="window.openHelpDrawer('${g.id}', 'feature')" style="background:rgba(0,0,0,0.2); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer;">
+                        <span style="font-size:9px; font-weight:800; color:var(--purple); text-transform:uppercase;">Feature Guide</span>
+                        <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin:2px 0;">${g.title}</div>
+                        <p style="font-size:10.5px; color:var(--text-secondary); margin:0; line-height:1.3;">${g.summary}</p>
+                    </div>
+                `).join('')}
+                ${matchedBasics.map(b => `
+                    <div onclick="window.openHelpDrawer('${b.id}', 'basic')" style="background:rgba(0,0,0,0.2); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer;">
+                        <span style="font-size:9px; font-weight:800; color:#10b981; text-transform:uppercase;">Core Basics</span>
+                        <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin:2px 0;">${b.title}</div>
+                        <p style="font-size:10.5px; color:var(--text-secondary); margin:0; line-height:1.3;">${b.summary}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+/**
+ * Helper to resolve a related term string into a clickable concept link
+ */
+function resolveRelatedConcept(termName) {
+    if (!termName) return { id: null, type: 'glossary', label: termName };
+    const clean = termName.toLowerCase().trim();
+    
+    // 1. Check GLOSSARY_TERMS
+    const glossaryMatch = GLOSSARY_TERMS.find(t => 
+        t.term.toLowerCase() === clean || 
+        t.id.toLowerCase() === clean ||
+        t.term.toLowerCase().includes(clean) ||
+        clean.includes(t.id.toLowerCase())
+    );
+    if (glossaryMatch) {
+        return { id: glossaryMatch.id, type: 'glossary', label: glossaryMatch.term };
+    }
+
+    // 2. Check CALCULATION_METHODOLOGIES
+    for (const [key, calc] of Object.entries(CALCULATION_METHODOLOGIES)) {
+        if (key.toLowerCase() === clean || calc.title.toLowerCase().includes(clean)) {
+            return { id: key, type: 'calc', label: calc.title };
+        }
+    }
+
+    // 3. Check CORE_BASICS
+    const basicMatch = CORE_BASICS.find(b => 
+        b.title.toLowerCase().includes(clean) || clean.includes(b.title.toLowerCase())
+    );
+    if (basicMatch) {
+        return { id: basicMatch.id, type: 'basic', label: basicMatch.title };
+    }
+
+    // 4. Default fallback: search query
+    return { query: termName, type: 'search', label: termName };
+}
+
+/**
+ * Open the Slide-Out Help Drawer with in-depth explanations & formulas
+ */
+export function openHelpDrawer(itemId, type = 'glossary') {
+    const drawer = document.getElementById("help-drawer");
+    const backdrop = document.getElementById("help-drawer-backdrop");
+    const content = document.getElementById("help-drawer-content");
+    if (!drawer || !backdrop || !content) return;
+
+    let html = '';
+
+    if (type === 'glossary') {
+        const term = GLOSSARY_TERMS.find(t => t.id === itemId) || GLOSSARY_TERMS[0];
+        const calc = CALCULATION_METHODOLOGIES[itemId];
+        
+        html = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+                <div>
+                    <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.8px;">Glossary &bull; ${term.category.toUpperCase()}</span>
+                    <h2 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0 0 0;">${term.term}</h2>
+                </div>
+            </div>
+            
+            <div style="display:flex; flex-direction:column; gap:16px; line-height:1.5;">
+                <div>
+                    <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 6px 0;">What is it?</h4>
+                    <p style="font-size:12.5px; color:var(--text-primary); margin:0;">${term.definition}</p>
+                </div>
+
+                <div style="background:rgba(0, 242, 254, 0.04); border-left:3px solid var(--accent); padding:12px 14px; border-radius:4px;">
+                    <h4 style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; margin:0 0 4px 0;">Why it matters to your portfolio</h4>
+                    <p style="font-size:12px; color:var(--text-secondary); margin:0;">${term.whyItMatters}</p>
+                </div>
+
+                <div>
+                    <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 6px 0;">Practical Example</h4>
+                    <p style="font-size:12px; color:var(--text-secondary); margin:0; background:rgba(0,0,0,0.2); padding:10px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color);">${term.example}</p>
+                </div>
+
+                ${term.formula ? `
+                    <div>
+                        <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 6px 0;">How was this calculated?</h4>
+                        <div style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:12px; font-family:monospace; font-size:11.5px; color:var(--accent);">
+                            ${term.formula}
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${calc ? `
+                    <div style="border-top:1px solid var(--border-color); padding-top:14px;">
+                        <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 8px 0;">Detailed Formula Methodology</h4>
+                        <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;">${calc.summary}</div>
+                        <div style="display:flex; flex-direction:column; gap:6px; background:rgba(0,0,0,0.15); padding:10px; border-radius:4px;">
+                            ${calc.variables.map(v => `
+                                <div style="font-size:11px;"><strong style="color:var(--text-primary);">${v.name}:</strong> <span style="color:var(--text-muted);">${v.desc}</span></div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${term.relatedTerms && term.relatedTerms.length > 0 ? `
+                    <div style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:4px;">
+                        <h4 style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 8px 0; letter-spacing:0.5px;">Related Concepts</h4>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            ${term.relatedTerms.map(rt => {
+                                const resolved = resolveRelatedConcept(rt);
+                                if (resolved.type === 'search') {
+                                    return `
+                                        <button type="button" class="help-related-concept-link" onclick="window.closeHelpDrawer(); const inp=document.getElementById('help-search-input'); if(inp){ inp.value='${resolved.query}'; inp.dispatchEvent(new Event('input')); } document.getElementById('help-search-input')?.scrollIntoView({behavior:'smooth'});" style="font-size:11px; font-weight:700; background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.25); padding:5px 12px; border-radius:50px; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s ease; text-decoration:none; font-family:inherit;" title="Search for '${resolved.query}'">
+                                            <i data-lucide="search" style="width:11px; height:11px;"></i>
+                                            <span>${rt}</span> &rarr;
+                                        </button>
+                                    `;
+                                }
+                                return `
+                                    <button type="button" class="help-related-concept-link" onclick="window.openHelpDrawer('${resolved.id}', '${resolved.type}')" style="font-size:11px; font-weight:700; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.3); padding:5px 12px; border-radius:50px; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s ease; text-decoration:none; font-family:inherit;" title="Read about ${resolved.label}">
+                                        <i data-lucide="arrow-up-right" style="width:11px; height:11px;"></i>
+                                        <span>${rt}</span> &rarr;
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    } else if (type === 'feature') {
+        const guide = FEATURE_GUIDES.find(g => g.id === itemId) || FEATURE_GUIDES[0];
+        html = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+                <div>
+                    <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.8px;">Platform Feature Guide</span>
+                    <h2 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0 0 0;">${guide.title}</h2>
+                </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px; line-height:1.5;">
+                <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">${guide.summary}</p>
+                <div>
+                    <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 8px 0;">How to use this tool:</h4>
+                    <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px; font-size:12px; color:var(--text-primary);">
+                        ${guide.steps.map(step => `<li>${step}</li>`).join('')}
+                    </ol>
+                </div>
+                <div style="margin-top:10px;">
+                    <button type="button" onclick="window.closeHelpDrawer(); window.switchTabTo('${guide.targetTab}');" style="width:100%; background:var(--accent-gradient); color:var(--bg-main); font-weight:800; font-size:12px; padding:10px; border-radius:var(--radius-sm); border:none; cursor:pointer;">
+                        Launch ${guide.title} &rarr;
+                    </button>
+                </div>
+            </div>
+        `;
+    } else if (type === 'basic') {
+        const basic = CORE_BASICS.find(b => b.id === itemId) || CORE_BASICS[0];
+        html = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+                <div>
+                    <span style="font-size:9.5px; font-weight:800; color:${basic.color}; text-transform:uppercase; letter-spacing:0.8px;">Learn the Basics &bull; ${basic.level.toUpperCase()}</span>
+                    <h2 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0 0 0;">${basic.title}</h2>
+                </div>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-primary); line-height:1.6;" class="help-rich-content">
+                ${basic.content}
+            </div>
+        `;
+    } else if (type === 'calc') {
+        const calc = CALCULATION_METHODOLOGIES[itemId] || CALCULATION_METHODOLOGIES.cagr;
+        html = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+                <div>
+                    <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.8px;">Quantitative Methodology</span>
+                    <h2 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0 0 0;">${calc.title}</h2>
+                </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px; line-height:1.5;">
+                <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">${calc.summary}</p>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:14px; font-family:monospace; font-size:12.5px; color:var(--accent); text-align:center;">
+                    ${calc.formula}
+                </div>
+                <div>
+                    <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 8px 0;">Formula Variables</h4>
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        ${calc.variables.map(v => `
+                            <div style="font-size:11.5px; background:rgba(0,0,0,0.15); padding:8px 10px; border-radius:4px;">
+                                <strong style="color:var(--text-primary); font-family:monospace;">${v.name}:</strong>
+                                <span style="color:var(--text-secondary);">${v.desc}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div style="font-size:11.5px; color:var(--text-muted); line-height:1.4; border-top:1px solid var(--border-color); padding-top:10px;">
+                    <strong>Note:</strong> ${calc.notes}
+                </div>
+            </div>
+        `;
+    }
+
+    content.innerHTML = html;
+    backdrop.classList.remove("hide");
+    drawer.classList.remove("hide");
+    document.body.style.overflow = "hidden";
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+/**
+ * Close the Help Drawer
+ */
+export function closeHelpDrawer() {
+    const drawer = document.getElementById("help-drawer");
+    const backdrop = document.getElementById("help-drawer-backdrop");
+    if (drawer) drawer.classList.add("hide");
+    if (backdrop) backdrop.classList.add("hide");
+    document.body.style.overflow = "";
+}
+
+function attachGlobalHelpDrawerEvents() {
+    const backdrop = document.getElementById("help-drawer-backdrop");
+    const closeBtn = document.getElementById("btn-close-help-drawer");
+    if (backdrop) backdrop.addEventListener("click", closeHelpDrawer);
+    if (closeBtn) closeBtn.addEventListener("click", closeHelpDrawer);
+
+    // Escape key closes drawer and tour
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            closeHelpDrawer();
+            stopGuidedTour();
+        }
+    });
+}
+
+/**
+ * Setup Contextual Help Badges across key tables and cards
+ */
+export function setupContextualHelpBadges() {
+    // Attach listener for click on any .help-badge
+    document.body.addEventListener("click", (e) => {
+        const badge = e.target.closest(".help-metric-badge");
+        if (badge) {
+            e.stopPropagation();
+            const termId = badge.dataset.termId;
+            if (termId) {
+                openHelpDrawer(termId, 'glossary');
+            }
+        }
+    });
+}
+
+// ============================================================================
+// 5. INTERACTIVE GUIDED PRODUCT TOUR ENGINE
+// ============================================================================
+
+const TOUR_STEPS = [
+    {
+        target: ".app-header",
+        tab: null,
+        title: "Your Investment Workspace",
+        content: "Welcome to JSE ETF Analyzer. Use the dashboard to explore over 142 JSE-listed ETFs, simulate portfolio backtests, and run quantitative optimizations.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='registry']",
+        tab: "registry",
+        title: "ETF Explorer",
+        content: "Browse, sort, and inspect all JSE-listed ETFs. Filter by asset class (Domestic, Offshore, Bonds, Commodities) and compare expense ratios (TER) and yields.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='compare']",
+        tab: "compare",
+        title: "Compare ETFs",
+        content: "Compare up to 5 ETFs side-by-side on performance, drawdown, asset allocation, and holding overlap.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='backtester']",
+        tab: "backtester",
+        title: "Historical Backtesting",
+        content: "Simulate how any custom ETF allocation would have compounded over historical market cycles with periodic rebalancing.",
+        disclaimer: "Past performance is not a guarantee of future results."
+    },
+    {
+        target: ".nav-tab[data-tab='portfolios']",
+        tab: "portfolios",
+        title: "Portfolio Builder",
+        content: "Assemble custom multi-asset ETF portfolios or explore pre-built institutional models (Growth, Core, Income) with real-time allocation sliders.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='optimizer']",
+        tab: "optimizer",
+        title: "Portfolio Optimizer",
+        content: "Use mathematical optimization algorithms to discover allocations that maximize the Sharpe ratio or minimize portfolio volatility.",
+        disclaimer: "Optimization results are mathematical model outputs, not personalized financial advice."
+    },
+    {
+        target: ".nav-tab[data-tab='frontier']",
+        tab: "frontier",
+        title: "Efficient Frontier",
+        content: "Visualize the Markowitz Efficient Frontier curve and run Monte Carlo simulations to understand risk vs return trade-offs.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='sens-feed']",
+        tab: "sens-feed",
+        title: "SENS & ETF Pulse Grid",
+        content: "Track live JSE regulatory announcements, distribution declarations, and analyze monthly ETF performance momentum heatmaps.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='help']",
+        tab: "help",
+        title: "Help & Learn Centre",
+        content: "Open Help & Learn at any time for step-by-step feature guides, mathematical calculation methodologies, and a searchable investment glossary.",
+        disclaimer: null
+    }
+];
+
+let currentTourStepIndex = 0;
+
+/**
+ * Start the Interactive 9-Step Guided Product Tour
+ */
+export function startGuidedTour() {
+    currentTourStepIndex = 0;
+    const overlay = document.getElementById("tour-overlay");
+    const card = document.getElementById("tour-card");
+    if (!overlay || !card) return;
+
+    overlay.classList.remove("hide");
+    card.classList.remove("hide");
+
+    renderTourStep(currentTourStepIndex);
+
+    // Keyboard navigation
+    window.addEventListener("keydown", handleTourKeyNav);
+}
+
+/**
+ * Stop / Dismiss the Guided Product Tour
+ */
+export function stopGuidedTour() {
+    const overlay = document.getElementById("tour-overlay");
+    const card = document.getElementById("tour-card");
+    if (overlay) overlay.classList.add("hide");
+    if (card) card.classList.add("hide");
+
+    // Remove spotlight cutout style from any previous target
+    document.querySelectorAll(".tour-highlighted-element").forEach(el => {
+        el.classList.remove("tour-highlighted-element");
+    });
+
+    localStorage.setItem("jse_tour_completed", "true");
+    window.removeEventListener("keydown", handleTourKeyNav);
+}
+
+function handleTourKeyNav(e) {
+    if (e.key === "ArrowRight") {
+        nextTourStep();
+    } else if (e.key === "ArrowLeft") {
+        prevTourStep();
+    } else if (e.key === "Escape") {
+        stopGuidedTour();
+    }
+}
+
+function nextTourStep() {
+    if (currentTourStepIndex < TOUR_STEPS.length - 1) {
+        currentTourStepIndex++;
+        renderTourStep(currentTourStepIndex);
+    } else {
+        stopGuidedTour();
+    }
+}
+
+function prevTourStep() {
+    if (currentTourStepIndex > 0) {
+        currentTourStepIndex--;
+        renderTourStep(currentTourStepIndex);
+    }
+}
+
+/**
+ * Render an individual tour step
+ */
+function renderTourStep(index) {
+    const step = TOUR_STEPS[index];
+    const card = document.getElementById("tour-card");
+    if (!card || !step) return;
+
+    // Switch to step's workspace tab if specified
+    if (step.tab && window.switchTabTo) {
+        window.switchTabTo(step.tab);
+    }
+
+    // Clear previous highlight
+    document.querySelectorAll(".tour-highlighted-element").forEach(el => {
+        el.classList.remove("tour-highlighted-element");
+    });
+
+    // Find target element
+    const targetEl = document.querySelector(step.target);
+    if (targetEl) {
+        targetEl.classList.add("tour-highlighted-element");
+
+        // Scroll sidebar container smoothly if it is a nav tab
+        const sidebarNav = document.getElementById("app-main-nav") || document.querySelector(".app-sidebar");
+        if (sidebarNav && sidebarNav.contains(targetEl)) {
+            targetEl.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+        } else {
+            targetEl.scrollIntoView({ behavior: 'auto', block: 'center' });
+        }
+    }
+
+    const total = TOUR_STEPS.length;
+    const isFirst = index === 0;
+    const isLast = index === total - 1;
+
+    card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; background:rgba(0,242,254,0.1); padding:2px 7px; border-radius:50px;">Step ${index + 1} of ${total}</span>
+            </div>
+            <button type="button" id="btn-tour-close" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:16px; line-height:1;" title="Exit Tour">&times;</button>
+        </div>
+        <h3 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0 0 6px 0;">${step.title}</h3>
+        <p style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin:0 0 10px 0;">${step.content}</p>
+        ${step.disclaimer ? `
+            <div style="font-size:10px; color:var(--warning); background:rgba(245,158,11,0.06); border-left:2px solid var(--warning); padding:5px 8px; border-radius:3px; margin-bottom:12px;">
+                <strong>Disclaimer:</strong> ${step.disclaimer}
+            </div>
+        ` : ''}
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
+            <button type="button" id="btn-tour-skip" style="background:transparent; border:none; color:var(--text-muted); font-size:11px; cursor:pointer; font-family:inherit;">Skip Tour</button>
+            <div style="display:flex; gap:8px;">
+                ${!isFirst ? `<button type="button" id="btn-tour-prev" style="background:rgba(255,255,255,0.05); border:1px solid var(--border-color); color:var(--text-primary); padding:5px 12px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">&larr; Back</button>` : ''}
+                <button type="button" id="btn-tour-next" style="background:var(--accent-gradient); color:var(--bg-main); border:none; padding:5px 14px; border-radius:4px; font-size:11px; font-weight:800; cursor:pointer;">
+                    ${isLast ? 'Finish Tour &check;' : 'Next &rarr;'}
+                </button>
+            </div>
+        </div>
+    `;
+
+    // Position the tour card dynamically with strict viewport clamping
+    requestAnimationFrame(() => {
+        positionTourCard(targetEl, card);
+    });
+
+    // Attach button events
+    const nextBtn = document.getElementById("btn-tour-next");
+    const prevBtn = document.getElementById("btn-tour-prev");
+    const skipBtn = document.getElementById("btn-tour-skip");
+    const closeBtn = document.getElementById("btn-tour-close");
+
+    if (nextBtn) nextBtn.addEventListener("click", nextTourStep);
+    if (prevBtn) prevBtn.addEventListener("click", prevTourStep);
+    if (skipBtn) skipBtn.addEventListener("click", stopGuidedTour);
+    if (closeBtn) closeBtn.addEventListener("click", stopGuidedTour);
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+function positionTourCard(targetEl, card) {
+    if (!card) return;
+    const isMobile = window.innerWidth <= 768;
+
+    if (isMobile) {
+        card.style.top = 'auto';
+        card.style.bottom = '20px';
+        card.style.left = '16px';
+        card.style.right = '16px';
+        card.style.transform = 'none';
+        return;
+    }
+
+    const cardWidth = card.offsetWidth || 340;
+    const cardHeight = card.offsetHeight || 250;
+    const padding = 16;
+
+    if (!targetEl) {
+        // Fallback: center in viewport
+        card.style.left = Math.max(padding, (window.innerWidth - cardWidth) / 2) + 'px';
+        card.style.top = Math.max(padding, (window.innerHeight - cardHeight) / 2) + 'px';
+        card.style.bottom = 'auto';
+        card.style.right = 'auto';
+        return;
+    }
+
+    const rect = targetEl.getBoundingClientRect();
+
+    // Calculate horizontal coordinate
+    let left;
+    if (rect.right + cardWidth + padding < window.innerWidth) {
+        left = rect.right + padding;
+    } else if (rect.left - cardWidth - padding > 0) {
+        left = rect.left - cardWidth - padding;
+    } else {
+        left = Math.max(padding, (window.innerWidth - cardWidth) / 2);
+    }
+
+    // Calculate vertical coordinate with strict viewport clamping
+    const maxTop = Math.max(padding, window.innerHeight - cardHeight - padding);
+    let top = Math.max(padding, Math.min(rect.top, maxTop));
+
+    card.style.left = left + 'px';
+    card.style.top = top + 'px';
+    card.style.bottom = 'auto';
+    card.style.right = 'auto';
+}
+
+// Window helper for tab switching from within Help guides
+window.switchTabTo = function(tabName) {
+    const tab = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
+    if (tab) tab.click();
+};
+
+// Window helper to open Help with a context hint
+window.openHelpForContext = function(contextName) {
+    const helpTab = document.querySelector('.nav-tab[data-tab="help"]');
+    if (helpTab) {
+        helpTab.click();
+        renderHelpCenter(contextName);
+    }
+};
+
+// Window registrations
+window.renderHelpCenter = renderHelpCenter;
+window.openHelpDrawer = openHelpDrawer;
+window.closeHelpDrawer = closeHelpDrawer;
+window.startGuidedTour = startGuidedTour;
+window.stopGuidedTour = stopGuidedTour;
+window.initHelpModule = initHelpModule;

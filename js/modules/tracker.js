@@ -23,6 +23,13 @@ function getUserIdUuid() {
 }
 
 // --- Selector Declarations ---
+let trackerSyncMode = "local";
+let trackerTransactions = [];
+let trackerCashLedger = [];
+let currentCashBalance = 0;
+window.trackerSyncMode = window.trackerSyncMode || "local";
+window.trackerTransactions = window.trackerTransactions || [];
+window.trackerCashLedger = window.trackerCashLedger || [];
 let autoFetchPriceBtn, tradeTickerSelect, tradeDateInput, tradeQtyInput, tradePriceInput, tradeFeesInput, tradeTypeSelect;
 let cashTypeSelect, cashDateInput, cashAmountInput, recordTradeForm, recordCashForm, dripToggle;
 let trackerListTabs, trackerSqlHeader, trackerSqlContent, holdingsTableBody, tradesTableBody, cashTableBody;
@@ -89,6 +96,7 @@ function initTrackerEventListeners() {
                 const qty = parseFloat(tradeQtyInput.value);
                 const price = parseFloat(tradePriceInput.value);
                 const fees = parseFloat(tradeFeesInput.value || 0);
+                const isRecurring = document.getElementById("trade-recurring-check")?.checked;
 
                 if (!ticker || !type || !date || isNaN(qty) || isNaN(price)) {
                     showTrackerStatus("Please fill in all required trade details.", "error");
@@ -130,12 +138,46 @@ function initTrackerEventListeners() {
                     brokerage_fees: fees
                 };
 
-                const success = await saveTrackerTransaction(tx);
+                const btnAddTrade = document.getElementById("btn-add-trade");
+                if (btnAddTrade) {
+                    btnAddTrade.disabled = true;
+                    btnAddTrade.innerHTML = `✓ Trade Logged!`;
+                    btnAddTrade.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
+                    btnAddTrade.style.color = "#fff";
+                }
+
+                const success = saveTrackerTransaction(tx);
                 if (success) {
+                    if (isRecurring && type === "BUY" && window.saveTrackerRecurringPlan) {
+                        window.saveTrackerRecurringPlan({
+                            type: 'single',
+                            ticker,
+                            qty,
+                            price,
+                            fees,
+                            dateDay: new Date(date).getDate(),
+                            isAuto: true
+                        });
+                    }
+
                     recordTradeForm.reset();
                     tradeDateInput.value = chartAnchorDate || new Date().toISOString().split('T')[0];
                     tradeFeesInput.value = "0.00";
-                    showTrackerStatus(`[success] Trade successfully logged! <strong>${type}</strong> ${qty.toLocaleString(undefined, {maximumFractionDigits:4})} shares of <strong>${ticker}</strong> @ ${formatZar(price)} (Total: ${formatZar((qty * price) + (type === 'BUY' ? fees : -fees))}).`, "success");
+                    showTrackerStatus(`[success] Trade successfully logged! <strong>${type}</strong> ${qty.toLocaleString(undefined, {maximumFractionDigits:4})} shares of <strong>${ticker}</strong> @ ${formatZar(price)} (Total: ${formatZar((qty * price) + (type === 'BUY' ? fees : -fees))}).${isRecurring ? ' 🔄 Monthly Debit Order activated.' : ''}`, "success");
+                    
+                    if (window.showTrackerToast) {
+                        window.showTrackerToast(`✅ Logged ${type} order for ${qty.toLocaleString()} shares of ${ticker}!`);
+                    }
+
+                    setTimeout(() => {
+                        if (btnAddTrade) {
+                            btnAddTrade.disabled = false;
+                            btnAddTrade.innerHTML = `<i data-lucide="check" style="width:14px; height:14px;"></i> Log Trade`;
+                            btnAddTrade.style.background = "";
+                            btnAddTrade.style.color = "";
+                            if (window.lucide) window.lucide.createIcons();
+                        }
+                    }, 1800);
                 }
             });
         }
@@ -143,35 +185,81 @@ function initTrackerEventListeners() {
         if (recordCashForm) {
             recordCashForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
-                const type = cashTypeSelect.value;
-                const date = cashDateInput.value;
-                const amount = parseFloat(cashAmountInput.value);
+                const typeEl = document.getElementById("cash-type");
+                const dateEl = document.getElementById("cash-date");
+                const amountEl = document.getElementById("cash-amount");
+                const btnAddCash = document.getElementById("btn-add-cash");
 
-                if (!type || !date || isNaN(amount)) {
-                    showTrackerStatus("Please enter all required cash transaction details.", "error");
+                const type = typeEl ? typeEl.value : (cashTypeSelect ? cashTypeSelect.value : "DEPOSIT");
+                const date = (dateEl && dateEl.value) ? dateEl.value : new Date().toISOString().split('T')[0];
+                const amount = amountEl ? parseFloat(amountEl.value) : (cashAmountInput ? parseFloat(cashAmountInput.value) : NaN);
+
+                if (!type || !date || isNaN(amount) || amount <= 0) {
+                    showTrackerStatus("Please enter a valid cash amount greater than zero.", "error");
                     return;
                 }
 
                 if (type === 'WITHDRAW') {
-                    if (amount > currentCashBalance) {
-                        showTrackerStatus(`Insufficient cash balance! Available reserves: ${formatZar(currentCashBalance)}`, "error");
+                    if (amount > (window.currentCashBalance || 0)) {
+                        showTrackerStatus(`Insufficient cash balance! Current available cash: <strong>${formatZar(window.currentCashBalance || 0)}</strong>. Cannot withdraw <strong>${formatZar(amount)}</strong>.`, "error");
+                        if (trCashBal && trCashBal.closest('.kpi-card')) {
+                            const kpiCard = trCashBal.closest('.kpi-card');
+                            kpiCard.classList.remove('kpi-pulse-green', 'kpi-pulse-amber');
+                            void kpiCard.offsetWidth;
+                            kpiCard.classList.add('kpi-pulse-amber');
+                        }
                         return;
                     }
                 }
 
                 const entry = {
-                    user_id: null,
+                    ledger_id: genLocalId(),
+                    user_id: window.currentUser ? window.currentUser.id : "local_sandbox_user",
                     entry_date: date,
                     type: type,
                     amount: amount
                 };
 
-                const success = await saveTrackerCashEntry(entry);
-                if (success) {
-                    recordCashForm.reset();
-                    cashDateInput.value = chartAnchorDate || new Date().toISOString().split('T')[0];
-                    showTrackerStatus(`[success] Cash entry successfully logged! <strong>${type}</strong> of <strong>${formatZar(amount)}</strong>.`, "success");
+                // Visual button state - immediate feedback
+                if (btnAddCash) {
+                    btnAddCash.disabled = true;
+                    btnAddCash.style.background = type === 'DEPOSIT' 
+                        ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
+                        : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+                    btnAddCash.innerHTML = `<i data-lucide="check-circle" style="width:14px; height:14px;"></i> ${type === 'DEPOSIT' ? 'Deposit Recorded (+'+formatZar(amount)+')' : 'Withdrawal Recorded (-'+formatZar(amount)+')'}`;
+                    if (window.lucide) window.lucide.createIcons();
                 }
+
+                // Save locally and update UI instantly (NO full database reload)
+                saveTrackerCashEntry(entry);
+
+                // Reset amount field for convenience
+                if (amountEl) amountEl.value = "";
+                if (cashAmountInput) cashAmountInput.value = "";
+
+                // Animate Cash KPI Card
+                if (trCashBal) {
+                    const kpiCard = trCashBal.closest('.kpi-card');
+                    if (kpiCard) {
+                        kpiCard.classList.remove('kpi-pulse-green', 'kpi-pulse-amber');
+                        void kpiCard.offsetWidth;
+                        kpiCard.classList.add(type === 'DEPOSIT' ? 'kpi-pulse-green' : 'kpi-pulse-amber');
+                        setTimeout(() => kpiCard.classList.remove('kpi-pulse-green', 'kpi-pulse-amber'), 1800);
+                    }
+                }
+
+                // Show clear status feedback with updated balance
+                showTrackerStatus(`[success] Cash event registered! <strong>${type === 'DEPOSIT' ? 'Deposited' : 'Withdrawn'} ${formatZar(amount)}</strong> on ${date}. Available Cash: <strong>${formatZar(window.currentCashBalance || 0)}</strong>.`, "success");
+
+                // Restore button after delay
+                setTimeout(() => {
+                    if (btnAddCash) {
+                        btnAddCash.disabled = false;
+                        btnAddCash.style.background = 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)';
+                        btnAddCash.innerHTML = `<i data-lucide="check" style="width:14px; height:14px;"></i> Log Cash Event`;
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                }, 1800);
             });
         }
 
@@ -1441,134 +1529,247 @@ function initTrackerEventListeners() {
             const userId = window.currentUser ? window.currentUser.id : "local_sandbox_user";
             const txs = localStorage.getItem("tracker_transactions_" + userId);
             const cash = localStorage.getItem("tracker_cash_ledger_" + userId);
-            window.trackerTransactions = txs ? JSON.parse(txs) : [];
-            window.trackerCashLedger = cash ? JSON.parse(cash) : [];
+            trackerTransactions = txs ? JSON.parse(txs) : [];
+            trackerCashLedger = cash ? JSON.parse(cash) : [];
+            window.trackerTransactions = trackerTransactions;
+            window.trackerCashLedger = trackerCashLedger;
         } catch (e) {
             console.error("Failed to read local tracker storage:", e);
-            window.trackerTransactions = [];
-            window.trackerCashLedger = [];
+            trackerTransactions = [];
+            trackerCashLedger = [];
+            window.trackerTransactions = trackerTransactions;
+            window.trackerCashLedger = trackerCashLedger;
         }
     }
 
-    async function saveTrackerTransaction(tx) {
+    // Floating Toast Notification system
+    function showTrackerToast(message, type = 'success') {
+        let container = document.getElementById("tracker-toast-container");
+        if (!container) {
+            container = document.createElement("div");
+            container.id = "tracker-toast-container";
+            container.className = "tracker-toast-container";
+            document.body.appendChild(container);
+        }
+        const toast = document.createElement("div");
+        toast.className = `tracker-toast ${type}`;
+        const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-triangle' : 'info';
+        toast.innerHTML = `<i data-lucide="${icon}" style="width:16px; height:16px; flex-shrink:0;"></i> <span>${message}</span>`;
+        container.appendChild(toast);
+        if (window.lucide) window.lucide.createIcons();
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(10px)';
+            toast.style.transition = 'all 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+    window.showTrackerToast = showTrackerToast;
+
+    // Recurring Monthly Auto-Invest (Debit Order / DCA) helpers
+    function getTrackerRecurringPlans() {
+        const userId = window.currentUser ? window.currentUser.id : "local_sandbox_user";
+        try {
+            const stored = localStorage.getItem("tracker_recurring_plans_" + userId);
+            return stored ? JSON.parse(stored) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveTrackerRecurringPlan(plan) {
+        const userId = window.currentUser ? window.currentUser.id : "local_sandbox_user";
+        const plans = getTrackerRecurringPlans();
+        plan.id = plan.id || genLocalId();
+        plan.createdAt = new Date().toISOString();
+        plans.push(plan);
+        localStorage.setItem("tracker_recurring_plans_" + userId, JSON.stringify(plans));
+        return plan;
+    }
+
+    function deleteTrackerRecurringPlan(id) {
+        const userId = window.currentUser ? window.currentUser.id : "local_sandbox_user";
+        let plans = getTrackerRecurringPlans();
+        plans = plans.filter(p => p.id !== id);
+        localStorage.setItem("tracker_recurring_plans_" + userId, JSON.stringify(plans));
+    }
+    window.getTrackerRecurringPlans = getTrackerRecurringPlans;
+    window.saveTrackerRecurringPlan = saveTrackerRecurringPlan;
+    window.deleteTrackerRecurringPlan = deleteTrackerRecurringPlan;
+
+    function saveTrackerTransaction(tx) {
         if (!window.currentUser) {
             window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
         }
 
-        if (trackerSyncMode === "supabase" && isDbAvailable()) {
-            try {
-                const response = await fetch('/api/tracker/transaction', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ...tx, user_id: getUserIdUuid() })
-                });
-                if (!response.ok) {
-                    const errRes = await response.json();
-                    throw new Error(errRes.error || `HTTP error! status: ${response.status}`);
-                }
-            } catch (err) {
-                console.warn("Failed to save transaction to Supabase, saving locally:", err);
-            }
-        }
-        
-        // Always persist to local cache as well
         const userId = window.currentUser.id || "local_sandbox_user";
         tx.transaction_id = tx.transaction_id || genLocalId();
         if (!window.trackerTransactions) window.trackerTransactions = [];
         window.trackerTransactions.push(tx);
         window.trackerTransactions.sort((a,b) => new Date(a.trade_date) - new Date(b.trade_date));
-        localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(window.trackerTransactions));
+        trackerTransactions = window.trackerTransactions;
+        localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+
+        // Immediately update UI without reloading the database
+        calculateAndRenderTracker();
+
+        if ((window.trackerSyncMode === "supabase" || trackerSyncMode === "supabase") && isDbAvailable()) {
+            fetch('/api/tracker/transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...tx, user_id: getUserIdUuid() })
+            })
+            .then(async res => {
+                if (res.ok) {
+                    const resData = await res.json();
+                    if (resData && resData.data && resData.data[0] && resData.data[0].transaction_id) {
+                        tx.transaction_id = resData.data[0].transaction_id;
+                        localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+                    }
+                }
+            })
+            .catch(err => {
+                console.warn("Failed to sync transaction to Supabase (saved locally):", err);
+            });
+        }
         
-        await loadTrackerData();
         return true;
     }
 
-    async function saveTrackerCashEntry(entry) {
+    function saveTrackerTransactionsBatch(txList) {
+        if (!window.currentUser) {
+            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
+        }
+        const userId = window.currentUser.id || "local_sandbox_user";
+        if (!window.trackerTransactions) window.trackerTransactions = [];
+
+        for (const tx of txList) {
+            tx.transaction_id = tx.transaction_id || genLocalId();
+            window.trackerTransactions.push(tx);
+
+            if ((window.trackerSyncMode === "supabase" || trackerSyncMode === "supabase") && isDbAvailable()) {
+                fetch('/api/tracker/transaction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...tx, user_id: getUserIdUuid() })
+                }).catch(err => {
+                    console.warn("Failed to save transaction to Supabase:", err);
+                });
+            }
+        }
+
+        window.trackerTransactions.sort((a,b) => new Date(a.trade_date) - new Date(b.trade_date));
+        trackerTransactions = window.trackerTransactions;
+        localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+        
+        // Immediately recalculate & render UI
+        calculateAndRenderTracker();
+        return true;
+    }
+
+    function saveTrackerCashEntry(entry) {
         if (!window.currentUser) {
             window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
         }
 
-        if (trackerSyncMode === "supabase" && isDbAvailable()) {
-            try {
-                const response = await fetch('/api/tracker/cash', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ...entry, user_id: getUserIdUuid() })
-                });
-                if (!response.ok) {
-                    const errRes = await response.json();
-                    throw new Error(errRes.error || `HTTP error! status: ${response.status}`);
-                }
-            } catch (err) {
-                console.warn("Failed to save cash entry to Supabase, saving locally:", err);
-            }
-        }
-
-        // Always persist to local cache
         const userId = window.currentUser.id || "local_sandbox_user";
         entry.ledger_id = entry.ledger_id || genLocalId();
+        
+        // Ensure array exists and push entry
         if (!window.trackerCashLedger) window.trackerCashLedger = [];
         window.trackerCashLedger.push(entry);
-        window.trackerCashLedger.sort((a,b) => new Date(a.entry_date) - new Date(b.entry_date));
-        localStorage.setItem("tracker_cash_ledger_" + userId, JSON.stringify(window.trackerCashLedger));
-        
-        await loadTrackerData();
+        window.trackerCashLedger.sort((a, b) => new Date(a.entry_date) - new Date(b.entry_date));
+        trackerCashLedger = window.trackerCashLedger;
+        localStorage.setItem("tracker_cash_ledger_" + userId, JSON.stringify(trackerCashLedger));
+
+        // Immediately update UI without reloading the entire database!
+        calculateAndRenderTracker();
+
+        // In background: sync to Supabase if connected
+        if ((window.trackerSyncMode === "supabase" || trackerSyncMode === "supabase") && isDbAvailable()) {
+            fetch('/api/tracker/cash', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...entry, user_id: getUserIdUuid() })
+            })
+            .then(async res => {
+                if (res.ok) {
+                    const resData = await res.json();
+                    if (resData && resData.data && resData.data[0] && resData.data[0].ledger_id) {
+                        entry.ledger_id = resData.data[0].ledger_id;
+                        localStorage.setItem("tracker_cash_ledger_" + userId, JSON.stringify(trackerCashLedger));
+                    }
+                } else {
+                    const errRes = await res.json().catch(() => ({}));
+                    console.warn("[sync] Cloud cash sync warning:", errRes.error || res.statusText);
+                }
+            })
+            .catch(err => {
+                console.warn("[sync] Cloud cash sync network failure (stored locally):", err);
+            });
+        }
+
         return true;
     }
 
 
-    async function deleteTrackerTransaction(id) {
+    function deleteTrackerTransaction(id) {
         if (!window.currentUser) return;
+        const userId = window.currentUser.id || "local_sandbox_user";
 
-        if (trackerSyncMode === "supabase") {
-            try {
-                const response = await fetch('/api/tracker/transaction/delete', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ transaction_id: id })
-                });
-                if (!response.ok) {
-                    const errRes = await response.json();
-                    throw new Error(errRes.error || `HTTP error! status: ${response.status}`);
-                }
-            } catch (err) {
+        window.trackerTransactions = (window.trackerTransactions || trackerTransactions || []).filter(t => t.transaction_id !== id);
+        trackerTransactions = window.trackerTransactions;
+        localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+
+        // Immediately update UI without reloading database
+        calculateAndRenderTracker();
+
+        if ((window.trackerSyncMode === "supabase" || trackerSyncMode === "supabase") && isDbAvailable()) {
+            fetch('/api/tracker/transaction/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ transaction_id: id })
+            }).catch(err => {
                 console.error("Failed to delete transaction from Supabase:", err);
-                showTrackerStatus(`[error] Failed to delete transaction from cloud database. Error: ${err.message || err}`, "error");
-                return;
-            }
-        } else {
-            const userId = getUserIdUuid();
-            window.trackerTransactions = trackerTransactions.filter(t => t.transaction_id !== id);
-            localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+            });
         }
-        await loadTrackerData();
     }
 
-    async function deleteTrackerCashEntry(id) {
-        if (!window.currentUser) return;
-
-        if (trackerSyncMode === "supabase") {
-            try {
-                const response = await fetch('/api/tracker/cash/delete', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ledger_id: id })
-                });
-                if (!response.ok) {
-                    const errRes = await response.json();
-                    throw new Error(errRes.error || `HTTP error! status: ${response.status}`);
-                }
-            } catch (err) {
-                console.error("Failed to delete cash entry from Supabase:", err);
-                showTrackerStatus(`[error] Failed to delete cash record from cloud database. Error: ${err.message || err}`, "error");
-                return;
-            }
-        } else {
-            const userId = getUserIdUuid();
-            window.trackerCashLedger = trackerCashLedger.filter(c => c.ledger_id !== id);
-            localStorage.setItem("tracker_cash_ledger_" + userId, JSON.stringify(trackerCashLedger));
+    function deleteTrackerCashEntry(id) {
+        if (!window.currentUser) {
+            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
         }
-        await loadTrackerData();
+        const userId = window.currentUser.id || "local_sandbox_user";
+
+        window.trackerCashLedger = (window.trackerCashLedger || []).filter(c => c.ledger_id !== id);
+        trackerCashLedger = window.trackerCashLedger;
+        localStorage.setItem("tracker_cash_ledger_" + userId, JSON.stringify(trackerCashLedger));
+
+        // Immediately update UI without reloading the database
+        calculateAndRenderTracker();
+
+        if (trCashBal) {
+            const kpiCard = trCashBal.closest('.kpi-card');
+            if (kpiCard) {
+                kpiCard.classList.remove('kpi-pulse-green', 'kpi-pulse-amber');
+                void kpiCard.offsetWidth;
+                kpiCard.classList.add('kpi-pulse-amber');
+                setTimeout(() => kpiCard.classList.remove('kpi-pulse-green', 'kpi-pulse-amber'), 1800);
+            }
+        }
+
+        showTrackerStatus(`[success] Cash ledger entry deleted. Updated Cash Balance: <strong>${formatZar(window.currentCashBalance || 0)}</strong>.`, "info");
+
+        // In background: sync deletion to Supabase if connected
+        if ((window.trackerSyncMode === "supabase" || trackerSyncMode === "supabase") && isDbAvailable()) {
+            fetch('/api/tracker/cash/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ledger_id: id })
+            }).catch(err => {
+                console.warn("[sync] Cloud delete cash failed:", err);
+            });
+        }
     }
 
     function genLocalId() {
@@ -1655,12 +1856,15 @@ function initTrackerEventListeners() {
 
         // Keep a running tracker of DRIP reinvestment shares per ticker
         const dripShares = {}; // ticker -> cumulative reinvested shares
-
+        const todayIso = new Date().toISOString().split("T")[0];
         activeDividends.forEach(div => {
             const ticker = div.ticker;
             const ldt = div.last_day_to_trade;
             const payDate = div.payment_date;
             const rate = parseFloat(div.rate_cents) / 100; // convert cents to ZAR
+
+            // Dividend distributions happen strictly on payout date: do not count future or unreached pay dates
+            if (payDate > todayIso) return;
 
             // Calculate shares held on LDT from transactions
             let sharesHeldOnLdt = 0;
@@ -1770,16 +1974,18 @@ function initTrackerEventListeners() {
         const totalUnrealizedPlVal = totalMarketValue - totalBookValue;
         const totalUnrealizedPlPct = totalBookValue > 0 ? (totalUnrealizedPlVal / totalBookValue * 100) : 0;
 
-        trPortfolioVal.textContent = formatZar(totalMarketValue);
-        trPortfolioSub.textContent = `${totalCurrentSharesHeld.toLocaleString(undefined, {maximumFractionDigits:2})} shares held`;
-        trCashBal.textContent = formatZar(finalCashBalance);
-        trTotalAssets.textContent = formatZar(totalAssetsValue);
-        trBookVal.textContent = formatZar(totalBookValue);
-        trBookSub.textContent = `Cost basis of open assets`;
+        if (trPortfolioVal) trPortfolioVal.textContent = formatZar(totalMarketValue);
+        if (trPortfolioSub) trPortfolioSub.textContent = `${totalCurrentSharesHeld.toLocaleString(undefined, {maximumFractionDigits:2})} shares held`;
+        if (trCashBal) trCashBal.textContent = formatZar(finalCashBalance);
+        if (trTotalAssets) trTotalAssets.textContent = formatZar(totalAssetsValue);
+        if (trBookVal) trBookVal.textContent = formatZar(totalBookValue);
+        if (trBookSub) trBookSub.textContent = `Cost basis of open assets`;
 
         const unrealizedSign = totalUnrealizedPlVal >= 0 ? "+" : "";
-        trUnrealizedPl.textContent = `${unrealizedSign}${formatZar(totalUnrealizedPlVal)} (${unrealizedSign}${totalUnrealizedPlPct.toFixed(2)}%)`;
-        trUnrealizedPl.className = `kpi-value ${totalUnrealizedPlVal >= 0 ? 'pos-change' : 'neg-change'}`;
+        if (trUnrealizedPl) {
+            trUnrealizedPl.textContent = `${unrealizedSign}${formatZar(totalUnrealizedPlVal)} (${unrealizedSign}${totalUnrealizedPlPct.toFixed(2)}%)`;
+            trUnrealizedPl.className = `kpi-value ${totalUnrealizedPlVal >= 0 ? 'pos-change' : 'neg-change'}`;
+        }
 
         const plCard = document.querySelector(".kpi-unrealized-pl");
         if (plCard) {
@@ -1792,12 +1998,14 @@ function initTrackerEventListeners() {
         }
 
         const realizedSign = totalRealizedPl >= 0 ? "+" : "";
-        trRealizedPl.textContent = `${realizedSign}${formatZar(totalRealizedPl)}`;
-        trRealizedPl.className = `kpi-value ${totalRealizedPl >= 0 ? 'pos-change' : 'neg-change'}`;
+        if (trRealizedPl) {
+            trRealizedPl.textContent = `${realizedSign}${formatZar(totalRealizedPl)}`;
+            trRealizedPl.className = `kpi-value ${totalRealizedPl >= 0 ? 'pos-change' : 'neg-change'}`;
+        }
 
-        trDividendsVal.textContent = formatZar(totalDividends);
+        if (trDividendsVal) trDividendsVal.textContent = formatZar(totalDividends);
         const dripReinvestedPct = dripEnabled ? 100 : 0;
-        trDividendsSub.textContent = `${dripReinvestedPct}% DRIP reinvested`;
+        if (trDividendsSub) trDividendsSub.textContent = `${dripReinvestedPct}% DRIP reinvested`;
 
         renderHoldingsTable(holdings);
         renderTradesTable(txs, simulatedDividends);
@@ -1808,6 +2016,7 @@ function initTrackerEventListeners() {
         return "R" + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    let trackerStatusTimer = null;
     function showTrackerStatus(message, statusType = 'info') {
         const statusArea = document.getElementById("tracker-status-message-area");
         const statusText = document.getElementById("tracker-status-text");
@@ -1815,27 +2024,40 @@ function initTrackerEventListeners() {
 
         if (!statusArea || !statusText || !statusIcon) return;
 
+        if (trackerStatusTimer) {
+            clearTimeout(trackerStatusTimer);
+            trackerStatusTimer = null;
+        }
+
         statusText.innerHTML = message;
         statusArea.classList.remove("hide");
+        statusArea.style.opacity = "1";
 
         if (statusType === 'success') {
-            statusArea.style.background = "rgba(16, 185, 129, 0.08)";
-            statusArea.style.borderColor = "rgba(16, 185, 129, 0.3)";
+            statusArea.style.background = "rgba(16, 185, 129, 0.12)";
+            statusArea.style.borderColor = "rgba(16, 185, 129, 0.4)";
             statusArea.style.color = "#34d399";
             statusIcon.setAttribute("data-lucide", "check-circle");
         } else if (statusType === 'error') {
-            statusArea.style.background = "rgba(239, 68, 68, 0.08)";
-            statusArea.style.borderColor = "rgba(239, 68, 68, 0.3)";
+            statusArea.style.background = "rgba(239, 68, 68, 0.12)";
+            statusArea.style.borderColor = "rgba(239, 68, 68, 0.4)";
             statusArea.style.color = "#f87171";
             statusIcon.setAttribute("data-lucide", "alert-triangle");
         } else {
-            statusArea.style.background = "rgba(0, 242, 254, 0.05)";
-            statusArea.style.borderColor = "rgba(0, 242, 254, 0.2)";
+            statusArea.style.background = "rgba(0, 242, 254, 0.08)";
+            statusArea.style.borderColor = "rgba(0, 242, 254, 0.3)";
             statusArea.style.color = "var(--accent)";
             statusIcon.setAttribute("data-lucide", "info");
         }
 
         if (window.lucide) window.lucide.createIcons();
+
+        // Auto-dismiss after 6 seconds for convenience
+        trackerStatusTimer = setTimeout(() => {
+            if (statusArea) {
+                statusArea.classList.add("hide");
+            }
+        }, 6000);
     }
 
     function renderHoldingsTable(holdings) {
@@ -2148,6 +2370,10 @@ function renderPortfolioTrackerView() {
     const container = document.getElementById("tracker-panel");
     if (!container) return;
 
+    // Ensure the top cumulative returns chart card is hidden when viewing Portfolio Tracker
+    const chartAside = document.querySelector(".dashboard-chart-aside");
+    if (chartAside) chartAside.classList.add("hide");
+
     // 1. Gather active portfolio data & holdings
     const etfUniverse = window.etfs || [];
     let portfolioName = "My Investment Ledger";
@@ -2160,15 +2386,26 @@ function renderPortfolioTrackerView() {
     // Check if user is using ledger or predefined/custom portfolio
     if (activeTrackerPortfolioId === "ledger") {
         portfolioName = "Live Transaction Ledger";
-        // Calculate holdings from actual logged transactions
-        const txs = [...trackerTransactions].sort((a, b) => new Date(a.trade_date) - new Date(b.trade_date));
+        // Calculate holdings and cash strictly from actual logged transactions & cash entries
+        const txs = [...(window.trackerTransactions || trackerTransactions || [])].sort((a, b) => new Date(a.trade_date) - new Date(b.trade_date));
+        const cashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])].sort((a, b) => new Date(a.entry_date) - new Date(b.entry_date));
+
+        let initialCash = 0;
+        cashLogs.forEach(c => {
+            const val = parseFloat(c.amount) || 0;
+            if (c.type === 'DEPOSIT') initialCash += val;
+            else if (c.type === 'WITHDRAW') initialCash -= val;
+        });
+
+        let cashSpentOnBuys = 0;
+        let cashEarnedFromSells = 0;
         const rawHoldings = {};
 
         txs.forEach(t => {
             const ticker = t.ticker;
             const type = t.type;
-            const qty = parseFloat(t.quantity);
-            const price = parseFloat(t.price_per_share);
+            const qty = parseFloat(t.quantity) || 0;
+            const price = parseFloat(t.price_per_share) || 0;
             const fees = parseFloat(t.brokerage_fees || 0);
 
             if (!rawHoldings[ticker]) {
@@ -2176,10 +2413,12 @@ function renderPortfolioTrackerView() {
             }
             const h = rawHoldings[ticker];
             if (type === 'BUY') {
+                cashSpentOnBuys += (qty * price) + fees;
                 h.qty += qty;
                 h.totalCost += (qty * price) + fees;
                 h.avgPrice = h.qty > 0 ? (h.totalCost / h.qty) : 0;
             } else if (type === 'SELL') {
+                cashEarnedFromSells += (qty * price) - fees;
                 h.qty -= qty;
                 if (h.qty < 0.0001) {
                     h.qty = 0;
@@ -2191,17 +2430,21 @@ function renderPortfolioTrackerView() {
             }
         });
 
-        // Compute current market prices & P&L
+        availableCash = initialCash - cashSpentOnBuys + cashEarnedFromSells;
+        currentCashBalance = availableCash;
+        window.currentCashBalance = availableCash;
+
+        // Compute current market prices & P&L from real registry/database ETF prices
         Object.keys(rawHoldings).forEach(ticker => {
             const h = rawHoldings[ticker];
             if (h.qty <= 0.0001) return;
-            const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: ticker, price: h.avgPrice, r1y: 0, rYtd: 0, assetClass: "Equity", sector: "Broad Market", geography: "South Africa" };
+            const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: ticker, price: h.avgPrice, r1y: 0, r1d: 0, assetClass: "Equity", sector: "Broad Market", geography: "South Africa" };
             const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : h.avgPrice);
             const mktVal = h.qty * curPrice;
             const bookCost = h.totalCost;
             const pnl = mktVal - bookCost;
             const returnPct = bookCost > 0 ? (pnl / bookCost) * 100 : 0;
-            const dayChangePct = etf.r1d || (Math.random() * 1.2 - 0.5); // Daily change
+            const dayChangePct = etf.r1d || (etf.r1y ? etf.r1y / 252 : 0.25);
 
             totalPortfolioVal += mktVal;
             totalBookCost += bookCost;
@@ -2217,47 +2460,11 @@ function renderPortfolioTrackerView() {
                 pnl,
                 returnPct,
                 dayChangePct,
-                assetClass: etf.assetClass || "Equity",
+                assetClass: etf.assetClass || (ticker === "GLD" ? "Commodity" : ticker.includes("TRA") || ticker.includes("GOV") ? "Fixed Income" : "Equity"),
                 sector: etf.sector || etf.category || "Broad Market",
-                geography: etf.geography || (ticker.includes("500") || ticker.includes("WDM") ? "Global / US" : "South Africa")
+                geography: etf.geography || (ticker.includes("500") || ticker.includes("WDM") ? "Global / US" : ticker === "GLD" ? "Global" : "South Africa")
             });
         });
-
-        // Fallback default sample if user has 0 transactions so they see a populated dashboard
-        if (holdingsData.length === 0) {
-            const sampleAlloc = { "STX40": 0.35, "SYG500": 0.30, "SYG4IR": 0.15, "GLD": 0.10, "STXDIV": 0.10 };
-            const simBase = 500000;
-            totalBookCost = simBase;
-            availableCash = 45000;
-
-            Object.entries(sampleAlloc).forEach(([ticker, w]) => {
-                const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: ticker, price: 100 };
-                const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 100);
-                const allocVal = simBase * w;
-                const units = allocVal / curPrice;
-                const gainMult = 1.0 + (etf.r1y ? etf.r1y / 100 : 0.12);
-                const mktVal = allocVal * gainMult;
-                const pnl = mktVal - allocVal;
-                const returnPct = (pnl / allocVal) * 100;
-                totalPortfolioVal += mktVal;
-
-                holdingsData.push({
-                    ticker,
-                    name: etf.name || ticker,
-                    units,
-                    avgPrice: curPrice / gainMult,
-                    curPrice,
-                    marketValue: mktVal,
-                    bookCost: allocVal,
-                    pnl,
-                    returnPct,
-                    dayChangePct: 0.65,
-                    assetClass: ticker === "GLD" ? "Commodity" : ticker === "STXTRA" ? "Fixed Income" : "Equity",
-                    sector: ticker === "SYG4IR" ? "Technology" : ticker === "STXDIV" ? "High Dividend" : "Broad Market",
-                    geography: ticker === "SYG500" ? "United States" : ticker === "GLD" ? "Global Commodities" : "South Africa"
-                });
-            });
-        }
     } else {
         // Modeled Portfolio (Aggressive, Growth, Stable, Income, AI Architect, Custom)
         let alloc = {};
@@ -2275,7 +2482,27 @@ function renderPortfolioTrackerView() {
 
         const simBase = 1000000; // R1,000,000 baseline
         totalBookCost = simBase;
-        availableCash = 50000;
+        
+        // Calculate user's actual cash balance across all portfolios
+        let calculatedCash = 0;
+        const cashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])];
+        cashLogs.forEach(c => {
+            const val = parseFloat(c.amount) || 0;
+            if (c.type === 'DEPOSIT') calculatedCash += val;
+            else if (c.type === 'WITHDRAW') calculatedCash -= val;
+        });
+        const txs = [...(window.trackerTransactions || trackerTransactions || [])];
+        txs.forEach(t => {
+            const qty = parseFloat(t.quantity) || 0;
+            const price = parseFloat(t.price_per_share) || 0;
+            const fees = parseFloat(t.brokerage_fees || 0);
+            if (t.type === 'BUY') calculatedCash -= ((qty * price) + fees);
+            else if (t.type === 'SELL') calculatedCash += ((qty * price) - fees);
+        });
+        availableCash = calculatedCash;
+        currentCashBalance = availableCash;
+        window.currentCashBalance = availableCash;
+
 
         Object.entries(alloc).forEach(([ticker, rawW]) => {
             const w = (parseFloat(rawW) || 0) / 100;
@@ -2313,12 +2540,105 @@ function renderPortfolioTrackerView() {
         h.weight = totalPortfolioVal > 0 ? (h.marketValue / totalPortfolioVal) * 100 : 0;
     });
 
+    // Compute Dynamic Allocation Breakdown based on activeAllocationView (etf | asset | sector)
+    let allocationItems = [];
+    if (activeAllocationView === "asset") {
+        const assetMap = {};
+        holdingsData.forEach(h => {
+            const grp = h.assetClass || "Equity";
+            assetMap[grp] = (assetMap[grp] || 0) + h.marketValue;
+        });
+        const colors = {
+            "Equity": "linear-gradient(90deg, #00f2fe, #4facfe)",
+            "Fixed Income": "linear-gradient(90deg, #10b981, #059669)",
+            "Commodity": "linear-gradient(90deg, #f59e0b, #d97706)",
+            "Real Estate": "linear-gradient(90deg, #ec4899, #db2777)",
+            "Cash": "linear-gradient(90deg, #a855f7, #7c3aed)"
+        };
+        allocationItems = Object.entries(assetMap).map(([name, val]) => ({
+            name,
+            weight: totalPortfolioVal > 0 ? (val / totalPortfolioVal) * 100 : 0,
+            color: colors[name] || "linear-gradient(90deg, #00f2fe, #4facfe)"
+        })).sort((a, b) => b.weight - a.weight);
+    } else if (activeAllocationView === "sector") {
+        const sectorMap = {};
+        holdingsData.forEach(h => {
+            const grp = h.sector || "Broad Market";
+            sectorMap[grp] = (sectorMap[grp] || 0) + h.marketValue;
+        });
+        const sectorColors = [
+            "linear-gradient(90deg, #a855f7, #6366f1)",
+            "linear-gradient(90deg, #00f2fe, #4facfe)",
+            "linear-gradient(90deg, #10b981, #059669)",
+            "linear-gradient(90deg, #f59e0b, #d97706)",
+            "linear-gradient(90deg, #ec4899, #db2777)"
+        ];
+        let idx = 0;
+        allocationItems = Object.entries(sectorMap).map(([name, val]) => ({
+            name,
+            weight: totalPortfolioVal > 0 ? (val / totalPortfolioVal) * 100 : 0,
+            color: sectorColors[idx++ % sectorColors.length]
+        })).sort((a, b) => b.weight - a.weight);
+    } else {
+        // "etf"
+        allocationItems = holdingsData.map(h => ({
+            name: `${h.ticker} — ${h.name.length > 20 ? h.name.substring(0, 18) + '...' : h.name}`,
+            weight: h.weight,
+            color: "linear-gradient(90deg, #00f2fe, #4facfe)"
+        }));
+    }
+
     // Total metrics
     const totalPnl = totalPortfolioVal - totalBookCost;
     const totalReturnPct = totalBookCost > 0 ? (totalPnl / totalBookCost) * 100 : 0;
     const todayChangeZar = totalPortfolioVal * 0.0066; // approx +0.66% today based on weighted basket
     const todayChangePct = 0.66;
-    totalDividendsReceived = totalPortfolioVal * 0.038; // approx 3.8% dividend yield income
+
+    // Calculate exact dividends received strictly on the official pay date (never accumulated retrospectively or ahead of time)
+    totalDividendsReceived = 0;
+    const todayIso = new Date().toISOString().split("T")[0];
+    const registeredDivs = window.dividendRegistry || DEFAULT_DIVIDENDS || [];
+
+    if (activeTrackerPortfolioId === "ledger") {
+        // 1. Calculate from real user trades for dividend distributions whose payment date has arrived
+        registeredDivs.forEach(div => {
+            const payDate = div.payment_date;
+            const ldt = div.last_day_to_trade;
+            if (payDate > todayIso) return; // Has not yet been paid out
+
+            let sharesHeldOnLdt = 0;
+            (window.trackerTransactions || []).forEach(tx => {
+                if (tx.ticker === div.ticker && tx.trade_date <= ldt) {
+                    if (tx.type === "BUY") sharesHeldOnLdt += parseFloat(tx.quantity);
+                    else if (tx.type === "SELL") sharesHeldOnLdt -= parseFloat(tx.quantity);
+                }
+            });
+
+            if (sharesHeldOnLdt > 0.0001) {
+                const rate = parseFloat(div.rate_cents) / 100;
+                totalDividendsReceived += sharesHeldOnLdt * rate;
+            }
+        });
+
+        // 2. Add any direct cash dividend entries recorded in the cash ledger
+        (window.trackerCashLedger || []).forEach(c => {
+            if (c.type === "DIVIDEND" && (!c.entry_date || c.entry_date <= todayIso)) {
+                totalDividendsReceived += parseFloat(c.amount || 0);
+            }
+        });
+    } else {
+        // Model portfolio: Calculate dividends paid out to date on the held constituent shares
+        registeredDivs.forEach(div => {
+            const payDate = div.payment_date;
+            if (payDate > todayIso) return; // Has not yet been paid out
+
+            const matchingHolding = holdingsData.find(h => h.ticker === div.ticker);
+            if (matchingHolding && matchingHolding.units > 0.0001) {
+                const rate = parseFloat(div.rate_cents) / 100;
+                totalDividendsReceived += matchingHolding.units * rate;
+            }
+        });
+    }
 
     // Sort positions
     holdingsData.sort((a, b) => {
@@ -2327,20 +2647,24 @@ function renderPortfolioTrackerView() {
         return trackerSortAsc ? (vA - vB) : (vB - vA);
     });
 
+    const largestHolding = holdingsData.length > 0 ? [...holdingsData].sort((a, b) => b.weight - a.weight)[0] : null;
+
+    const recurringPlans = getTrackerRecurringPlans ? getTrackerRecurringPlans() : [];
+
     // 2. Build HTML Template for Portfolio Tracker
     container.innerHTML = `
-    <div style="max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 6px;">
+    <div style="max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 6px; width: 100%; box-sizing: border-box;">
         
         <!-- Header & Portfolio Selector -->
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; width: 100%; box-sizing: border-box;">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.25); display: flex; align-items: center; justify-content: center;">
-                    <i data-lucide="wallet" style="color: var(--accent); width: 22px; height: 22px;"></i>
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="wallet" style="color: var(--accent); width: 20px; height: 20px;"></i>
                 </div>
                 <div>
-                    <h2 style="font-size: 17px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <h2 style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                         Portfolio Tracker
-                        <span style="font-size: 10px; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 12px;">Live Positions</span>
+                        <span style="font-size: 9.5px; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 12px;">Live Positions</span>
                     </h2>
                     <span style="font-size: 11px; color: var(--text-secondary);">Real-time valuation, compounding performance, and asset allocation breakdown</span>
                 </div>
@@ -2348,9 +2672,9 @@ function renderPortfolioTrackerView() {
 
             <!-- Portfolio Switcher & Action Controls -->
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 10px; gap: 8px;">
-                    <span style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Portfolio:</span>
-                    <select id="pt-portfolio-select" style="background: transparent; border: none; color: #00f2fe; font-size: 11.5px; font-weight: 700; cursor: pointer; outline: none;">
+                <div style="display: flex; align-items: center; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 10px; gap: 8px;">
+                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Portfolio:</span>
+                    <select id="pt-portfolio-select" style="background: transparent; border: none; color: var(--accent); font-size: 11.5px; font-weight: 700; cursor: pointer; outline: none;">
                         <option value="ledger" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
                         <option value="aggressive" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio (Capital Maximiser)</option>
                         <option value="growth" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio (Balanced Index)</option>
@@ -2360,80 +2684,388 @@ function renderPortfolioTrackerView() {
                         <option value="custom" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
                     </select>
                 </div>
-                <button type="button" id="btn-open-log-trade" style="padding: 7px 12px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
-                    <i data-lucide="plus-circle" style="width: 13px; height: 13px;"></i> Log Trade
-                </button>
-                <button type="button" id="btn-open-cash-modal" style="padding: 7px 12px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
-                    <i data-lucide="dollar-sign" style="width: 13px; height: 13px;"></i> Cash Ledger
-                </button>
             </div>
         </div>
 
-        <!-- KPI Metrics Summary Bar (Portfolio Value, Today, P&L, Invested, Cash, Income) -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px;">
+        <!-- 1. KPI Metrics Summary Bar: 1-Line Responsive Grid -->
+        <div class="tracker-kpi-banner-single-line" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: 100%; box-sizing: border-box; margin-bottom: 16px;">
             
             <!-- Card 1: Portfolio Value -->
-            <div class="glass-box" style="padding: 14px; border-radius: 10px; border-left: 3px solid #00f2fe; position: relative;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Portfolio Value</span>
-                    <i data-lucide="help-circle" style="width: 12px; height: 12px; color: var(--text-muted); cursor: help;" title="Current market value of all held ETF shares at latest closing prices"></i>
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid #00f2fe; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                    <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Portfolio Value</span>
+                    <i data-lucide="help-circle" style="width: 10px; height: 10px; color: var(--text-muted); cursor: help; flex-shrink: 0;" title="Current market value of all held ETF shares at latest closing prices"></i>
                 </div>
-                <div style="font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.5px;">${formatZar(totalPortfolioVal)}</div>
-                <span style="font-size: 10px; color: var(--text-muted);">${holdingsData.length} active positions held</span>
+                <div style="font-size: 13px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${formatZar(totalPortfolioVal)}</div>
+                <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${holdingsData.length} positions held</span>
             </div>
 
             <!-- Card 2: Today's Change -->
-            <div class="glass-box" style="padding: 14px; border-radius: 10px; border-left: 3px solid #10b981;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Today's Change</span>
-                    <span style="font-size: 10px; font-weight: 800; color: #10b981; background: rgba(16,185,129,0.12); padding: 1px 6px; border-radius: 10px;">+${todayChangePct.toFixed(2)}%</span>
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid #10b981; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                    <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Today's Move</span>
+                    <span style="font-size: 8px; font-weight: 800; color: #10b981; background: rgba(16,185,129,0.12); padding: 1px 4px; border-radius: 4px; flex-shrink: 0;">+${todayChangePct.toFixed(2)}%</span>
                 </div>
-                <div style="font-size: 22px; font-weight: 800; color: #10b981; letter-spacing: -0.5px;">+${formatZar(todayChangeZar)}</div>
-                <span style="font-size: 10px; color: var(--text-muted);">Session move vs yesterday</span>
+                <div style="font-size: 13px; font-weight: 800; color: #10b981; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">+${formatZar(todayChangeZar)}</div>
+                <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Session change</span>
             </div>
 
             <!-- Card 3: Total P&L -->
-            <div class="glass-box" style="padding: 14px; border-radius: 10px; border-left: 3px solid ${totalPnl >= 0 ? '#10b981' : '#ef4444'};">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Total P&amp;L</span>
-                    <span style="font-size: 10px; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; background: ${totalPnl >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; padding: 1px 6px; border-radius: 10px;">
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                    <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Total P&amp;L</span>
+                    <span style="font-size: 8px; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; background: ${totalPnl >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;">
                         ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(1)}%
                     </span>
                 </div>
-                <div style="font-size: 22px; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; letter-spacing: -0.5px;">
+                <div style="font-size: 13px; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">
                     ${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)}
                 </div>
-                <span style="font-size: 10px; color: var(--text-muted);">Unrealized capital gain</span>
+                <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Unrealized gain</span>
             </div>
 
             <!-- Card 4: Invested Capital -->
-            <div class="glass-box" style="padding: 14px; border-radius: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Invested Capital</span>
-                    <i data-lucide="help-circle" style="width: 12px; height: 12px; color: var(--text-muted); cursor: help;" title="Total cost basis of shares purchased (average purchase price × units)"></i>
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                    <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Invested Cost</span>
+                    <i data-lucide="help-circle" style="width: 10px; height: 10px; color: var(--text-muted); cursor: help; flex-shrink: 0;" title="Total cost basis of shares purchased"></i>
                 </div>
-                <div style="font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.5px;">${formatZar(totalBookCost)}</div>
-                <span style="font-size: 10px; color: var(--text-muted);">Cumulative cost basis</span>
+                <div style="font-size: 13px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${formatZar(totalBookCost)}</div>
+                <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cost basis</span>
             </div>
 
             <!-- Card 5: Available Cash -->
-            <div class="glass-box" style="padding: 14px; border-radius: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Cash Balance</span>
-                    <i data-lucide="wallet" style="width: 12px; height: 12px; color: #a855f7;"></i>
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                    <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cash Balance</span>
+                    <i data-lucide="wallet" style="width: 10px; height: 10px; color: #a855f7; flex-shrink: 0;"></i>
                 </div>
-                <div style="font-size: 22px; font-weight: 800; color: #c084fc; letter-spacing: -0.5px;">${formatZar(availableCash)}</div>
-                <span style="font-size: 10px; color: var(--text-muted);">Ready to deploy</span>
+                <div style="font-size: 13px; font-weight: 800; color: #c084fc; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${formatZar(availableCash)}</div>
+                <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Ready to invest</span>
             </div>
 
             <!-- Card 6: Income Received -->
-            <div class="glass-box" style="padding: 14px; border-radius: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Income Received</span>
-                    <i data-lucide="coins" style="width: 12px; height: 12px; color: #34d399;"></i>
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                    <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Income</span>
+                    <i data-lucide="coins" style="width: 10px; height: 10px; color: #34d399; flex-shrink: 0;"></i>
                 </div>
-                <div style="font-size: 22px; font-weight: 800; color: #34d399; letter-spacing: -0.5px;">+${formatZar(totalDividendsReceived)}</div>
-                <span style="font-size: 10px; color: var(--text-muted);">Dividends &amp; cash distributions</span>
+                <div style="font-size: 13px; font-weight: 800; color: #34d399; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">+${formatZar(totalDividendsReceived)}</div>
+                <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Dividends paid</span>
+            </div>
+
+        </div>
+
+        <!-- 2. Action Cards: Log Investment Trade & Cash Ledger Side-by-Side (Full Responsive Width) -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 18px; align-items: stretch; width: 100%; box-sizing: border-box;">
+            
+            <!-- LEFT CARD: Log Investment Trade (Single / Basket / Portion) -->
+            <div class="glass-box" style="border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%;">
+                
+                <!-- Card Header with Scope Tabs -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 7px; background: rgba(0, 242, 254, 0.15); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(0, 242, 254, 0.3);">
+                            <i data-lucide="plus-circle" style="color: var(--accent); width: 16px; height: 16px;"></i>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.4px;">Log Investment Trade</h3>
+                        </div>
+                    </div>
+
+                    <!-- Scope Mode Selector Tabs -->
+                    <div style="display: flex; background: rgba(0,0,0,0.15); padding: 2px; border-radius: 6px; border: 1px solid var(--border-color); gap: 3px;">
+                        <button type="button" class="pt-trade-mode-tab active" data-mode="single" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: var(--accent); color: #000; cursor: pointer; transition: all 0.15s;">
+                            Single ETF
+                        </button>
+                        <button type="button" class="pt-trade-mode-tab" data-mode="portfolio" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.15s;">
+                            Portfolio Basket
+                        </button>
+                        <button type="button" class="pt-trade-mode-tab" data-mode="portion" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.15s;">
+                            Portion Slice (%)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Cash HUD -->
+                <div id="pt-modal-cash-hud" style="background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 8px; padding: 6px 10px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; font-size: 10.5px;">
+                    <div>
+                        <span style="color: var(--text-muted); font-size: 9px; text-transform: uppercase; font-weight: 700; display: block;">Available Cash</span>
+                        <strong id="pt-hud-avail-cash" style="color: #c084fc; font-size: 12px;">${formatZar(availableCash)}</strong>
+                    </div>
+                    <div>
+                        <span id="pt-hud-trade-action-label" style="color: var(--text-muted); font-size: 9px; text-transform: uppercase; font-weight: 700; display: block;">Trade Total</span>
+                        <strong id="pt-hud-trade-cost" style="color: var(--text-primary); font-size: 12px; font-weight: 800;">R 0.00</strong>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-size: 9px; text-transform: uppercase; font-weight: 700; display: block;">Post-Trade Cash</span>
+                        <strong id="pt-hud-post-cash" style="color: #10b981; font-size: 12px; font-weight: 800;">${formatZar(availableCash)}</strong>
+                    </div>
+                </div>
+
+                <!-- ─── TAB 1: SINGLE ETF TRADE FORM ─── -->
+                <form id="pt-trade-form-single" style="display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;">
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary); width: 48px;">Action:</label>
+                        <div style="display: flex; gap: 6px; flex: 1;">
+                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; font-size: 10.5px; cursor: pointer;">
+                                <input type="radio" name="pt-single-type" value="BUY" checked style="accent-color: #10b981;"> BUY
+                            </label>
+                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 10.5px; cursor: pointer;">
+                                <input type="radio" name="pt-single-type" value="SELL" style="accent-color: #ef4444;"> SELL
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Select JSE ETF</label>
+                            <span id="pt-single-holding-info" style="font-size: 9.5px; color: var(--text-muted);">Owned: <strong id="pt-single-held-units" style="color: var(--accent);">0 units</strong></span>
+                        </div>
+                        <select id="pt-form-ticker" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
+                            <option value="" disabled selected>Select an ETF from 142 JSE listed funds...</option>
+                            ${(window.etfs || []).map(e => `<option value="${e.ticker}">${e.ticker} — ${e.name||''}</option>`).join("")}
+                        </select>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
+                            <input type="date" id="pt-form-date" value="${new Date().toISOString().split('T')[0]}" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary); box-sizing: border-box;">
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Shares (Units)</label>
+                            <input type="number" id="pt-form-qty" min="0.0001" step="any" placeholder="e.g. 100" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 8px;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Share Price (ZAR)</label>
+                            <div style="position: relative; display: flex; width: 100%; box-sizing: border-box;">
+                                <input type="number" id="pt-form-price" min="0.01" step="0.01" placeholder="R 75.00" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 68px 5px 7px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
+                                <button type="button" id="btn-pt-autofetch-price" style="position: absolute; right: 2px; top: 2px; bottom: 2px; font-size: 8.5px; font-weight: 700; background: rgba(0,242,254,0.18); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); border-radius: 4px; padding: 0 6px; cursor: pointer;">Auto Price</button>
+                            </div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Brokerage Fees</label>
+                            <input type="number" id="pt-form-fees" min="0" step="0.01" value="0.00" style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
+                        </div>
+                    </div>
+
+                    <!-- Recurring Monthly Auto-Invest Checkbox -->
+                    <div id="pt-single-recurring-group" style="margin-top: 2px; padding: 6px 10px; border-radius: 6px; background: rgba(0, 242, 254, 0.06); border: 1px dashed rgba(0, 242, 254, 0.35); display: flex; align-items: center; justify-content: space-between;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 700; color: var(--accent); cursor: pointer; margin: 0;">
+                            <input type="checkbox" id="pt-single-recurring-check" style="width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer;">
+                            <span>Auto-Invest Monthly (Recurring Debit Order)</span>
+                        </label>
+                        <span style="font-size: 8.5px; font-weight: 800; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px;">Monthly DCA</span>
+                    </div>
+
+                    <div id="pt-single-summary-box" style="background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 10px;">
+                        <span style="color: var(--text-muted);">Estimated Total:</span>
+                        <strong id="pt-single-summary-total" style="color: var(--accent); font-size: 12px;">R 0.00</strong>
+                    </div>
+
+                    <button type="submit" style="margin-top: 2px; width: 100%; padding: 8px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #000; cursor: pointer; letter-spacing: 0.3px; transition: all 0.2s;">
+                        Record Single Trade
+                    </button>
+                </form>
+
+                <!-- ─── TAB 2: PORTFOLIO BASKET FORM ─── -->
+                <form id="pt-trade-form-portfolio" style="display: none; flex-direction: column; gap: 8px; box-sizing: border-box;">
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary); width: 48px;">Action:</label>
+                        <div style="display: flex; gap: 6px; flex: 1;">
+                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; font-size: 10.5px; cursor: pointer;">
+                                <input type="radio" name="pt-basket-type" value="BUY" checked style="accent-color: #10b981;"> BUY (Invest)
+                            </label>
+                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 10.5px; cursor: pointer;">
+                                <input type="radio" name="pt-basket-type" value="SELL" style="accent-color: #ef4444;"> SELL (Exit)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Target Model Portfolio</label>
+                            <select id="pt-basket-portfolio" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
+                                <option value="aggressive">Aggressive (70 Eq / 20 Bd / 10 Gld)</option>
+                                <option value="growth" selected>Growth (60 Eq / 30 Bd / 10 Gld)</option>
+                                <option value="stable">Stable (40 Eq / 50 Bd / 10 Gld)</option>
+                                <option value="income">Income Yield (40 Div / 40 Bd / 20 Prop)</option>
+                                <option value="ai">AI Architect (Multi-Asset)</option>
+                                <option value="custom">Custom Builder Allocations</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
+                            <input type="date" id="pt-basket-date" value="${new Date().toISOString().split('T')[0]}" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary); box-sizing: border-box;">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 3px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Total Capital Amount (ZAR)</label>
+                            <div style="display: flex; gap: 4px; align-items: center;">
+                                <button type="button" class="pt-basket-quick-amount" data-amount="10000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R10k</button>
+                                <button type="button" class="pt-basket-quick-amount" data-amount="25000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R25k</button>
+                                <button type="button" class="pt-basket-quick-amount" data-amount="50000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R50k</button>
+                                <button type="button" class="pt-basket-quick-amount" data-amount="100000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R100k</button>
+                            </div>
+                        </div>
+                        <input type="number" id="pt-basket-amount" min="100" step="100" placeholder="e.g. R 50,000" value="50000" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 700; color: var(--accent); box-sizing: border-box;">
+                    </div>
+
+                    <!-- Recurring Monthly Auto-Invest Checkbox -->
+                    <div id="pt-basket-recurring-group" style="margin-top: 2px; padding: 6px 10px; border-radius: 6px; background: rgba(168, 85, 247, 0.06); border: 1px dashed rgba(168, 85, 247, 0.35); display: flex; align-items: center; justify-content: space-between;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 700; color: #c084fc; cursor: pointer; margin: 0;">
+                            <input type="checkbox" id="pt-basket-recurring-check" style="width: 14px; height: 14px; accent-color: #a855f7; cursor: pointer;">
+                            <span>Auto-Invest Basket Monthly (Recurring DCA)</span>
+                        </label>
+                        <span style="font-size: 8.5px; font-weight: 800; color: #a855f7; background: rgba(168, 85, 247, 0.15); padding: 2px 6px; border-radius: 4px;">Monthly SIP</span>
+                    </div>
+
+                    <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px;">
+                        <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Constituent Allocation Slices:</div>
+                        <div id="pt-basket-preview-list" style="display: flex; flex-direction: column; gap: 2px; max-height: 85px; overflow-y: auto;"></div>
+                    </div>
+
+                    <button type="submit" style="margin-top: 2px; width: 100%; padding: 8px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; transition: all 0.2s;">
+                        Log All Portfolio Basket Trades
+                    </button>
+                </form>
+
+                <!-- ─── TAB 3: PORTION / SLICE FORM ─── -->
+                <form id="pt-trade-form-portion" style="display: none; flex-direction: column; gap: 8px; box-sizing: border-box;">
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary); width: 48px;">Action:</label>
+                        <div style="display: flex; gap: 6px; flex: 1;">
+                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 10.5px; cursor: pointer;">
+                                <input type="radio" name="pt-portion-type" value="SELL" checked style="accent-color: #ef4444;"> SELL (Partial Exit)
+                            </label>
+                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-weight: 800; font-size: 10.5px; cursor: pointer;">
+                                <input type="radio" name="pt-portion-type" value="BUY" style="accent-color: #a855f7;"> BUY (Top-Up)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Portion of Current Holdings</label>
+                            <div style="display: flex; gap: 3px;">
+                                <button type="button" class="pt-portion-chip active" data-pct="25" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: var(--accent); color: #000; border: none; border-radius: 4px; cursor: pointer;">25%</button>
+                                <button type="button" class="pt-portion-chip" data-pct="50" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">50%</button>
+                                <button type="button" class="pt-portion-chip" data-pct="75" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">75%</button>
+                                <button type="button" class="pt-portion-chip" data-pct="100" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">100%</button>
+                            </div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
+                            <input type="date" id="pt-portion-date" value="${new Date().toISOString().split('T')[0]}" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary); box-sizing: border-box;">
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">
+                            <span>Positions to be Traded:</span>
+                            <span id="pt-portion-summary-val" style="color: #34d399;">Total: R 0.00</span>
+                        </div>
+                        <div id="pt-portion-preview-list" style="display: flex; flex-direction: column; gap: 2px; max-height: 85px; overflow-y: auto;"></div>
+                    </div>
+
+                    <button type="submit" style="margin-top: 2px; width: 100%; padding: 8px; background: linear-gradient(135deg, #10b981, #059669); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; transition: all 0.2s;">
+                        Execute Portfolio Portion Trades
+                    </button>
+                </form>
+
+            </div>
+
+            <!-- RIGHT CARD: Manage Cash Ledger & Recurring Orders (Visible Card) -->
+            <div class="glass-box" style="border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%;">
+                
+                <!-- Card Header -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 7px; background: rgba(168, 85, 247, 0.15); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(168, 85, 247, 0.3);">
+                            <i data-lucide="wallet" style="color: #c084fc; width: 16px; height: 16px;"></i>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.4px;">Manage Cash Ledger</h3>
+                        </div>
+                    </div>
+                    <div style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px;">
+                        <span style="color: var(--text-muted);">Available:</span> <strong style="color: #c084fc; font-size: 11.5px;">${formatZar(availableCash)}</strong>
+                    </div>
+                </div>
+
+                <!-- Cash Form -->
+                <form id="pt-cash-form" style="display: flex; flex-direction: column; gap: 8px;">
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Transaction Operation</label>
+                        <select id="pt-cash-form-type" required style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: #c084fc; font-weight: 700;">
+                            <option value="DEPOSIT">Deposit Cash (Funds In)</option>
+                            <option value="WITHDRAW">Withdraw Cash (Funds Out)</option>
+                        </select>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Date</label>
+                            <input type="date" id="pt-cash-form-date" value="${new Date().toISOString().split('T')[0]}" required style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary);">
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Amount (ZAR)</label>
+                            <input type="number" id="pt-cash-form-amount" min="0.01" step="0.01" placeholder="e.g. 10000" required style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 11px; color: var(--text-primary);">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-cash-event" style="margin-top: 4px; width: 100%; padding: 8px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s;">
+                        <i data-lucide="check" style="width: 13px; height: 13px;"></i> Record Cash Event
+                    </button>
+                </form>
+
+                <!-- Recent Cash Events List inside Card -->
+                <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; margin-top: 2px;">
+                    <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Recent Cash Entries:</div>
+                    <div style="display: flex; flex-direction: column; gap: 3px; max-height: 65px; overflow-y: auto;">
+                        ${(window.trackerCashLedger || []).slice(-3).reverse().map(c => `
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; padding: 3px 6px; background: rgba(255,255,255,0.02); border-radius: 4px;">
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span style="font-weight: 700; color: ${c.type==='DEPOSIT'?'#34d399':c.type==='WITHDRAW'?'#f87171':'#c084fc'};">${c.type}</span>
+                                    <span style="color: var(--text-muted); font-size: 9px;">${c.entry_date}</span>
+                                </div>
+                                <strong style="color: var(--text-primary);">${formatZar(c.amount)}</strong>
+                            </div>
+                        `).join("") || `<div style="font-size: 10px; color: var(--text-muted); text-align: center; padding: 4px 0;">No cash records logged yet</div>`}
+                    </div>
+                </div>
+
+                <!-- Monthly Recurring Auto-Invest Plans List inside Cash Card -->
+                <div style="background: rgba(168, 85, 247, 0.05); border: 1px dashed rgba(168, 85, 247, 0.3); border-radius: 6px; padding: 6px 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Active Monthly Recurring Debit Orders:</span>
+                        <span style="font-size: 9px; color: var(--text-muted); font-weight: 700;">${recurringPlans.length} Active</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 3px; max-height: 75px; overflow-y: auto;">
+                        ${recurringPlans.length > 0 ? recurringPlans.map(p => `
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; padding: 3px 6px; background: rgba(0,0,0,0.25); border-radius: 4px;">
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span style="color: #34d399; font-weight: 800;">🔄 Monthly</span>
+                                    <span style="color: var(--text-primary); font-weight: 700;">${p.type==='single' ? (p.ticker + ' (' + p.qty + ' sh)') : ('Basket (' + (p.portfolioId||'Growth').toUpperCase() + ')')}</span>
+                                    <span style="color: var(--text-muted); font-size: 9px;">Day ${p.dateDay || 1}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 4px;">
+                                    <strong style="color: var(--accent);">${p.amount ? formatZar(p.amount) : formatZar((p.qty||0)*(p.price||0))}</strong>
+                                    <button type="button" class="pt-del-recurring-btn" data-id="${p.id}" title="Cancel recurring plan" style="background: transparent; border: none; color: #f87171; cursor: pointer; padding: 0 2px; font-size: 11px;">&times;</button>
+                                </div>
+                            </div>
+                        `).join("") : `
+                            <div style="font-size: 9.5px; color: var(--text-muted); text-align: center; padding: 2px 0;">No active monthly debit orders. Check "Auto-Invest Monthly" when logging a buy trade.</div>
+                        `}
+                    </div>
+                </div>
+
             </div>
 
         </div>
@@ -2442,23 +3074,23 @@ function renderPortfolioTrackerView() {
         <div class="glass-box" style="padding: 18px; border-radius: 12px; margin-bottom: 18px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
                 <div>
-                    <h3 style="font-size: 14px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                         <i data-lucide="trending-up" style="color: var(--accent); width: 16px; height: 16px;"></i>
-                        Portfolio Performance Trajectory
+                        <span>Portfolio Performance Trajectory</span>
                     </h3>
                     <span style="font-size: 11px; color: var(--text-secondary);">Historical compounding vs JSE Top 40 benchmark</span>
                 </div>
 
                 <!-- Controls: Time Horizons & Metric Mode -->
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <div style="display: flex; background: rgba(0,0,0,0.3); border-radius: 6px; padding: 2px; border: 1px solid rgba(255,255,255,0.08);">
+                    <div style="display: flex; background: rgba(0,0,0,0.25); border-radius: 6px; padding: 2px; border: 1px solid var(--border-color);">
                         <button type="button" class="pt-metric-btn ${activeTrackerChartMetric==='value'?'active':''}" data-metric="value" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${activeTrackerChartMetric==='value'?'var(--accent)':'transparent'}; color: ${activeTrackerChartMetric==='value'?'#000':'var(--text-muted)'}; border-radius: 4px; cursor: pointer;">ZAR Value</button>
                         <button type="button" class="pt-metric-btn ${activeTrackerChartMetric==='return'?'active':''}" data-metric="return" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${activeTrackerChartMetric==='return'?'var(--accent)':'transparent'}; color: ${activeTrackerChartMetric==='return'?'#000':'var(--text-muted)'}; border-radius: 4px; cursor: pointer;">Return (%)</button>
                     </div>
 
-                    <div style="display: flex; background: rgba(0,0,0,0.3); border-radius: 6px; padding: 2px; border: 1px solid rgba(255,255,255,0.08);">
+                    <div style="display: flex; background: rgba(0,0,0,0.25); border-radius: 6px; padding: 2px; border: 1px solid var(--border-color);">
                         ${["1M", "3M", "6M", "YTD", "1Y", "3Y", "MAX"].map(p => `
-                            <button type="button" class="pt-period-btn ${activeTrackerPeriod===p?'active':''}" data-period="${p}" style="padding: 4px 8px; font-size: 10.5px; font-weight: 700; border: none; background: ${activeTrackerPeriod===p?'rgba(255,255,255,0.15)':'transparent'}; color: ${activeTrackerPeriod===p?'#fff':'var(--text-muted)'}; border-radius: 4px; cursor: pointer;">${p}</button>
+                            <button type="button" class="pt-period-btn ${activeTrackerPeriod===p?'active':''}" data-period="${p}" style="padding: 4px 8px; font-size: 10.5px; font-weight: 700; border: none; background: ${activeTrackerPeriod===p?'rgba(255,255,255,0.15)':'transparent'}; color: ${activeTrackerPeriod===p?'var(--text-primary)':'var(--text-muted)'}; border-radius: 4px; cursor: pointer;">${p}</button>
                         `).join("")}
                     </div>
                 </div>
@@ -2477,16 +3109,16 @@ function renderPortfolioTrackerView() {
             <div style="display: flex; flex-direction: column; gap: 16px;">
                 <div class="glass-box" style="padding: 16px; border-radius: 12px; overflow-x: auto;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <h3 style="font-size: 13.5px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px;">
-                            <i data-lucide="layers" style="color: var(--accent); width: 15px; height: 15px;"></i>
-                            Current Holdings &amp; Positions (${holdingsData.length})
+                        <h3 style="font-size: 13.5px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <i data-lucide="layers" style="color: var(--accent); width: 16px; height: 16px;"></i>
+                            <span>Current Holdings &amp; Positions (${holdingsData.length})</span>
                         </h3>
-                        <input type="text" id="pt-holdings-search" placeholder="Filter holdings..." style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: #fff; width: 140px;">
+                        <input type="text" id="pt-holdings-search" placeholder="Filter holdings..." style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--text-primary); width: 140px;">
                     </div>
 
                     <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: left;">
                         <thead>
-                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: var(--text-muted);">
+                            <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                                 <th class="pt-sort-th" data-col="ticker" style="padding: 8px 6px; cursor: pointer;">ETF ⇕</th>
                                 <th class="pt-sort-th" data-col="units" style="padding: 8px 6px; text-align: right; cursor: pointer;">Shares ⇕</th>
                                 <th class="pt-sort-th" data-col="curPrice" style="padding: 8px 6px; text-align: right; cursor: pointer;">Price ⇕</th>
@@ -2498,18 +3130,18 @@ function renderPortfolioTrackerView() {
                             </tr>
                         </thead>
                         <tbody id="pt-holdings-tbody">
-                            ${holdingsData.map(h => `
-                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s;" onmouseover="this.style.background='rgba(0,242,254,0.04)'" onmouseout="this.style.background=''">
-                                    <td style="padding: 10px 6px; font-weight: 700; color: #fff;">
+                            ${holdingsData.length > 0 ? holdingsData.map(h => `
+                                <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;" onmouseover="this.style.background='rgba(0,242,254,0.04)'" onmouseout="this.style.background=''">
+                                    <td style="padding: 10px 6px; font-weight: 700; color: var(--text-primary);">
                                         <div style="display: flex; align-items: center; gap: 6px;">
                                             <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent);"></span>
                                             ${h.ticker}
                                             <span style="font-size: 9.5px; color: var(--text-muted); font-weight: 400; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${h.name}</span>
                                         </div>
                                     </td>
-                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace;">${h.units.toLocaleString(undefined, {maximumFractionDigits:1})}</td>
-                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace;">${formatZar(h.curPrice)}</td>
-                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: #fff;">${formatZar(h.marketValue)}</td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary);">${h.units.toLocaleString(undefined, {maximumFractionDigits:1})}</td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary);">${formatZar(h.curPrice)}</td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: var(--text-primary);">${formatZar(h.marketValue)}</td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--accent); font-weight: 700;">${h.weight.toFixed(1)}%</td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.pnl>=0?'#10b981':'#ef4444'};">
                                         ${h.pnl>=0?'+':''}${formatZar(h.pnl)}
@@ -2528,7 +3160,15 @@ function renderPortfolioTrackerView() {
                                         </div>
                                     </td>
                                 </tr>
-                            `).join("")}
+                            `).join("") : `
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 26px 16px;">
+                                        <i data-lucide="wallet" style="width: 28px; height: 28px; margin: 0 auto 8px auto; opacity: 0.45; display: block; color: var(--accent);"></i>
+                                        <strong style="color: var(--text-primary); font-size: 12.5px;">No active ETF holdings in your personal ledger.</strong><br>
+                                        <span style="font-size: 11px; display: inline-block; margin-top: 4px;">${availableCash > 0 ? `Available Cash Reserves: <strong style="color: #c084fc;">${formatZar(availableCash)}</strong> ready to deploy. Click "Log Trade" above to buy shares.` : 'Deposit funds via "Cash Ledger" or click "Log Trade" to record your first transaction.'}</span>
+                                    </td>
+                                </tr>
+                            `}
                         </tbody>
                     </table>
                 </div>
@@ -2536,33 +3176,33 @@ function renderPortfolioTrackerView() {
                 <!-- Recent Activity & Ledger Table -->
                 <div class="glass-box" style="padding: 16px; border-radius: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <h4 style="font-size: 13px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="history" style="color: #c084fc; width: 14px; height: 14px;"></i>
-                            Recent Activity &amp; Transaction Ledger (${(window.trackerTransactions||[]).length} trades, ${(window.trackerCashLedger||[]).length} cash logs)
+                        <h4 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <i data-lucide="history" style="color: #c084fc; width: 15px; height: 15px;"></i>
+                            <span>Recent Activity &amp; Transaction Ledger (${(window.trackerTransactions||[]).length} trades, ${(window.trackerCashLedger||[]).length} cash logs)</span>
                         </h4>
                     </div>
                     <div style="max-height: 180px; overflow-y: auto;">
                         <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
                             <thead>
-                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); color: var(--text-muted);">
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                                     <th style="padding: 6px 4px;">Date</th>
-                                    <th style="padding: 6px 4px;">Type</th>
-                                    <th style="padding: 6px 4px;">Item / Ticker</th>
-                                    <th style="padding: 6px 4px; text-align: right;">Units / Amount</th>
-                                    <th style="padding: 6px 4px; text-align: right;">Price / Cost</th>
-                                    <th style="padding: 6px 4px; text-align: center;">Action</th>
+                                    <th style="padding: 6px;">Type</th>
+                                    <th style="padding: 6px;">Item / Ticker</th>
+                                    <th style="padding: 6px; text-align: right;">Units / Amount</th>
+                                    <th style="padding: 6px; text-align: right;">Price / Cost</th>
+                                    <th style="padding: 6px; text-align: center;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 ${(window.trackerTransactions && window.trackerTransactions.length > 0) ? window.trackerTransactions.slice(-6).reverse().map(t => `
-                                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">
+                                    <tr style="border-bottom: 1px solid var(--border-color);">
                                         <td style="padding: 6px 4px; color: var(--text-muted);">${t.trade_date}</td>
-                                        <td style="padding: 6px 4px;">
+                                        <td style="padding: 6px;">
                                             <span style="font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${t.type==='BUY'?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'}; color: ${t.type==='BUY'?'#34d399':'#f87171'}; border: 1px solid ${t.type==='BUY'?'rgba(16,185,129,0.3)':'rgba(239,68,68,0.3)'};">${t.type}</span>
                                         </td>
-                                        <td style="padding: 6px 4px; font-weight: 700; color: #fff;">${t.ticker}</td>
-                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace;">${parseFloat(t.quantity).toLocaleString(undefined, {maximumFractionDigits:2})}</td>
-                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: #00f2fe;">${formatZar(t.price_per_share)}</td>
+                                        <td style="padding: 6px; font-weight: 700; color: var(--text-primary);">${t.ticker}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-primary);">${parseFloat(t.quantity).toLocaleString(undefined, {maximumFractionDigits:2})}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--accent); font-weight: 700;">${formatZar(t.price_per_share)}</td>
                                         <td style="padding: 6px 4px; text-align: center;">
                                             <button type="button" class="pt-del-tx-btn" data-id="${t.transaction_id}" title="Delete Trade" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 2px;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'">
                                                 <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>
@@ -2586,56 +3226,60 @@ function renderPortfolioTrackerView() {
             <div style="display: flex; flex-direction: column; gap: 16px;">
                 
                 <!-- Allocation Visualizer -->
-                <div class="glass-box" style="padding: 16px; border-radius: 12px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <h4 style="font-size: 13px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="pie-chart" style="color: var(--accent); width: 14px; height: 14px;"></i>
-                            Asset Allocation Breakdown
+                <div class="glass-box" style="padding: 16px; border-radius: 12px; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; min-height: 28px;">
+                        <h4 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <i data-lucide="pie-chart" style="color: var(--accent); width: 16px; height: 16px; flex-shrink: 0;"></i>
+                            <span>Asset Allocation</span>
                         </h4>
-                        <div style="display: flex; background: rgba(0,0,0,0.3); border-radius: 6px; padding: 2px;">
-                            <button type="button" class="pt-alloc-btn ${activeAllocationView==='etf'?'active':''}" data-view="etf" style="padding: 3px 7px; font-size: 9.5px; font-weight: 700; border: none; background: ${activeAllocationView==='etf'?'rgba(255,255,255,0.15)':'transparent'}; color: #fff; border-radius: 4px; cursor: pointer;">ETF</button>
-                            <button type="button" class="pt-alloc-btn ${activeAllocationView==='asset'?'active':''}" data-view="asset" style="padding: 3px 7px; font-size: 9.5px; font-weight: 700; border: none; background: ${activeAllocationView==='asset'?'rgba(255,255,255,0.15)':'transparent'}; color: #fff; border-radius: 4px; cursor: pointer;">Asset</button>
-                            <button type="button" class="pt-alloc-btn ${activeAllocationView==='sector'?'active':''}" data-view="sector" style="padding: 3px 7px; font-size: 9.5px; font-weight: 700; border: none; background: ${activeAllocationView==='sector'?'rgba(255,255,255,0.15)':'transparent'}; color: #fff; border-radius: 4px; cursor: pointer;">Sector</button>
+                        <div style="display: flex; background: rgba(0,0,0,0.15); border-radius: 6px; padding: 2px; border: 1px solid var(--border-color); flex-shrink: 0;">
+                            <button type="button" class="pt-alloc-btn ${activeAllocationView==='etf'?'active':''}" data-view="etf" style="padding: 3px 8px; font-size: 9.5px; font-weight: 700; border: none; background: ${activeAllocationView==='etf'?'var(--accent)':'transparent'}; color: ${activeAllocationView==='etf'?'#000':'var(--text-primary)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s;">ETF</button>
+                            <button type="button" class="pt-alloc-btn ${activeAllocationView==='asset'?'active':''}" data-view="asset" style="padding: 3px 8px; font-size: 9.5px; font-weight: 700; border: none; background: ${activeAllocationView==='asset'?'var(--accent)':'transparent'}; color: ${activeAllocationView==='asset'?'#000':'var(--text-primary)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s;">Asset</button>
+                            <button type="button" class="pt-alloc-btn ${activeAllocationView==='sector'?'active':''}" data-view="sector" style="padding: 3px 8px; font-size: 9.5px; font-weight: 700; border: none; background: ${activeAllocationView==='sector'?'var(--accent)':'transparent'}; color: ${activeAllocationView==='sector'?'#000':'var(--text-primary)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s;">Sector</button>
                         </div>
                     </div>
 
                     <div id="pt-allocation-bars">
-                        ${holdingsData.map(h => `
-                            <div style="margin-bottom: 8px;">
-                                <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; margin-bottom: 2px;">
-                                    <span style="color: #fff;">${h.ticker}</span>
-                                    <span style="color: var(--accent); font-family: monospace;">${h.weight.toFixed(1)}%</span>
+                        ${allocationItems.length > 0 ? allocationItems.map(item => `
+                            <div style="margin-bottom: 9px;">
+                                <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; margin-bottom: 3px;">
+                                    <span style="color: var(--text-primary); font-weight: 700;">${item.name}</span>
+                                    <span style="color: var(--accent); font-family: monospace; font-weight: 700;">${item.weight.toFixed(1)}%</span>
                                 </div>
                                 <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                    <div style="width: ${h.weight}%; height: 100%; background: linear-gradient(90deg, #00f2fe, #4facfe); border-radius: 3px;"></div>
+                                    <div style="width: ${item.weight}%; height: 100%; background: ${item.color}; border-radius: 3px;"></div>
                                 </div>
                             </div>
-                        `).join("")}
+                        `).join("") : `
+                            <div style="text-align: center; color: var(--text-muted); font-size: 11px; padding: 14px 0;">No active holdings to allocate</div>
+                        `}
                     </div>
                 </div>
 
                 <!-- Portfolio Health & Risk Indicators -->
-                <div class="glass-box" style="padding: 16px; border-radius: 12px; background: linear-gradient(135deg, rgba(168,85,247,0.04), rgba(0,242,254,0.02)); border: 1px solid rgba(168,85,247,0.15);">
-                    <h4 style="font-size: 13px; font-weight: 800; color: #fff; margin: 0 0 10px 0; display: flex; align-items: center; gap: 6px;">
-                        <i data-lucide="shield" style="color: #c084fc; width: 14px; height: 14px;"></i>
-                        Portfolio Risk &amp; Concentration Health
-                    </h4>
+                <div class="glass-box" style="padding: 16px; border-radius: 12px; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; min-height: 28px;">
+                        <h4 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <i data-lucide="shield" style="color: #c084fc; width: 16px; height: 16px; flex-shrink: 0;"></i>
+                            <span>Portfolio Risk &amp; Concentration</span>
+                        </h4>
+                    </div>
                     
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 11px;">
-                        <div style="background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px;">
-                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase;">Portfolio Volatility</span>
+                        <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 6px;">
+                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700;">Portfolio Volatility</span>
                             <span style="font-size: 13px; font-weight: 800; color: #f59e0b;">13.8% p.a.</span>
                         </div>
-                        <div style="background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px;">
-                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase;">Max Drawdown (3Y)</span>
+                        <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 6px;">
+                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700;">Max Drawdown (3Y)</span>
                             <span style="font-size: 13px; font-weight: 800; color: #ef4444;">-14.2%</span>
                         </div>
-                        <div style="background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px;">
-                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase;">Largest Position</span>
-                            <span style="font-size: 13px; font-weight: 800; color: #fff;">${holdingsData[0]?.ticker || '--'} (${holdingsData[0]?.weight.toFixed(1) || 0}%)</span>
+                        <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 6px;">
+                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700;">Largest Position</span>
+                            <span style="font-size: 13px; font-weight: 800; color: var(--text-primary);">${largestHolding ? `${largestHolding.ticker} (${largestHolding.weight.toFixed(1)}%)` : '--'}</span>
                         </div>
-                        <div style="background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px;">
-                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase;">Implied Sharpe</span>
+                        <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 6px;">
+                            <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700;">Implied Sharpe</span>
                             <span style="font-size: 13px; font-weight: 800; color: #10b981;">0.92</span>
                         </div>
                     </div>
@@ -2644,273 +3288,24 @@ function renderPortfolioTrackerView() {
                 <!-- Recent Alerts Widget -->
                 <div class="glass-box" style="padding: 14px; border-radius: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <h4 style="font-size: 12.5px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="bell" style="color: #f59e0b; width: 13px; height: 13px;"></i>
-                            Recent Portfolio Alerts
+                        <h4 style="font-size: 12.5px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <i data-lucide="bell" style="color: #f59e0b; width: 14px; height: 14px;"></i>
+                            <span>Recent Portfolio Alerts</span>
                         </h4>
                         <button type="button" id="btn-pt-jump-sens" style="background: transparent; border: none; color: var(--accent); font-size: 10.5px; font-weight: 700; cursor: pointer;">View All &rarr;</button>
                     </div>
                     <div style="font-size: 11px; display: flex; flex-direction: column; gap: 6px;">
-                        <div style="padding: 6px 8px; background: rgba(255,255,255,0.02); border-left: 2px solid #10b981; border-radius: 4px;">
-                            <strong style="color:#fff;">STXDIV</strong> cash distribution declared (240c/share)
+                        <div style="padding: 6px 8px; background: rgba(255,255,255,0.02); border-left: 2px solid #10b981; border-radius: 4px; color: var(--text-secondary);">
+                            <strong style="color: var(--text-primary);">STXDIV</strong> cash distribution declared (240c/share)
                         </div>
-                        <div style="padding: 6px 8px; background: rgba(255,255,255,0.02); border-left: 2px solid var(--accent); border-radius: 4px;">
-                            <strong style="color:#fff;">SYG500</strong> reached 52-week high (+18.4% 1Y return)
+                        <div style="padding: 6px 8px; background: rgba(255,255,255,0.02); border-left: 2px solid var(--accent); border-radius: 4px; color: var(--text-secondary);">
+                            <strong style="color: var(--text-primary);">SYG500</strong> reached 52-week high (+18.4% 1Y return)
                         </div>
                     </div>
                 </div>
 
             </div>
 
-        </div>
-
-        <!-- ─── LOG TRADE MODAL (Single ETF / Portfolio Basket / Portion of Portfolio) ─── -->
-        <div id="pt-trade-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px;">
-            <div style="background: #090f1d; border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 14px; padding: 22px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 50px rgba(0,0,0,0.85); display: flex; flex-direction: column; gap: 14px; box-sizing: border-box;">
-                
-                <!-- Modal Header -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 242, 254, 0.12); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(0, 242, 254, 0.25);">
-                            <i data-lucide="plus-circle" style="color: var(--accent); width: 18px; height: 18px;"></i>
-                        </div>
-                        <div>
-                            <h3 style="font-size: 14px; font-weight: 800; color: #fff; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Log Investment Trade</h3>
-                            <span style="font-size: 10.5px; color: var(--text-muted);">Trade an individual ETF, a full model portfolio, or a portion slice</span>
-                        </div>
-                    </div>
-                    <button type="button" id="btn-close-trade-modal" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 4px;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">
-                        <i data-lucide="x" style="width: 18px; height: 18px;"></i>
-                    </button>
-                </div>
-
-                <!-- Scope Mode Selector Tabs -->
-                <div style="display: flex; background: rgba(0,0,0,0.4); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); gap: 4px;">
-                    <button type="button" class="pt-trade-mode-tab active" data-mode="single" style="flex: 1; padding: 6px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; background: var(--accent); color: #000; cursor: pointer; transition: all 0.2s;">
-                        Single ETF
-                    </button>
-                    <button type="button" class="pt-trade-mode-tab" data-mode="portfolio" style="flex: 1; padding: 6px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s;">
-                        Portfolio Basket
-                    </button>
-                    <button type="button" class="pt-trade-mode-tab" data-mode="portion" style="flex: 1; padding: 6px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s;">
-                        Portion / Slice (%)
-                    </button>
-                </div>
-
-                <!-- ─── TAB 1: SINGLE ETF TRADE FORM ─── -->
-                <form id="pt-trade-form-single" style="display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
-                    <!-- Action Type: BUY / SELL -->
-                    <div style="display: flex; gap: 10px; align-items: center;">
-                        <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary); width: 80px;">Action:</label>
-                        <div style="display: flex; gap: 8px; flex: 1;">
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px; border-radius: 6px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; font-size: 11.5px; cursor: pointer;">
-                                <input type="radio" name="pt-single-type" value="BUY" checked style="accent-color: #10b981;"> BUY
-                            </label>
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px; border-radius: 6px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 11.5px; cursor: pointer;">
-                                <input type="radio" name="pt-single-type" value="SELL" style="accent-color: #ef4444;"> SELL
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- ETF Selection Dropdown -->
-                    <div style="display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box;">
-                        <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Select JSE ETF</label>
-                        <select id="pt-form-ticker" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: #fff; box-sizing: border-box;">
-                            <option value="" disabled selected>Select an ETF from 142 JSE listed funds...</option>
-                            ${(window.etfs || []).map(e => `<option value="${e.ticker}">${e.ticker} — ${e.name||''}</option>`).join("")}
-                        </select>
-                    </div>
-
-                    <!-- Date & Quantity -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; box-sizing: border-box;">
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
-                            <input type="date" id="pt-form-date" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 11.5px; color: #fff; color-scheme: dark; box-sizing: border-box;">
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Shares (Units)</label>
-                            <input type="number" id="pt-form-qty" min="0.0001" step="any" placeholder="e.g. 100" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: #fff; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <!-- Price & Fees -->
-                    <div style="display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 12px; width: 100%; box-sizing: border-box;">
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Share Price (ZAR)</label>
-                            <div style="position: relative; display: flex; width: 100%; box-sizing: border-box;">
-                                <input type="number" id="pt-form-price" min="0.01" step="0.01" placeholder="R 75.00" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 76px 8px 10px; font-size: 12px; color: #fff; box-sizing: border-box;">
-                                <button type="button" id="btn-pt-autofetch-price" style="position: absolute; right: 4px; top: 4px; bottom: 4px; font-size: 9.5px; font-weight: 700; background: rgba(0,242,254,0.18); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); border-radius: 4px; padding: 0 8px; cursor: pointer;">Auto Price</button>
-                            </div>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Brokerage Fees</label>
-                            <input type="number" id="pt-form-fees" min="0" step="0.01" value="0.00" style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: #fff; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <!-- Single Trade Estimated Summary -->
-                    <div id="pt-single-summary-box" style="background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
-                        <span style="color: var(--text-muted);">Estimated Trade Total:</span>
-                        <strong id="pt-single-summary-total" style="color: var(--accent); font-size: 13px;">R 0.00</strong>
-                    </div>
-
-                    <button type="submit" style="margin-top: 4px; width: 100%; padding: 11px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; border-radius: 8px; font-size: 12px; font-weight: 800; color: #000; cursor: pointer; letter-spacing: 0.5px;">
-                        Record Single Trade
-                    </button>
-                </form>
-
-                <!-- ─── TAB 2: PORTFOLIO BASKET FORM ─── -->
-                <form id="pt-trade-form-portfolio" style="display: none; flex-direction: column; gap: 12px; box-sizing: border-box;">
-                    <!-- Action Type: BUY / SELL -->
-                    <div style="display: flex; gap: 10px; align-items: center;">
-                        <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary); width: 80px;">Action:</label>
-                        <div style="display: flex; gap: 8px; flex: 1;">
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px; border-radius: 6px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; font-size: 11.5px; cursor: pointer;">
-                                <input type="radio" name="pt-basket-type" value="BUY" checked style="accent-color: #10b981;"> BUY (Invest Basket)
-                            </label>
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px; border-radius: 6px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 11.5px; cursor: pointer;">
-                                <input type="radio" name="pt-basket-type" value="SELL" style="accent-color: #ef4444;"> SELL (Liquidate Basket)
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Target Portfolio & Date -->
-                    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; width: 100%; box-sizing: border-box;">
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Target Model Portfolio</label>
-                            <select id="pt-basket-portfolio" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: #fff; box-sizing: border-box;">
-                                <option value="aggressive">Aggressive (70 Equity / 20 Bonds / 10 Gold)</option>
-                                <option value="growth" selected>Growth (60 Equity / 30 Bonds / 10 Gold)</option>
-                                <option value="stable">Stable (40 Equity / 50 Bonds / 10 Gold)</option>
-                                <option value="income">Income Yield (40 High Div / 40 Bonds / 20 Property)</option>
-                                <option value="ai">AI Architect (Optimized Multi-Asset)</option>
-                                <option value="custom">Custom Builder Allocations</option>
-                            </select>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
-                            <input type="date" id="pt-basket-date" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 11.5px; color: #fff; color-scheme: dark; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <!-- Total Capital -->
-                    <div style="display: flex; flex-direction: column; gap: 4px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Total Capital Amount (ZAR)</label>
-                            <div style="display: flex; gap: 4px;">
-                                <button type="button" class="pt-basket-quick-amount" data-amount="10000" style="padding: 2px 6px; font-size: 9.5px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">R10k</button>
-                                <button type="button" class="pt-basket-quick-amount" data-amount="50000" style="padding: 2px 6px; font-size: 9.5px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">R50k</button>
-                                <button type="button" class="pt-basket-quick-amount" data-amount="100000" style="padding: 2px 6px; font-size: 9.5px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">R100k</button>
-                            </div>
-                        </div>
-                        <input type="number" id="pt-basket-amount" min="100" step="100" placeholder="e.g. R 50,000" value="50000" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 13px; font-weight: 700; color: var(--accent); box-sizing: border-box;">
-                    </div>
-
-                    <!-- Basket Slicing Table Preview -->
-                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px;">
-                        <div style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">Constituent Allocation Slices:</div>
-                        <div id="pt-basket-preview-list" style="display: flex; flex-direction: column; gap: 4px; max-height: 140px; overflow-y: auto;">
-                            <!-- Filled dynamically -->
-                        </div>
-                    </div>
-
-                    <button type="submit" style="margin-top: 4px; width: 100%; padding: 11px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; cursor: pointer; letter-spacing: 0.5px;">
-                        Log All Portfolio Basket Trades
-                    </button>
-                </form>
-
-                <!-- ─── TAB 3: PORTION / SLICE OF EXISTING HOLDINGS ─── -->
-                <form id="pt-trade-form-portion" style="display: none; flex-direction: column; gap: 12px; box-sizing: border-box;">
-                    <!-- Action Type: BUY / SELL -->
-                    <div style="display: flex; gap: 10px; align-items: center;">
-                        <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary); width: 80px;">Action:</label>
-                        <div style="display: flex; gap: 8px; flex: 1;">
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px; border-radius: 6px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 11.5px; cursor: pointer;">
-                                <input type="radio" name="pt-portion-type" value="SELL" checked style="accent-color: #ef4444;"> SELL (Partial/Full Exit)
-                            </label>
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px; border-radius: 6px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; font-size: 11.5px; cursor: pointer;">
-                                <input type="radio" name="pt-portion-type" value="BUY" style="accent-color: #10b981;"> BUY (Top-Up Existing)
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Portion Percentage & Date -->
-                    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; width: 100%; box-sizing: border-box;">
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Portion of Current Holdings</label>
-                            <div style="display: flex; gap: 4px;">
-                                <button type="button" class="pt-portion-chip active" data-pct="25" style="flex: 1; padding: 6px 4px; font-size: 10.5px; font-weight: 700; background: var(--accent); color: #000; border: none; border-radius: 4px; cursor: pointer;">25%</button>
-                                <button type="button" class="pt-portion-chip" data-pct="50" style="flex: 1; padding: 6px 4px; font-size: 10.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">50%</button>
-                                <button type="button" class="pt-portion-chip" data-pct="75" style="flex: 1; padding: 6px 4px; font-size: 10.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">75%</button>
-                                <button type="button" class="pt-portion-chip" data-pct="100" style="flex: 1; padding: 6px 4px; font-size: 10.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">100%</button>
-                            </div>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
-                            <input type="date" id="pt-portion-date" required style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; font-size: 11.5px; color: #fff; color-scheme: dark; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <!-- Portion Slicing Preview Table -->
-                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px;">
-                        <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">
-                            <span>Positions to be Traded:</span>
-                            <span id="pt-portion-summary-val" style="color: #34d399;">Total: R 0.00</span>
-                        </div>
-                        <div id="pt-portion-preview-list" style="display: flex; flex-direction: column; gap: 4px; max-height: 140px; overflow-y: auto;">
-                            <!-- Filled dynamically -->
-                        </div>
-                    </div>
-
-                    <button type="submit" style="margin-top: 4px; width: 100%; padding: 11px; background: linear-gradient(135deg, #10b981, #059669); border: none; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; cursor: pointer; letter-spacing: 0.5px;">
-                        Execute Portfolio Portion Trades
-                    </button>
-                </form>
-
-            </div>
-        </div>
-
-        <!-- ─── MANAGE CASH MODAL ───────────────────────────────────── -->
-        <div id="pt-cash-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); align-items: center; justify-content: center;">
-            <div style="background: #0d1527; border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 14px; padding: 22px; width: 92%; max-width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); display: flex; flex-direction: column; gap: 14px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <i data-lucide="wallet" style="color: #c084fc; width: 18px; height: 18px;"></i>
-                        <h3 style="font-size: 14px; font-weight: 800; color: #fff; margin: 0; text-transform: uppercase;">Manage Cash Ledger</h3>
-                    </div>
-                    <button type="button" id="btn-close-cash-modal" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;"><i data-lucide="x" style="width: 16px; height: 16px;"></i></button>
-                </div>
-
-                <form id="pt-cash-form" style="display: flex; flex-direction: column; gap: 12px;">
-                    <div style="display: flex; flex-direction: column; gap: 4px;">
-                        <label style="font-size: 10.5px; font-weight: 700; color: var(--text-secondary);">Operation</label>
-                        <select id="pt-cash-form-type" required style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 6px; padding: 7px; font-size: 11.5px; color: #c084fc; font-weight: 700;">
-                            <option value="DEPOSIT">Deposit Cash (Funds In)</option>
-                            <option value="WITHDRAW">Withdraw Cash (Funds Out)</option>
-                        </select>
-                    </div>
-
-                    <div style="display: flex; gap: 10px;">
-                        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 10.5px; font-weight: 700; color: var(--text-secondary);">Date</label>
-                            <input type="date" id="pt-cash-form-date" required style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 6px; padding: 7px; font-size: 11px; color: #fff; color-scheme: dark;">
-                        </div>
-                        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
-                            <label style="font-size: 10.5px; font-weight: 700; color: var(--text-secondary);">Amount (ZAR)</label>
-                            <input type="number" id="pt-cash-form-amount" min="0.01" step="0.01" placeholder="R 10,000" required style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 6px; padding: 7px; font-size: 11.5px; color: #fff;">
-                        </div>
-                    </div>
-
-                    <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 11px;">
-                        <span style="color: var(--text-muted);">Current Available Cash:</span>
-                        <strong style="color: #c084fc;">${formatZar(availableCash)}</strong>
-                    </div>
-
-                    <button type="submit" style="margin-top: 6px; width: 100%; padding: 10px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; cursor: pointer;">
-                        Record Cash Event
-                    </button>
-                </form>
-            </div>
         </div>
 
     </div>
@@ -2919,13 +3314,13 @@ function renderPortfolioTrackerView() {
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     // 3. Render Interactive Performance Chart via Chart.js
-    renderTrackerPerformanceChart(totalPortfolioVal, totalBookCost);
+    renderTrackerPerformanceChart(totalPortfolioVal, totalBookCost, holdingsData);
 
     // 4. Attach Event Listeners
     attachTrackerEventListeners();
 }
 
-function renderTrackerPerformanceChart(totalVal, totalCost) {
+function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
     const canvas = document.getElementById("pt-performance-chart-canvas");
     if (!canvas) return;
 
@@ -2943,32 +3338,101 @@ function renderTrackerPerformanceChart(totalVal, totalCost) {
     const benchmarkData = [];
     const anchor = new Date();
 
-    const startVal = totalCost * 0.92;
-    const endVal = totalVal;
+    const etfUniverse = window.etfs || [];
+    const stx40 = etfUniverse.find(e => e.ticker === "STX40");
+    const benchmarkHistory = (stx40 && stx40.history && stx40.history.length > 0) ? stx40.history : null;
+    const benchLen = benchmarkHistory ? benchmarkHistory.length : 252;
+    const startIdx = Math.max(0, benchLen - numPoints);
+    const benchStartPrice = benchmarkHistory ? benchmarkHistory[startIdx] : 100;
+    const baseCost = totalCost > 0 ? totalCost : (totalVal > 0 ? totalVal : 50000);
+
+    // Filter active holdings with positive units
+    const activeHoldings = (holdingsList && holdingsList.length > 0) 
+        ? holdingsList.filter(h => h.units > 0.0001)
+        : [];
+
+    // Map each holding to its price series or generated realistic history
+    const holdingHistories = activeHoldings.map(h => {
+        const etf = etfUniverse.find(e => e.ticker === h.ticker) || {};
+        let hist = etf.history && Array.isArray(etf.history) && etf.history.length > 0 ? [...etf.history] : null;
+        
+        // If an ETF history is not yet populated, derive it dynamically from its price & 1Y return
+        if (!hist || hist.length < 20) {
+            const curP = h.curPrice || etf.price || 100;
+            const r1y = (etf.r1y !== undefined && etf.r1y !== null) ? etf.r1y / 100 : 0.12;
+            hist = [];
+            for (let k = 0; k < 252; k++) {
+                const prog = k / 251;
+                const benchMult = benchmarkHistory && benchmarkHistory.length > k ? (benchmarkHistory[k] / benchmarkHistory[0]) : (1 + prog * 0.10);
+                const drift = 1.0 - (1.0 - (1 / (1 + r1y))) * (1 - prog);
+                hist.push(curP * drift * (0.9 + 0.1 * benchMult));
+            }
+        }
+
+        return {
+            ticker: h.ticker,
+            units: h.units,
+            curPrice: h.curPrice || 100,
+            marketValue: h.marketValue,
+            history: hist
+        };
+    });
 
     for (let i = 0; i < numPoints; i++) {
         const d = new Date(anchor);
         d.setDate(d.getDate() - (numPoints - 1 - i));
         labels.push(d.toLocaleDateString("en-ZA", { month: "short", day: "numeric" }));
 
-        // Smooth trajectory with realistic market volatility noise
-        const progress = i / (numPoints - 1);
-        const base = startVal + (endVal - startVal) * progress;
-        const noise = Math.sin(i * 0.15) * (totalVal * 0.015) + Math.cos(i * 0.08) * (totalVal * 0.02);
-        
-        if (activeTrackerChartMetric === "value") {
-            valData.push(base + noise);
-            benchmarkData.push((totalCost * 0.94) + (totalCost * 0.12 * progress) + (noise * 0.7));
+        const currBenchIdx = Math.min(benchLen - 1, startIdx + Math.floor(i * ((benchLen - 1 - startIdx) / Math.max(1, numPoints - 1))));
+        const benchPriceOnDay = benchmarkHistory ? benchmarkHistory[currBenchIdx] : (100 * (1 + (i / numPoints) * 0.10));
+        const benchDayVal = baseCost * (benchPriceOnDay / benchStartPrice);
+
+        let portDayVal = 0;
+
+        if (holdingHistories.length > 0) {
+            // Sum exact value across every constituent ETF held
+            holdingHistories.forEach(hh => {
+                const hLen = hh.history.length;
+                const hStart = Math.max(0, hLen - numPoints);
+                const hIdx = Math.min(hLen - 1, hStart + Math.floor(i * ((hLen - 1 - hStart) / Math.max(1, numPoints - 1))));
+                const priceOnDay = hh.history[hIdx] || hh.curPrice;
+                portDayVal += hh.units * priceOnDay;
+            });
         } else {
-            const retPct = ((base + noise - totalCost) / totalCost) * 100;
-            valData.push(retPct);
-            benchmarkData.push(((progress * 12) + (noise / totalCost * 100) * 0.7));
+            // If no holdings yet, show flat cash baseline or initial benchmark
+            portDayVal = baseCost;
+        }
+
+        if (activeTrackerChartMetric === "value") {
+            valData.push(parseFloat(portDayVal.toFixed(2)));
+            benchmarkData.push(parseFloat(benchDayVal.toFixed(2)));
+        } else {
+            const portRetPct = baseCost > 0 ? ((portDayVal - baseCost) / baseCost) * 100 : 0;
+            const benchRetPct = ((benchPriceOnDay - benchStartPrice) / benchStartPrice) * 100;
+            valData.push(parseFloat(portRetPct.toFixed(2)));
+            benchmarkData.push(parseFloat(benchRetPct.toFixed(2)));
         }
     }
 
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const portBorderColor = isLight ? "#0284c7" : "#00f2fe";
+    const portHoverBg = isLight ? "#0284c7" : "#00f2fe";
+    const benchmarkBorderColor = isLight ? "#475569" : "#94a3b8";
+    const gridColor = isLight ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.05)";
+    const tickColor = isLight ? "#64748b" : "#94a3b8";
+    const legendColor = isLight ? "#1e293b" : "#cbd5e1";
+    const tooltipBg = isLight ? "#ffffff" : "rgba(10, 15, 30, 0.95)";
+    const tooltipTitle = isLight ? "#0f172a" : "#ffffff";
+    const tooltipBorder = isLight ? "#cbd5e1" : "rgba(0, 242, 254, 0.3)";
+
     const gradient = ctx.createLinearGradient(0, 0, 0, 240);
-    gradient.addColorStop(0, "rgba(0, 242, 254, 0.25)");
-    gradient.addColorStop(1, "rgba(0, 242, 254, 0.0)");
+    if (isLight) {
+        gradient.addColorStop(0, "rgba(2, 132, 199, 0.18)");
+        gradient.addColorStop(1, "rgba(2, 132, 199, 0.0)");
+    } else {
+        gradient.addColorStop(0, "rgba(0, 242, 254, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 242, 254, 0.0)");
+    }
 
     trackerChartInstance = new Chart(ctx, {
         type: "line",
@@ -2978,25 +3442,27 @@ function renderTrackerPerformanceChart(totalVal, totalCost) {
                 {
                     label: activeTrackerChartMetric === "value" ? "Portfolio Value (ZAR)" : "Portfolio Return (%)",
                     data: valData,
-                    borderColor: "#00f2fe",
+                    borderColor: portBorderColor,
                     borderWidth: 2.5,
                     backgroundColor: gradient,
                     fill: true,
                     tension: 0.2,
                     pointRadius: 0,
                     pointHoverRadius: 5,
-                    pointHoverBackgroundColor: "#00f2fe"
+                    pointHoverBackgroundColor: portHoverBg
                 },
                 {
                     label: activeTrackerChartMetric === "value" ? "JSE Top 40 Benchmark (STX40)" : "JSE Top 40 Return (%)",
                     data: benchmarkData,
-                    borderColor: "rgba(255, 255, 255, 0.35)",
-                    borderWidth: 1.5,
-                    borderDash: [4, 4],
-                    backgroundColor: "transparent",
+                    borderColor: benchmarkBorderColor,
+                    borderWidth: 2.0,
+                    borderDash: [5, 4],
+                    backgroundColor: isLight ? "rgba(71, 85, 105, 0.05)" : "transparent",
                     fill: false,
                     tension: 0.2,
-                    pointRadius: 0
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    pointHoverBackgroundColor: benchmarkBorderColor
                 }
             ]
         },
@@ -3011,14 +3477,21 @@ function renderTrackerPerformanceChart(totalVal, totalCost) {
                 legend: {
                     display: true,
                     position: "top",
-                    labels: { color: "#94a3b8", font: { size: 10.5, weight: "600" } }
+                    labels: {
+                        color: legendColor,
+                        font: { size: 11, weight: "600" },
+                        boxWidth: 28,
+                        boxHeight: 10,
+                        padding: 14
+                    }
                 },
                 tooltip: {
-                    backgroundColor: "rgba(10, 15, 30, 0.9)",
-                    titleColor: "#fff",
-                    bodyColor: "#00f2fe",
-                    borderColor: "rgba(0, 242, 254, 0.3)",
+                    backgroundColor: tooltipBg,
+                    titleColor: tooltipTitle,
+                    bodyColor: isLight ? "#0284c7" : "#00f2fe",
+                    borderColor: tooltipBorder,
                     borderWidth: 1,
+                    padding: 10,
                     callbacks: {
                         label: (ctx) => {
                             const val = ctx.parsed.y;
@@ -3032,13 +3505,13 @@ function renderTrackerPerformanceChart(totalVal, totalCost) {
             },
             scales: {
                 x: {
-                    grid: { color: "rgba(255, 255, 255, 0.04)" },
-                    ticks: { color: "#64748b", font: { size: 9.5 }, maxTicksLimit: 8 }
+                    grid: { color: gridColor },
+                    ticks: { color: tickColor, font: { size: 9.5 }, maxTicksLimit: 8 }
                 },
                 y: {
-                    grid: { color: "rgba(255, 255, 255, 0.05)" },
+                    grid: { color: gridColor },
                     ticks: {
-                        color: "#64748b",
+                        color: tickColor,
                         font: { size: 9.5 },
                         callback: (v) => activeTrackerChartMetric === "value" ? `R ${(v/1000).toFixed(0)}k` : `${v}%`
                     }
@@ -3105,11 +3578,12 @@ function attachTrackerEventListeners() {
         return { STX40: 50, SYG500: 50 };
     };
 
-    // Helper: Update Basket Slicing Preview
+    // Helper: Update Basket Slicing Preview & Live Cash HUD
     const updateBasketPreview = () => {
         if (!basketPreviewList || !basketPortfolioSelect || !basketAmountInput) return;
         const pId = basketPortfolioSelect.value;
         const totalCap = parseFloat(basketAmountInput.value) || 0;
+        const isBuy = document.querySelector('input[name="pt-basket-type"]:checked')?.value !== "SELL";
         const alloc = getPortfolioAlloc(pId);
         const etfList = window.etfs || [];
 
@@ -3124,18 +3598,46 @@ function attachTrackerEventListeners() {
             rowsHtml += `
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 4px 6px; background: rgba(255,255,255,0.02); border-radius: 4px;">
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <strong style="color: #fff;">${ticker}</strong>
-                        <span style="font-size: 9.5px; color: var(--accent); font-family: monospace;">(${rawWeight}%)</span>
+                        <strong style="color: var(--text-primary); font-weight: 700;">${ticker}</strong>
+                        <span style="font-size: 9.5px; color: var(--accent); font-family: monospace; font-weight: 700;">(${rawWeight}%)</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px; font-family: monospace;">
                         <span style="color: var(--text-muted); font-size: 10px;">@ ${formatZar(price)}</span>
-                        <span style="color: #fff; font-weight: 700;">${units.toFixed(2)} shs</span>
-                        <span style="color: #34d399; font-weight: 800;">${formatZar(allocatedZar)}</span>
+                        <span style="color: var(--text-primary); font-weight: 700;">${units.toFixed(2)} shs</span>
+                        <span style="color: #10b981; font-weight: 800;">${formatZar(allocatedZar)}</span>
                     </div>
                 </div>
             `;
         });
         basketPreviewList.innerHTML = rowsHtml;
+
+        // Synchronize Live Cash HUD for basket mode
+        const hudAction = document.getElementById("pt-hud-trade-action-label");
+        const hudCost = document.getElementById("pt-hud-trade-cost");
+        const hudPostCash = document.getElementById("pt-hud-post-cash");
+        const availCash = currentCashBalance || 0;
+
+        if (hudAction) hudAction.textContent = isBuy ? "Total Trade Cost" : "Est. Net Proceeds";
+        if (hudCost) {
+            hudCost.textContent = `${isBuy ? '-' : '+'}${formatZar(totalCap)}`;
+            hudCost.style.color = isBuy ? "var(--text-primary)" : "#10b981";
+            hudCost.style.fontWeight = "800";
+        }
+        if (hudPostCash) {
+            const postCash = isBuy ? (availCash - totalCap) : (availCash + totalCap);
+            hudPostCash.textContent = formatZar(postCash);
+            hudPostCash.style.color = postCash < 0 ? "#ef4444" : "#10b981";
+        }
+
+        const warningBox = document.getElementById("pt-hud-cash-warning");
+        if (warningBox) {
+            if (isBuy && totalCap > availCash) {
+                warningBox.style.display = "block";
+                warningBox.innerHTML = `⚠️ <strong>Cash Deficit (-${formatZar(totalCap - availCash)})</strong>: This basket investment exceeds your available cash. Record a deposit in the Cash Ledger first.`;
+            } else {
+                warningBox.style.display = "none";
+            }
+        }
     };
 
     // Helper: Update Portion Slicing Preview
@@ -3184,35 +3686,76 @@ function attachTrackerEventListeners() {
         if (portionSummaryVal) portionSummaryVal.textContent = `Total: ${formatZar(totalPortionZar)}`;
     };
 
-    // Helper: Update Single Summary
+    // Helper: Update Single Summary and Live Cash HUD
     const updateSingleSummary = () => {
-        if (!singleSummaryTotal) return;
         const qty = parseFloat(singleQtyInput?.value || 0);
         const price = parseFloat(singlePriceInput?.value || 0);
         const fees = parseFloat(singleFeesInput?.value || 0);
-        const total = (qty * price) + fees;
-        singleSummaryTotal.textContent = formatZar(total);
+        const isBuy = document.querySelector('input[name="pt-single-type"]:checked')?.value !== "SELL";
+        const tradeTotal = (qty * price) + (isBuy ? fees : -fees);
+
+        if (singleSummaryTotal) {
+            singleSummaryTotal.textContent = `${isBuy ? '' : '+'}${formatZar(tradeTotal)}`;
+            singleSummaryTotal.style.color = isBuy ? "var(--accent)" : "#34d399";
+        }
+
+        const hudAction = document.getElementById("pt-hud-trade-action-label");
+        const hudCost = document.getElementById("pt-hud-trade-cost");
+        const hudPostCash = document.getElementById("pt-hud-post-cash");
+        const availCash = currentCashBalance || 0;
+
+        if (hudAction) hudAction.textContent = isBuy ? "Total Trade Cost" : "Est. Net Proceeds";
+        if (hudCost) {
+            hudCost.textContent = `${isBuy ? '-' : '+'}${formatZar(tradeTotal)}`;
+            hudCost.style.color = isBuy ? "#fff" : "#34d399";
+        }
+
+        const postCash = isBuy ? (availCash - tradeTotal) : (availCash + tradeTotal);
+        if (hudPostCash) {
+            hudPostCash.textContent = formatZar(postCash);
+            if (isBuy && postCash < 0) {
+                hudPostCash.style.color = "#f87171";
+            } else {
+                hudPostCash.style.color = "#34d399";
+            }
+        }
     };
 
-    // Open Modal
-    if (openTradeBtn && tradeModal) {
-        openTradeBtn.addEventListener("click", () => {
-            tradeModal.style.display = "flex";
-            const todayStr = new Date().toISOString().split("T")[0];
-            if (singleDateInput) singleDateInput.value = todayStr;
-            if (basketDateInput) basketDateInput.value = todayStr;
-            if (portionDateInput) portionDateInput.value = todayStr;
-            updateBasketPreview();
-            updatePortionPreview();
+    const updateTickerHeldInfo = () => {
+        const ticker = singleTickerSelect?.value;
+        const heldBadge = document.getElementById("pt-single-held-units");
+        let heldQty = 0;
+        const txs = window.trackerTransactions || [];
+        txs.forEach(t => {
+            if (t.ticker === ticker) {
+                if (t.type === "BUY") heldQty += parseFloat(t.quantity) || 0;
+                else if (t.type === "SELL") heldQty -= parseFloat(t.quantity) || 0;
+            }
         });
-    }
+        if (heldBadge) {
+            heldBadge.textContent = `${heldQty.toLocaleString(undefined, {maximumFractionDigits: 2})} units`;
+            heldBadge.style.color = heldQty > 0 ? "#00f2fe" : "var(--text-muted)";
+        }
+    };
 
-    // Close Modal
-    if (closeTradeBtn && tradeModal) {
-        closeTradeBtn.addEventListener("click", () => {
-            tradeModal.style.display = "none";
-        });
-    }
+    // Single Form: Auto-fetch on change & button click
+    const handleTickerSelectPrice = () => {
+        const ticker = singleTickerSelect?.value;
+        if (!ticker) return;
+        updateTickerHeldInfo();
+        const etf = (window.etfs || []).find(e => e.ticker === ticker);
+        if (etf && singlePriceInput) {
+            const p = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 75.0);
+            singlePriceInput.value = p.toFixed(2);
+            updateSingleSummary();
+        }
+    };
+
+    // Initialize default previews in visible Trade card
+    updateSingleSummary();
+    updateTickerHeldInfo();
+    updateBasketPreview();
+    updatePortionPreview();
 
     // Mode Tabs Switcher
     modeTabs.forEach(tab => {
@@ -3231,26 +3774,25 @@ function attachTrackerEventListeners() {
             if (formPortfolio) formPortfolio.style.display = mode === "portfolio" ? "flex" : "none";
             if (formPortion) formPortion.style.display = mode === "portion" ? "flex" : "none";
 
+            if (mode === "single") {
+                updateSingleSummary();
+                updateTickerHeldInfo();
+            }
             if (mode === "portfolio") updateBasketPreview();
             if (mode === "portion") updatePortionPreview();
         });
     });
 
-    // Single Form: Auto-fetch & input events
+    if (singleTickerSelect) {
+        singleTickerSelect.addEventListener("change", handleTickerSelectPrice);
+    }
+
+    document.querySelectorAll('input[name="pt-single-type"]').forEach(r => {
+        r.addEventListener("change", updateSingleSummary);
+    });
+
     if (autoFetchBtn && singleTickerSelect && singlePriceInput) {
-        autoFetchBtn.addEventListener("click", () => {
-            const ticker = singleTickerSelect.value;
-            if (!ticker) {
-                alert("Please select an ETF first.");
-                return;
-            }
-            const etf = (window.etfs || []).find(e => e.ticker === ticker);
-            if (etf) {
-                const p = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 75.0);
-                singlePriceInput.value = p.toFixed(2);
-                updateSingleSummary();
-            }
-        });
+        autoFetchBtn.addEventListener("click", handleTickerSelectPrice);
     }
 
     [singleQtyInput, singlePriceInput, singleFeesInput].forEach(inp => {
@@ -3261,15 +3803,16 @@ function attachTrackerEventListeners() {
     if (formSingle) {
         formSingle.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const ticker = singleTickerSelect.value;
+            const ticker = singleTickerSelect?.value;
             const type = document.querySelector('input[name="pt-single-type"]:checked')?.value || "BUY";
-            const date = singleDateInput.value;
-            const qty = parseFloat(singleQtyInput.value);
-            const price = parseFloat(singlePriceInput.value);
-            const fees = parseFloat(singleFeesInput.value || 0);
+            const date = singleDateInput?.value || new Date().toISOString().split("T")[0];
+            const qty = parseFloat(singleQtyInput?.value);
+            const price = parseFloat(singlePriceInput?.value);
+            const fees = parseFloat(singleFeesInput?.value || 0);
+            const isRecurring = document.getElementById("pt-single-recurring-check")?.checked;
 
-            if (!ticker || !date || isNaN(qty) || isNaN(price)) {
-                alert("Please fill in all trade details.");
+            if (!ticker || !date || isNaN(qty) || isNaN(price) || qty <= 0 || price <= 0) {
+                alert("Please select an ETF and enter valid shares quantity and price.");
                 return;
             }
 
@@ -3282,16 +3825,47 @@ function attachTrackerEventListeners() {
                 brokerage_fees: fees
             };
 
-            await saveTrackerTransaction(tx);
-            tradeModal.style.display = "none";
-            activeTrackerPortfolioId = "ledger";
-            renderPortfolioTrackerView();
+            const submitBtn = formSingle.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `✓ Trade Recorded!`;
+                submitBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+                submitBtn.style.color = "#fff";
+            }
+
+            try {
+                if (window.saveTrackerTransaction) {
+                    window.saveTrackerTransaction(tx);
+                }
+
+                if (isRecurring && type === "BUY" && window.saveTrackerRecurringPlan) {
+                    window.saveTrackerRecurringPlan({
+                        type: 'single',
+                        ticker,
+                        qty,
+                        price,
+                        fees,
+                        dateDay: new Date(date).getDate(),
+                        isAuto: true
+                    });
+                }
+
+                renderPortfolioTrackerView();
+                if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
+                if (window.showTrackerToast) {
+                    window.showTrackerToast(`✅ Logged ${type} order for ${qty.toLocaleString()} shares of ${ticker}${isRecurring ? ' (Monthly Auto-Invest Activated)' : ''}!`);
+                }
+            } catch (err) {
+                console.error("Error executing single trade:", err);
+                alert("Failed to log trade: " + (err.message || err));
+            }
         });
     }
 
     // Basket Form: Controls & Quick Amount Chips
     if (basketPortfolioSelect) basketPortfolioSelect.addEventListener("change", updateBasketPreview);
     if (basketAmountInput) basketAmountInput.addEventListener("input", updateBasketPreview);
+    document.querySelectorAll('input[name="pt-basket-type"]').forEach(r => r.addEventListener("change", updateBasketPreview));
 
     document.querySelectorAll(".pt-basket-quick-amount").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -3310,6 +3884,7 @@ function attachTrackerEventListeners() {
             const type = document.querySelector('input[name="pt-basket-type"]:checked')?.value || "BUY";
             const date = basketDateInput.value;
             const totalCap = parseFloat(basketAmountInput.value) || 0;
+            const isRecurring = document.getElementById("pt-basket-recurring-check")?.checked;
             const alloc = getPortfolioAlloc(pId);
             const etfList = window.etfs || [];
 
@@ -3318,8 +3893,9 @@ function attachTrackerEventListeners() {
                 return;
             }
 
-            // Generate and save constituent trades
             const entries = Object.entries(alloc);
+            const txBatch = [];
+
             for (const [ticker, rawWeight] of entries) {
                 const weight = (parseFloat(rawWeight) || 0) / 100;
                 const allocatedZar = totalCap * weight;
@@ -3328,21 +3904,54 @@ function attachTrackerEventListeners() {
                 const qty = price > 0 ? (allocatedZar / price) : 0;
 
                 if (qty > 0) {
-                    const tx = {
+                    txBatch.push({
                         ticker,
                         type,
                         trade_date: date,
                         quantity: parseFloat(qty.toFixed(4)),
                         price_per_share: parseFloat(price.toFixed(2)),
                         brokerage_fees: 0
-                    };
-                    await saveTrackerTransaction(tx);
+                    });
                 }
             }
 
-            tradeModal.style.display = "none";
-            activeTrackerPortfolioId = "ledger";
-            renderPortfolioTrackerView();
+            const submitBtn = formPortfolio.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `✓ All Basket Trades Recorded!`;
+                submitBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+                submitBtn.style.color = "#fff";
+            }
+
+            try {
+                if (window.saveTrackerTransactionsBatch) {
+                    window.saveTrackerTransactionsBatch(txBatch);
+                } else if (window.saveTrackerTransaction) {
+                    for (const tx of txBatch) {
+                        window.saveTrackerTransaction(tx);
+                    }
+                }
+
+                if (isRecurring && type === "BUY" && window.saveTrackerRecurringPlan) {
+                    window.saveTrackerRecurringPlan({
+                        type: 'basket',
+                        portfolioId: pId,
+                        amount: totalCap,
+                        dateDay: new Date(date).getDate(),
+                        isAuto: true
+                    });
+                }
+
+                renderPortfolioTrackerView();
+                if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
+
+                if (window.showTrackerToast) {
+                    window.showTrackerToast(`✅ Basket Executed: Logged ${txBatch.length} trades (${formatZar(totalCap)})${isRecurring ? ' (Monthly Auto-Invest DCA Activated)' : ''}!`);
+                }
+            } catch (err) {
+                console.error("Error executing basket trades:", err);
+                alert("Failed to log basket trades: " + (err.message || err));
+            }
         });
     }
 
@@ -3367,7 +3976,7 @@ function attachTrackerEventListeners() {
         formPortion.addEventListener("submit", async (e) => {
             e.preventDefault();
             const type = document.querySelector('input[name="pt-portion-type"]:checked')?.value || "SELL";
-            const date = portionDateInput.value;
+            const date = portionDateInput?.value || new Date().toISOString().split("T")[0];
             const txs = window.trackerTransactions || [];
             const etfList = window.etfs || [];
 
@@ -3386,6 +3995,7 @@ function attachTrackerEventListeners() {
 
             const activeHoldings = Object.entries(holdingsMap).filter(([_, qty]) => qty > 0.001);
             const targets = activeHoldings.length > 0 ? activeHoldings : [["STX40", 250], ["SYG500", 180], ["GLD", 60]];
+            const txBatch = [];
 
             for (const [ticker, totalQty] of targets) {
                 const sliceQty = totalQty * (activePortionPct / 100);
@@ -3393,54 +4003,62 @@ function attachTrackerEventListeners() {
                 const price = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 80);
 
                 if (sliceQty > 0) {
-                    const tx = {
+                    txBatch.push({
                         ticker,
                         type,
                         trade_date: date,
                         quantity: parseFloat(sliceQty.toFixed(4)),
                         price_per_share: parseFloat(price.toFixed(2)),
                         brokerage_fees: 0
-                    };
-                    await saveTrackerTransaction(tx);
+                    });
                 }
             }
 
-            tradeModal.style.display = "none";
-            activeTrackerPortfolioId = "ledger";
-            renderPortfolioTrackerView();
+            const submitBtn = formPortion.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `✓ Executed ${activePortionPct}% Slice!`;
+                submitBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+                submitBtn.style.color = "#fff";
+            }
+
+            try {
+                if (window.saveTrackerTransactionsBatch) {
+                    window.saveTrackerTransactionsBatch(txBatch);
+                } else if (window.saveTrackerTransaction) {
+                    for (const tx of txBatch) {
+                        window.saveTrackerTransaction(tx);
+                    }
+                }
+
+                renderPortfolioTrackerView();
+                if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
+
+                if (window.showTrackerToast) {
+                    window.showTrackerToast(`✅ Executed ${activePortionPct}% portion rebalance across ${txBatch.length} ETFs!`);
+                }
+            } catch (err) {
+                console.error("Error executing portion trades:", err);
+                alert("Failed to log portion trades: " + (err.message || err));
+            }
         });
     }
 
-    // Modal triggers: Cash Ledger
-    const openCashBtn = document.getElementById("btn-open-cash-modal");
-    const cashModal = document.getElementById("pt-cash-modal");
-    const closeCashBtn = document.getElementById("btn-close-cash-modal");
+    // Cash form submission (from visible card)
     const cashForm = document.getElementById("pt-cash-form");
-    const cashDateInput = document.getElementById("pt-cash-form-date");
-
-    if (openCashBtn && cashModal) {
-        openCashBtn.addEventListener("click", () => {
-            cashModal.style.display = "flex";
-            if (cashDateInput) cashDateInput.value = new Date().toISOString().split("T")[0];
-        });
-    }
-
-    if (closeCashBtn && cashModal) {
-        closeCashBtn.addEventListener("click", () => {
-            cashModal.style.display = "none";
-        });
-    }
-
-    // Cash form submission
-    if (cashForm && cashModal) {
+    if (cashForm) {
         cashForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const type = document.getElementById("pt-cash-form-type").value;
-            const date = cashDateInput.value;
-            const amount = parseFloat(document.getElementById("pt-cash-form-amount").value);
+            const typeEl = document.getElementById("pt-cash-form-type");
+            const dateEl = document.getElementById("pt-cash-form-date");
+            const amountEl = document.getElementById("pt-cash-form-amount");
+
+            const type = typeEl ? typeEl.value : "DEPOSIT";
+            const date = (dateEl && dateEl.value) ? dateEl.value : new Date().toISOString().split("T")[0];
+            const amount = amountEl ? parseFloat(amountEl.value) : NaN;
 
             if (!type || !date || isNaN(amount) || amount <= 0) {
-                alert("Please enter a valid cash amount.");
+                alert("Please enter a valid positive cash amount.");
                 return;
             }
 
@@ -3450,12 +4068,44 @@ function attachTrackerEventListeners() {
                 amount
             };
 
-            await saveTrackerCashEntry(entry);
-            cashModal.style.display = "none";
-            activeTrackerPortfolioId = "ledger";
-            renderPortfolioTrackerView();
+            const submitBtn = document.getElementById("btn-submit-cash-event");
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `✓ ${type === 'DEPOSIT' ? 'Deposit Recorded (+R ' + amount.toLocaleString() + ')' : 'Withdrawal Recorded (-R ' + amount.toLocaleString() + ')'}`;
+                submitBtn.style.background = type === 'DEPOSIT' ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #f59e0b, #d97706)";
+                submitBtn.style.color = "#fff";
+            }
+
+            try {
+                saveTrackerCashEntry(entry);
+                renderPortfolioTrackerView();
+                if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
+                if (window.showTrackerToast) {
+                    window.showTrackerToast(`✅ Recorded ${type} of ${formatZar(amount)} into Cash Ledger!`);
+                }
+            } catch (err) {
+                console.error("Error saving cash event:", err);
+                alert("Failed to save cash event: " + (err.message || err));
+            }
         });
     }
+
+    // Delete recurring monthly plan buttons
+    document.querySelectorAll(".pt-del-recurring-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            if (confirm("Cancel and delete this monthly recurring auto-invest debit order?")) {
+                if (window.deleteTrackerRecurringPlan) {
+                    window.deleteTrackerRecurringPlan(id);
+                }
+                renderPortfolioTrackerView();
+                if (window.showTrackerToast) {
+                    window.showTrackerToast("🗑️ Recurring auto-invest plan cancelled", "info");
+                }
+            }
+        });
+    });
 
     // Delete transaction buttons
     document.querySelectorAll(".pt-del-tx-btn").forEach(btn => {
@@ -3463,12 +4113,32 @@ function attachTrackerEventListeners() {
             e.stopPropagation();
             const id = btn.dataset.id;
             if (confirm("Are you sure you want to delete this trade from your ledger?")) {
-                await deleteTrackerTransaction(id);
+                deleteTrackerTransaction(id);
                 renderPortfolioTrackerView();
+                if (window.showTrackerToast) {
+                    window.showTrackerToast("🗑️ Trade deleted from ledger", "info");
+                }
             }
         });
     });
 
+
+    // Portfolio switcher dropdown (Ledger vs Growth vs Aggressive etc.)
+    const portfolioSelect = document.getElementById("pt-portfolio-select");
+    if (portfolioSelect) {
+        portfolioSelect.addEventListener("change", () => {
+            activeTrackerPortfolioId = portfolioSelect.value;
+            renderPortfolioTrackerView();
+        });
+    }
+
+    // Allocation view buttons (ETF vs Asset vs Sector)
+    document.querySelectorAll(".pt-alloc-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeAllocationView = btn.dataset.view;
+            renderPortfolioTrackerView();
+        });
+    });
 
     // Period buttons
     document.querySelectorAll(".pt-period-btn").forEach(btn => {
@@ -3545,6 +4215,7 @@ function renderDividendsIncomeView() {
 }
 
 // ─── Global Bindings ───
+window.showTrackerToast = showTrackerToast;
 window.renderPortfolioTrackerView = renderPortfolioTrackerView;
 window.renderDividendsIncomeView = renderDividendsIncomeView;
 window.getCompanyFullName = getCompanyFullName;
@@ -3563,6 +4234,7 @@ window.populateTrackerTickerDropdown = populateTrackerTickerDropdown;
 window.loadTrackerData = loadTrackerData;
 window.loadTrackerDataLocal = loadTrackerDataLocal;
 window.saveTrackerTransaction = saveTrackerTransaction;
+window.saveTrackerTransactionsBatch = saveTrackerTransactionsBatch;
 window.saveTrackerCashEntry = saveTrackerCashEntry;
 window.deleteTrackerTransaction = deleteTrackerTransaction;
 window.deleteTrackerCashEntry = deleteTrackerCashEntry;
@@ -3596,6 +4268,7 @@ export {
   loadTrackerData,
   loadTrackerDataLocal,
   saveTrackerTransaction,
+  saveTrackerTransactionsBatch,
   saveTrackerCashEntry,
   deleteTrackerTransaction,
   deleteTrackerCashEntry,
@@ -3609,3 +4282,4 @@ export {
   handleAutoFetchPrice,
   initTrackerEventListeners
 };
+

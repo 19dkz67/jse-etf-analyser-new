@@ -206,6 +206,28 @@ export function renderOverlapView() {
             </div>
         </div>
 
+        
+        <!-- 36-ETF Full Universe Overlap & Correlation Report Banner -->
+        <div style="background: linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0%, rgba(0, 242, 254, 0.08) 100%); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.25);">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="file-text" style="color: #c084fc; width: 18px; height: 18px;"></i>
+                </div>
+                <div>
+                    <h3 style="margin: 0; font-size: 13.5px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px;">
+                        Full 36-ETF Overlap &amp; Correlation Network Report
+                        <span style="font-size: 9.5px; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 1px 6px; border-radius: 10px;">PDF Available</span>
+                    </h3>
+                    <p style="margin: 2px 0 0 0; font-size: 11px; color: var(--text-secondary);">Comprehensive 36-fund cross-holdings matrix, graph network clusters, duplicated stock concentration, and pairwise fee redundancy audit.</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button type="button" class="ai-download-btn universe-pdf-btn" id="btn-open-36etf-pdf" onclick="if(window.showOverlapReportModal) window.showOverlapReportModal(event); else window.open('/overlap_report.pdf', '_blank');" style="text-decoration: none; padding: 8px 14px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.35); transition: all 0.2s ease;">
+                    <i data-lucide="external-link" style="width: 13px; height: 13px;"></i> Open / Download Full PDF Report
+                </a>
+            </div>
+        </div>
+
         <!-- Presets & Selector Bar -->
         <div style="padding: 14px 16px; background: rgba(0,0,0,0.25); border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">

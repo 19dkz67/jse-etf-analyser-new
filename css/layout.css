@@ -5,7 +5,7 @@
     min-height: 100vh;
     padding: 16px;
     gap: 16px;
-    max-width: 1720px;
+    max-width: 100%;
     margin: 0 auto;
     width: 100%;
     box-sizing: border-box;
@@ -62,40 +62,64 @@
 }
 
 .app-sidebar-panel.collapsed .nav-tab {
-    justify-content: center;
-    padding: 10px;
-    position: relative;
-}
-
-.app-sidebar-panel.collapsed .nav-tab i {
-    width: 20px;
-    height: 20px;
-}
-
-.app-sidebar-panel.collapsed .sidebar-footer {
+    flex: none;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 10px;
     display: flex;
-    justify-content: center;
-}
-
-.app-sidebar-panel.collapsed .sidebar-status-badge {
-    justify-content: center;
-}
-
-.sidebar-collapse-btn {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    color: var(--text-muted);
-    width: 26px;
-    height: 26px;
-    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    margin-left: auto;
-    padding: 0;
+    gap: 4px;
     transition: all 0.2s ease;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.nav-tab-text-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+}
+
+.nav-tab-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: left;
+    width: 100%;
+    display: block;
+}
+
+.nav-tab-sub {
+    font-size: 9.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+    text-align: left;
+    width: 100%;
+    display: block;
+    line-height: 1.2;
+}
+
+.nav-tab i {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2px;
     flex-shrink: 0;
+    margin: 0;
+    display: block;
 }
 
 .sidebar-collapse-btn:hover {
@@ -135,11 +159,15 @@
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
+    letter-spacing: 1px;
     color: var(--text-muted);
-    padding: 10px 10px 4px 10px;
+    padding: 12px 10px 4px 10px;
     user-select: none;
     line-height: 1;
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+    display: block;
 }
 
 .nav-section-header.tools-header {
@@ -241,6 +269,8 @@
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+    min-height: 50px;
+    gap: 10px;
 }
 
 .header-logo-container {
@@ -269,7 +299,7 @@
 }
 
 .logo-text h1 {
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 800;
     letter-spacing: -0.5px;
     line-height: 1.1;
@@ -288,36 +318,40 @@
 .header-stats {
     display: flex;
     gap: 8px;
+    align-items: center;
+    flex-wrap: nowrap;
 }
 
 .stat-bubble {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     background: rgba(255, 255, 255, 0.02);
     border: 1px solid var(--border-color);
     padding: 4px 10px;
     border-radius: var(--radius-sm);
-    font-size: 11px;
+    font-size: 10.5px;
+    white-space: nowrap;
 }
 
 .stat-label {
     color: var(--text-muted);
     font-size: 9px;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
-    padding-right: 8px;
+    padding-right: 7px;
 }
 
 .stat-val {
     color: var(--text-primary);
-    font-weight: 600;
+    font-weight: 700;
     display: flex;
     align-items: center;
     gap: 4px;
+    font-size: 11px;
 }
 
 .label-icon {
@@ -551,6 +585,10 @@
     width: 100%;
 }
 
+.dashboard-chart-aside.hide {
+    display: none !important;
+}
+
 .dashboard-workspace-main {
     width: 100%;
     min-width: 0;
@@ -722,4 +760,16 @@
 
 .ticker-change.neg {
     color: #ef4444;
+}
+
+/* Full screen width utilization overrides */
+.dashboard-main-container.full-width-mode,
+.dashboard-main-container:has(.dashboard-chart-aside.hide) {
+    display: block !important;
+    width: 100% !important;
+}
+.dashboard-main-container.full-width-mode .dashboard-workspace-main,
+.dashboard-main-container:has(.dashboard-chart-aside.hide) .dashboard-workspace-main {
+    width: 100% !important;
+    grid-column: 1 / -1 !important;
 }

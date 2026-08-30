@@ -89,7 +89,11 @@ export function notify(key) {
     }
 }
 
-export function saveCustomAllocations() {
+export function saveCustomAllocations(allocations) {
+    if (allocations && typeof allocations === "object") {
+        state.customAllocations = { ...allocations };
+        window.customAllocations = state.customAllocations;
+    }
     localStorage.setItem("jse_etf_custom_allocations", JSON.stringify(state.customAllocations));
     state.hasUnsavedGuestPortfolio = Object.keys(state.customAllocations || {}).length > 0 && state.isGuest;
 }

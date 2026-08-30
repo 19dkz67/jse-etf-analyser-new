@@ -118,9 +118,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
 
     function renderEtfCards() {
         const query = searchInput ? searchInput.value.toLowerCase() : "";
-        const riskVal = riskSelect.value;
-        const issuerVal = issuerSelect.value;
-        const sortVal = sortSelect.value;
+        const riskVal = (typeof riskSelect !== "undefined" && riskSelect) ? riskSelect.value : "all";
+        const issuerVal = (typeof issuerSelect !== "undefined" && issuerSelect) ? issuerSelect.value : "all";
+        const sortVal = (typeof sortSelect !== "undefined" && sortSelect) ? sortSelect.value : "ticker-asc";
 
         // Filter ETFs
         const filtered = etfs.filter(etf => {
@@ -315,9 +315,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 activeDetailTicker = etf.ticker;
 
                 // Render details immediately with available data (zero delay)
-                detailsPlaceholder.classList.add("hide");
+                if (typeof detailsPlaceholder !== "undefined" && detailsPlaceholder) detailsPlaceholder.classList.add("hide");
                 if (detailsSkeleton) detailsSkeleton.classList.add("hide");
-                detailsContent.classList.remove("hide");
+                if (typeof detailsContent !== "undefined" && detailsContent) detailsContent.classList.remove("hide");
 
                 toggleEtfSelection(etf.ticker);
                 showEtfDetails(etf.ticker);

@@ -1300,6 +1300,36 @@ const server = http.createServer(async (req, res) => {
                 if (data.length < pageSize) break;
                 offset += pageSize;
             }
+            
+            // Attach latest closing prices
+            try {
+                const { data: latestDateRow } = await supabaseAdmin
+                    .from('etf_price_history')
+                    .select('trading_date')
+                    .order('trading_date', { ascending: false })
+                    .limit(1);
+                if (latestDateRow && latestDateRow.length > 0) {
+                    const latestDate = latestDateRow[0].trading_date;
+                    const { data: latestPrices } = await supabaseAdmin
+                        .from('etf_price_history')
+                        .select('etf_ticker, close_price')
+                        .eq('trading_date', latestDate)
+                        .limit(1000);
+                    if (latestPrices) {
+                        const priceMap = {};
+                        latestPrices.forEach(p => { priceMap[p.etf_ticker] = parseFloat(p.close_price); });
+                        allEtfs.forEach(etf => {
+                            if (priceMap[etf.ticker] !== undefined && !isNaN(priceMap[etf.ticker])) {
+                                etf.price = priceMap[etf.ticker];
+                                etf.latestPrice = priceMap[etf.ticker];
+                            }
+                        });
+                    }
+                }
+            } catch (pErr) {
+                console.warn('[server-etfs] Could not attach latest prices:', pErr.message);
+            }
+            
             sendJson(req, res, 200, allEtfs);
         } catch (err) {
             sendJson(req, res, 500, { error: err.message });

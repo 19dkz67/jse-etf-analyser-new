@@ -95,23 +95,27 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         const sessionIndicator = document.getElementById("user-session-indicator");
 
         if (window.currentUser) {
-            if (userBadge) {
-                userBadge.classList.remove("hide");
-                if (userEmailText) userEmailText.textContent = window.currentUser.email;
-            }
+            if (userBadge) userBadge.classList.add("hide");
             if (btnAuthAction) {
                 btnAuthAction.textContent = "Log Out";
                 btnAuthAction.style.background = "rgba(239, 68, 68, 0.1)";
                 btnAuthAction.style.color = "#ef4444";
                 btnAuthAction.style.borderColor = "rgba(239, 68, 68, 0.3)";
+                btnAuthAction.style.padding = "3px 9px";
+                btnAuthAction.style.fontSize = "9.5px";
             }
             if (sessionIndicator) {
                 sessionIndicator.className = "session-indicator-pill auth";
                 sessionIndicator.title = `Authenticated session: ${window.currentUser.email}`;
+                const userDisplay = window.currentUser.email ? window.currentUser.email.split('@')[0] : 'User';
                 sessionIndicator.innerHTML = `
-                    <span class="session-pill-dot"></span>
-                    <span class="session-pill-label">${window.currentUser.email.split('@')[0]}</span>
-                    <span class="session-pill-synced"><i data-lucide="check" style="width:10px;height:10px;"></i> Cloud Synced</span>
+                    <div class="session-pill-row-top">
+                        <span class="session-pill-dot"></span>
+                        <span class="session-pill-label" title="${window.currentUser.email}">${userDisplay}</span>
+                    </div>
+                    <div class="session-pill-row-bottom">
+                        <span class="session-pill-synced"><i data-lucide="check" style="width:8px;height:8px;"></i> Cloud Synced</span>
+                    </div>
                 `;
             }
             if (trackerLockOverlay) trackerLockOverlay.classList.add("hide");
@@ -123,16 +127,22 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                 btnAuthAction.style.background = "rgba(0, 242, 254, 0.1)";
                 btnAuthAction.style.color = "var(--accent)";
                 btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.3)";
+                btnAuthAction.style.padding = "3px 9px";
+                btnAuthAction.style.fontSize = "9.5px";
             }
             if (sessionIndicator) {
                 sessionIndicator.className = "session-indicator-pill guest";
                 sessionIndicator.title = "Guest Sandbox session active. Build portfolios locally or sign in to save to your cloud vault.";
                 sessionIndicator.innerHTML = `
-                    <span class="session-pill-dot"></span>
-                    <span class="session-pill-label">Guest Sandbox</span>
-                    <button type="button" class="session-pill-action-btn" id="btn-session-save-portfolio" title="Save custom portfolio to cloud storage">
-                        <i data-lucide="cloud-upload" style="width: 11px; height: 11px;"></i> Save to Cloud
-                    </button>
+                    <div class="session-pill-row-top">
+                        <span class="session-pill-dot"></span>
+                        <span class="session-pill-label">Guest</span>
+                    </div>
+                    <div class="session-pill-row-bottom">
+                        <button type="button" class="session-pill-action-btn" id="btn-session-save-portfolio" title="Save custom portfolio to cloud storage">
+                            <i data-lucide="cloud-upload" style="width: 8px; height: 8px;"></i> Save
+                        </button>
+                    </div>
                 `;
                 const saveBtn = sessionIndicator.querySelector("#btn-session-save-portfolio");
                 if (saveBtn) {

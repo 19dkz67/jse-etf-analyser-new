@@ -1755,92 +1755,148 @@ function getAllPortfolios() {
 
 function getInstantPortfolioAnalysisHtml(pId, tickers, allocations, pName) {
     const allPortfolios = getAllPortfolios();
-    // 1. Predefined known portfolios (aggressive, growth, stable, income)
-    const portfolio = allPortfolios.find(p => p.id === pId);
-    
-    if (portfolio && (pId === "aggressive" || pId === "growth" || pId === "stable" || pId === "income")) {
-        return `
-            <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
-                <p style="margin-top: 0; margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">
-                    ${portfolio.description}
-                </p>
-                <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-                    <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                        <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategic Core &amp; Investment Rationale
-                    </div>
-                    <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.55;">
-                        ${portfolio.rationale}
+    const etfDataset = (typeof window !== 'undefined' && window.etfs) || (typeof etfs !== 'undefined' ? etfs : []);
+
+    // 1. Predefined standard model portfolios (aggressive, growth, stable, income)
+    if (pId === "aggressive" || pId === "growth" || pId === "stable" || pId === "income") {
+        const portfolio = allPortfolios.find(p => p.id === pId);
+        if (portfolio) {
+            return `
+                <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
+                    <p style="margin-top: 0; margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">
+                        ${portfolio.description}
                     </p>
+                    <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+                        <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategic Core &amp; Investment Rationale
+                        </div>
+                        <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.55;">
+                            ${portfolio.rationale}
+                        </p>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                        <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
+                        ${Object.entries(portfolio.allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
+                    </div>
                 </div>
-                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
-                    ${Object.entries(portfolio.allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
-                </div>
+            `;
+        }
+    }
+
+    // 2. DYNAMIC CUSTOM BUILDER PORTFOLIO ANALYSIS
+    const activeAlloc = allocations || (typeof window !== 'undefined' && window.customAllocations) || (state && state.customAllocations) || {};
+    const activeTickers = Object.keys(activeAlloc).filter(t => (activeAlloc[t] || 0) > 0);
+
+    if (activeTickers.length === 0) {
+        return `
+            <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary); padding: 10px 0;">
+                <p style="margin: 0; color: var(--text-muted);">Structure your custom ETF allocations above to dynamically compile your real-time Strategic Investment Rationale and asset class breakdown.</p>
             </div>
         `;
     }
 
-    // 2. Custom Builder preset template or AI history portfolio
-    let presetPortfolio = (window.aiGeneratedPortfoliosHistory || []).find(p => p.historyId === pId || p.id === pId);
-    if (!presetPortfolio) {
-        presetPortfolio = allPortfolios.find(p => p.id === pId);
+    // Classify selected constituents into asset categories and calculate weighted exposures
+    let globalEquityPct = 0;
+    let saEquityPct = 0;
+    let propertyPct = 0;
+    let fixedIncomePct = 0;
+    let commodityPct = 0;
+
+    let globalList = [];
+    let saList = [];
+    let propertyList = [];
+    let bondList = [];
+    let commodityList = [];
+
+    let totalWeight = 0;
+    let weightedYield = 0;
+    let weightedTer = 0;
+
+    activeTickers.forEach(t => {
+        const w = Number(activeAlloc[t]) || 0;
+        totalWeight += w;
+        const meta = etfDataset.find(e => e.ticker === t) || {};
+        const cat = (meta.category || "").toLowerCase();
+        const assetCls = (meta.assetClass || "").toLowerCase();
+
+        weightedYield += ((meta.yield || 0) * (w / 100));
+        weightedTer += ((meta.ter || 0.3) * (w / 100));
+
+        if (assetCls.includes("commodit") || cat.includes("commodit") || t === "GLD" || t === "NGPLT" || t === "ETFPLD" || t === "ETFRHO") {
+            commodityPct += w;
+            commodityList.push(`${t} (${w}%)`);
+        } else if (assetCls.includes("bond") || assetCls.includes("fixed") || assetCls.includes("cash") || cat.includes("bond") || cat.includes("fixed") || cat.includes("cash") || t.startsWith("STXGVI") || t.startsWith("STXILB") || t.startsWith("STXTRA") || t.startsWith("ETFBND") || t.startsWith("STXGOV") || t.startsWith("NFTRCI")) {
+            fixedIncomePct += w;
+            bondList.push(`${t} (${w}%)`);
+        } else if (assetCls.includes("property") || assetCls.includes("real estate") || cat.includes("property") || t === "CSPROP" || t === "STXPRO" || t === "SYGP") {
+            propertyPct += w;
+            propertyList.push(`${t} (${w}%)`);
+        } else if (cat.includes("global") || cat.includes("us ") || cat.includes("world") || cat.includes("tech") || cat.includes("nasdaq") || cat.includes("europe") || cat.includes("asia") || ["STXWDM", "SYG500", "STXNDQ", "STXNDA", "SYG4IR", "SYGEMF", "27FGMF", "ETFEMA", "STXEMG", "GLODIV", "SYGEU", "STXJPN"].includes(t)) {
+            globalEquityPct += w;
+            globalList.push(`${t} (${w}%)`);
+        } else {
+            saEquityPct += w;
+            saList.push(`${t} (${w}%)`);
+        }
+    });
+
+    // Build synthesized headline summary
+    let headlineSummary = "";
+    if (globalEquityPct >= 60) {
+        headlineSummary = `Growth-oriented portfolio concentrating <strong>${globalEquityPct}%</strong> in global equity leaders (${globalList.join(', ')}) with tactical local exposure for currency hedging and aggressive wealth compounding.`;
+    } else if (saEquityPct >= 60) {
+        headlineSummary = `South African domestic equity strategy allocating <strong>${saEquityPct}%</strong> to JSE leaders (${saList.join(', ')}) targeting core corporate earnings and local dividend income.`;
+    } else if (propertyPct + fixedIncomePct >= 50) {
+        headlineSummary = `Defensive income strategy balancing <strong>${propertyPct}%</strong> in high-yielding property trusts and <strong>${fixedIncomePct}%</strong> in sovereign bonds/cash to deliver resilient monthly distributions and capital preservation.`;
+    } else {
+        headlineSummary = `Diversified multi-asset custom allocation blending <strong>${globalEquityPct}%</strong> global equity, <strong>${saEquityPct}%</strong> domestic equity${propertyPct > 0 ? `, <strong>${propertyPct}%</strong> property` : ''}${fixedIncomePct > 0 ? `, <strong>${fixedIncomePct}%</strong> bonds/cash` : ''}${commodityPct > 0 ? `, and <strong>${commodityPct}%</strong> commodities` : ''}.`;
     }
 
-    if (presetPortfolio) {
-        return `
-            <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
-                <p style="margin-top: 0; margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">
-                    ${presetPortfolio.description || presetPortfolio.tagline || 'Custom strategy preset allocation.'}
-                </p>
-                <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-                    <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                        <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategy Rationale
-                    </div>
-                    <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.55;">
-                        ${presetPortfolio.rationale || 'Tailored asset allocation mix optimized for targeted risk-adjusted returns and diversification.'}
-                    </p>
-                </div>
-                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
-                    ${Object.entries(presetPortfolio.allocations || allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
-                </div>
-            </div>
-        `;
+    // Build customized Strategic Core & Investment Rationale text
+    let rationaleParagraph = `This portfolio is structurally designed for targeted risk-adjusted performance. `;
+    if (globalEquityPct > 0) {
+        rationaleParagraph += `The ${globalEquityPct}% offshore allocation (${globalList.join(', ')}) captures high-margin international corporate earnings while safeguarding against Rand (ZAR) currency depreciations. `;
     }
-
-    // 3. Fallback custom allocations breakdown
-    let growthSegment = tickers.some(t => ["STXWLD", "GLODIV", "STXCAP", "SYG4IR", "SYG500", "STXNDQ", "STXNDA", "STXIND", "STXWDM", "STX40"].includes(t));
-    let incomeSegment = tickers.some(t => ["STXDIV", "CSPROP", "STXPRO", "SYGP"].includes(t));
-    let bondSegment = tickers.some(t => ["ETFBND", "STXGVI", "STXILB", "STXGOV", "STXTRA"].includes(t));
-    let goldSegment = tickers.includes("GLD");
+    if (saEquityPct > 0) {
+        rationaleParagraph += `Domestic JSE exposure (${saList.join(', ')}) provides attractively valued local equities and dividend compounding. `;
+    }
+    if (propertyPct > 0) {
+        rationaleParagraph += `Real Estate allocation (${propertyList.join(', ')}) injects direct rental yield flow. `;
+    }
+    if (fixedIncomePct > 0) {
+        rationaleParagraph += `Fixed income and cash (${bondList.join(', ')}) significantly dampen portfolio drawdown volatility and guarantee liquidity. `;
+    }
+    if (commodityPct > 0) {
+        rationaleParagraph += `Commodity hedging (${commodityList.join(', ')}) offers a non-correlated safe-haven store of value during global market dislocations. `;
+    }
 
     return `
         <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
-            <p style="margin-top: 0; margin-bottom: 10px; color: var(--text-primary);">
-                This custom portfolio is structured with <strong>${tickers.length} JSE ETF(s)</strong> (${tickers.join(", ")}) matching your target weight allocations.
+            <p style="margin-top: 0; margin-bottom: 12px; font-weight: 500; color: var(--text-primary);">
+                ${headlineSummary}
             </p>
-            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-                <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
-                    Strategic Asset Class Core:
+            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
+                <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategic Core &amp; Investment Rationale
                 </div>
-                <ul style="margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--text-primary); display: flex; flex-direction: column; gap: 4px;">
-                    ${growthSegment ? '<li><strong>Growth Assets:</strong> Global & domestic equity funds drive capital appreciation and Rand hedging.</li>' : ''}
-                    ${incomeSegment ? '<li><strong>Income Streams:</strong> High-dividend equity & property trusts supply steady cash flow yields.</li>' : ''}
-                    ${bondSegment ? '<li><strong>Risk Hedges:</strong> Sovereign debt & cash instruments preserve principal and reduce drawdown volatility.</li>' : ''}
-                    ${goldSegment ? '<li><strong>Safe Haven:</strong> Physical gold bullion acts as a non-correlated risk offset during market stress.</li>' : ''}
-                </ul>
+                <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.55;">
+                    ${rationaleParagraph}
+                </p>
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
-                ${Object.entries(allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
+                ${activeTickers.map(t => {
+                    const w = activeAlloc[t];
+                    return `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`;
+                }).join('')}
             </div>
         </div>
     `;
 }
 
 async function generateAiPortfolioRationale(force = false) {
-    const activeId = (typeof window !== 'undefined' && window.activePortfolioId) || state.activePortfolioId || "aggressive";
-    state.activePortfolioId = activeId;
+    const activeId = (typeof window !== 'undefined' && window.activePortfolioId) || (state && state.activePortfolioId) || "custom";
+    if (state) state.activePortfolioId = activeId;
 
     if (activeId === "ai") return;
     const analysisBoxes = document.querySelectorAll(".sens-ai-portfolio-analysis-box, #sens-ai-portfolio-analysis");
@@ -1867,11 +1923,12 @@ async function generateAiPortfolioRationale(force = false) {
     let allocationsText = "";
     let allocationsObj = {};
 
-    if (activeId === "custom") {
-        allocationsObj = (typeof window !== 'undefined' && window.customAllocations) || state.customAllocations || {};
-        tickers = Object.keys(allocationsObj);
+    if (activeId === "custom" || activeId === "custom-builder" || activeId.startsWith("slot-")) {
+        allocationsObj = (typeof window !== 'undefined' && window.customAllocations) || (state && state.customAllocations) || {};
+        tickers = Object.keys(allocationsObj).filter(t => (allocationsObj[t] || 0) > 0);
         portfolioName = "Custom Builder Portfolio";
         allocationsText = Object.entries(allocationsObj)
+            .filter(([t, w]) => (w || 0) > 0)
             .map(([t, w]) => `${t} (${w}%)`)
             .join(", ");
     } else {
@@ -1888,7 +1945,7 @@ async function generateAiPortfolioRationale(force = false) {
     }
 
     if (tickers.length === 0) {
-        setContent("<p>Select or create a portfolio to view its dynamically compiled AI Strategic Investment Rationale.</p>");
+        setContent("<p style='color: var(--text-muted);'>Select or structure a portfolio above to view its dynamically compiled AI Strategic Investment Rationale.</p>");
         setBtnDisplay("none");
         return;
     }
@@ -1900,12 +1957,14 @@ async function generateAiPortfolioRationale(force = false) {
     setContent(instantHtml);
 
     const apiKey = localStorage.getItem("gemini_api_key");
-
     if (!apiKey) {
         return;
     }
 
     const cacheKey = `rationale_${activeId}_${allocationsText.replace(/[^a-zA-Z0-9]/g, "")}`;
+    if (force) {
+        sessionStorage.removeItem(cacheKey);
+    }
     const cached = sessionStorage.getItem(cacheKey);
     if (cached && !force) {
         setContent(cached);
@@ -1917,13 +1976,13 @@ async function generateAiPortfolioRationale(force = false) {
         setContent(`
             <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; color: var(--text-muted);">
                 <div class="sankey-spinner" style="margin-bottom: 8px;"></div>
-                <span style="font-size: 11px;">Compiling Generative AI Strategic Rationale...</span>
+                <span style="font-size: 11px;">Compiling Generative AI Strategic Rationale with Gemini...</span>
             </div>
         `);
     }
 
     try {
-        const prompt = `You are a high-end investment portfolio manager. Please write a highly professional, 2-3 paragraph strategic investment rationale for a portfolio named '${portfolioName}' with JSE ETF allocations: ${allocationsText}. Analyze the allocation mix, the specific diversification benefits (e.g. equity growth vs property cash yields vs bond risk-hedges), and why this is structurally sound. Format the response with clean HTML paragraph tags and bold key points. Return only the HTML body content.`;
+        const prompt = `You are a premier wealth and investment portfolio manager. Write a highly professional, concise 2-paragraph strategic investment rationale for a portfolio named '${portfolioName}' with JSE ETF allocations: ${allocationsText}. Analyze the allocation mix, specific diversification benefits across asset classes (equities vs fixed income vs commodities/currency hedges), and why this is structurally sound for South African investors. Format with clean HTML paragraphs, highlight key metrics in bold, and return only the HTML body content.`;
 
         const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: "POST",
@@ -1942,12 +2001,71 @@ async function generateAiPortfolioRationale(force = false) {
         sessionStorage.setItem(cacheKey, formattedHtml);
         setContent(formattedHtml);
     } catch (err) {
-        console.error("AI Portfolio Rationale Error:", err);
+        console.warn("AI Portfolio Rationale fallback notice:", err);
     }
+}
+
+/**
+ * Interactive Re-Analyze Portfolio button click handler with visual feedback
+ */
+function handleReAnalyzePortfolioClick(btn) {
+    if (!btn || btn.classList.contains("is-analyzing")) return;
+    btn.classList.add("is-analyzing");
+
+    const originalHtml = btn.innerHTML;
+    const originalBg = btn.style.background;
+    const originalBorder = btn.style.borderColor;
+    const originalColor = btn.style.color;
+    const originalBoxShadow = btn.style.boxShadow;
+
+    // 1. Loading / Analyzing State
+    btn.innerHTML = `<i data-lucide="loader-2" class="spin-icon" style="width: 11px; height: 11px; animation: spin 0.8s linear infinite; display: inline-block;"></i> Re-Analyzing...`;
+    btn.style.background = "rgba(0, 242, 254, 0.25)";
+    btn.style.borderColor = "var(--accent)";
+    btn.style.color = "var(--accent)";
+    btn.style.boxShadow = "0 0 10px rgba(0, 242, 254, 0.4)";
+    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+
+    // 2. Trigger Re-Analysis
+    generateAiPortfolioRationale(true).finally(() => {
+        setTimeout(() => {
+            // 3. Success Feedback State
+            btn.innerHTML = `<i data-lucide="check-circle" style="width: 11px; height: 11px; color: #10b981; display: inline-block;"></i> Analysis Updated!`;
+            btn.style.background = "rgba(16, 185, 129, 0.18)";
+            btn.style.borderColor = "#10b981";
+            btn.style.color = "#10b981";
+            btn.style.boxShadow = "0 0 12px rgba(16, 185, 129, 0.35)";
+            if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+
+            // 4. Smoothly revert back to default after 1.8s
+            setTimeout(() => {
+                btn.innerHTML = `<i data-lucide="refresh-cw" style="width: 11px; height: 11px; display: inline-block;"></i> Re-Analyze Portfolio`;
+                btn.style.background = originalBg || "";
+                btn.style.borderColor = originalBorder || "";
+                btn.style.color = originalColor || "";
+                btn.style.boxShadow = originalBoxShadow || "";
+                btn.classList.remove("is-analyzing");
+                if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+            }, 1800);
+        }, 500);
+    });
+}
+
+// Global click event listener for Re-Analyze buttons
+if (typeof document !== 'undefined') {
+    document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-refresh-sens-ai-trigger, #btn-refresh-sens-ai");
+        if (btn) {
+            e.preventDefault();
+            handleReAnalyzePortfolioClick(btn);
+        }
+    });
 }
 
 if (typeof window !== 'undefined') {
     window.generateAiPortfolioRationale = generateAiPortfolioRationale;
+    window.handleReAnalyzePortfolioClick = handleReAnalyzePortfolioClick;
+    window.getInstantPortfolioAnalysisHtml = getInstantPortfolioAnalysisHtml;
 }
 
 function formatMarkdown(text) {

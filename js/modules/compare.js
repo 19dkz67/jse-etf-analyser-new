@@ -5,7 +5,7 @@
  */
 
 import { state, saveCustomAllocations } from "../core/state.js";
-import { ensureEtfHistoryLoaded } from "../core/db.js";
+import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
 
 const POPULAR_COMPARISON_PRESETS = [
     {
@@ -44,17 +44,49 @@ export function initCompareModule() {
 /**
  * Renders the full Compare ETFs side-by-side interface
  */
+function getEtfDisplayPrice(etf) {
+    if (!etf) return 0.0;
+    if (etf.price !== undefined && etf.price !== null && !isNaN(etf.price) && etf.price > 0) {
+        return parseFloat(etf.price);
+    }
+    if (etf.latestPrice !== undefined && etf.latestPrice !== null && !isNaN(etf.latestPrice) && etf.latestPrice > 0) {
+        return parseFloat(etf.latestPrice);
+    }
+    if (etf.nav !== undefined && etf.nav !== null && !isNaN(etf.nav) && etf.nav > 0) {
+        return parseFloat(etf.nav);
+    }
+    if (etf.close !== undefined && etf.close !== null && !isNaN(etf.close) && etf.close > 0) {
+        return parseFloat(etf.close);
+    }
+    if (Array.isArray(etf.history) && etf.history.length > 0) {
+        const p = etf.history[etf.history.length - 1];
+        if (p !== undefined && p !== null && !isNaN(p) && p > 0) return parseFloat(p);
+    }
+    if (Array.isArray(etf.prices) && etf.prices.length > 0) {
+        const p = etf.prices[etf.prices.length - 1];
+        if (p !== undefined && p !== null && !isNaN(p) && p > 0) return parseFloat(p);
+    }
+    if (etf.startPrice !== undefined && etf.startPrice !== null && !isNaN(etf.startPrice) && etf.startPrice > 0) {
+        return parseFloat(etf.startPrice);
+    }
+    return 0.0;
+}
+
 export function renderCompareView() {
     const container = document.getElementById("compare-panel");
     if (!container) return;
 
     const allEtfs = window.etfs || [];
-    let selectedTickers = window.selectedEtfs && window.selectedEtfs.length > 0
-        ? [...window.selectedEtfs]
-        : ["STX40", "SYG500", "GLD"];
+    if (!window.selectedEtfs || window.selectedEtfs.length === 0) {
+        window.selectedEtfs = ["STX40", "SYG500", "GLD"];
+    }
+    let selectedTickers = [...window.selectedEtfs];
 
     // Ensure tickers exist in dataset
     const activeEtfs = selectedTickers.map(t => allEtfs.find(e => e.ticker === t)).filter(Boolean);
+
+    // Compute live metrics for each active ETF
+    activeEtfs.forEach(e => calculateEtfMetrics(e));
 
     // Build preset buttons HTML
     const presetsHtml = POPULAR_COMPARISON_PRESETS.map(p => `
@@ -67,16 +99,27 @@ export function renderCompareView() {
     const availableEtfs = allEtfs.filter(e => !selectedTickers.includes(e.ticker));
     availableEtfs.sort((a, b) => a.ticker.localeCompare(b.ticker));
 
+    // Preload price history in background if needed
+    const missingHistory = activeEtfs.filter(e => (!e.history || e.history.length === 0 || e.needsDbHistoryFetch));
+    if (missingHistory.length > 0) {
+        Promise.all(missingHistory.map(e => ensureEtfHistoryLoaded(e.ticker))).then(() => {
+            // Re-render full compare view once history is loaded
+            if (document.getElementById("compare-panel")) {
+                renderCompareView();
+            }
+        });
+    }
+
     const optionsHtml = availableEtfs.map(e => `
         <option value="${e.ticker}">${e.ticker} - ${e.name} (${e.issuer})</option>
     `).join("");
 
     // Build active comparison pills
     const activePillsHtml = activeEtfs.map(e => `
-        <div class="compare-chip" style="display: flex; align-items: center; gap: 6px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 6px; padding: 4px 10px; font-size: 11px;">
-            <strong style="color: #00f2fe;">${e.ticker}</strong>
-            <span style="color: var(--text-muted); font-size: 10px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.name}</span>
-            <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: flex; align-items: center;" title="Remove from comparison">
+        <div class="compare-active-pill">
+            <strong>${e.ticker}</strong>
+            <span style="color: var(--text-muted); font-size: 10px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.name}</span>
+            <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: flex; align-items: center; margin-left: 2px;" title="Remove from comparison">
                 <i data-lucide="x" style="width: 12px; height: 12px;"></i>
             </button>
         </div>
@@ -86,27 +129,28 @@ export function renderCompareView() {
     let tableHtml = "";
     if (activeEtfs.length === 0) {
         tableHtml = `
-            <div style="text-align: center; padding: 40px; color: var(--text-muted);">
-                <i data-lucide="arrow-left-right" style="width: 32px; height: 32px; margin-bottom: 8px; color: var(--accent);"></i>
-                <p>No ETFs currently selected for comparison. Pick a preset above or add funds from the search dropdown.</p>
+            <div style="text-align: center; padding: 50px 20px; color: var(--text-muted); background: rgba(0,0,0,0.15); border-radius: 12px; border: 1px dashed var(--border-color);">
+                <i data-lucide="arrow-left-right" style="width: 36px; height: 36px; margin-bottom: 10px; color: var(--accent); opacity: 0.8;"></i>
+                <h4 style="margin: 0 0 6px 0; color: var(--text-primary); font-size: 14px;">No ETFs Selected for Comparison</h4>
+                <p style="margin: 0; font-size: 12px; max-width: 400px; margin: 0 auto;">Pick a benchmark preset above or add funds from the search dropdown to evaluate metrics side by side.</p>
             </div>
         `;
     } else {
         tableHtml = `
-            <div style="overflow-x: auto; margin-top: 14px;">
-                <table class="compare-matrix-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 11.5px;">
+            <div class="compare-matrix-container">
+                <table class="compare-matrix-table">
                     <thead>
-                        <tr style="border-bottom: 2px solid var(--border-color); background: rgba(0, 0, 0, 0.2);">
-                            <th style="padding: 12px 14px; width: 180px; color: var(--text-muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px;">Metric / Attribute</th>
+                        <tr>
+                            <th>Metric / Attribute</th>
                             ${activeEtfs.map(e => `
-                                <th style="padding: 12px 14px; min-width: 170px;">
-                                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <th>
+                                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
                                         <div>
-                                            <span style="font-size: 14px; font-weight: 800; color: #00f2fe;">${e.ticker}</span>
-                                            <div style="font-size: 10px; color: var(--text-muted); line-height: 1.2; margin-top: 2px;">${e.name}</div>
+                                            <span style="font-size: 14px; font-weight: 800; color: var(--accent);">${e.ticker}</span>
+                                            <div style="font-size: 10.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.25; margin-top: 3px;">${e.name}</div>
                                         </div>
-                                        <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); cursor: pointer; padding: 2px 4px;">
-                                            <i data-lucide="x" style="width: 10px; height: 10px;"></i>
+                                        <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); cursor: pointer; padding: 3px 5px; display: flex; align-items: center;" title="Remove ${e.ticker}">
+                                            <i data-lucide="x" style="width: 11px; height: 11px;"></i>
                                         </button>
                                     </div>
                                 </th>
@@ -114,81 +158,105 @@ export function renderCompareView() {
                         </tr>
                     </thead>
                     <tbody>
-                        <!-- FUND IDENTITY -->
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.01);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">Asset Class</td>
-                            ${activeEtfs.map(e => `<td style="padding: 10px 14px;"><span class="badge" style="background: rgba(0,242,254,0.1); color: var(--accent); border: 1px solid rgba(0,242,254,0.25); font-size: 10px;">${e.assetClass || 'Equity'}</span></td>`).join("")}
+                        <!-- SECTION 1: FUND IDENTITY -->
+                        <tr class="section-divider-row">
+                            <td colspan="${activeEtfs.length + 1}">Fund Overview &amp; Issuer</td>
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">Fund Issuer</td>
-                            ${activeEtfs.map(e => `<td style="padding: 10px 14px; font-weight: 600; color: var(--text-primary);">${e.issuer || 'JSE'}</td>`).join("")}
+                        <tr>
+                            <td class="metric-label-cell">Asset Class</td>
+                            ${activeEtfs.map(e => `<td><span class="badge" style="background: rgba(0,242,254,0.1); color: var(--accent); border: 1px solid rgba(0,242,254,0.25); font-size: 10px; font-weight: 700;">${e.assetClass || 'Equity'}</span></td>`).join("")}
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">Benchmark Index</td>
-                            ${activeEtfs.map(e => `<td style="padding: 10px 14px; font-size: 10.5px; color: var(--text-muted);">${e.benchmark || e.name}</td>`).join("")}
+                        <tr>
+                            <td class="metric-label-cell">Fund Issuer</td>
+                            ${activeEtfs.map(e => `<td style="font-weight: 600; color: var(--text-primary);">${e.issuer || 'JSE'}</td>`).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Benchmark Index</td>
+                            ${activeEtfs.map(e => `<td style="font-size: 11px; color: var(--text-muted);">${e.benchmark || e.name}</td>`).join("")}
                         </tr>
 
-                        <!-- COSTS & PRICING -->
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(0,242,254,0.02);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--accent);">Net TER (Total Expense Ratio)</td>
+                        <!-- SECTION 2: COSTS & PRICING -->
+                        <tr class="section-divider-row">
+                            <td colspan="${activeEtfs.length + 1}">Fees, Pricing &amp; Income</td>
+                        </tr>
+                        <tr class="row-highlight">
+                            <td class="metric-label-cell accent-label">Net TER (Total Expense Ratio)</td>
                             ${activeEtfs.map(e => {
                                 const ter = parseFloat(e.ter || 0);
                                 const isLow = ter <= 0.35;
-                                return `<td style="padding: 10px 14px;"><strong style="color: ${isLow ? '#10b981' : '#f59e0b'}; font-size: 13px;">${ter.toFixed(2)}%</strong></td>`;
+                                return `<td><strong style="color: ${isLow ? '#10b981' : '#f59e0b'}; font-size: 13px; font-weight: 800;">${ter.toFixed(2)}%</strong></td>`;
                             }).join("")}
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">Current Price (ZAR)</td>
-                            ${activeEtfs.map(e => `<td style="padding: 10px 14px; font-weight: 700; color: var(--text-primary);">R ${parseFloat(e.price || 0).toFixed(2)}</td>`).join("")}
+                        <tr>
+                            <td class="metric-label-cell">Current Price (ZAR)</td>
+                            ${activeEtfs.map(e => {
+                                const p = getEtfDisplayPrice(e);
+                                return `<td style="font-weight: 800; color: var(--text-primary); font-size: 13px;">R ${p > 0 ? p.toFixed(2) : '-'}</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Dividend Yield (TTM)</td>
+                            ${activeEtfs.map(e => `<td style="font-weight: 700; color: #a78bfa; font-size: 12px;">${(parseFloat(e.yield || 0)).toFixed(1)}%</td>`).join("")}
                         </tr>
 
-                        <!-- TRAILING PERFORMANCE -->
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.01);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">1-Month Return</td>
+                        <!-- SECTION 3: TRAILING PERFORMANCE -->
+                        <tr class="section-divider-row">
+                            <td colspan="${activeEtfs.length + 1}">Trailing Performance</td>
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">1-Month Return</td>
                             ${activeEtfs.map(e => formatReturnCell(e.r30)).join("")}
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">3-Month Return</td>
+                        <tr>
+                            <td class="metric-label-cell">3-Month Return</td>
                             ${activeEtfs.map(e => formatReturnCell(e.r90)).join("")}
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">6-Month Return</td>
+                        <tr>
+                            <td class="metric-label-cell">6-Month Return</td>
                             ${activeEtfs.map(e => formatReturnCell(e.r180)).join("")}
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">YTD Return</td>
+                        <tr>
+                            <td class="metric-label-cell">YTD Return</td>
                             ${activeEtfs.map(e => formatReturnCell(e.rYtd)).join("")}
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(0,242,254,0.03);">
-                            <td style="padding: 10px 14px; font-weight: 800; color: var(--accent);">1-Year Return</td>
+                        <tr class="row-highlight">
+                            <td class="metric-label-cell accent-label">1-Year Return</td>
                             ${activeEtfs.map(e => formatReturnCell(e.r250, true)).join("")}
                         </tr>
 
-                        <!-- RISK & VOLATILITY -->
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">Annualised Volatility</td>
-                            ${activeEtfs.map(e => `<td style="padding: 10px 14px; font-weight: 600; color: var(--text-primary);">${(parseFloat(e.volatility || 15.5)).toFixed(1)}%</td>`).join("")}
+                        <!-- SECTION 4: RISK & VOLATILITY -->
+                        <tr class="section-divider-row">
+                            <td colspan="${activeEtfs.length + 1}">Risk &amp; Volatility Metrics</td>
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">Sharpe Ratio</td>
-                            ${activeEtfs.map(e => `<td style="padding: 10px 14px; font-weight: 700; color: #10b981;">${(parseFloat(e.sharpe || 1.15)).toFixed(2)}</td>`).join("")}
+                        <tr>
+                            <td class="metric-label-cell">Annualised Volatility</td>
+                            ${activeEtfs.map(e => {
+                                const vol = parseFloat(e.volatility);
+                                const displayVol = (!isNaN(vol) && vol > 0) ? `${vol.toFixed(1)}%` : '–';
+                                return `<td style="font-weight: 600; color: #38bdf8; font-size: 12px;">${displayVol}</td>`;
+                            }).join("")}
                         </tr>
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary);">Dividend Yield</td>
-                            ${activeEtfs.map(e => `<td style="padding: 10px 14px; font-weight: 600; color: #d8b4fe;">${(parseFloat(e.yield || 0)).toFixed(1)}%</td>`).join("")}
+                        <tr>
+                            <td class="metric-label-cell">Sharpe Ratio</td>
+                            ${activeEtfs.map(e => {
+                                const sh = parseFloat(e.sharpe);
+                                if (isNaN(sh)) return `<td style="font-weight: 600; color: var(--text-muted); font-size: 12px;">–</td>`;
+                                const color = sh >= 1.0 ? '#10b981' : sh >= 0 ? '#34d399' : '#ef4444';
+                                return `<td style="font-weight: 700; color: ${color}; font-size: 12px;">${sh.toFixed(2)}</td>`;
+                            }).join("")}
                         </tr>
 
                         <!-- ACTIONS ROW -->
-                        <tr style="background: rgba(0,0,0,0.3);">
-                            <td style="padding: 14px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; font-size: 10px;">Quick Actions</td>
+                        <tr style="background: rgba(0,0,0,0.25);">
+                            <td class="metric-label-cell" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;">Quick Actions</td>
                             ${activeEtfs.map(e => `
-                                <td style="padding: 14px;">
+                                <td>
                                     <div style="display: flex; flex-direction: column; gap: 6px;">
-                                        <button type="button" class="btn-compare-view-analytics" data-ticker="${e.ticker}" style="padding: 6px 10px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 4px; font-size: 10.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                                            <i data-lucide="bar-chart-2" style="width: 11px; height: 11px;"></i> View Analytics
+                                        <button type="button" class="btn-compare-view-analytics" data-ticker="${e.ticker}" style="padding: 7px 10px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s ease;">
+                                            <i data-lucide="bar-chart-2" style="width: 12px; height: 12px;"></i> View Analytics
                                         </button>
-                                        <button type="button" class="btn-compare-add-builder" data-ticker="${e.ticker}" style="padding: 6px 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                                            <i data-lucide="plus-circle" style="width: 11px; height: 11px;"></i> + To Builder
+                                        <button type="button" class="btn-compare-add-builder" data-ticker="${e.ticker}" style="padding: 7px 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s ease;">
+                                            <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> + To Builder
                                         </button>
                                     </div>
                                 </td>
@@ -201,16 +269,16 @@ export function renderCompareView() {
     }
 
     container.innerHTML = `
-        <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+        <div class="panel-header">
             <div class="panel-title-group">
-                <i data-lucide="arrow-left-right" class="panel-title-icon" style="color: var(--accent);"></i>
+                <i data-lucide="arrow-left-right" class="panel-title-icon"></i>
                 <div>
                     <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Compare ETFs Side by Side</h2>
                     <span style="font-size: 11px; color: var(--text-secondary);">Evaluate costs, returns, risk ratios, and asset overlap across up to 5 funds simultaneously</span>
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <button type="button" id="btn-compare-load-all-builder" class="action-btn primary" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-compare-load-all-builder" class="action-btn primary" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(0, 242, 254, 0.25);">
                     <i data-lucide="pie-chart" style="width: 12px; height: 12px;"></i> Build Portfolio with These Funds
                 </button>
                 <button type="button" id="btn-compare-clear-all" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-muted); padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
@@ -219,32 +287,32 @@ export function renderCompareView() {
             </div>
         </div>
 
-        <!-- Presets & Selector Bar -->
-        <div style="padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 12px;">
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Benchmark Presets:</span>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <div class="compare-panel-body">
+            <!-- Benchmark Presets Bar -->
+            <div class="compare-presets-bar">
+                <span class="compare-presets-label">Benchmark Presets:</span>
+                <div class="compare-presets-list">
                     ${presetsHtml}
                 </div>
             </div>
 
             <!-- Active ETF Pills & Search Bar -->
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color);">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Comparing (${activeEtfs.length}/5):</span>
+            <div class="compare-selector-bar">
+                <div class="compare-active-pills-group">
+                    <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Comparing (${activeEtfs.length}/5):</span>
                     ${activePillsHtml}
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <select id="compare-add-select" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; max-width: 240px;">
+                <div class="compare-select-wrapper">
+                    <select id="compare-add-select">
                         <option value="">+ Add ETF to comparison...</option>
                         ${optionsHtml}
                     </select>
                 </div>
             </div>
-        </div>
 
-        <!-- Comparison Table -->
-        ${tableHtml}
+            <!-- Comparison Table Container -->
+            ${tableHtml}
+        </div>
     `;
 
     // Initialize Lucide icons
@@ -328,19 +396,31 @@ function attachCompareEventListeners() {
         });
     }
 
-    // Build Portfolio with Selected Funds
+    // Build Portfolio with Selected Funds -> Populate Custom Portfolio in BUILD -> Portfolio Builder
     const buildBtn = document.getElementById("btn-compare-load-all-builder");
     if (buildBtn) {
         buildBtn.addEventListener("click", () => {
-            const activeTickers = window.selectedEtfs && window.selectedEtfs.length > 0
-                ? window.selectedEtfs
-                : ["STX40", "SYG500", "GLD"];
+            // 1. Accurately extract all active comparison tickers
+            let activeTickers = [];
+            if (window.selectedEtfs && window.selectedEtfs.length >= 2) {
+                activeTickers = [...window.selectedEtfs];
+            } else {
+                const chips = Array.from(document.querySelectorAll(".compare-chip strong")).map(el => el.textContent.trim()).filter(Boolean);
+                if (chips.length > 0) {
+                    activeTickers = chips;
+                } else {
+                    activeTickers = ["STX40", "SYG500", "GLD"];
+                }
+            }
+            window.selectedEtfs = [...activeTickers];
 
-            const equalWeight = parseFloat((100 / activeTickers.length).toFixed(1));
+            // 2. Compute equal allocation weights summing to exactly 100%
+            const count = activeTickers.length;
+            const equalWeight = parseFloat((100 / count).toFixed(1));
             const allocations = {};
             let total = 0;
             activeTickers.forEach((t, i) => {
-                if (i === activeTickers.length - 1) {
+                if (i === count - 1) {
                     allocations[t] = parseFloat((100 - total).toFixed(1));
                 } else {
                     allocations[t] = equalWeight;
@@ -348,6 +428,7 @@ function attachCompareEventListeners() {
                 }
             });
 
+            // 3. Populate state and customAllocations
             if (typeof state !== 'undefined') {
                 state.customAllocations = { ...allocations };
                 state.guestPortfolioName = `Comparison Basket (${activeTickers.join(', ')})`;
@@ -355,10 +436,45 @@ function attachCompareEventListeners() {
             }
             window.customAllocations = { ...allocations };
             window.customPortfolioName = `Comparison Basket (${activeTickers.join(', ')})`;
-            saveCustomAllocations();
+            window.activeBacktestAllocations = { ...allocations };
+            window.activeBacktestSourceId = "custom";
+            if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
 
-            const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
-            if (builderTab) builderTab.click();
+            // 4. Preload price histories for accurate charts
+            activeTickers.forEach(t => {
+                if (typeof ensureEtfHistoryLoaded === 'function') ensureEtfHistoryLoaded(t);
+            });
+
+            // 5. Transition view directly to BUILD -> Portfolio Builder (portfolios.html)
+            history.pushState({ tab: 'portfolios' }, '', 'portfolios.html');
+            if (typeof activateTabAndPanel === 'function') {
+                activateTabAndPanel('portfolios');
+            } else {
+                const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
+                if (builderTab) builderTab.click();
+            }
+
+            // 6. Highlight & smooth scroll the sidebar menu to BUILD -> Portfolio Builder
+            const appMainNav = document.getElementById("app-main-nav");
+            if (appMainNav) {
+                const builderNav = appMainNav.querySelector('.nav-tab[data-tab="portfolios"]');
+                if (builderNav) {
+                    appMainNav.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+                    builderNav.classList.add("active");
+                    builderNav.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
+            }
+
+            // 7. Select Custom Portfolio tab & populate sliders
+            setTimeout(() => {
+                const customTabBtn = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+                if (customTabBtn) customTabBtn.click();
+
+                if (typeof window.populateBuilderSelectOptions === "function") window.populateBuilderSelectOptions();
+                if (typeof window.renderCustomSliders === "function") window.renderCustomSliders();
+                if (typeof window.recalculateCustomPortfolio === "function") window.recalculateCustomPortfolio();
+                if (typeof window.backtestCustomPortfolio === "function") window.backtestCustomPortfolio();
+            }, 60);
         });
     }
 

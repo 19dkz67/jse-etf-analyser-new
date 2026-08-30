@@ -2507,6 +2507,22 @@ Schema:
         const n = universe.length;
         if (n < 2) return;
 
+        // Button action feedback: change color and icon then revert
+        const optBtn = document.getElementById("optimize-custom-weights-btn");
+        if (optBtn) {
+            optBtn.classList.add("btn-action-success");
+            const originalHtml = optBtn.innerHTML;
+            optBtn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #34d399;"></i> Weights Optimized!`;
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            setTimeout(() => {
+                if (optBtn) {
+                    optBtn.classList.remove("btn-action-success");
+                    optBtn.innerHTML = originalHtml;
+                    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                }
+            }, 1600);
+        }
+
         if (showOverlay && optimizerLoadingOverlay) {
             optimizerLoadingOverlay.classList.remove("hide");
             document.body.style.overflow = "hidden";
@@ -2710,7 +2726,33 @@ Schema:
         optimizeCustomWeights(showOverlay);
     }
 
-    function backtestCustomPortfolio() {
+    async function backtestCustomPortfolio() {
+        const tickers = Object.keys(customAllocations || {});
+        if (tickers.length === 0) return;
+
+        // Ensure historical prices are fully loaded for all portfolio constituents and benchmark
+        try {
+            await Promise.all(tickers.concat(["STX40"]).map(t => ensureEtfHistoryLoaded(t)));
+        } catch (err) {
+            console.warn("[backtester] Error preloading ETF history for custom portfolio:", err);
+        }
+
+        // Button action feedback: change color and icon then revert
+        const btn = document.getElementById("backtest-custom-btn");
+        if (btn) {
+            btn.classList.add("btn-action-success");
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #34d399;"></i> Backtested & Plotted!`;
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            setTimeout(() => {
+                if (btn) {
+                    btn.classList.remove("btn-action-success");
+                    btn.innerHTML = originalHtml;
+                    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                }
+            }, 1600);
+        }
+
         isolatedDatasetIndex = null;
         timeframeContainer.classList.remove("hide");
         window.chartMode = "backtest";
@@ -2848,7 +2890,11 @@ Schema:
         renderChart(dateLabels, datasets, "ZAR");
 
         const builderPerfSection = document.getElementById("builder-perf-section");
-        if (builderPerfSection) builderPerfSection.classList.remove("hide");
+        if (builderPerfSection) {
+            builderPerfSection.classList.remove("hide");
+            // Smoothly bring the performance section into view so the user clearly sees the backtest output
+            builderPerfSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
 
         const { drawdowns, annVolatility } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, true);
         

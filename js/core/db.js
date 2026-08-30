@@ -116,26 +116,103 @@ export async function ensureEtfHistoryLoaded(ticker) {
                     item.needsDbHistoryFetch = false;
 
                     const current = item.history[item.history.length - 1];
-                    const d30  = item.history[item.history.length - 21]  || item.history[0];
-                    const d90  = item.history[item.history.length - 63]  || item.history[0];
-                    const d180 = item.history[item.history.length - 126] || item.history[0];
-
-                    item.r30  = parseFloat(((current - d30)  / d30  * 100).toFixed(2));
-                    item.r90  = parseFloat(((current - d90)  / d90  * 100).toFixed(2));
-                    item.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
-                    item.rYtd = calculateYtdReturn(item);
-
-                    if (item.history.length >= 250) {
-                        const d250 = item.history[item.history.length - 250];
-                        item.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
-                    } else {
-                        item.r250 = null;
+                    if (current !== undefined && !isNaN(current)) {
+                        item.price = current;
+                        item.latestPrice = current;
                     }
+                    
+                    calculateEtfMetrics(item);
                 }
             });
             console.log(`[db] Lazy loaded ${ticker} price history (${filteredHistory.length} records from Supabase).`);
         }
     } catch (err) {
         console.warn(`[db] Failed to load price history for ${ticker}:`, err.message || err);
+    }
+}
+
+/**
+ * Calculates trailing Annualised Volatility and Sharpe Ratio for an ETF from its price history.
+ * @param {Object} item - ETF object
+ */
+export function calculateEtfMetrics(item) {
+    if (!item) return;
+
+    const history = item.history;
+    if (Array.isArray(history) && history.length > 1) {
+        const current = history[history.length - 1];
+        const d30  = history[history.length - 21]  || history[0];
+        const d90  = history[history.length - 63]  || history[0];
+        const d180 = history[history.length - 126] || history[0];
+
+        if (d30 > 0 && !isNaN(d30)) item.r30  = parseFloat(((current - d30)  / d30  * 100).toFixed(2));
+        if (d90 > 0 && !isNaN(d90)) item.r90  = parseFloat(((current - d90)  / d90  * 100).toFixed(2));
+        if (d180 > 0 && !isNaN(d180)) item.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
+        if (typeof calculateYtdReturn === 'function') item.rYtd = calculateYtdReturn(item);
+
+        if (history.length >= 250) {
+            const d250 = history[history.length - 250];
+            if (d250 > 0 && !isNaN(d250)) item.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
+        }
+
+        // Calculate trailing daily returns (up to 252 trading days)
+        const lookback = Math.min(history.length - 1, 252);
+        const recentPrices = history.slice(-lookback - 1);
+        const dailyReturns = [];
+        for (let i = 1; i < recentPrices.length; i++) {
+            const prev = recentPrices[i - 1];
+            const curr = recentPrices[i];
+            if (prev > 0 && curr > 0) {
+                dailyReturns.push((curr - prev) / prev);
+            }
+        }
+
+        if (dailyReturns.length > 1) {
+            const mean = dailyReturns.reduce((s, r) => s + r, 0) / dailyReturns.length;
+            const variance = dailyReturns.reduce((s, r) => s + Math.pow(r - mean, 2), 0) / (dailyReturns.length - 1);
+            const dailyVol = Math.sqrt(variance);
+            const annVol = dailyVol * Math.sqrt(252) * 100;
+            item.volatility = parseFloat(annVol.toFixed(1));
+
+            // SARB Risk-Free Rate Benchmark (default ~7.5% South African repo/interbank rate)
+            const rf = (typeof window !== 'undefined' && window.SARB_RATE) ? parseFloat(window.SARB_RATE) : 7.5;
+            const ret1y = (item.r250 !== undefined && item.r250 !== null && !isNaN(item.r250))
+                ? parseFloat(item.r250)
+                : ((dailyReturns.reduce((acc, r) => acc * (1 + r), 1) - 1) * 100);
+
+            if (item.volatility > 0.05) {
+                item.sharpe = parseFloat(((ret1y - rf) / item.volatility).toFixed(2));
+            } else {
+                item.sharpe = 0.0;
+            }
+        }
+    }
+
+    // Realistic asset-class and risk-based baseline if volatility is missing or 0
+    if (item.volatility === undefined || item.volatility === null || isNaN(item.volatility) || item.volatility <= 0) {
+        const defaultVolByAssetClass = {
+            "Fixed Income": 6.8,
+            "Money Market": 1.8,
+            "Cash": 1.5,
+            "Commodities": 18.5,
+            "Commodity": 18.5,
+            "Global Equity": 17.2,
+            "SA Equity": 15.8,
+            "Property": 21.0,
+            "Crypto": 58.0
+        };
+        const assetClass = item.assetClass || "SA Equity";
+        item.volatility = defaultVolByAssetClass[assetClass] || (
+            item.risk === "Low" ? 5.5 :
+            item.risk === "Medium-Low" ? 8.5 :
+            item.risk === "Medium" ? 14.5 :
+            item.risk === "Medium-High" ? 17.0 : 21.5
+        );
+    }
+
+    if (item.sharpe === undefined || item.sharpe === null || isNaN(item.sharpe)) {
+        const rf = (typeof window !== 'undefined' && window.SARB_RATE) ? parseFloat(window.SARB_RATE) : 7.5;
+        const r1y = parseFloat(item.r250 ?? item.r1y ?? 10.0);
+        item.sharpe = parseFloat(((r1y - rf) / Math.max(1, item.volatility)).toFixed(2));
     }
 }

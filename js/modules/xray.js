@@ -153,6 +153,8 @@ export function renderXrayView() {
     }
 
     const { totalAlloc, sortedHoldings, sectorMap, geoMap, assetClassMap } = computeLookThroughData(allocations);
+    lastSortedHoldings = sortedHoldings;
+    lastPortfolioTitle = portfolioTitle;
 
     // Strategy Selector Tabs HTML
     const strategyTabsHtml = `
@@ -370,6 +372,9 @@ export function renderXrayView() {
     attachXrayEventListeners();
 }
 
+let lastSortedHoldings = [];
+let lastPortfolioTitle = "";
+
 function attachXrayEventListeners() {
     // Strategy Tabs
     document.querySelectorAll(".xray-strategy-tab").forEach(btn => {
@@ -400,9 +405,186 @@ function attachXrayEventListeners() {
     // Inspect Holding button
     document.querySelectorAll(".btn-xray-view-holding").forEach(btn => {
         btn.addEventListener("click", () => {
-            const holding = btn.dataset.holding;
-            alert(`Inspecting ${holding} look-through exposure across your active portfolio.`);
+            const holdingName = btn.dataset.holding;
+            openHoldingInspector(holdingName);
         });
+    });
+}
+
+/**
+ * Opens an interactive Look-Through Holding Inspector modal
+ */
+export function openHoldingInspector(holdingName) {
+    const holding = (lastSortedHoldings || []).find(h => h.name === holdingName);
+    if (!holding) return;
+
+    const allEtfs = window.etfs || [];
+    const rank = lastSortedHoldings.findIndex(h => h.name === holdingName) + 1;
+
+    // Determine concentration level
+    let concBadge = '<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">Well Distributed</span>';
+    let concDesc = `This holding has a balanced portfolio footprint and does not introduce outsized single-stock concentration risk.`;
+    if (holding.totalWeight >= 10) {
+        concBadge = '<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">High Concentration</span>';
+        concDesc = `<strong style="color: #f87171;">Warning:</strong> With over 10% effective weight, price fluctuations in ${holding.name} will heavily impact overall portfolio volatility.`;
+    } else if (holding.totalWeight >= 5) {
+        concBadge = '<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">Moderate Tilt</span>';
+        concDesc = `This position forms a significant core pillar (${holding.totalWeight.toFixed(1)}%) in your selected portfolio strategy.`;
+    }
+
+    // Modal overlay container
+    let modalOverlay = document.getElementById("xray-holding-inspector-modal");
+    if (!modalOverlay) {
+        modalOverlay = document.createElement("div");
+        modalOverlay.id = "xray-holding-inspector-modal";
+        modalOverlay.className = "div-registry-modal-overlay";
+        document.body.appendChild(modalOverlay);
+    }
+
+    modalOverlay.innerHTML = `
+        <div class="div-registry-modal glass-box" style="max-width: 680px; width: 92%; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-color); background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(20px); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);">
+            <!-- Modal Header -->
+            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; background: rgba(255,255,255,0.02);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center; color: var(--accent);">
+                        <i data-lucide="zoom-in" style="width: 18px; height: 18px;"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #fff;">${holding.name}</h3>
+                        <span style="font-size: 11px; color: var(--text-secondary);">Look-Through Holding Inspector &bull; ${lastPortfolioTitle}</span>
+                    </div>
+                </div>
+                <button type="button" id="btn-close-xray-inspector" class="close-modal-btn" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-muted); width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div style="padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;">
+                <!-- KPI Metric Grid -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
+                    <div style="padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Net Portfolio Weight</span>
+                        <div style="font-size: 18px; font-weight: 800; color: #00f2fe; margin-top: 4px;">${holding.totalWeight.toFixed(2)}%</div>
+                    </div>
+                    <div style="padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Portfolio Rank</span>
+                        <div style="font-size: 18px; font-weight: 800; color: #fff; margin-top: 4px;">#${rank}</div>
+                    </div>
+                    <div style="padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Source ETFs</span>
+                        <div style="font-size: 18px; font-weight: 800; color: #34d399; margin-top: 4px;">${holding.sources.length} Fund${holding.sources.length > 1 ? 's' : ''}</div>
+                    </div>
+                    <div style="padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Concentration Risk</span>
+                        <div style="margin-top: 6px;">${concBadge}</div>
+                    </div>
+                </div>
+
+                <!-- Concentration Commentary -->
+                <div style="padding: 12px 14px; background: rgba(255,255,255,0.02); border-left: 3px solid var(--accent); border-radius: 6px; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
+                    ${concDesc}
+                </div>
+
+                <!-- Contributing Source ETFs Table -->
+                <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="layers" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                        Source ETF Exposure Breakdown
+                    </h4>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: left;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 10px; text-transform: uppercase;">
+                                <th style="padding: 6px 8px;">Source ETF</th>
+                                <th style="padding: 6px 8px;">Portfolio Alloc</th>
+                                <th style="padding: 6px 8px;">Weight in ETF</th>
+                                <th style="padding: 6px 8px;">Net Contribution</th>
+                                <th style="padding: 6px 8px; text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${holding.sources.map(s => {
+                                const etfObj = allEtfs.find(e => e.ticker === s.ticker);
+                                const etfName = etfObj ? etfObj.name : s.ticker;
+                                const portAlloc = s.etfWeight > 0 ? (s.contrib / (s.etfWeight / 100)) : 0;
+                                return `
+                                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                        <td style="padding: 8px;">
+                                            <strong style="color: #fff;">${s.ticker}</strong>
+                                            <div style="font-size: 10px; color: var(--text-muted); max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${etfName}</div>
+                                        </td>
+                                        <td style="padding: 8px; color: var(--text-secondary);">${portAlloc.toFixed(1)}%</td>
+                                        <td style="padding: 8px; color: var(--text-secondary);">${s.etfWeight.toFixed(2)}%</td>
+                                        <td style="padding: 8px;">
+                                            <strong style="color: #00f2fe;">${s.contrib.toFixed(2)}%</strong>
+                                            <div style="width: 60px; height: 3px; background: rgba(255,255,255,0.05); border-radius: 2px; margin-top: 4px; overflow: hidden;">
+                                                <div style="width: ${Math.min(100, (s.contrib / holding.totalWeight) * 100)}%; height: 100%; background: #00f2fe; border-radius: 2px;"></div>
+                                            </div>
+                                        </td>
+                                        <td style="padding: 8px; text-align: right;">
+                                            <button type="button" class="btn-inspector-view-etf" data-ticker="${s.ticker}" style="padding: 4px 8px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                                View ETF <i data-lucide="arrow-right" style="width: 10px; height: 10px;"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Modal Footer -->
+            <div style="padding: 12px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; background: rgba(255,255,255,0.01);">
+                <button type="button" id="btn-close-xray-inspector-footer" style="padding: 6px 16px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                    Close Inspector
+                </button>
+            </div>
+        </div>
+    `;
+
+    modalOverlay.classList.remove("hide");
+    modalOverlay.style.display = "flex";
+
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+    // Event listeners for close
+    const closeModal = () => {
+        modalOverlay.classList.add("hide");
+        modalOverlay.style.display = "none";
+    };
+
+    const closeBtn = modalOverlay.querySelector("#btn-close-xray-inspector");
+    const closeFooterBtn = modalOverlay.querySelector("#btn-close-xray-inspector-footer");
+
+    if (closeBtn) closeBtn.onclick = closeModal;
+    if (closeFooterBtn) closeFooterBtn.onclick = closeModal;
+    modalOverlay.onclick = (e) => {
+        if (e.target === modalOverlay) closeModal();
+    };
+
+    // Close on Escape key
+    const onKeyDown = (e) => {
+        if (e.key === "Escape") {
+            closeModal();
+            document.removeEventListener("keydown", onKeyDown);
+        }
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    // View ETF buttons
+    modalOverlay.querySelectorAll(".btn-inspector-view-etf").forEach(btn => {
+        btn.onclick = () => {
+            closeModal();
+            const ticker = btn.dataset.ticker;
+            if (window.showEtfDetails) window.showEtfDetails(ticker);
+            const analyticsTab = document.querySelector('.nav-tab[data-tab="analytics"]');
+            if (analyticsTab) {
+                analyticsTab.click();
+            } else {
+                window.location.href = `analytics.html?ticker=${ticker}`;
+            }
+        };
     });
 }
 
@@ -410,3 +592,4 @@ function attachXrayEventListeners() {
 window.renderXrayView = renderXrayView;
 window.initXrayModule = initXrayModule;
 window.setXrayPortfolio = setXrayPortfolio;
+window.openHoldingInspector = openHoldingInspector;
