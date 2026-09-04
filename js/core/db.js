@@ -216,3 +216,363 @@ export function calculateEtfMetrics(item) {
         item.sharpe = parseFloat(((r1y - rf) / Math.max(1, item.volatility)).toFixed(2));
     }
 }
+
+// ─── PERSONAL INVESTMENT WORKSPACE CLOUD & API SERVICES ───────────────────────
+
+/**
+ * Fetch user profile from Supabase with proxy fallback.
+ */
+export async function fetchUserProfile(userId) {
+    if (!userId) return null;
+    try {
+        const supabase = getSupabaseClient();
+        if (supabase) {
+            const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+            if (!error && data) return data;
+        }
+    } catch (e) {
+        console.debug('[db] Supabase client profile fetch fallback:', e);
+    }
+
+    try {
+        const res = await fetch(`/api/user/profile?user_id=${encodeURIComponent(userId)}`);
+        if (res.ok) {
+            const data = await res.json();
+            return data.profile || null;
+        }
+    } catch (e) {
+        console.warn('[db] Profile API fallback failed:', e);
+    }
+    return null;
+}
+
+/**
+ * Save / update user profile.
+ */
+export async function saveUserProfile(profile) {
+    if (!profile || !profile.id) return null;
+    try {
+        const supabase = getSupabaseClient();
+        if (supabase) {
+            const { data, error } = await supabase.from('profiles').upsert(profile).select();
+            if (!error && data && data[0]) return data[0];
+        }
+    } catch (e) {
+        console.debug('[db] Supabase client profile save fallback:', e);
+    }
+
+    try {
+        const res = await fetch('/api/user/profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(profile)
+        });
+        if (res.ok) {
+            const data = await res.json();
+            return data.profile || profile;
+        }
+    } catch (e) {
+        console.warn('[db] Save profile API failed:', e);
+    }
+    return profile;
+}
+
+/**
+ * Fetch all user portfolios and holdings.
+ */
+export async function fetchUserPortfolios(userId) {
+    if (!userId) return [];
+    try {
+        const supabase = getSupabaseClient();
+        if (supabase) {
+            const [pRes, hRes] = await Promise.all([
+                supabase.from('user_portfolios').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
+                supabase.from('portfolio_holdings').select('*').eq('user_id', userId)
+            ]);
+
+            if (!pRes.error && pRes.data) {
+                const holdings = hRes.data || [];
+                return pRes.data.map(p => {
+                    const pHoldings = holdings.filter(h => h.portfolio_id === p.portfolio_id);
+                    const allocations = {};
+                    pHoldings.forEach(h => { allocations[h.ticker] = parseFloat(h.allocation); });
+                    return { ...p, holdings: pHoldings, allocations };
+                });
+            }
+        }
+    } catch (e) {
+        console.debug('[db] Supabase client portfolios fetch fallback:', e);
+    }
+
+    try {
+        const res = await fetch(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`);
+        if (res.ok) {
+            const data = await res.json();
+            return data.portfolios || [];
+        }
+    } catch (e) {
+        console.warn('[db] Portfolios API failed:', e);
+    }
+    return [];
+}
+
+/**
+ * Save / create user portfolio and allocations.
+ */
+export async function saveUserPortfolio(payload) {
+    if (!payload || !payload.user_id) return null;
+    try {
+        const res = await fetch('/api/user/portfolios', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            const data = await res.json();
+            return data.portfolio || null;
+        }
+    } catch (e) {
+        console.error('[db] Save user portfolio failed:', e);
+    }
+    return null;
+}
+
+/**
+ * Delete a user portfolio.
+ */
+export async function deleteUserPortfolio(portfolioId, userId) {
+    if (!portfolioId || !userId) return false;
+    try {
+        const res = await fetch('/api/user/portfolios/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ portfolio_id: portfolioId, user_id: userId })
+        });
+        return res.ok;
+    } catch (e) {
+        console.error('[db] Delete portfolio failed:', e);
+        return false;
+    }
+}
+
+/**
+ * Fetch all watchlists for a user.
+ */
+export async function fetchUserWatchlists(userId) {
+    if (!userId) return [];
+    try {
+        const res = await fetch(`/api/user/watchlists?user_id=${encodeURIComponent(userId)}`);
+        if (res.ok) {
+            const data = await res.json();
+            return data.watchlists || [];
+        }
+    } catch (e) {
+        console.warn('[db] Fetch watchlists failed:', e);
+    }
+    return [];
+}
+
+/**
+ * Add ticker to a watchlist.
+ */
+export async function addWatchlistTicker(watchlistId, ticker, userId, notes = '') {
+    if (!ticker || !userId) return false;
+    try {
+        const res = await fetch('/api/user/watchlists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'add_item', watchlist_id: watchlistId, ticker, user_id: userId, notes })
+        });
+        return res.ok;
+    } catch (e) {
+        console.error('[db] Add to watchlist failed:', e);
+        return false;
+    }
+}
+
+/**
+ * Remove ticker from watchlist.
+ */
+export async function removeWatchlistTicker(watchlistId, ticker, userId) {
+    if (!ticker || !userId) return false;
+    try {
+        const res = await fetch('/api/user/watchlists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'remove_item', watchlist_id: watchlistId, ticker, user_id: userId })
+        });
+        return res.ok;
+    } catch (e) {
+        console.error('[db] Remove from watchlist failed:', e);
+        return false;
+    }
+}
+
+/**
+ * Create a new watchlist.
+ */
+export async function createUserWatchlist(name, description, userId) {
+    if (!name || !userId) return null;
+    try {
+        const res = await fetch('/api/user/watchlists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, description, user_id: userId })
+        });
+        if (res.ok) {
+            const data = await res.json();
+            return data.watchlist || null;
+        }
+    } catch (e) {
+        console.error('[db] Create watchlist failed:', e);
+    }
+    return null;
+}
+
+/**
+ * Fetch saved analyses (backtests & frontier strategies).
+ */
+export async function fetchUserSavedAnalyses(userId) {
+    if (!userId) return [];
+    try {
+        const res = await fetch(`/api/user/saved-analyses?user_id=${encodeURIComponent(userId)}`);
+        if (res.ok) {
+            const data = await res.json();
+            return data.analyses || [];
+        }
+    } catch (e) {
+        console.warn('[db] Fetch saved analyses failed:', e);
+    }
+    return [];
+}
+
+/**
+ * Save an analysis (backtest strategy, frontier optimization, AI report).
+ */
+export async function saveUserAnalysis(analysisData) {
+    if (!analysisData || !analysisData.user_id) return null;
+    try {
+        const res = await fetch('/api/user/saved-analyses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(analysisData)
+        });
+        if (res.ok) {
+            const data = await res.json();
+            return data.analysis || null;
+        }
+    } catch (e) {
+        console.error('[db] Save analysis failed:', e);
+    }
+    return null;
+}
+
+/**
+ * Delete a saved analysis.
+ */
+export async function deleteUserAnalysis(id, userId) {
+    if (!id || !userId) return false;
+    try {
+        const res = await fetch('/api/user/saved-analyses/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, user_id: userId })
+        });
+        return res.ok;
+    } catch (e) {
+        console.error('[db] Delete analysis failed:', e);
+        return false;
+    }
+}
+
+/**
+ * Fetch user preferences.
+ */
+export async function fetchUserPreferences(userId) {
+    if (!userId) return null;
+    try {
+        const res = await fetch(`/api/user/preferences?user_id=${encodeURIComponent(userId)}`);
+        if (res.ok) {
+            const data = await res.json();
+            return data.preferences || null;
+        }
+    } catch (e) {
+        console.warn('[db] Fetch preferences failed:', e);
+    }
+    return null;
+}
+
+/**
+ * Save user preferences.
+ */
+export async function saveUserPreferences(preferences) {
+    if (!preferences || !preferences.user_id) return null;
+    try {
+        const res = await fetch('/api/user/preferences', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(preferences)
+        });
+        if (res.ok) {
+            const data = await res.json();
+            return data.preferences || preferences;
+        }
+    } catch (e) {
+        console.error('[db] Save preferences failed:', e);
+    }
+    return preferences;
+}
+
+/**
+ * Export all user data.
+ */
+export async function exportUserData(userId) {
+    if (!userId) return null;
+    try {
+        const res = await fetch(`/api/user/export-data?user_id=${encodeURIComponent(userId)}`);
+        if (res.ok) {
+            return await res.json();
+        }
+    } catch (e) {
+        console.error('[db] Export data failed:', e);
+    }
+    return null;
+}
+
+/**
+ * Delete user account and all personal investment data.
+ */
+export async function deleteUserAccount(userId) {
+    if (!userId) return false;
+    try {
+        const res = await fetch('/api/user/delete-account', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId, confirm: 'DELETE' })
+        });
+        return res.ok;
+    } catch (e) {
+        console.error('[db] Delete account failed:', e);
+        return false;
+    }
+}
+
+/**
+ * Migrate guest data into authenticated user account.
+ */
+export async function migrateGuestData(userId, guestData) {
+    if (!userId || !guestData) return null;
+    try {
+        const res = await fetch('/api/user/migrate-guest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId, guestData })
+        });
+        if (res.ok) {
+            return await res.json();
+        }
+    } catch (e) {
+        console.error('[db] Migrate guest data failed:', e);
+    }
+    return null;
+}

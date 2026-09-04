@@ -381,6 +381,7 @@ window.trackerSqlCode = trackerSqlCode;
                 const parsedEtfs = JSON.parse(cachedEtfs);
                 const parsedHoldings = JSON.parse(cachedHoldings);
                 if (parsedEtfs && parsedEtfs.length > 0) {
+                    parsedEtfs.forEach(calculateEtfMetrics);
                     window.etfs = parsedEtfs;
                     window.etfHoldings = parsedHoldings;
                     state.etfs = parsedEtfs;
@@ -789,6 +790,7 @@ window.trackerSqlCode = trackerSqlCode;
                         });
                     }
                     etf.rYtd = calculateYtdReturn(etf);
+                    calculateEtfMetrics(etf);
                 });
                 window.etfs = localEtfs;
                 state.etfs = localEtfs;

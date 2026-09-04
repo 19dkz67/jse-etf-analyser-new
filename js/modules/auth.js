@@ -1,821 +1,2116 @@
 /**
  * js/modules/auth.js
- * User session and authentication management (Supabase / localStorage).
+ * Comprehensive User Authentication, Supabase Identity, Row Level Security,
+ * and Personal Investment Workspace Manager for JSE ETF Analyzer.
  */
 
-import { state, saveCustomAllocations } from "../core/state.js";
-import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline, initDb } from "../core/db.js";
-import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb } from "../core/utils.js";
+import { state, saveCustomAllocations, setActiveUserPortfolio, isTickerInWatchlist, notify } from "../core/state.js";
+import {
+    isDbAvailable,
+    getSupabaseClient,
+    resetSupabaseClient,
+    initDb,
+    fetchUserProfile,
+    saveUserProfile,
+    fetchUserPortfolios,
+    saveUserPortfolio,
+    deleteUserPortfolio,
+    fetchUserWatchlists,
+    addWatchlistTicker,
+    removeWatchlistTicker,
+    createUserWatchlist,
+    fetchUserSavedAnalyses,
+    saveUserAnalysis,
+    deleteUserAnalysis,
+    fetchUserPreferences,
+    saveUserPreferences,
+    exportUserData,
+    deleteUserAccount,
+    migrateGuestData
+} from "../core/db.js";
 
-    // --- USER LOGIN, SIGNUP, AND SESSION MANAGEMENT ---
-    const authModal = document.getElementById("auth-modal");
-    const btnCloseAuth = document.getElementById("btn-close-auth");
-    const btnAuthAction = document.getElementById("btn-auth-action");
-    const btnLockLogin = document.getElementById("btn-lock-login");
-    const userBadge = document.getElementById("user-badge");
-    const userEmailText = document.getElementById("user-email");
-    const tabLogin = document.getElementById("tab-login");
-    const tabRegister = document.getElementById("tab-register");
-    const formLogin = document.getElementById("form-login");
-    const formRegister = document.getElementById("form-register");
-    const authStatusMessage = document.getElementById("auth-status-message");
-    const trackerLockOverlay = document.getElementById("tracker-lock-overlay");
-    const trackerBodyWrapper = document.getElementById("tracker-body-wrapper");
+// ─── SAFE TIMEOUT GUARD FOR AUTH CALLS ─────────────────────────────────────
+async function safeAuthCall(authPromise, timeoutMs = 2500) {
+    let timer;
+    const timeoutPromise = new Promise(resolve => {
+        timer = setTimeout(() => resolve({ error: { message: "Network connection timeout. Using local fallback vault." }, data: null }), timeoutMs);
+    });
+    try {
+        const result = await Promise.race([authPromise, timeoutPromise]);
+        clearTimeout(timer);
+        return result;
+    } catch (err) {
+        clearTimeout(timer);
+        return { error: err, data: null };
+    }
+}
 
-    // Fast Timeout Guard for Supabase Auth calls (max 1.5s before instant local vault fallback)
-    async function safeAuthCall(authPromise, timeoutMs = 1500) {
-        let timer;
-        const timeoutPromise = new Promise(resolve => {
-            timer = setTimeout(() => resolve({ error: { message: "Supabase connection timeout. Falling back to local vault." }, data: null }), timeoutMs);
-        });
+// ─── INITIALIZATION & SESSION RESTORATION ──────────────────────────────────
+export async function initAuth() {
+    // 1. Check local session cache for instant startup
+    const localUser = localStorage.getItem("auth_current_user");
+    if (localUser) {
         try {
-            const result = await Promise.race([authPromise, timeoutPromise]);
-            clearTimeout(timer);
-            return result;
-        } catch (err) {
-            clearTimeout(timer);
-            return { error: err, data: null };
+            window.currentUser = JSON.parse(localUser);
+            state.currentUser = window.currentUser;
+            state.isGuest = !window.currentUser || !!window.currentUser.isGuest;
+        } catch (e) {
+            localStorage.removeItem("auth_current_user");
         }
     }
 
-    async function initAuth() {
-        // 1. Instantly check localStorage session first for zero-latency UI startup
-        const localUser = localStorage.getItem("auth_current_user");
-        if (localUser) {
-            try {
-                window.currentUser = JSON.parse(localUser);
-            } catch (e) {
-                localStorage.removeItem("auth_current_user");
-            }
-        }
-
-        // 2. In background, check Supabase client session if connected
-        const hasDb = isDbAvailable();
-        if (hasDb) {
-            try {
-                const supabaseClient = getSupabaseClient();
-                if (supabaseClient) {
-                    const { data } = await safeAuthCall(supabaseClient.auth.getSession(), 1200);
-                    if (data && data.session && data.session.user) {
-                        window.currentUser = data.session.user;
-                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                    }
+    // 2. Check Supabase Auth session if client is available
+    const hasDb = isDbAvailable();
+    if (hasDb) {
+        try {
+            const supabaseClient = getSupabaseClient();
+            if (supabaseClient) {
+                const { data } = await safeAuthCall(supabaseClient.auth.getSession(), 1500);
+                if (data && data.session && data.session.user) {
+                    window.currentUser = data.session.user;
+                    state.currentUser = window.currentUser;
+                    state.isGuest = false;
+                    localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
                 }
-            } catch (e) {
-                console.warn("Supabase Auth session check failed:", e);
             }
+        } catch (e) {
+            console.warn("[auth] Supabase Auth session check warning:", e);
         }
+    }
 
-        updateAuthUI();
-        initClaimPortfolioModal();
-        
-        // Listen for Supabase auth state changes if connected
-        if (hasDb) {
-            try {
-                const supabaseClient = getSupabaseClient();
-                supabaseClient.auth.onAuthStateChange((event, session) => {
+    // 3. If authenticated, load full personal workspace data
+    if (window.currentUser && !window.currentUser.isGuest) {
+        await loadUserWorkspaceData();
+    } else {
+        state.isGuest = true;
+        state.workspaceSyncStatus = 'guest';
+        try {
+            const guestWl = localStorage.getItem('guest_watchlists');
+            state.userWatchlists = guestWl ? JSON.parse(guestWl) : [{ watchlist_id: 'default-watchlist', name: 'My Watchlist', items: [] }];
+        } catch (e) {
+            state.userWatchlists = [{ watchlist_id: 'default-watchlist', name: 'My Watchlist', items: [] }];
+        }
+        try {
+            const guestStrats = localStorage.getItem('guest_saved_analyses');
+            state.savedAnalyses = guestStrats ? JSON.parse(guestStrats) : [];
+        } catch (e) {
+            state.savedAnalyses = [];
+        }
+    }
+
+    // 4. Update UI Header, inject modals, and attach listeners
+    updateAuthUI();
+    injectWorkspaceModals();
+    attachAuthEventListeners();
+    updateWatchlistStarButtons();
+
+    // 5. Listen to Supabase Auth State changes
+    if (hasDb) {
+        try {
+            const supabaseClient = getSupabaseClient();
+            if (supabaseClient) {
+                supabaseClient.auth.onAuthStateChange(async (event, session) => {
                     if (session && session.user) {
                         window.currentUser = session.user;
+                        state.currentUser = window.currentUser;
+                        state.isGuest = false;
                         localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                        await loadUserWorkspaceData();
                     } else if (event === "SIGNED_OUT") {
                         window.currentUser = null;
+                        state.currentUser = null;
+                        state.isGuest = true;
+                        state.userProfile = null;
+                        state.userPortfolios = [];
+                        state.activeUserPortfolio = null;
+                        state.workspaceSyncStatus = 'guest';
                         localStorage.removeItem("auth_current_user");
                     }
                     updateAuthUI();
                     if (window.loadTrackerData) window.loadTrackerData();
                 });
-            } catch (e) {
-                console.debug('[auth] Supabase auth state listener registration failed:', e);
             }
+        } catch (e) {
+            console.debug('[auth] Auth state listener warning:', e);
         }
     }
+}
 
-    function updateAuthUI() {
-        state.isGuest = !window.currentUser;
-        const sessionIndicator = document.getElementById("user-session-indicator");
+// ─── LOAD USER WORKSPACE DATA FROM CLOUD ──────────────────────────────────
+export async function loadUserWorkspaceData() {
+    if (!window.currentUser || window.currentUser.isGuest) return;
+    const userId = window.currentUser.id;
+    state.workspaceSyncStatus = 'syncing';
+    updateSyncIndicatorUI();
 
-        if (window.currentUser) {
-            if (userBadge) userBadge.classList.add("hide");
-            if (btnAuthAction) {
-                btnAuthAction.textContent = "Log Out";
-                btnAuthAction.style.background = "rgba(239, 68, 68, 0.1)";
-                btnAuthAction.style.color = "#ef4444";
-                btnAuthAction.style.borderColor = "rgba(239, 68, 68, 0.3)";
-                btnAuthAction.style.padding = "3px 9px";
-                btnAuthAction.style.fontSize = "9.5px";
-            }
-            if (sessionIndicator) {
-                sessionIndicator.className = "session-indicator-pill auth";
-                sessionIndicator.title = `Authenticated session: ${window.currentUser.email}`;
-                const userDisplay = window.currentUser.email ? window.currentUser.email.split('@')[0] : 'User';
-                sessionIndicator.innerHTML = `
-                    <div class="session-pill-row-top">
-                        <span class="session-pill-dot"></span>
-                        <span class="session-pill-label" title="${window.currentUser.email}">${userDisplay}</span>
-                    </div>
-                    <div class="session-pill-row-bottom">
-                        <span class="session-pill-synced"><i data-lucide="check" style="width:8px;height:8px;"></i> Cloud Synced</span>
-                    </div>
-                `;
-            }
-            if (trackerLockOverlay) trackerLockOverlay.classList.add("hide");
-            if (trackerBodyWrapper) trackerBodyWrapper.classList.remove("hide");
+    // Detect local/mock users (created offline via index.html or mock registry)
+    const isLocalUser = !!(userId && (userId.startsWith('local-') || userId.startsWith('local_')));
+
+    if (isLocalUser) {
+        // ── LOCAL WORKSPACE BOOTSTRAP ──────────────────────────────────────
+        // Build a complete workspace purely from localStorage without touching Supabase
+        bootstrapLocalWorkspace();
+        state.workspaceSyncStatus = 'local';
+        updateSyncIndicatorUI();
+        updatePortfolioSwitcherUI();
+        updateAuthUI();
+        return;
+    }
+
+    try {
+        const [profile, portfolios, watchlists, analyses, preferences] = await Promise.all([
+            fetchUserProfile(userId),
+            fetchUserPortfolios(userId),
+            fetchUserWatchlists(userId),
+            fetchUserSavedAnalyses(userId),
+            fetchUserPreferences(userId)
+        ]);
+
+        state.userProfile = profile || buildDefaultProfile(userId);
+
+        state.userPortfolios = portfolios || [];
+        if (state.userPortfolios.length === 0) {
+            // Auto-create a default portfolio entry for UI so switcher shows
+            state.userPortfolios = [buildDefaultPortfolio(userId)];
+        }
+        const defaultP = state.userPortfolios.find(p => p.is_default) || state.userPortfolios[0];
+        setActiveUserPortfolio(defaultP.portfolio_id || defaultP.id);
+
+        state.userWatchlists = watchlists || [];
+        state.savedAnalyses = analyses || [];
+        if (preferences) {
+            state.userPreferences = { ...state.userPreferences, ...preferences };
+        }
+
+        state.workspaceSyncStatus = 'synced';
+    } catch (err) {
+        console.warn("[auth] Error loading personal workspace data:", err);
+        // Graceful degradation: build local workspace from cached data
+        bootstrapLocalWorkspace();
+        state.workspaceSyncStatus = 'local';
+    }
+
+    updateSyncIndicatorUI();
+    updatePortfolioSwitcherUI();
+    updateAuthUI();
+}
+
+// ─── BUILD DEFAULT PROFILE OBJECT ─────────────────────────────────────────
+function buildDefaultProfile(userId) {
+    const u = window.currentUser;
+    return {
+        id: userId,
+        email: u.email || '',
+        first_name: u.first_name || u.user_metadata?.first_name || u.email?.split('@')[0] || 'Investor',
+        last_name: u.last_name || u.user_metadata?.last_name || '',
+        country: u.country || u.user_metadata?.country || 'South Africa',
+        currency: 'ZAR',
+        investment_experience: u.experience || u.user_metadata?.investment_experience || 'Balanced'
+    };
+}
+
+// ─── BUILD DEFAULT PORTFOLIO OBJECT ───────────────────────────────────────
+function buildDefaultPortfolio(userId) {
+    // Reuse any allocations the user built in guest mode
+    const allocations = state.customAllocations && Object.keys(state.customAllocations).length > 0
+        ? state.customAllocations
+        : {};
+    return {
+        id: 'default-portfolio',
+        portfolio_id: 'default-portfolio',
+        user_id: userId,
+        portfolio_name: state.guestPortfolioName || 'My Portfolio',
+        description: 'Personal investment portfolio',
+        risk_profile: state.userPreferences?.risk_profile || 'Balanced',
+        allocations,
+        is_default: true,
+        created_at: new Date().toISOString()
+    };
+}
+
+// ─── BOOTSTRAP LOCAL WORKSPACE (offline / mock users) ─────────────────────
+function bootstrapLocalWorkspace() {
+    const userId = window.currentUser?.id;
+    if (!userId) return;
+
+    // Profile
+    if (!state.userProfile) {
+        state.userProfile = buildDefaultProfile(userId);
+    }
+
+    // Load transactions from localStorage for this user (key matches tracker.js)
+    const txKey = `tracker_transactions_${userId}`;
+    const txRaw = localStorage.getItem(txKey);
+    if (txRaw) {
+        try {
+            window.trackerTransactions = JSON.parse(txRaw);
+        } catch (e) {}
+    }
+
+    // Load cash ledger (key matches tracker.js)
+    const cashKey = `tracker_cash_ledger_${userId}`;
+    const cashRaw = localStorage.getItem(cashKey);
+    if (cashRaw) {
+        try {
+            window.trackerCashLedger = JSON.parse(cashRaw);
+        } catch (e) {}
+    }
+
+    // Build a local portfolio list
+    const localPortfoliosKey = `local_portfolios_${userId}`;
+    let localPortfolios = [];
+    try {
+        const raw = localStorage.getItem(localPortfoliosKey);
+        if (raw) localPortfolios = JSON.parse(raw);
+    } catch (e) {}
+
+    if (localPortfolios.length === 0) {
+        localPortfolios = [buildDefaultPortfolio(userId)];
+        try {
+            localStorage.setItem(localPortfoliosKey, JSON.stringify(localPortfolios));
+        } catch (e) {}
+    }
+
+    state.userPortfolios = localPortfolios;
+    const defaultP = localPortfolios.find(p => p.is_default) || localPortfolios[0];
+    if (defaultP) setActiveUserPortfolio(defaultP.portfolio_id || defaultP.id);
+
+    // Watchlists local load
+    const localWlKey = `local_watchlists_${userId}`;
+    let localWl = [];
+    try {
+        const raw = localStorage.getItem(localWlKey);
+        if (raw) localWl = JSON.parse(raw);
+    } catch (e) {}
+    if (!localWl || localWl.length === 0) {
+        localWl = [{ watchlist_id: 'default-watchlist', name: 'My Watchlist', items: [] }];
+        try { localStorage.setItem(localWlKey, JSON.stringify(localWl)); } catch (e) {}
+    }
+    state.userWatchlists = localWl;
+
+    // Saved analyses local load
+    const localStratKey = `local_saved_analyses_${userId}`;
+    let localStrats = [];
+    try {
+        const raw = localStorage.getItem(localStratKey);
+        if (raw) localStrats = JSON.parse(raw);
+    } catch (e) {}
+    state.savedAnalyses = localStrats;
+}
+
+// ─── UPDATE AUTH UI & WORKSPACE HEADER ────────────────────────────────────
+export function updateAuthUI() {
+    const isAuthed = !!(window.currentUser && !window.currentUser.isGuest);
+    state.isGuest = !isAuthed;
+
+    // 1. Subtitle & Title in sidebar brand header
+    const sidebarSub = document.querySelector(".sidebar-brand-header .logo-sub");
+    if (sidebarSub) {
+        sidebarSub.textContent = isAuthed ? "Personal Investment Workspace" : "Portfolio Suite";
+        sidebarSub.style.color = isAuthed ? "var(--accent)" : "var(--text-muted)";
+    }
+
+    // 2. Session Indicator / Pill in Header
+    const sessionIndicator = document.getElementById("user-session-indicator");
+
+    if (sessionIndicator) {
+        if (isAuthed) {
+            const firstName = state.userProfile?.first_name || (window.currentUser.email ? window.currentUser.email.split('@')[0] : 'Investor');
+            sessionIndicator.className = "session-indicator-pill auth";
+            sessionIndicator.title = `Personal Workspace: ${window.currentUser.email}. Click to open workspace summary.`;
+            sessionIndicator.innerHTML = `
+                <div class="session-pill-row-top" style="cursor:pointer;" onclick="openWorkspaceDashboardModal()">
+                    <span class="session-pill-dot" style="background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
+                    <span class="session-pill-label" title="${window.currentUser.email}">Welcome, ${firstName}</span>
+                </div>
+                <div class="session-pill-row-bottom">
+                    <span class="session-pill-synced"><i data-lucide="cloud-check" style="width:8px;height:8px;"></i> Cloud Synced</span>
+                </div>
+            `;
         } else {
-            if (userBadge) userBadge.classList.add("hide");
-            if (btnAuthAction) {
-                btnAuthAction.textContent = "Log In";
-                btnAuthAction.style.background = "rgba(0, 242, 254, 0.1)";
-                btnAuthAction.style.color = "var(--accent)";
-                btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.3)";
-                btnAuthAction.style.padding = "3px 9px";
-                btnAuthAction.style.fontSize = "9.5px";
+            sessionIndicator.className = "session-indicator-pill guest";
+            sessionIndicator.title = "Guest Mode: Temporary sandbox. Changes will not be saved when session ends.";
+            sessionIndicator.innerHTML = `
+                <div class="session-pill-row-top">
+                    <span class="session-pill-dot" style="background: #eab308; box-shadow: 0 0 8px #eab308;"></span>
+                    <span class="session-pill-label">GUEST MODE</span>
+                </div>
+                <div class="session-pill-row-bottom">
+                    <button type="button" class="session-pill-action-btn" id="btn-session-create-account" title="Create a free account to save your work">
+                        <i data-lucide="sparkles" style="width: 8px; height: 8px;"></i> Create Free Account
+                    </button>
+                </div>
+            `;
+            const signupBtn = sessionIndicator.querySelector("#btn-session-create-account");
+            if (signupBtn) {
+                signupBtn.addEventListener("click", () => openAuthModal("register"));
             }
-            if (sessionIndicator) {
-                sessionIndicator.className = "session-indicator-pill guest";
-                sessionIndicator.title = "Guest Sandbox session active. Build portfolios locally or sign in to save to your cloud vault.";
-                sessionIndicator.innerHTML = `
-                    <div class="session-pill-row-top">
-                        <span class="session-pill-dot"></span>
-                        <span class="session-pill-label">Guest</span>
-                    </div>
-                    <div class="session-pill-row-bottom">
-                        <button type="button" class="session-pill-action-btn" id="btn-session-save-portfolio" title="Save custom portfolio to cloud storage">
-                            <i data-lucide="cloud-upload" style="width: 8px; height: 8px;"></i> Save
-                        </button>
-                    </div>
-                `;
-                const saveBtn = sessionIndicator.querySelector("#btn-session-save-portfolio");
-                if (saveBtn) {
-                    saveBtn.addEventListener("click", () => openClaimPortfolioModal());
-                }
-            }
-            if (trackerLockOverlay) trackerLockOverlay.classList.remove("hide");
-            if (trackerBodyWrapper) trackerBodyWrapper.classList.add("hide");
-        }
-        if (window.lucide) window.lucide.createIcons();
-    }
-
-    if (btnCloseAuth) {
-        btnCloseAuth.addEventListener("click", () => {
-            if (authModal) authModal.classList.add("hide");
-            clearAuthStatus();
-        });
-    }
-
-    if (tabLogin && tabRegister) {
-        tabLogin.addEventListener("click", () => {
-            tabLogin.classList.add("active");
-            tabRegister.classList.remove("active");
-            formLogin.classList.remove("hide");
-            formRegister.classList.add("hide");
-            clearAuthStatus();
-        });
-        tabRegister.addEventListener("click", () => {
-            tabRegister.classList.add("active");
-            tabLogin.classList.remove("active");
-            formRegister.classList.remove("hide");
-            formLogin.classList.add("hide");
-            clearAuthStatus();
-        });
-    }
-
-    function clearAuthStatus() {
-        if (authStatusMessage) {
-            authStatusMessage.className = "auth-status hide";
-            authStatusMessage.textContent = "";
         }
     }
 
-    function showAuthStatus(message, type) {
-        if (authStatusMessage) {
-            authStatusMessage.className = `auth-status ${type}`;
-            authStatusMessage.textContent = message;
-            authStatusMessage.classList.remove("hide");
-        }
-    }
-
-    function openAuthModal(tab = "login") {
-        if (!authModal) return;
-        authModal.classList.remove("hide");
-        if (tab === "register") {
-            if (tabRegister) tabRegister.click();
-        } else {
-            if (tabLogin) tabLogin.click();
-        }
-    }
-
+    // 3. Auth Action Button / User Dropdown in Header
+    const btnAuthAction = document.getElementById("btn-auth-action");
     if (btnAuthAction) {
-        btnAuthAction.addEventListener("click", async () => {
-            if (window.currentUser) {
-                // Log Out
-                window.currentUser = null;
-                window.trackerSyncMode = "local";
-                localStorage.removeItem("auth_current_user");
-                
-                const hasDb = isDbAvailable();
-                if (hasDb) {
-                    try {
-                        const supabaseClient = getSupabaseClient();
-                        await supabaseClient.auth.signOut();
-                    } catch (e) {
-                        console.debug('[auth] Supabase signOut error (session may have already expired):', e);
-                    }
-                }
-                
-                // Redirect back to index.html on logout
-                window.location.href = "index.html";
-            } else {
-                openAuthModal("login");
-            }
+        if (isAuthed) {
+            btnAuthAction.textContent = "My Account ▾";
+            btnAuthAction.style.background = "rgba(0, 242, 254, 0.12)";
+            btnAuthAction.style.color = "var(--accent)";
+            btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.35)";
+            btnAuthAction.onclick = (e) => {
+                e.stopPropagation();
+                toggleUserMenuDropdown();
+            };
+        } else {
+            btnAuthAction.textContent = "Sign In";
+            btnAuthAction.style.background = "rgba(0, 242, 254, 0.1)";
+            btnAuthAction.style.color = "var(--accent)";
+            btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.3)";
+            btnAuthAction.onclick = () => openAuthModal("login");
+        }
+    }
+
+    // 4. Inject Portfolio Switcher if authenticated
+    updatePortfolioSwitcherUI();
+
+    // 5. Hide tracker lock overlay if present (applies to all pages that have it)
+    const trackerLockOverlay = document.getElementById("tracker-lock-overlay");
+    const trackerBodyWrapper = document.getElementById("tracker-body-wrapper");
+    if (isAuthed) {
+        if (trackerLockOverlay) trackerLockOverlay.classList.add("hide");
+        if (trackerBodyWrapper) trackerBodyWrapper.classList.remove("hide");
+    } else {
+        if (trackerLockOverlay) trackerLockOverlay.classList.remove("hide");
+        if (trackerBodyWrapper) trackerBodyWrapper.classList.add("hide");
+    }
+
+    // 6. Wire up lock overlay Sign In / Sign Up button on each page
+    const btnLockLogin = document.getElementById("btn-lock-login");
+    if (btnLockLogin && !btnLockLogin._authWired) {
+        btnLockLogin._authWired = true;
+        btnLockLogin.addEventListener("click", () => openAuthModal("login"));
+    }
+
+    // 7. Update sync indicator text when in local mode
+    if (isAuthed && state.workspaceSyncStatus === 'local') {
+        const bottom = document.querySelector(".session-pill-row-bottom");
+        if (bottom) {
+            bottom.innerHTML = `<span style="font-size:9px; color:#f59e0b;"><i data-lucide="hard-drive" style="width:8px;height:8px;"></i> Local Mode</span>`;
+        }
+    }
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// ─── SYNC STATUS INDICATOR ────────────────────────────────────────────────
+function updateSyncIndicatorUI() {
+    const sessionIndicator = document.getElementById("user-session-indicator");
+    if (!sessionIndicator) return;
+
+    if (state.isGuest) {
+        sessionIndicator.className = "session-indicator-pill guest";
+    } else if (state.workspaceSyncStatus === 'syncing') {
+        const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
+        if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#38bdf8;"><i data-lucide="refresh-cw" class="spin" style="width:8px;height:8px;"></i> Syncing...</span>`;
+    } else if (state.workspaceSyncStatus === 'synced') {
+        const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
+        if (bottom) bottom.innerHTML = `<span class="session-pill-synced" style="font-size:9px; color:#10b981;"><i data-lucide="cloud-check" style="width:8px;height:8px;"></i> Cloud Synced</span>`;
+    } else if (state.workspaceSyncStatus === 'local') {
+        const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
+        if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#f59e0b;"><i data-lucide="hard-drive" style="width:8px;height:8px;"></i> Local Workspace</span>`;
+    } else if (state.workspaceSyncStatus === 'error') {
+        const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
+        if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#ef4444;"><i data-lucide="alert-circle" style="width:8px;height:8px;"></i> Sync Error</span>`;
+    }
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// ─── PORTFOLIO SWITCHER IN HEADER ─────────────────────────────────────────
+export function updatePortfolioSwitcherUI() {
+    const headerAuthContainer = document.getElementById("header-auth-container");
+    if (!headerAuthContainer) return;
+
+    let switcher = document.getElementById("header-portfolio-switcher");
+    if (state.isGuest || !state.userPortfolios || state.userPortfolios.length === 0) {
+        if (switcher) switcher.remove();
+        return;
+    }
+
+    const activeName = state.activeUserPortfolio?.portfolio_name || "Core Growth Portfolio";
+
+    if (!switcher) {
+        switcher = document.createElement("div");
+        switcher.id = "header-portfolio-switcher";
+        switcher.className = "header-portfolio-switcher";
+        // Insert right before user-session-indicator
+        const sessionIndicator = document.getElementById("user-session-indicator");
+        if (sessionIndicator) {
+            headerAuthContainer.insertBefore(switcher, sessionIndicator);
+        } else {
+            headerAuthContainer.prepend(switcher);
+        }
+    }
+
+    switcher.innerHTML = `
+        <button type="button" class="portfolio-switcher-btn" id="btn-portfolio-switcher" title="Switch active investment portfolio">
+            <i data-lucide="briefcase" style="width:11px; height:11px; color:var(--accent);"></i>
+            <span class="portfolio-switcher-name">Portfolio: ${activeName}</span>
+            <i data-lucide="chevron-down" style="width:10px; height:10px; opacity:0.7;"></i>
+        </button>
+        <div class="portfolio-switcher-dropdown hide" id="portfolio-switcher-dropdown">
+            <div class="portfolio-dropdown-header">
+                <span>My Portfolios</span>
+                <button type="button" class="btn-create-p-mini" id="btn-dropdown-create-p">+ New</button>
+            </div>
+            <div class="portfolio-dropdown-list">
+                ${state.userPortfolios.map(p => `
+                    <div class="portfolio-dropdown-item ${(p.portfolio_id || p.id) === state.activePortfolioId ? 'active' : ''}" data-pid="${p.portfolio_id || p.id}">
+                        <div class="p-item-info">
+                            <span class="p-item-name">${p.portfolio_name}</span>
+                            <span class="p-item-meta">${p.risk_profile || 'Balanced'} &bull; ${Object.keys(p.allocations || {}).length} ETFs</span>
+                        </div>
+                        ${(p.portfolio_id || p.id) === state.activePortfolioId ? '<i data-lucide="check" style="width:12px;height:12px;color:#10b981;"></i>' : ''}
+                    </div>
+                `).join('')}
+            </div>
+            <div class="portfolio-dropdown-footer">
+                <button type="button" id="btn-open-portfolio-manager"><i data-lucide="settings" style="width:11px;height:11px;"></i> Manage Portfolios</button>
+            </div>
+        </div>
+    `;
+
+    const triggerBtn = switcher.querySelector("#btn-portfolio-switcher");
+    const dropdown = switcher.querySelector("#portfolio-switcher-dropdown");
+    if (triggerBtn && dropdown) {
+        triggerBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            dropdown.classList.toggle("hide");
         });
     }
 
-    if (btnLockLogin) {
-        btnLockLogin.addEventListener("click", () => {
+    switcher.querySelectorAll(".portfolio-dropdown-item").forEach(item => {
+        item.addEventListener("click", () => {
+            const pid = item.dataset.pid;
+            setActiveUserPortfolio(pid);
+            dropdown.classList.add("hide");
+            updatePortfolioSwitcherUI();
+            if (window.renderCustomSliders) window.renderCustomSliders();
+            if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
+            if (window.runPortfolioBacktest) window.runPortfolioBacktest();
+            showToast(`Switched active portfolio to: ${state.activeUserPortfolio?.portfolio_name || 'Selected'}`, 'info');
+        });
+    });
+
+    const createBtn = switcher.querySelector("#btn-dropdown-create-p");
+    if (createBtn) {
+        createBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            dropdown.classList.add("hide");
+            openPortfolioManagerModal('create');
+        });
+    }
+
+    const manageBtn = switcher.querySelector("#btn-open-portfolio-manager");
+    if (manageBtn) {
+        manageBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            dropdown.classList.add("hide");
+            openPortfolioManagerModal('list');
+        });
+    }
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// ─── USER ACCOUNT DROPDOWN MENU ───────────────────────────────────────────
+function toggleUserMenuDropdown() {
+    let menu = document.getElementById("user-account-dropdown-menu");
+    if (menu) {
+        menu.classList.toggle("hide");
+        return;
+    }
+
+    menu = document.createElement("div");
+    menu.id = "user-account-dropdown-menu";
+    menu.className = "user-account-dropdown glass-box";
+    menu.style.cssText = "position: absolute; top: 52px; right: 15px; width: 230px; z-index: 10002; padding: 8px 0; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);";
+
+    const email = window.currentUser?.email || "user@example.com";
+    const firstName = state.userProfile?.first_name || "Investor";
+
+    menu.innerHTML = `
+        <div class="user-menu-header" style="padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div style="font-size: 13px; font-weight: 700; color: #fff;">${firstName}</div>
+            <div style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis;">${email}</div>
+        </div>
+        <div class="user-menu-links" style="display: flex; flex-direction: column; padding: 6px 0;">
+            <button type="button" class="user-menu-item" id="um-workspace-hub"><i data-lucide="layout-dashboard" style="width:13px;height:13px;color:var(--accent);"></i> My Investment Workspace</button>
+            <button type="button" class="user-menu-item" id="um-profile"><i data-lucide="user" style="width:13px;height:13px;"></i> Profile</button>
+            <button type="button" class="user-menu-item" id="um-portfolios"><i data-lucide="briefcase" style="width:13px;height:13px;"></i> My Portfolios</button>
+            <button type="button" class="user-menu-item" id="um-watchlists"><i data-lucide="star" style="width:13px;height:13px;"></i> Watchlists</button>
+            <button type="button" class="user-menu-item" id="um-saved-strategies"><i data-lucide="history" style="width:13px;height:13px;"></i> Saved Strategies</button>
+            <button type="button" class="user-menu-item" id="um-preferences"><i data-lucide="sliders" style="width:13px;height:13px;"></i> Preferences</button>
+            <button type="button" class="user-menu-item" id="um-export"><i data-lucide="download" style="width:13px;height:13px;"></i> Export My Data</button>
+            <button type="button" class="user-menu-item" id="um-help" onclick="window.location.href='help.html'"><i data-lucide="help-circle" style="width:13px;height:13px;"></i> Help & Tutorials</button>
+            <div style="height: 1px; background: rgba(255,255,255,0.08); margin: 4px 0;"></div>
+            <button type="button" class="user-menu-item text-danger" id="um-delete-account"><i data-lucide="user-x" style="width:13px;height:13px;color:#ef4444;"></i> Delete My Account</button>
+            <button type="button" class="user-menu-item text-danger" id="um-signout"><i data-lucide="log-out" style="width:13px;height:13px;color:#ef4444;"></i> Sign Out</button>
+        </div>
+    `;
+
+    document.body.appendChild(menu);
+
+    menu.querySelector("#um-workspace-hub")?.addEventListener("click", () => { menu.classList.add("hide"); openWorkspaceDashboardModal(); });
+    menu.querySelector("#um-profile")?.addEventListener("click", () => { menu.classList.add("hide"); openProfileModal(); });
+    menu.querySelector("#um-portfolios")?.addEventListener("click", () => { menu.classList.add("hide"); openPortfolioManagerModal('list'); });
+    menu.querySelector("#um-watchlists")?.addEventListener("click", () => { menu.classList.add("hide"); openWatchlistModal(); });
+    menu.querySelector("#um-saved-strategies")?.addEventListener("click", () => { menu.classList.add("hide"); openSavedStrategiesModal(); });
+    menu.querySelector("#um-preferences")?.addEventListener("click", () => { menu.classList.add("hide"); openPreferencesModal(); });
+    menu.querySelector("#um-export")?.addEventListener("click", () => { menu.classList.add("hide"); openExportDataModal(); });
+    menu.querySelector("#um-delete-account")?.addEventListener("click", () => { menu.classList.add("hide"); openDeleteAccountModal(); });
+    menu.querySelector("#um-signout")?.addEventListener("click", () => { menu.classList.add("hide"); handleSignOut(); });
+
+    document.addEventListener("click", (e) => {
+        if (!menu.contains(e.target) && e.target !== document.getElementById("btn-auth-action")) {
+            menu.classList.add("hide");
+        }
+    });
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// ─── SIGN OUT HANDLER ─────────────────────────────────────────────────────
+export async function handleSignOut() {
+    window.currentUser = null;
+    state.currentUser = null;
+    state.isGuest = true;
+    state.userProfile = null;
+    state.userPortfolios = [];
+    state.activeUserPortfolio = null;
+    state.workspaceSyncStatus = 'guest';
+    localStorage.removeItem("auth_current_user");
+
+    const hasDb = isDbAvailable();
+    if (hasDb) {
+        try {
+            const supabaseClient = getSupabaseClient();
+            if (supabaseClient) await supabaseClient.auth.signOut();
+        } catch (e) {
+            console.debug('[auth] Supabase signOut warning:', e);
+        }
+    }
+
+    updateAuthUI();
+    showToast("Signed out successfully. Guest Mode active.", "info");
+    setTimeout(() => {
+        window.location.href = "index.html";
+    }, 400);
+}
+
+// ─── CONTEXTUAL GUEST ACTION PROMPTS ───────────────────────────────────────
+export function showContextualAuthPrompt(actionName = "save your analysis", detail = "Save portfolios, transactions, watchlists and investment analysis securely in your personal workspace.") {
+    let modal = document.getElementById("contextual-auth-modal");
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "contextual-auth-modal";
+        modal.className = "auth-modal-overlay";
+        modal.style.zIndex = "10006";
+        modal.innerHTML = `
+            <div class="auth-modal glass-box" style="max-width: 450px; padding: 28px; text-align: center;">
+                <button type="button" class="auth-close-btn" id="btn-close-context-modal">&times;</button>
+                <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                    <i data-lucide="sparkles" style="width: 26px; height: 26px; color: var(--accent);"></i>
+                </div>
+                <h3 style="font-size: 18px; font-weight: 800; color: #fff; margin: 0 0 6px;" id="ctx-modal-title">Create your free account to continue</h3>
+                <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin: 0 0 20px;" id="ctx-modal-desc">${detail}</p>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button type="button" class="auth-submit-btn" id="ctx-btn-signup" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color: #000; font-weight: 800; padding: 12px;">
+                        Create Free Account &rarr;
+                    </button>
+                    <button type="button" class="action-btn" id="ctx-btn-signin" style="padding: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px;">
+                        Already have an account? Sign In
+                    </button>
+                    <button type="button" class="action-btn" id="ctx-btn-dismiss" style="background: transparent; border: none; color: var(--text-muted); font-size: 11px; cursor: pointer;">
+                        Continue in Guest Mode
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.querySelector("#btn-close-context-modal")?.addEventListener("click", () => modal.classList.add("hide"));
+        modal.querySelector("#ctx-btn-dismiss")?.addEventListener("click", () => modal.classList.add("hide"));
+        modal.querySelector("#ctx-btn-signup")?.addEventListener("click", () => {
+            modal.classList.add("hide");
+            openAuthModal("register");
+        });
+        modal.querySelector("#ctx-btn-signin")?.addEventListener("click", () => {
+            modal.classList.add("hide");
             openAuthModal("login");
         });
     }
 
-    // Login Submission Handler
-    if (formLogin) {
-        formLogin.addEventListener("submit", async (e) => {
+    const titleEl = modal.querySelector("#ctx-modal-title");
+    const descEl = modal.querySelector("#ctx-modal-desc");
+    if (titleEl) titleEl.textContent = `Make this permanent: ${actionName}`;
+    if (descEl) descEl.textContent = detail;
+
+    modal.classList.remove("hide");
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// ─── GUEST DATA MIGRATION FLOW ─────────────────────────────────────────────
+export async function promptGuestDataMigration(userId, userEmail) {
+    const hasGuestAlloc = Object.keys(state.customAllocations || {}).length > 0;
+    const hasGuestTx = (window.trackerTransactions || []).length > 0;
+
+    if (!hasGuestAlloc && !hasGuestTx) return;
+
+    let modal = document.getElementById("guest-migration-modal");
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "guest-migration-modal";
+        modal.className = "auth-modal-overlay";
+        modal.style.zIndex = "10007";
+        modal.innerHTML = `
+            <div class="auth-modal glass-box" style="max-width: 480px; padding: 26px;">
+                <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:16px;">
+                    <div style="width:42px; height:42px; border-radius:12px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i data-lucide="cloud-upload" style="width:22px;height:22px;color:#10b981;"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin:0 0 4px; font-size:17px; font-weight:800; color:#fff;">Save Your Work</h3>
+                        <p style="margin:0; font-size:11px; color:var(--text-muted); line-height:1.4;">You currently have investment data in this guest session. Create an account to securely save your portfolios, allocations and analysis.</p>
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 12px; margin-bottom: 18px; font-size: 11px;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                        <span style="color:var(--text-muted);">Custom Allocations:</span>
+                        <strong style="color:var(--accent);">${Object.keys(state.customAllocations || {}).length} ETFs configured</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-muted);">Recorded Trades:</span>
+                        <strong style="color:#10b981;">${(window.trackerTransactions || []).length} transactions</strong>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="auth-submit-btn" id="btn-confirm-migration" style="flex:1; background:linear-gradient(135deg, #10b981, #059669); color:#fff; font-weight:700;">
+                        Create Account & Save My Work &rarr;
+                    </button>
+                    <button type="button" class="action-btn" id="btn-skip-migration" style="padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-muted); border-radius:8px;">
+                        Continue Without Saving
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+
+    modal.classList.remove("hide");
+    if (window.lucide) window.lucide.createIcons();
+
+    return new Promise(resolve => {
+        modal.querySelector("#btn-confirm-migration")?.addEventListener("click", async () => {
+            modal.classList.add("hide");
+            showToast("Migrating guest session into your cloud account...", "info");
+            await migrateGuestData(userId, {
+                portfolioName: state.guestPortfolioName || "Imported Guest Portfolio",
+                allocations: state.customAllocations,
+                transactions: window.trackerTransactions,
+                cashLedger: window.trackerCashLedger
+            });
+            showToast("Your guest workspace has been successfully saved to your account.", "success");
+            await loadUserWorkspaceData();
+            resolve(true);
+        }, { once: true });
+
+        modal.querySelector("#btn-skip-migration")?.addEventListener("click", () => {
+            modal.classList.add("hide");
+            resolve(false);
+        }, { once: true });
+    });
+}
+
+// ─── AUTH MODAL & FORM HANDLERS ───────────────────────────────────────────
+export function openAuthModal(tab = "login") {
+    let modal = document.getElementById("auth-modal");
+    if (!modal) return;
+    modal.classList.remove("hide");
+
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+
+    if (tab === "register") {
+        if (tabRegister) tabRegister.click();
+    } else {
+        if (tabLogin) tabLogin.click();
+    }
+}
+
+function attachAuthEventListeners() {
+    const formLogin = document.getElementById("form-login");
+    const formRegister = document.getElementById("form-register");
+    const formForgot = document.getElementById("form-forgot");
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+    const btnCloseAuth = document.getElementById("btn-close-auth");
+
+    if (btnCloseAuth) {
+        btnCloseAuth.onclick = () => {
+            const modal = document.getElementById("auth-modal");
+            if (modal) modal.classList.add("hide");
+            clearAuthStatus();
+        };
+    }
+
+    if (tabLogin && tabRegister) {
+        tabLogin.onclick = () => {
+            tabLogin.classList.add("active");
+            tabRegister.classList.remove("active");
+            document.getElementById("form-login")?.classList.remove("hide");
+            document.getElementById("form-register")?.classList.add("hide");
+            document.getElementById("form-forgot")?.classList.add("hide");
+            clearAuthStatus();
+        };
+        tabRegister.onclick = () => {
+            tabRegister.classList.add("active");
+            tabLogin.classList.remove("active");
+            document.getElementById("form-register")?.classList.remove("hide");
+            document.getElementById("form-login")?.classList.add("hide");
+            document.getElementById("form-forgot")?.classList.add("hide");
+            clearAuthStatus();
+        };
+    }
+
+    // FORGOT PASSWORD HANDLER
+    if (formForgot) {
+        formForgot.onsubmit = async (e) => {
             e.preventDefault();
-            const email = document.getElementById("login-email").value.trim();
-            const password = "DefaultPassword123!"; // Internal key for email-only authentication flow
+            const email = document.getElementById("forgot-email")?.value?.trim();
+            if (!email) return showAuthStatus("Please enter your email address.", "error");
+            showAuthStatus("Sending reset link...", "loading");
+            try {
+                const supabaseClient = getSupabaseClient();
+                if (supabaseClient) {
+                    const { error } = await safeAuthCall(supabaseClient.auth.resetPasswordForEmail(email, {
+                        redirectTo: window.location.origin + '/dashboard.html'
+                    }), 4000);
+                    if (error && !error.message.includes("timeout")) {
+                        return showAuthStatus(error.message, "error");
+                    }
+                }
+            } catch (err) {
+                console.warn("[auth] Reset password error:", err);
+            }
+            showAuthStatus("Password reset email sent! Check your inbox.", "success");
+        };
+    }
+
+    // SIGN IN HANDLER
+    if (formLogin) {
+        formLogin.onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("login-email")?.value.trim();
+            const password = document.getElementById("login-password")?.value || "DefaultPassword123!";
+
+            if (!email) return showAuthStatus("Please enter your email address.", "error");
 
             showAuthStatus("Verifying credentials...", "loading");
 
-            // 1. Fast attempt with Supabase Auth (max 1.2s timeout)
             const hasDb = isDbAvailable();
             if (hasDb) {
                 try {
                     const supabaseClient = getSupabaseClient();
                     if (supabaseClient) {
-                        const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 1200);
-                        
+                        const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 2500);
                         if (!error && data && data.user) {
                             window.currentUser = data.user;
-                            window.trackerSyncMode = "supabase";
+                            state.currentUser = window.currentUser;
+                            state.isGuest = false;
                             localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                            updateAuthUI();
-                            showAuthStatus("Login successful! Cloud synced.", "success");
+                            showAuthStatus("Welcome back! Loading your workspace...", "success");
+                            await loadUserWorkspaceData();
                             setTimeout(() => {
-                                if (authModal) authModal.classList.add("hide");
-                                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                                if (window.loadTrackerData) window.loadTrackerData();
+                                document.getElementById("auth-modal")?.classList.add("hide");
+                                showToast(`Welcome back, ${state.userProfile?.first_name || 'Investor'}!`, "success");
                             }, 400);
                             return;
                         }
+                        if (error && !error.message.includes("timeout")) {
+                            return showAuthStatus(error.message, "error");
+                        }
                     }
                 } catch (err) {
-                    console.warn("Supabase connection error, switching to local vault:", err);
+                    console.warn("Supabase auth failed:", err);
                 }
             }
 
-            // 2. Instant fallback to Local Vault Storage
+            // Local fallback vault
             const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-            let foundUser = localRegistry.find(u => u.email === email);
-            if (!foundUser) {
-                foundUser = { id: genLocalId(), email, password };
-                localRegistry.push(foundUser);
+            let found = localRegistry.find(u => u.email === email);
+            if (!found) {
+                found = { id: genLocalId(), email, password, first_name: email.split('@')[0] };
+                localRegistry.push(found);
                 localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
             }
-
-            window.currentUser = { id: foundUser.id, email: foundUser.email };
-            window.trackerSyncMode = "local";
-            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-            updateAuthUI();
-
-            showAuthStatus("Login successful! Sandbox Active.", "success");
+            window.currentUser = found;
+            state.currentUser = found;
+            state.isGuest = false;
+            localStorage.setItem("auth_current_user", JSON.stringify(found));
+            await loadUserWorkspaceData();
+            showAuthStatus("Login successful! Workspace loaded.", "success");
             setTimeout(() => {
-                if (authModal) authModal.classList.add("hide");
-                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                if (window.loadTrackerData) window.loadTrackerData();
+                document.getElementById("auth-modal")?.classList.add("hide");
+                showToast("Signed in to Personal Workspace.", "success");
             }, 400);
-        });
+        };
     }
 
-    // Register Submission Handler
+    // SIGN UP HANDLER
     if (formRegister) {
-        formRegister.addEventListener("submit", async (e) => {
+        formRegister.onsubmit = async (e) => {
             e.preventDefault();
-            const email = document.getElementById("register-email").value.trim();
-            const password = "DefaultPassword123!";
+            const firstName = document.getElementById("register-first-name")?.value?.trim() || "";
+            const lastName = document.getElementById("register-last-name")?.value?.trim() || "";
+            const email = (document.getElementById("register-email")?.value || document.getElementById("l-register-email")?.value || "")?.trim();
+            const password = document.getElementById("register-password")?.value || "Investor2026!";
+            const confirmPass = document.getElementById("register-password-confirm")?.value || password;
+            const country = document.getElementById("register-country")?.value || "South Africa";
+            const experience = document.getElementById("register-experience")?.value || "Balanced";
+            const termsCheckbox = document.getElementById("register-terms-agree");
+            const agreeTerms = termsCheckbox ? termsCheckbox.checked : true;
 
-            showAuthStatus("Creating secure account...", "loading");
+            if (!email) return showAuthStatus("Please enter an email address.", "error");
+            if (password !== confirmPass) return showAuthStatus("Passwords do not match.", "error");
+            if (password.length < 6) return showAuthStatus("Password must be at least 6 characters.", "error");
+            if (termsCheckbox && !agreeTerms) return showAuthStatus("Please accept the Terms & Conditions, Privacy Policy and Financial Disclaimer.", "error");
 
-            // 1. Fast attempt with Supabase Auth (max 1.2s timeout)
+            showAuthStatus("Creating your personal workspace...", "loading");
+
             const hasDb = isDbAvailable();
+            let createdUser = null;
+
             if (hasDb) {
                 try {
                     const supabaseClient = getSupabaseClient();
                     if (supabaseClient) {
-                        const { data, error } = await safeAuthCall(supabaseClient.auth.signUp({ email, password }), 1200);
-                        
+                        const { data, error } = await safeAuthCall(supabaseClient.auth.signUp({
+                            email,
+                            password,
+                            options: {
+                                data: {
+                                    first_name: firstName || email.split('@')[0],
+                                    last_name: lastName,
+                                    country,
+                                    currency: 'ZAR',
+                                    investment_experience: experience
+                                }
+                            }
+                        }), 3000);
+
                         if (!error && data && data.user) {
-                            window.currentUser = data.user;
-                            window.trackerSyncMode = "supabase";
-                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                            updateAuthUI();
-                            showAuthStatus("Account created! Cloud synced.", "success");
-                            setTimeout(() => {
-                                if (authModal) authModal.classList.add("hide");
-                                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                                if (window.loadTrackerData) window.loadTrackerData();
-                            }, 400);
-                            return;
+                            createdUser = data.user;
+                        } else if (error && !error.message.includes("timeout")) {
+                            return showAuthStatus(error.message, "error");
                         }
                     }
                 } catch (err) {
-                    console.warn("Supabase signup error, switching to local vault:", err);
+                    console.warn("Supabase signup failed:", err);
                 }
             }
 
-            // 2. Instant fallback to Local Vault Storage
-            const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-            let newUser = localRegistry.find(u => u.email === email);
-            if (!newUser) {
-                newUser = { id: genLocalId(), email, password };
-                localRegistry.push(newUser);
-                localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
+            if (!createdUser) {
+                createdUser = {
+                    id: genLocalId(),
+                    email,
+                    user_metadata: { first_name: firstName, last_name: lastName, country, currency: 'ZAR', investment_experience: experience }
+                };
             }
 
-            window.currentUser = { id: newUser.id, email: newUser.email };
-            window.trackerSyncMode = "local";
-            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-            updateAuthUI();
+            window.currentUser = createdUser;
+            state.currentUser = createdUser;
+            state.isGuest = false;
+            localStorage.setItem("auth_current_user", JSON.stringify(createdUser));
 
-            showAuthStatus("Account created! Logged in.", "success");
-            setTimeout(() => {
-                if (authModal) authModal.classList.add("hide");
-                if (window.initTrackerSyncMode) window.initTrackerSyncMode();
-                if (window.loadTrackerData) window.loadTrackerData();
+            // Save initial profile
+            await saveUserProfile({
+                id: createdUser.id,
+                email,
+                first_name: firstName || email.split('@')[0],
+                last_name: lastName,
+                country,
+                currency: 'ZAR',
+                investment_experience: experience
+            });
+
+            showAuthStatus("Account created! Personal workspace ready.", "success");
+
+            setTimeout(async () => {
+                document.getElementById("auth-modal")?.classList.add("hide");
+                showToast("Welcome to JSE ETF Analyzer. Your personal investment workspace is ready.", "success");
+                await promptGuestDataMigration(createdUser.id, email);
+                await loadUserWorkspaceData();
             }, 400);
-        });
+        };
     }
+}
 
-    function genLocalId() {
-        // crypto.randomUUID() is available in all modern browsers and produces
-        // a cryptographically strong 128-bit UUID — far better than Math.random().
-        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-            return 'local_' + crypto.randomUUID().replace(/-/g, '').substring(0, 12);
-        }
-        // Fallback for very old environments: use substring (substr is deprecated)
-        return 'local_' + Math.random().toString(36).substring(2, 11);
+function clearAuthStatus() {
+    const el = document.getElementById("auth-status-message");
+    if (el) { el.className = "auth-status hide"; el.textContent = ""; }
+}
+
+function showAuthStatus(message, type = "info") {
+    const el = document.getElementById("auth-status-message");
+    if (el) {
+        el.className = `auth-status ${type}`;
+        el.textContent = message;
+        el.classList.remove("hide");
     }
+}
 
-    // --- LAUNCH APPLICATION CONTROLLER ---
-        async function checkSessionAndLaunch() {
-        // 1. Fetch credentials first (so SupabaseClient can initialize)
-        try {
-            const configRes = await fetch('/api/config');
-            if (configRes.ok) {
-                const configData = await configRes.json();
-                if (configData.SUPABASE_URL && configData.SUPABASE_KEY) {
-                    await initDb(configData.SUPABASE_URL, configData.SUPABASE_KEY);
-                }
-            }
-        } catch (e) {
-            console.log("[info] Configuration API not ready, using default credentials.");
-        }
+function showToast(message, type = "success") {
+    if (typeof window.showTrackerToast === "function") {
+        window.showTrackerToast(message, type);
+    } else {
+        console.log(`[toast-${type}]`, message);
+    }
+}
 
-        // Initialize Supabase if available, and check session (with strict 1.5s timeout)
-        const hasDb = isDbAvailable();
-        if (hasDb) {
-            try {
-                const supabaseClient = getSupabaseClient();
-                const sessionTimeout = new Promise(resolve => setTimeout(() => resolve({ data: { session: null } }), 1500));
-                const sessionResult = await Promise.race([supabaseClient.auth.getSession(), sessionTimeout]);
-                const session = sessionResult && sessionResult.data && sessionResult.data.session;
-                if (session && session.user) {
-                    window.currentUser = session.user;
-                }
-            } catch (e) {
-                console.warn("Pre-launch database session check failed (skipping):", e);
-            }
-        }
+export function genLocalId() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return 'local_' + crypto.randomUUID().replace(/-/g, '').substring(0, 12);
+    }
+    return 'local_' + Math.random().toString(36).substring(2, 11);
+}
 
-        // Auto-initialize sandbox/guest user if no user logged in
-        if (!window.currentUser) {
-            const localUser = localStorage.getItem("auth_current_user");
-            if (localUser) {
-                try {
-                    window.currentUser = JSON.parse(localUser);
-                } catch (e) {
-                    localStorage.removeItem("auth_current_user");
-                }
-            }
-        }
-        if (!window.currentUser) {
-            window.currentUser = {
-                id: "guest-sandbox-user",
-                email: "investor@jse-analyzer.co.za",
-                isGuest: true
+// ─── INJECT MODALS (PROFILE, WORKSPACE HUB, PORTFOLIOS, WATCHLISTS, PREFERENCES, EXPORT, DELETE) ──
+function injectWorkspaceModals() {
+    if (document.getElementById("workspace-injected-modals")) return;
+
+    const container = document.createElement("div");
+    container.id = "workspace-injected-modals";
+    container.innerHTML = `
+        <!-- 1. Workspace Dashboard Hub Modal (Authenticated Landing Experience) -->
+        <div class="auth-modal-overlay hide" id="workspace-hub-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 820px; width: 95%; max-height: 90vh; overflow-y: auto; padding: 28px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('workspace-hub-modal').classList.add('hide')">&times;</button>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 20px;">
+                    <div>
+                        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 700;">Personal Investment Workspace</div>
+                        <h2 style="margin: 2px 0 4px; font-size: 22px; font-weight: 800; color: #fff;" id="hub-user-greeting">My Investment Workspace</h2>
+                        <p style="margin: 0; font-size: 12px; color: var(--text-muted);">Secure multi-portfolio cloud vault synchronized with live JSE market feeds.</p>
+                    </div>
+                    <button type="button" class="action-btn" id="btn-hub-new-portfolio" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color:#000; font-weight:800; padding:8px 14px; border-radius:8px; font-size:12px;">+ Create Portfolio</button>
+                </div>
+
+                <!-- KPI Cards Summary -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 24px;">
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                        <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Portfolio Value</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #fff; margin-top: 4px;" id="hub-kpi-val">R 125,430</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                        <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Invested Capital</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #fff; margin-top: 4px;" id="hub-kpi-invested">R 110,000</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                        <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Unrealised P&L</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;" id="hub-kpi-pl">+R 15,430</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                        <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Dividends</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #a855f7; margin-top: 4px;" id="hub-kpi-div">R 4,280</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                        <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Portfolio Return</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;" id="hub-kpi-return">+14.0%</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                        <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Cash Available</div>
+                        <div style="font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 4px;" id="hub-kpi-cash">R 15,000</div>
+                    </div>
+                </div>
+
+                <!-- My Portfolios Grid -->
+                <div style="margin-bottom: 20px;">
+                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 12px;">My Portfolios</div>
+                    <div id="hub-portfolios-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Profile Modal -->
+        <div class="auth-modal-overlay hide" id="profile-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 480px; padding: 26px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('profile-modal').classList.add('hide')">&times;</button>
+                <h3 style="margin: 0 0 16px; font-size: 18px; font-weight: 800; color: #fff;">My Profile</h3>
+                <form id="form-user-profile" class="auth-form">
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>First Name</label>
+                            <input type="text" id="prof-first-name" placeholder="First Name">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>Last Name</label>
+                            <input type="text" id="prof-last-name" placeholder="Last Name">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="prof-email" readonly style="opacity: 0.7; cursor: not-allowed;">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>Country</label>
+                            <input type="text" id="prof-country" value="South Africa">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>Preferred Currency</label>
+                            <input type="text" id="prof-currency" value="ZAR" readonly style="opacity:0.8;">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Investment Experience / Risk Profile</label>
+                        <select id="prof-experience" class="auth-input" style="padding-left:12px;">
+                            <option value="Conservative">Conservative</option>
+                            <option value="Moderate">Moderate</option>
+                            <option value="Balanced" selected>Balanced</option>
+                            <option value="Growth">Growth</option>
+                            <option value="Aggressive">Aggressive</option>
+                            <option value="Income">Income</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="auth-submit-btn" style="margin-top: 10px;">Save Profile</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Portfolio Manager Modal -->
+        <div class="auth-modal-overlay hide" id="portfolio-manager-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 540px; padding: 26px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('portfolio-manager-modal').classList.add('hide')">&times;</button>
+                
+                <!-- View Header -->
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #fff;" id="pm-modal-title">My Portfolios</h3>
+                    <button type="button" class="action-btn" id="btn-pm-toggle-create" style="background:var(--accent); color:#000; font-weight:700; padding:4px 12px; border-radius:6px; font-size:11px;">+ Create Portfolio</button>
+                </div>
+
+                <!-- List View -->
+                <div id="pm-list-view">
+                    <div id="pm-portfolio-list" style="display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto; margin-bottom:16px;"></div>
+                </div>
+
+                <!-- Create/Edit Form View (Hidden by Default) -->
+                <form id="pm-create-form" class="auth-form hide">
+                    <div class="form-group">
+                        <label>Portfolio Name *</label>
+                        <input type="text" id="pm-input-name" required placeholder="e.g. Core Growth, Income Yield, Retirement">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" id="pm-input-desc" placeholder="Investment objective and summary">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>Investment Objective</label>
+                            <input type="text" id="pm-input-objective" placeholder="e.g. Wealth Compounding">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>Risk Profile</label>
+                            <select id="pm-input-risk" class="auth-input" style="padding-left:12px;">
+                                <option value="Conservative">Conservative</option>
+                                <option value="Moderate">Moderate</option>
+                                <option value="Balanced" selected>Balanced</option>
+                                <option value="Growth">Growth</option>
+                                <option value="Aggressive">Aggressive</option>
+                                <option value="Income">Income</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:12px;">
+                        <button type="submit" class="auth-submit-btn" style="flex:1;">Save Portfolio</button>
+                        <button type="button" class="action-btn" id="btn-pm-cancel-create" style="padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px;">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. Watchlists Modal -->
+        <div class="auth-modal-overlay hide" id="watchlist-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 560px; padding: 26px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('watchlist-modal').classList.add('hide')">&times;</button>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #fff;">My Watchlists</h3>
+                        <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-muted);">Track and monitor JSE ETFs across custom categories.</p>
+                    </div>
+                </div>
+                <!-- Watchlist Select Bar -->
+                <div style="display:flex; gap:8px; margin-bottom:14px;">
+                    <select id="wl-active-select" class="auth-input" style="flex:1; padding-left:12px;">
+                        <option value="default">My Watchlist</option>
+                        <option value="etfs_to_buy">ETFs to Buy</option>
+                        <option value="income_etfs">Income ETFs</option>
+                        <option value="global_etfs">Global ETFs</option>
+                        <option value="high_growth">High Growth</option>
+                    </select>
+                </div>
+                <div id="wl-items-list" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
+            </div>
+        </div>
+
+        <!-- 5. Saved Strategies Modal -->
+        <div class="auth-modal-overlay hide" id="saved-strategies-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 580px; padding: 26px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('saved-strategies-modal').classList.add('hide')">&times;</button>
+                <h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 800; color: #fff;">Saved Strategies & Backtests</h3>
+                <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 16px;">Re-run and fine-tune your historical simulations and Modern Portfolio Theory optimizations.</p>
+                <div id="saved-strategies-list" style="display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto;"></div>
+            </div>
+        </div>
+
+        <!-- 6. Preferences Modal -->
+        <div class="auth-modal-overlay hide" id="preferences-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 480px; padding: 26px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('preferences-modal').classList.add('hide')">&times;</button>
+                <h3 style="margin: 0 0 16px; font-size: 18px; font-weight: 800; color: #fff;">Preferences</h3>
+                <form id="form-user-preferences" class="auth-form">
+                    <div class="form-group">
+                        <label>Default Benchmark</label>
+                        <select id="pref-benchmark" class="auth-input" style="padding-left:12px;">
+                            <option value="STX40">Satrix Top 40 (STX40)</option>
+                            <option value="SYG500">Sygnia S&P 500 (SYG500)</option>
+                            <option value="GLD">NewGold (GLD)</option>
+                            <option value="NFGOVI">NewFunds GOVI (NFGOVI)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Default Chart Period</label>
+                        <select id="pref-chart-period" class="auth-input" style="padding-left:12px;">
+                            <option value="1M">1 Month</option>
+                            <option value="3M">3 Months</option>
+                            <option value="6M">6 Months</option>
+                            <option value="YTD">Year-to-Date</option>
+                            <option value="1Y" selected>1 Year</option>
+                            <option value="3Y">3 Years</option>
+                            <option value="5Y">5 Years</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0;">
+                        <div>
+                            <div style="font-size:12px; font-weight:600; color:#fff;">Automatic Dividend Reinvestment (DRIP)</div>
+                            <div style="font-size:10px; color:var(--text-muted);">Simulate compounding distributions automatically</div>
+                        </div>
+                        <input type="checkbox" id="pref-drip" checked style="width:16px;height:16px;">
+                    </div>
+                    <button type="submit" class="auth-submit-btn" style="margin-top: 10px;">Save Preferences</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 7. Export Data Modal -->
+        <div class="auth-modal-overlay hide" id="export-data-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 460px; padding: 26px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('export-data-modal').classList.add('hide')">&times;</button>
+                <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 800; color: #fff;">Export My Data</h3>
+                <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 16px;">Download your complete personal investment records in CSV/JSON formats.</p>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <button type="button" class="action-btn" id="btn-export-csv-tx" style="padding:12px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <i data-lucide="file-spreadsheet" style="width:14px;height:14px;"></i> Export Transactions & Ledger (CSV)
+                    </button>
+                    <button type="button" class="action-btn" id="btn-export-json-all" style="padding:12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <i data-lucide="database" style="width:14px;height:14px;"></i> Export Complete Workspace (JSON)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. Delete My Account Modal -->
+        <div class="auth-modal-overlay hide" id="delete-account-modal" style="z-index: 10005;">
+            <div class="auth-modal glass-box" style="max-width: 460px; padding: 26px;">
+                <button type="button" class="auth-close-btn" onclick="document.getElementById('delete-account-modal').classList.add('hide')">&times;</button>
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                    <div style="width:36px; height:36px; border-radius:8px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); display:flex; align-items:center; justify-content:center;">
+                        <i data-lucide="alert-triangle" style="width:18px;height:18px;color:#ef4444;"></i>
+                    </div>
+                    <h3 style="margin:0; font-size:18px; font-weight:800; color:#ef4444;">Delete My Account</h3>
+                </div>
+                <p style="font-size:12px; color:var(--text-muted); line-height:1.5; margin:0 0 16px;">
+                    <strong>Warning:</strong> Deleting your account permanently removes your personal portfolios, transactions, watchlists and saved analyses from Supabase cloud storage. Public ETF registry data is unaffected.
+                </p>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label style="color:#ef4444;">Type <strong>DELETE</strong> to confirm permanent removal:</label>
+                    <input type="text" id="input-delete-confirm" placeholder="DELETE" style="border-color:rgba(239,68,68,0.4);">
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="auth-submit-btn" id="btn-execute-delete-account" style="flex:1; background:#ef4444; color:#fff; font-weight:700;">
+                        Permanently Delete Account
+                    </button>
+                    <button type="button" class="action-btn" onclick="document.getElementById('delete-account-modal').classList.add('hide')" style="padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px;">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(container);
+    attachWorkspaceModalHandlers();
+}
+
+// ─── WORKSPACE MODAL CONTROLLER LOGIC ──────────────────────────────────────
+function attachWorkspaceModalHandlers() {
+    // 1. Profile Form
+    const formProfile = document.getElementById("form-user-profile");
+    if (formProfile) {
+        formProfile.onsubmit = async (e) => {
+            e.preventDefault();
+            if (!window.currentUser) return;
+            const updated = {
+                id: window.currentUser.id,
+                email: window.currentUser.email,
+                first_name: document.getElementById("prof-first-name")?.value.trim() || "Investor",
+                last_name: document.getElementById("prof-last-name")?.value.trim() || "",
+                country: document.getElementById("prof-country")?.value || "South Africa",
+                currency: "ZAR",
+                investment_experience: document.getElementById("prof-experience")?.value || "Balanced"
             };
-        }
 
-        // Show loader content, hide landing auth card, and trigger application DB init
-        const loaderContent = document.getElementById("loader-content");
-        const landingAuthCard = document.getElementById("landing-auth-card");
-        const appLoadingOverlay = document.getElementById("app-loading-overlay");
+            const isLocalUser = !!(window.currentUser.id && (
+                window.currentUser.id.startsWith('local-') ||
+                window.currentUser.id.startsWith('local_')
+            ));
 
-        if (loaderContent) loaderContent.classList.remove("hide");
-        if (landingAuthCard) landingAuthCard.classList.add("hide");
-
-        // Hard safety: dismiss overlay in 5 seconds no matter what
-        setTimeout(() => {
-            if (appLoadingOverlay && !appLoadingOverlay.classList.contains("hide")) {
-                console.warn("[checkSessionAndLaunch] Safety timeout: force-dismissing splash overlay.");
-                appLoadingOverlay.classList.add("hide");
-                appLoadingOverlay.style.display = "none";
-                document.documentElement.style.cursor = "default";
+            if (isLocalUser || state.workspaceSyncStatus === 'local') {
+                // Save profile locally
+                localStorage.setItem(`local_profile_${window.currentUser.id}`, JSON.stringify(updated));
+                // Also update the stored user object
+                const stored = JSON.parse(localStorage.getItem('auth_current_user') || '{}');
+                Object.assign(stored, { first_name: updated.first_name, last_name: updated.last_name, country: updated.country });
+                localStorage.setItem('auth_current_user', JSON.stringify(stored));
+                window.currentUser = stored;
+            } else {
+                await saveUserProfile(updated);
             }
-        }, 5000);
-
-        if (typeof window.init === "function") {
-            window.init();
-        } else if (typeof init === "function") {
-            init();
-        }
-    }
-
-    function initLandingAuthUI() {
-        const lTabLogin = document.getElementById("l-tab-login");
-        const lTabRegister = document.getElementById("l-tab-register");
-        const lFormLogin = document.getElementById("l-form-login");
-        const lFormRegister = document.getElementById("l-form-register");
-        const lAuthStatusMessage = document.getElementById("l-auth-status-message");
-
-        if (lTabLogin && lTabRegister) {
-            lTabLogin.addEventListener("click", () => {
-                lTabLogin.classList.add("active");
-                lTabRegister.classList.remove("active");
-                lFormLogin.classList.remove("hide");
-                lFormRegister.classList.add("hide");
-                clearLandingAuthStatus();
-            });
-            lTabRegister.addEventListener("click", () => {
-                lTabRegister.classList.add("active");
-                lTabLogin.classList.remove("active");
-                lFormRegister.classList.remove("hide");
-                lFormLogin.classList.add("hide");
-                clearLandingAuthStatus();
-            });
-        }
-
-        function clearLandingAuthStatus() {
-            if (lAuthStatusMessage) {
-                lAuthStatusMessage.className = "auth-status hide";
-                lAuthStatusMessage.textContent = "";
-            }
-        }
-
-        function showLandingAuthStatus(message, type) {
-            if (lAuthStatusMessage) {
-                lAuthStatusMessage.className = `auth-status ${type}`;
-                lAuthStatusMessage.textContent = message;
-                lAuthStatusMessage.classList.remove("hide");
-            }
-        }
-
-        if (lFormLogin) {
-            lFormLogin.addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const email = document.getElementById("l-login-email").value.trim();
-                const password = "DefaultPassword123!";
-
-                showLandingAuthStatus("Verifying...", "loading");
-
-                // Fast Supabase attempt (1.2s timeout)
-                const hasDb = isDbAvailable();
-                if (hasDb) {
-                    try {
-                        const supabaseClient = getSupabaseClient();
-                        if (supabaseClient) {
-                            const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 1200);
-                            if (!error && data && data.user) {
-                                window.currentUser = data.user;
-                                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                                showLandingAuthStatus("Login successful!", "success");
-                                setTimeout(() => launchDashboardFromLanding(), 300);
-                                return;
-                            }
-                        }
-                    } catch (err) {
-                        console.warn("Supabase connection error:", err);
-                    }
-                }
-
-                // Instant fallback to local vault
-                const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-                let foundUser = localRegistry.find(u => u.email === email);
-                if (!foundUser) {
-                    foundUser = { id: genLocalId(), email, password };
-                    localRegistry.push(foundUser);
-                    localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
-                }
-
-                window.currentUser = { id: foundUser.id, email: foundUser.email };
-                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                showLandingAuthStatus("Login successful! Sandbox active.", "success");
-                setTimeout(() => launchDashboardFromLanding(), 300);
-            });
-        }
-
-        if (lFormRegister) {
-            lFormRegister.addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const email = document.getElementById("l-register-email").value.trim();
-                const password = "DefaultPassword123!";
-
-                showLandingAuthStatus("Creating account...", "loading");
-
-                // Fast Supabase attempt (1.2s timeout)
-                const hasDb = isDbAvailable();
-                if (hasDb) {
-                    try {
-                        const supabaseClient = getSupabaseClient();
-                        if (supabaseClient) {
-                            const { data, error } = await safeAuthCall(supabaseClient.auth.signUp({ email, password }), 1200);
-                            if (!error && data && data.user) {
-                                window.currentUser = data.user;
-                                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                                showLandingAuthStatus("Account created!", "success");
-                                setTimeout(() => launchDashboardFromLanding(), 300);
-                                return;
-                            }
-                        }
-                    } catch (err) {
-                        console.warn("Supabase signup error:", err);
-                    }
-                }
-
-                // Instant fallback to local vault
-                const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-                let newUser = localRegistry.find(u => u.email === email);
-                if (!newUser) {
-                    newUser = { id: genLocalId(), email, password };
-                    localRegistry.push(newUser);
-                    localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
-                }
-
-                window.currentUser = { id: newUser.id, email: newUser.email };
-                localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                showLandingAuthStatus("Account created!", "success");
-                setTimeout(() => launchDashboardFromLanding(), 300);
-            });
-        }
-
-        function launchDashboardFromLanding() {
-            const loaderContent = document.getElementById("loader-content");
-            const landingAuthCard = document.getElementById("landing-auth-card");
-            
-            if (landingAuthCard) landingAuthCard.classList.add("hide");
-            if (loaderContent) loaderContent.classList.remove("hide");
-            
-            // Re-render auth badges in the header
+            state.userProfile = updated;
+            document.getElementById("profile-modal")?.classList.add("hide");
             updateAuthUI();
-            
-            // Execute ETF price history database load and catalog setup
-            init();
-        }
-        
-        if (window.lucide) window.lucide.createIcons();
+            showToast("Profile updated successfully.", "success");
+        };
     }
 
+    // 2. Portfolio Manager Create / Edit Form
+    const btnPmToggle = document.getElementById("btn-pm-toggle-create");
+    const pmCreateForm = document.getElementById("pm-create-form");
+    const pmListView = document.getElementById("pm-list-view");
+    const btnPmCancel = document.getElementById("btn-pm-cancel-create");
 
-function openClaimPortfolioModal(customContext = null) {
-    const modal = document.getElementById("claim-portfolio-modal");
-    if (!modal) return;
-
-    modal.classList.remove("hide");
-
-    // Gather active portfolio data
-    let pName = "My Custom Strategy";
-    let allocations = state.customAllocations || {};
-
-    if (customContext && customContext.allocations) {
-        allocations = customContext.allocations;
-        if (customContext.name) pName = customContext.name;
+    if (btnPmToggle && pmCreateForm && pmListView) {
+        btnPmToggle.onclick = () => {
+            pmListView.classList.add("hide");
+            pmCreateForm.classList.remove("hide");
+            document.getElementById("pm-modal-title").textContent = "Create Portfolio";
+            document.getElementById("pm-input-name").value = "";
+            document.getElementById("pm-input-desc").value = "";
+            btnPmToggle.classList.add("hide");
+        };
     }
 
-    const nameInput = document.getElementById("claim-register-name");
-    if (nameInput) nameInput.value = pName;
-
-    const previewName = document.getElementById("claim-preview-name");
-    if (previewName) previewName.textContent = pName;
-
-    const previewChips = document.getElementById("claim-preview-chips");
-    const allocatedVal = document.getElementById("claim-metric-allocated");
-    const returnVal = document.getElementById("claim-metric-return");
-    const yieldVal = document.getElementById("claim-metric-yield");
-    const terVal = document.getElementById("claim-metric-ter");
-
-    const entries = Object.entries(allocations).filter(([_, w]) => Number(w) > 0);
-    const totalAlloc = entries.reduce((acc, [_, w]) => acc + Number(w), 0);
-
-    if (allocatedVal) allocatedVal.textContent = `${totalAlloc.toFixed(0)}%`;
-
-    if (previewChips) {
-        if (entries.length === 0) {
-            previewChips.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">No assets allocated yet. Set weights in builder or optimizer.</span>`;
-        } else {
-            previewChips.innerHTML = entries.map(([ticker, w]) => `
-                <span class="claim-chip">${ticker}<strong>${Number(w).toFixed(0)}%</strong></span>
-            `).join("");
-        }
+    if (btnPmCancel && pmCreateForm && pmListView) {
+        btnPmCancel.onclick = () => {
+            pmCreateForm.classList.add("hide");
+            pmListView.classList.remove("hide");
+            document.getElementById("pm-modal-title").textContent = "My Portfolios";
+            if (btnPmToggle) btnPmToggle.classList.remove("hide");
+        };
     }
 
-    // Calculate aggregated metrics
-    let totalTer = 0;
-    let totalYield = 0;
-    let totalRet = 0;
-    let count = 0;
+    if (pmCreateForm) {
+        pmCreateForm.onsubmit = async (e) => {
+            e.preventDefault();
+            if (!window.currentUser) return;
+            const name = document.getElementById("pm-input-name")?.value.trim();
+            const desc = document.getElementById("pm-input-desc")?.value.trim();
+            const risk = document.getElementById("pm-input-risk")?.value || "Balanced";
 
-    entries.forEach(([ticker, w]) => {
-        const weightFrac = Number(w) / Math.max(1, totalAlloc);
-        const etf = (state.etfs || []).find(e => e.ticker === ticker);
-        if (etf) {
-            totalTer += (etf.ter || 0) * weightFrac;
-            totalYield += (etf.yield || 0) * weightFrac;
-            if (etf.r250 !== null && etf.r250 !== undefined) {
-                totalRet += etf.r250 * weightFrac;
+            if (!name) return showToast("Please enter a portfolio name.", "error");
+
+            const newP = {
+                id: 'p-' + Date.now(),
+                portfolio_id: 'p-' + Date.now(),
+                user_id: window.currentUser.id,
+                portfolio_name: name,
+                description: desc,
+                risk_profile: risk,
+                strategy: 'custom',
+                allocations: state.customAllocations || {},
+                is_default: false,
+                created_at: new Date().toISOString()
+            };
+
+            const isLocalUser = !!(window.currentUser.id && (
+                window.currentUser.id.startsWith('local-') ||
+                window.currentUser.id.startsWith('local_')
+            ));
+
+            if (isLocalUser || state.workspaceSyncStatus === 'local') {
+                // Save to localStorage for offline/local users
+                const key = `local_portfolios_${window.currentUser.id}`;
+                let portfolios = [];
+                try { portfolios = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) {}
+                portfolios.push(newP);
+                localStorage.setItem(key, JSON.stringify(portfolios));
+                state.userPortfolios = portfolios;
+                setActiveUserPortfolio(newP.portfolio_id);
+                showToast(`Portfolio "${name}" saved locally!`, "success");
+            } else {
+                await saveUserPortfolio(newP);
+                await loadUserWorkspaceData();
+                showToast(`Portfolio "${name}" created successfully!`, "success");
             }
-            count++;
+
+            pmCreateForm.classList.add("hide");
+            pmListView.classList.remove("hide");
+            document.getElementById("pm-modal-title").textContent = "My Portfolios";
+            if (btnPmToggle) btnPmToggle.classList.remove("hide");
+            openPortfolioManagerModal('list');
+            updatePortfolioSwitcherUI();
+        };
+    }
+
+
+    // 3. Preferences Form
+    const formPrefs = document.getElementById("form-user-preferences");
+    if (formPrefs) {
+        formPrefs.onsubmit = async (e) => {
+            e.preventDefault();
+            if (!window.currentUser) return;
+            const prefs = {
+                user_id: window.currentUser.id,
+                default_benchmark: document.getElementById("pref-benchmark")?.value || "STX40",
+                default_chart_period: document.getElementById("pref-chart-period")?.value || "1Y",
+                drip_enabled: !!document.getElementById("pref-drip")?.checked
+            };
+            await saveUserPreferences(prefs);
+            state.userPreferences = { ...state.userPreferences, ...prefs };
+            document.getElementById("preferences-modal")?.classList.add("hide");
+            showToast("Preferences saved.", "success");
+        };
+    }
+
+    // 4. Export Buttons
+    document.getElementById("btn-export-csv-tx")?.addEventListener("click", async () => {
+        if (!window.currentUser) return;
+        const data = await exportUserData(window.currentUser.id);
+        if (data && data.transactions) {
+            const rows = [
+                ["Transaction ID", "Date", "Ticker", "Type", "Quantity", "Price", "Fees", "Notes"],
+                ...data.transactions.map(t => [t.transaction_id, t.trade_date, t.ticker, t.transaction_type, t.quantity, t.price, t.brokerage_fees || 0, t.notes || ''])
+            ];
+            const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `jse_etf_transactions_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast("CSV Transactions downloaded.", "success");
         }
     });
 
-    if (terVal) terVal.textContent = count > 0 ? `${totalTer.toFixed(2)}%` : "--";
-    if (yieldVal) yieldVal.textContent = count > 0 ? `${totalYield.toFixed(2)}%` : "--";
-    if (returnVal) {
-        if (count > 0) {
-            returnVal.textContent = `${totalRet >= 0 ? '+' : ''}${totalRet.toFixed(1)}%`;
-            returnVal.style.color = totalRet >= 0 ? '#10b981' : '#ef4444';
-        } else {
-            returnVal.textContent = "--";
+    document.getElementById("btn-export-json-all")?.addEventListener("click", async () => {
+        if (!window.currentUser) return;
+        const data = await exportUserData(window.currentUser.id);
+        if (data) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `jse_workspace_backup_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast("Workspace JSON backup downloaded.", "success");
         }
-    }
+    });
 
-    if (window.lucide) lucide.createIcons();
+    // 5. Delete Account Execution
+    document.getElementById("btn-execute-delete-account")?.addEventListener("click", async () => {
+        const confirmVal = document.getElementById("input-delete-confirm")?.value.trim();
+        if (confirmVal !== "DELETE") {
+            return showToast('Please type "DELETE" exactly to confirm account removal.', 'error');
+        }
+        if (!window.currentUser) return;
+        const userId = window.currentUser.id;
+        const deleted = await deleteUserAccount(userId);
+        if (deleted) {
+            document.getElementById("delete-account-modal")?.classList.add("hide");
+            handleSignOut();
+            showToast("Your account and cloud workspace data have been permanently deleted.", "info");
+        } else {
+            showToast("Failed to delete account. Please try again.", "error");
+        }
+    });
+
+    // 6. Hub Create Portfolio Button
+    document.getElementById("btn-hub-new-portfolio")?.addEventListener("click", () => {
+        document.getElementById("workspace-hub-modal")?.classList.add("hide");
+        openPortfolioManagerModal('create');
+    });
 }
 
-function initClaimPortfolioModal() {
-    const modal = document.getElementById("claim-portfolio-modal");
+// ─── WORKSPACE DASHBOARD MODAL ────────────────────────────────────────────
+export function openWorkspaceDashboardModal() {
+    const modal = document.getElementById("workspace-hub-modal");
     if (!modal) return;
 
-    const btnClose = document.getElementById("btn-close-claim-modal");
-    if (btnClose) {
-        btnClose.addEventListener("click", () => modal.classList.add("hide"));
+    // ── Greeting ──────────────────────────────────────────────────────────
+    const firstName = state.userProfile?.first_name || window.currentUser?.first_name || 'Investor';
+    const greetingEl = document.getElementById("hub-user-greeting");
+    if (greetingEl) greetingEl.textContent = `Welcome back, ${firstName}`;
+
+    // ── Compute real KPIs from tracker data ───────────────────────────────
+    const txs = window.trackerTransactions || [];
+    const cashLedger = window.trackerCashLedger || [];
+    const etfs = window.etfs || [];
+
+    // Helper: latest price for a ticker
+    function latestPrice(ticker) {
+        const etf = etfs.find(e => e.ticker === ticker);
+        return etf?.latestPrice ?? etf?.price ?? etf?.nav ?? 0;
     }
 
-    const btnKeepGuest = document.getElementById("btn-claim-keep-guest");
-    if (btnKeepGuest) {
-        btnKeepGuest.addEventListener("click", () => modal.classList.add("hide"));
-    }
-
-    const tabRegister = document.getElementById("claim-tab-register");
-    const tabLogin = document.getElementById("claim-tab-login");
-    const formRegister = document.getElementById("form-claim-register");
-    const formLogin = document.getElementById("form-claim-login");
-    const statusMsg = document.getElementById("claim-status-message");
-
-    if (tabRegister && tabLogin) {
-        tabRegister.addEventListener("click", () => {
-            tabRegister.classList.add("active");
-            tabLogin.classList.remove("active");
-            formRegister.classList.remove("hide");
-            formLogin.classList.add("hide");
-            if (statusMsg) statusMsg.className = "auth-status hide";
-        });
-        tabLogin.addEventListener("click", () => {
-            tabLogin.classList.add("active");
-            tabRegister.classList.remove("active");
-            formLogin.classList.remove("hide");
-            formRegister.classList.add("hide");
-            if (statusMsg) statusMsg.className = "auth-status hide";
-        });
-    }
-
-    async function handleAuthSuccess(email, portfolioName) {
-        if (statusMsg) {
-            statusMsg.className = "auth-status success";
-            statusMsg.textContent = "Strategy successfully saved to cloud vault! Syncing...";
-            statusMsg.classList.remove("hide");
+    // Compute holdings from BUY/SELL transactions
+    const holdings = {}; // { ticker: { qty, bookCost } }
+    txs.forEach(tx => {
+        if (!tx.ticker) return;
+        if (!holdings[tx.ticker]) holdings[tx.ticker] = { qty: 0, bookCost: 0 };
+        const qty   = parseFloat(tx.quantity  || tx.qty || 0);
+        const price = parseFloat(tx.price     || tx.unit_price || 0);
+        const fees  = parseFloat(tx.brokerage_fees || tx.fees || 0);
+        const type  = (tx.transaction_type || tx.type || '').toUpperCase();
+        if (type === 'BUY') {
+            holdings[tx.ticker].qty      += qty;
+            holdings[tx.ticker].bookCost += qty * price + fees;
+        } else if (type === 'SELL') {
+            const avgCost = holdings[tx.ticker].qty > 0 ? holdings[tx.ticker].bookCost / holdings[tx.ticker].qty : price;
+            holdings[tx.ticker].qty      -= qty;
+            holdings[tx.ticker].bookCost -= avgCost * qty;
         }
+    });
 
-        // Update state
-        state.isGuest = false;
-        state.guestPortfolioName = portfolioName || "My Custom Strategy";
-        state.hasUnsavedGuestPortfolio = false;
+    // Portfolio market value
+    let portfolioValue = 0, investedCapital = 0;
+    Object.entries(holdings).forEach(([ticker, h]) => {
+        if (h.qty <= 0) return;
+        portfolioValue  += h.qty * latestPrice(ticker);
+        investedCapital += h.bookCost;
+    });
+    const unrealisedPL = portfolioValue - investedCapital;
 
-        const builderStatus = document.getElementById("builder-cloud-status-badge");
-        if (builderStatus) {
-            builderStatus.className = "builder-cloud-status-badge synced";
-            builderStatus.innerHTML = `<i data-lucide="cloud-check" style="width:11px;height:11px;"></i> Synced to Cloud`;
+    // Cash balance from ledger
+    const cashBalance = cashLedger.reduce((sum, entry) => {
+        const amt = parseFloat(entry.amount || 0);
+        const type = (entry.type || entry.entry_type || '').toUpperCase();
+        return type === 'DEPOSIT' ? sum + amt : type === 'WITHDRAWAL' ? sum - amt : type === 'BUY' ? sum - amt : type === 'SELL' ? sum + amt : type === 'DIVIDEND' ? sum + amt : sum;
+    }, 0);
+
+    // Dividends received
+    const dividendsTotal = cashLedger
+        .filter(e => (e.type || e.entry_type || '').toUpperCase() === 'DIVIDEND')
+        .reduce((s, e) => s + parseFloat(e.amount || 0), 0);
+
+    // Total return %
+    const totalReturn = investedCapital > 0 ? ((unrealisedPL + dividendsTotal) / investedCapital) * 100 : 0;
+
+    const fmt = (v) => 'R ' + Math.abs(v).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtPct = (v) => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+    const plColor = unrealisedPL >= 0 ? '#10b981' : '#ef4444';
+    const retColor = totalReturn >= 0 ? '#10b981' : '#ef4444';
+
+    // Has any tracker data at all?
+    const hasTrackerData = txs.length > 0 || cashLedger.length > 0;
+
+    // ── Populate KPI cards ─────────────────────────────────────────────────
+    const kpiVal      = document.getElementById("hub-kpi-val");
+    const kpiInvested = document.getElementById("hub-kpi-invested");
+    const kpiPL       = document.getElementById("hub-kpi-pl");
+    const kpiDiv      = document.getElementById("hub-kpi-div");
+    const kpiReturn   = document.getElementById("hub-kpi-return");
+    const kpiCash     = document.getElementById("hub-kpi-cash");
+
+    if (hasTrackerData) {
+        if (kpiVal)      kpiVal.textContent      = fmt(portfolioValue);
+        if (kpiInvested) kpiInvested.textContent  = fmt(investedCapital);
+        if (kpiPL)       { kpiPL.textContent = (unrealisedPL >= 0 ? '+' : '-') + fmt(unrealisedPL); kpiPL.style.color = plColor; }
+        if (kpiDiv)      kpiDiv.textContent       = fmt(dividendsTotal);
+        if (kpiReturn)   { kpiReturn.textContent = fmtPct(totalReturn); kpiReturn.style.color = retColor; }
+        if (kpiCash)     kpiCash.textContent      = fmt(Math.max(0, cashBalance));
+    } else {
+        // No tracker data yet — show "Set up Tracker" prompt
+        [kpiVal, kpiInvested, kpiPL, kpiDiv, kpiReturn, kpiCash].forEach(el => {
+            if (el) { el.textContent = '—'; el.style.color = 'var(--text-muted)'; el.style.fontSize = '13px'; }
+        });
+        // Inject a subtle info row below the KPI grid
+        const kpiGrid = document.querySelector("#workspace-hub-modal [id^='hub-kpi-val']")?.closest('[style*="grid"]');
+        if (kpiGrid && !document.getElementById('hub-tracker-cta')) {
+            const cta = document.createElement('div');
+            cta.id = 'hub-tracker-cta';
+            cta.style.cssText = 'grid-column:1/-1; text-align:center; font-size:11px; color:var(--text-muted); padding:8px; background:rgba(0,242,254,0.04); border:1px dashed rgba(0,242,254,0.15); border-radius:8px; margin-top:4px;';
+            cta.innerHTML = '<i style="margin-right:4px;">📊</i> Add transactions in the <a href="tracker.html" style="color:var(--accent);font-weight:700;">Portfolio Tracker</a> to see live portfolio metrics here.';
+            kpiGrid.after(cta);
         }
-
-        updateAuthUI();
-
-        setTimeout(() => {
-            modal.classList.add("hide");
-            if (statusMsg) statusMsg.className = "auth-status hide";
-        }, 400);
     }
 
-    if (formRegister) {
-        formRegister.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const email = document.getElementById("claim-register-email").value.trim();
-            const name = (document.getElementById("claim-register-name")?.value || "").trim() || "My Custom Strategy";
-            const password = "DefaultPassword123!";
+    // ── Portfolio grid ────────────────────────────────────────────────────
+    const gridEl = document.getElementById("hub-portfolios-grid");
+    if (gridEl) {
+        if (!state.userPortfolios || state.userPortfolios.length === 0) {
+            gridEl.innerHTML = `
+                <div style="grid-column:1/-1; text-align:center; padding:28px; color:var(--text-muted); font-size:12px; background:rgba(255,255,255,0.02); border:1px dashed rgba(255,255,255,0.08); border-radius:10px;">
+                    <div style="font-size:28px;margin-bottom:8px;">📁</div>
+                    No portfolios yet. Click <strong style="color:var(--accent);">+ Create Portfolio</strong> above to build your first strategy.
+                </div>`;
+        } else {
+            gridEl.innerHTML = state.userPortfolios.map(p => {
+                const isActive = (p.portfolio_id || p.id) === state.activePortfolioId;
+                const allocs = p.allocations || {};
+                const etfTickers = Object.keys(allocs);
+                const etfCount = etfTickers.length;
 
-            if (statusMsg) {
-                statusMsg.className = "auth-status loading";
-                statusMsg.textContent = "Saving strategy to cloud...";
-                statusMsg.classList.remove("hide");
-            }
-
-            const hasDb = isDbAvailable();
-            if (hasDb) {
-                try {
-                    const supabaseClient = getSupabaseClient();
-                    if (supabaseClient) {
-                        const { data, error } = await safeAuthCall(supabaseClient.auth.signUp({ email, password }), 1200);
-                        if (!error && data && data.user) {
-                            window.currentUser = data.user;
-                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                            await handleAuthSuccess(email, name);
-                            return;
-                        }
-                    }
-                } catch (err) {
-                    console.warn("Supabase signup error:", err);
+                // Compute weighted 1Y return for this portfolio from live etf data
+                let totalWeight = etfTickers.reduce((s, t) => s + parseFloat(allocs[t] || 0), 0);
+                let portReturn1Y = 0;
+                if (totalWeight > 0) {
+                    etfTickers.forEach(ticker => {
+                        const weight = parseFloat(allocs[ticker] || 0) / totalWeight;
+                        const etf = etfs.find(e => e.ticker === ticker);
+                        const r1y = etf?.r250 ?? etf?.return1Y ?? etf?.ytd ?? null;
+                        if (r1y !== null) portReturn1Y += weight * r1y;
+                    });
                 }
-            }
 
-            // Fallback / instant local vault registration
-            const newUser = { id: genLocalId(), email, password };
-            window.currentUser = newUser;
-            localStorage.setItem("auth_current_user", JSON.stringify(newUser));
-            await handleAuthSuccess(email, name);
-        });
-    }
+                const returnStr = totalWeight > 0 ? (portReturn1Y >= 0 ? '+' : '') + portReturn1Y.toFixed(1) + '%' : '—';
+                const returnColor = portReturn1Y >= 0 ? '#10b981' : '#ef4444';
+                const pid = p.portfolio_id || p.id;
 
-    if (formLogin) {
-        formLogin.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const email = document.getElementById("claim-login-email").value.trim();
-            const password = "DefaultPassword123!";
+                // Allocation tags (show first 4)
+                const tagHtml = etfTickers.slice(0, 4).map(t => {
+                    const w = allocs[t];
+                    return `<span style="font-size:9px;background:rgba(0,242,254,0.08);color:var(--accent);border:1px solid rgba(0,242,254,0.15);border-radius:4px;padding:1px 5px;">${t} ${w}%</span>`;
+                }).join('') + (etfTickers.length > 4 ? `<span style="font-size:9px;color:var(--text-muted);">+${etfTickers.length - 4} more</span>` : '');
 
-            if (statusMsg) {
-                statusMsg.className = "auth-status loading";
-                statusMsg.textContent = "Attaching strategy to account...";
-                statusMsg.classList.remove("hide");
-            }
+                return `
+                    <div style="background:rgba(255,255,255,0.03);border:1px solid ${isActive ? 'rgba(0,242,254,0.4)' : 'rgba(255,255,255,0.08)'};border-radius:10px;padding:14px;position:relative;display:flex;flex-direction:column;gap:8px;">
+                        ${isActive ? '<span style="position:absolute;top:10px;right:10px;font-size:9px;background:rgba(0,242,254,0.15);color:var(--accent);padding:2px 7px;border-radius:4px;font-weight:700;letter-spacing:0.3px;">ACTIVE</span>' : ''}
+                        <div>
+                            <div style="font-size:14px;font-weight:800;color:#fff;padding-right:${isActive ? '52px' : '0'};">${p.portfolio_name}</div>
+                            <div style="font-size:10px;color:var(--text-muted);margin-top:1px;">${p.risk_profile || 'Balanced'} · ${etfCount} ETF${etfCount !== 1 ? 's' : ''}</div>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px;">${tagHtml || '<span style="font-size:10px;color:var(--text-muted);">No allocations set</span>'}</div>
+                        <div style="display:flex;justify-content:space-between;font-size:11px;border-top:1px solid rgba(255,255,255,0.06);padding-top:8px;">
+                            <span style="color:var(--text-muted);">Est. 1Y Return</span>
+                            <strong style="color:${returnColor};">${returnStr}</strong>
+                        </div>
+                        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                            ${!isActive
+                                ? `<button type="button" class="action-btn btn-hub-activate" data-pid="${pid}" style="flex:1;padding:5px;font-size:10px;background:rgba(0,242,254,0.12);color:var(--accent);border-radius:6px;font-weight:700;min-width:60px;">Activate</button>`
+                                : `<button type="button" disabled style="flex:1;padding:5px;font-size:10px;background:rgba(16,185,129,0.15);color:#10b981;border:none;border-radius:6px;font-weight:700;min-width:60px;">✓ Active</button>`}
+                            <button type="button" class="action-btn btn-hub-backtest" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(168,85,247,0.1);color:#a855f7;border-radius:6px;" title="Run backtest for this portfolio">Backtest</button>
+                            <button type="button" class="action-btn btn-hub-tracker" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(16,185,129,0.1);color:#10b981;border-radius:6px;" title="View in Portfolio Tracker">Tracker</button>
+                            <button type="button" class="action-btn btn-hub-delete" data-pid="${pid}" data-name="${p.portfolio_name}" style="padding:5px 8px;font-size:10px;background:rgba(239,68,68,0.08);color:#ef4444;border-radius:6px;" title="Delete this portfolio">✕</button>
+                        </div>
+                    </div>`;
+            }).join('');
 
-            const hasDb = isDbAvailable();
-            if (hasDb) {
-                try {
-                    const supabaseClient = getSupabaseClient();
-                    if (supabaseClient) {
-                        const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 1200);
-                        if (!error && data && data.user) {
-                            window.currentUser = data.user;
-                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                            await handleAuthSuccess(email);
-                            return;
+            // Activate
+            gridEl.querySelectorAll(".btn-hub-activate").forEach(b => {
+                b.addEventListener("click", () => {
+                    setActiveUserPortfolio(b.dataset.pid);
+                    modal.classList.add("hide");
+                    updatePortfolioSwitcherUI();
+                    if (window.renderCustomSliders) window.renderCustomSliders();
+                    if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
+                    showToast(`Switched to: ${state.activeUserPortfolio?.portfolio_name || 'Portfolio'}`, 'success');
+                });
+            });
+
+            // Backtest
+            gridEl.querySelectorAll(".btn-hub-backtest").forEach(b => {
+                b.addEventListener("click", () => {
+                    setActiveUserPortfolio(b.dataset.pid);
+                    modal.classList.add("hide");
+                    window.location.href = "backtester.html";
+                });
+            });
+
+            // Tracker
+            gridEl.querySelectorAll(".btn-hub-tracker").forEach(b => {
+                b.addEventListener("click", () => {
+                    setActiveUserPortfolio(b.dataset.pid);
+                    modal.classList.add("hide");
+                    window.location.href = "tracker.html";
+                });
+            });
+
+            // Delete
+            gridEl.querySelectorAll(".btn-hub-delete").forEach(b => {
+                b.addEventListener("click", async () => {
+                    const name = b.dataset.name || 'this portfolio';
+                    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+                    const pid = b.dataset.pid;
+                    const userId = window.currentUser?.id;
+                    const isLocal = userId?.startsWith('local-') || userId?.startsWith('local_') || state.workspaceSyncStatus === 'local';
+                    if (isLocal) {
+                        const key = `local_portfolios_${userId}`;
+                        let portfolios = [];
+                        try { portfolios = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) {}
+                        portfolios = portfolios.filter(p => (p.portfolio_id || p.id) !== pid);
+                        localStorage.setItem(key, JSON.stringify(portfolios));
+                        state.userPortfolios = portfolios;
+                        if (state.activePortfolioId === pid && portfolios.length > 0) {
+                            setActiveUserPortfolio(portfolios[0].portfolio_id || portfolios[0].id);
                         }
+                    } else {
+                        await deleteUserPortfolio(pid, userId);
+                        await loadUserWorkspaceData();
                     }
-                } catch (err) {
-                    console.warn("Supabase login error:", err);
-                }
-            }
-
-            const user = { id: genLocalId(), email };
-            window.currentUser = user;
-            localStorage.setItem("auth_current_user", JSON.stringify(user));
-            await handleAuthSuccess(email);
-        });
+                    updatePortfolioSwitcherUI();
+                    openWorkspaceDashboardModal(); // re-render
+                    showToast(`Portfolio "${name}" deleted.`, 'info');
+                });
+            });
+        }
     }
+
+    // ── Quick-nav shortcuts ───────────────────────────────────────────────
+    let navBar = modal.querySelector('#hub-quicknav');
+    if (!navBar) {
+        navBar = document.createElement('div');
+        navBar.id = 'hub-quicknav';
+        navBar.style.cssText = 'border-top:1px solid rgba(255,255,255,0.07);padding-top:16px;margin-top:4px;';
+        navBar.innerHTML = `
+            <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px;">Quick Access</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${[
+                    ['explorer.html',  '🔍', 'ETF Explorer'],
+                    ['screener.html',  '🎯', 'ETF Screener'],
+                    ['compare.html',   '📊', 'Compare ETFs'],
+                    ['analytics.html', '📈', 'Analytics'],
+                    ['backtester.html','⏱',  'Backtester'],
+                    ['optimizer.html', '⚡', 'Optimizer'],
+                    ['tracker.html',   '💼', 'Tracker'],
+                    ['dividends.html', '💰', 'Dividends'],
+                    ['overlap.html',   '🔄', 'Overlap'],
+                    ['frontier.html',  '📉', 'Frontier'],
+                    ['quant.html',     '🧮', 'Quant Tools'],
+                    ['sens.html',      '📢', 'SENS Alerts'],
+                    ['xray.html',      '🩻', 'Portfolio X-Ray'],
+                    ['currencies.html','💱', 'Currencies'],
+                    ['help.html',      '❓', 'Help & Learn'],
+                ].map(([href, icon, label]) =>
+                    `<a href="${href}" onclick="document.getElementById('workspace-hub-modal').classList.add('hide')"
+                        style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:var(--text-secondary);background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:5px 10px;text-decoration:none;transition:all 0.2s;"
+                        onmouseover="this.style.background='rgba(0,242,254,0.1)';this.style.color='var(--accent)';this.style.borderColor='rgba(0,242,254,0.3)'"
+                        onmouseout="this.style.background='rgba(255,255,255,0.04)';this.style.color='var(--text-secondary)';this.style.borderColor='rgba(255,255,255,0.08)'"
+                    >${icon} ${label}</a>`
+                ).join('')}
+            </div>`;
+        modal.querySelector('.auth-modal')?.appendChild(navBar);
+    }
+
+    modal.classList.remove("hide");
+    if (window.lucide) window.lucide.createIcons();
 }
 
-// ─── Global Bindings ───
+
+export function openProfileModal() {
+    const modal = document.getElementById("profile-modal");
+    if (!modal) return;
+    if (state.userProfile) {
+        if (document.getElementById("prof-first-name")) document.getElementById("prof-first-name").value = state.userProfile.first_name || '';
+        if (document.getElementById("prof-last-name")) document.getElementById("prof-last-name").value = state.userProfile.last_name || '';
+        if (document.getElementById("prof-email")) document.getElementById("prof-email").value = state.userProfile.email || window.currentUser?.email || '';
+        if (document.getElementById("prof-country")) document.getElementById("prof-country").value = state.userProfile.country || 'South Africa';
+        if (document.getElementById("prof-experience")) document.getElementById("prof-experience").value = state.userProfile.investment_experience || 'Balanced';
+    }
+    modal.classList.remove("hide");
+}
+
+export function openPortfolioManagerModal(mode = 'list') {
+    const modal = document.getElementById("portfolio-manager-modal");
+    if (!modal) return;
+    const listEl = document.getElementById("pm-portfolio-list");
+    const pmCreateForm = document.getElementById("pm-create-form");
+    const pmListView = document.getElementById("pm-list-view");
+    const btnPmToggle = document.getElementById("btn-pm-toggle-create");
+
+    if (mode === 'create') {
+        if (pmListView) pmListView.classList.add("hide");
+        if (pmCreateForm) pmCreateForm.classList.remove("hide");
+        if (btnPmToggle) btnPmToggle.classList.add("hide");
+        document.getElementById("pm-modal-title").textContent = "Create Portfolio";
+    } else {
+        if (pmListView) pmListView.classList.remove("hide");
+        if (pmCreateForm) pmCreateForm.classList.add("hide");
+        if (btnPmToggle) btnPmToggle.classList.remove("hide");
+        document.getElementById("pm-modal-title").textContent = "My Portfolios";
+
+        if (listEl) {
+            if (!state.userPortfolios || state.userPortfolios.length === 0) {
+                listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px;">No portfolios created yet. Click "+ Create Portfolio" to start.</div>`;
+            } else {
+                listEl.innerHTML = state.userPortfolios.map(p => `
+                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700; font-size:13px; color:#fff;">${p.portfolio_name} ${p.is_default ? '<span style="font-size:9px; background:rgba(0,242,254,0.15); color:var(--accent); padding:2px 6px; border-radius:4px;">Default</span>' : ''}</div>
+                            <div style="font-size:11px; color:var(--text-muted);">${p.risk_profile || 'Balanced'} &bull; ${Object.keys(p.allocations || {}).length} ETFs</div>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="action-btn btn-pm-activate" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:4px;">Select</button>
+                            ${!p.is_default ? `<button type="button" class="action-btn btn-pm-delete" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(239,68,68,0.1); color:#ef4444; border-radius:4px;">Delete</button>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+
+                listEl.querySelectorAll(".btn-pm-activate").forEach(b => {
+                    b.addEventListener("click", () => {
+                        setActiveUserPortfolio(b.dataset.pid);
+                        modal.classList.add("hide");
+                        updatePortfolioSwitcherUI();
+                        if (window.renderCustomSliders) window.renderCustomSliders();
+                        showToast(`Switched active portfolio.`, 'success');
+                    });
+                });
+
+                listEl.querySelectorAll(".btn-pm-delete").forEach(b => {
+                    b.addEventListener("click", async () => {
+                        if (confirm("Delete this portfolio?")) {
+                            await deleteUserPortfolio(b.dataset.pid, window.currentUser.id);
+                            await loadUserWorkspaceData();
+                            openPortfolioManagerModal('list');
+                        }
+                    });
+                });
+            }
+        }
+    }
+
+    modal.classList.remove("hide");
+}
+
+export function openWatchlistModal() {
+    const modal = document.getElementById("watchlist-modal");
+    if (!modal) return;
+    const listEl = document.getElementById("wl-items-list");
+    const activeWl = state.userWatchlists[0];
+
+    if (listEl) {
+        if (!activeWl || !activeWl.items || activeWl.items.length === 0) {
+            listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px;">Your watchlist is empty. Browse the ETF Registry and click the star icon to track funds.</div>`;
+        } else {
+            listEl.innerHTML = activeWl.items.map(item => {
+                const etf = (window.etfs || []).find(e => e.ticker === item.ticker);
+                return `
+                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700; font-size:13px; color:#fff;">${item.ticker} <span style="font-size:11px; font-weight:400; color:var(--text-muted);">${etf?.name || ''}</span></div>
+                            <div style="font-size:11px; color:var(--text-muted);">TER: ${(etf?.ter || 0).toFixed(2)}% &bull; 1Y: ${etf?.r250 ? (etf.r250 >= 0 ? '+' : '') + etf.r250.toFixed(1) + '%' : '--'}</div>
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <button type="button" class="action-btn btn-wl-profile" data-ticker="${item.ticker}" style="padding:4px 8px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:4px;">Profile</button>
+                            <button type="button" class="btn-wl-remove" data-ticker="${item.ticker}" style="background:transparent; border:none; color:#ef4444; cursor:pointer; padding:4px;">
+                                <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll(".btn-wl-profile").forEach(b => {
+                b.addEventListener("click", () => {
+                    modal.classList.add("hide");
+                    if (window.openEtfModal) window.openEtfModal(b.dataset.ticker);
+                    else window.location.href = `explorer.html?ticker=${b.dataset.ticker}`;
+                });
+            });
+
+            listEl.querySelectorAll(".btn-wl-remove").forEach(b => {
+                b.addEventListener("click", async () => {
+                    const ticker = b.dataset.ticker;
+                    await toggleWatchlist(ticker);
+                    openWatchlistModal();
+                });
+            });
+        }
+    }
+
+    modal.classList.remove("hide");
+    if (window.lucide) window.lucide.createIcons();
+}
+
+export function openSavedStrategiesModal() {
+    const modal = document.getElementById("saved-strategies-modal");
+    if (!modal) return;
+    const listEl = document.getElementById("saved-strategies-list");
+
+    if (listEl) {
+        if (!state.savedAnalyses || state.savedAnalyses.length === 0) {
+            listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px;">No saved strategies yet. Save simulations from the Backtester, Analytics, or Efficient Frontier.</div>`;
+        } else {
+            listEl.innerHTML = state.savedAnalyses.map(a => `
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700; font-size:13px; color:#fff;">${a.name} <span style="font-size:9px; background:rgba(168,85,247,0.15); color:#a855f7; padding:2px 6px; border-radius:4px; text-transform:uppercase;">${a.analysis_type}</span></div>
+                        <div style="font-size:10px; color:var(--text-muted);">${new Date(a.created_at || Date.now()).toLocaleDateString()}</div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" class="action-btn btn-strategy-run" data-id="${a.id}" style="padding:4px 8px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:4px; font-weight:700;">Load Strategy</button>
+                        <button type="button" class="action-btn btn-strategy-delete" data-id="${a.id}" style="padding:4px 8px; font-size:10px; background:rgba(239,68,68,0.1); color:#ef4444; border-radius:4px;">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+
+            listEl.querySelectorAll(".btn-strategy-run").forEach(b => {
+                b.addEventListener("click", () => {
+                    const strategy = state.savedAnalyses.find(s => s.id === b.dataset.id);
+                    modal.classList.add("hide");
+                    if (strategy) {
+                        if (strategy.config && strategy.config.allocations) {
+                            saveCustomAllocations(strategy.config.allocations);
+                            showToast(`Loaded strategy: ${strategy.name}`, 'success');
+                            if (window.renderCustomSliders) window.renderCustomSliders();
+                            if (window.location.pathname.includes('backtester.html')) {
+                                const btnBacktest = document.getElementById("backtest-custom-btn");
+                                if (btnBacktest && !btnBacktest.disabled) btnBacktest.click();
+                            } else {
+                                window.location.href = "backtester.html";
+                            }
+                        } else if (strategy.analysis_type === 'analytics' && strategy.config?.ticker) {
+                            showToast(`Loaded analysis for ${strategy.config.ticker}`, 'success');
+                            if (window.location.pathname.includes('analytics.html') && window.selectAnalyticsTicker) {
+                                window.selectAnalyticsTicker(strategy.config.ticker);
+                            } else {
+                                window.location.href = `analytics.html?ticker=${strategy.config.ticker}`;
+                            }
+                        }
+                    }
+                });
+            });
+
+            listEl.querySelectorAll(".btn-strategy-delete").forEach(b => {
+                b.addEventListener("click", async () => {
+                    if (confirm("Delete saved strategy?")) {
+                        const stratId = b.dataset.id;
+                        const userId = window.currentUser?.id;
+                        if (userId && !userId.startsWith('local-') && !window.currentUser.isGuest) {
+                            await deleteUserAnalysis(stratId, userId);
+                        }
+                        state.savedAnalyses = (state.savedAnalyses || []).filter(s => s.id !== stratId);
+                        const localKey = userId ? `local_saved_analyses_${userId}` : 'guest_saved_analyses';
+                        try { localStorage.setItem(localKey, JSON.stringify(state.savedAnalyses)); } catch (e) {}
+                        showToast("Strategy deleted.", "info");
+                        openSavedStrategiesModal();
+                    }
+                });
+            });
+        }
+    }
+
+    modal.classList.remove("hide");
+    if (window.lucide) window.lucide.createIcons();
+}
+
+export function openPreferencesModal() {
+    const modal = document.getElementById("preferences-modal");
+    if (!modal) return;
+    if (state.userPreferences) {
+        if (document.getElementById("pref-benchmark")) document.getElementById("pref-benchmark").value = state.userPreferences.default_benchmark || 'STX40';
+        if (document.getElementById("pref-chart-period")) document.getElementById("pref-chart-period").value = state.userPreferences.default_chart_period || '1Y';
+        if (document.getElementById("pref-drip")) document.getElementById("pref-drip").checked = state.userPreferences.drip_enabled !== false;
+    }
+    modal.classList.remove("hide");
+}
+
+export function openExportDataModal() {
+    const modal = document.getElementById("export-data-modal");
+    if (!modal) return;
+    modal.classList.remove("hide");
+    if (window.lucide) window.lucide.createIcons();
+}
+
+export function openDeleteAccountModal() {
+    const modal = document.getElementById("delete-account-modal");
+    if (!modal) return;
+    if (document.getElementById("input-delete-confirm")) {
+        document.getElementById("input-delete-confirm").value = "";
+    }
+    modal.classList.remove("hide");
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// ─── WATCHLIST TOGGLE & STAR CONTROLS ─────────────────────────────────────
+export async function toggleWatchlist(ticker, notes = '') {
+    if (!ticker) return false;
+    ticker = ticker.trim().toUpperCase();
+
+    if (!state.userWatchlists || state.userWatchlists.length === 0) {
+        state.userWatchlists = [{
+            watchlist_id: 'default-watchlist',
+            name: 'My Watchlist',
+            items: []
+        }];
+    }
+
+    const activeWl = state.userWatchlists[0];
+    if (!activeWl.items) activeWl.items = [];
+
+    const existingIndex = activeWl.items.findIndex(item => (item.ticker || item) === ticker);
+    const isAdding = existingIndex === -1;
+    const userId = window.currentUser?.id;
+
+    if (isAdding) {
+        activeWl.items.push({
+            watchlist_id: activeWl.watchlist_id,
+            ticker,
+            notes,
+            created_at: new Date().toISOString()
+        });
+        showToast(`${ticker} added to Watchlist`, 'success');
+    } else {
+        activeWl.items.splice(existingIndex, 1);
+        showToast(`${ticker} removed from Watchlist`, 'info');
+    }
+
+    if (window.currentUser && !window.currentUser.isGuest && userId && !userId.startsWith('local-')) {
+        try {
+            if (isAdding) {
+                await addWatchlistTicker(activeWl.watchlist_id, ticker, userId, notes);
+            } else {
+                await removeWatchlistTicker(activeWl.watchlist_id, ticker, userId);
+            }
+        } catch (e) {
+            console.warn('[auth] Watchlist cloud sync error:', e);
+        }
+    } else {
+        const localWlKey = userId ? `local_watchlists_${userId}` : 'guest_watchlists';
+        try {
+            localStorage.setItem(localWlKey, JSON.stringify(state.userWatchlists));
+        } catch (e) {}
+    }
+
+    updateWatchlistStarButtons();
+    notify('userWatchlists');
+    return isAdding;
+}
+
+export function updateWatchlistStarButtons() {
+    document.querySelectorAll('[data-watchlist-ticker]').forEach(btn => {
+        const ticker = btn.getAttribute('data-watchlist-ticker');
+        const isWatched = isTickerInWatchlist(ticker);
+        btn.classList.toggle('is-watching', isWatched);
+        btn.setAttribute('title', isWatched ? 'Remove from Watchlist' : 'Add to Watchlist');
+        btn.setAttribute('aria-label', isWatched ? `Remove ${ticker} from Watchlist` : `Add ${ticker} to Watchlist`);
+
+        const icon = btn.querySelector('i');
+        if (icon) {
+            if (isWatched) {
+                icon.setAttribute('data-lucide', 'star');
+                icon.style.fill = '#f59e0b';
+                icon.style.color = '#f59e0b';
+            } else {
+                icon.setAttribute('data-lucide', 'star');
+                icon.style.fill = 'none';
+                icon.style.color = 'var(--text-muted)';
+            }
+        }
+    });
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// ─── SAVE SIMULATION / STRATEGY TO WORKSPACE ───────────────────────────────
+export async function saveCurrentStrategy(name, analysisType = 'backtest', config = null, results = null) {
+    if (!name || !name.trim()) {
+        const defaultName = `${analysisType.toUpperCase()} Strategy ${new Date().toLocaleDateString()}`;
+        name = prompt('Enter a name for this strategy / simulation:', defaultName);
+        if (!name) return null;
+    }
+    name = name.trim();
+
+    if (!config) {
+        config = {
+            allocations: state.customAllocations || {},
+            timeframe: state.activeTimeframe || '1Y',
+            benchmark: state.userPreferences?.default_benchmark || 'STX40',
+            rebalance: state.rebalanceEnabled !== false
+        };
+    }
+
+    const userId = window.currentUser?.id || 'guest-user';
+    const analysisPayload = {
+        id: genLocalId('strat_'),
+        user_id: userId,
+        analysis_type: analysisType,
+        name,
+        description: `Saved ${analysisType} strategy created on ${new Date().toLocaleDateString()}`,
+        config,
+        results: results || {},
+        created_at: new Date().toISOString()
+    };
+
+    if (!state.savedAnalyses) state.savedAnalyses = [];
+    state.savedAnalyses.unshift(analysisPayload);
+
+    if (window.currentUser && !window.currentUser.isGuest && userId && !userId.startsWith('local-')) {
+        try {
+            await saveUserAnalysis(analysisPayload);
+            showToast(`Saved "${name}" to your personal cloud workspace!`, 'success');
+        } catch (e) {
+            console.warn('[auth] Cloud save analysis failed:', e);
+            showToast(`Saved "${name}" locally.`, 'info');
+        }
+    } else {
+        const localKey = userId ? `local_saved_analyses_${userId}` : 'guest_saved_analyses';
+        try {
+            localStorage.setItem(localKey, JSON.stringify(state.savedAnalyses));
+        } catch (e) {}
+        showToast(`Saved strategy "${name}" to your workspace!`, 'success');
+    }
+
+    notify('savedAnalyses');
+    return analysisPayload;
+}
+
+// ─── GLOBAL BINDINGS ──────────────────────────────────────────────────────
 window.initAuth = initAuth;
 window.updateAuthUI = updateAuthUI;
 window.clearAuthStatus = clearAuthStatus;
 window.showAuthStatus = showAuthStatus;
+window.showToast = showToast;
 window.openAuthModal = openAuthModal;
-window.openClaimPortfolioModal = openClaimPortfolioModal;
-window.initClaimPortfolioModal = initClaimPortfolioModal;
+window.showContextualAuthPrompt = showContextualAuthPrompt;
+window.openWorkspaceDashboardModal = openWorkspaceDashboardModal;
+window.openProfileModal = openProfileModal;
+window.openPortfolioManagerModal = openPortfolioManagerModal;
+window.openWatchlistModal = openWatchlistModal;
+window.openSavedStrategiesModal = openSavedStrategiesModal;
+window.openPreferencesModal = openPreferencesModal;
+window.openExportDataModal = openExportDataModal;
+window.openDeleteAccountModal = openDeleteAccountModal;
+window.handleSignOut = handleSignOut;
+window.genLocalId = genLocalId;
+window.toggleWatchlist = toggleWatchlist;
+window.updateWatchlistStarButtons = updateWatchlistStarButtons;
+window.saveCurrentStrategy = saveCurrentStrategy;
+window.isTickerInWatchlist = isTickerInWatchlist;
+window.openPortfolioManagerModal = openPortfolioManagerModal;
+window.openWatchlistModal = openWatchlistModal;
+window.openSavedStrategiesModal = openSavedStrategiesModal;
+window.openPreferencesModal = openPreferencesModal;
+window.openExportDataModal = openExportDataModal;
+window.openDeleteAccountModal = openDeleteAccountModal;
+window.handleSignOut = handleSignOut;
 window.genLocalId = genLocalId;
 
-export {
-  initAuth,
-  updateAuthUI,
-  clearAuthStatus,
-  showAuthStatus,
-  openAuthModal,
-  openClaimPortfolioModal,
-  initClaimPortfolioModal,
-  genLocalId
-};

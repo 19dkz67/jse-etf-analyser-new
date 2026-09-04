@@ -2299,16 +2299,25 @@ Schema:
         }
 
         // Check if fully balanced (exactly 100%)
+        const saveStrategyBtn = document.getElementById("btn-save-backtest-strategy");
         if (totalAllocated === 100) {
             allocationTrackerBubble.className = "allocation-tracker-bubble balanced";
             backtestCustomBtn.classList.remove("disabled");
             backtestCustomBtn.disabled = false;
+            if (saveStrategyBtn) {
+                saveStrategyBtn.classList.remove("disabled");
+                saveStrategyBtn.disabled = false;
+            }
             builderWeightWarning.className = "alert-subtext highlighted";
             builderWeightWarning.innerHTML = `<i data-lucide="check-circle" style="color: var(--success)"></i> Portfolio balanced! Press backtest below.`;
         } else {
             allocationTrackerBubble.className = "allocation-tracker-bubble";
             backtestCustomBtn.classList.add("disabled");
             backtestCustomBtn.disabled = true;
+            if (saveStrategyBtn) {
+                saveStrategyBtn.classList.add("disabled");
+                saveStrategyBtn.disabled = true;
+            }
             builderWeightWarning.className = "alert-subtext";
 
             const builderPerfSection = document.getElementById("builder-perf-section");

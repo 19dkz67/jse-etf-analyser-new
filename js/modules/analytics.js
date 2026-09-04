@@ -170,6 +170,12 @@ export function renderAnalyticsView() {
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="btn-analytics-toggle-watchlist" style="padding: 6px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="star" style="width: 12px; height: 12px; ${typeof window.isTickerInWatchlist === 'function' && window.isTickerInWatchlist(etf.ticker) ? 'fill: #f59e0b;' : ''}"></i> ${typeof window.isTickerInWatchlist === 'function' && window.isTickerInWatchlist(etf.ticker) ? 'In Watchlist' : 'Add to Watchlist'}
+                        </button>
+                        <button type="button" id="btn-analytics-save-analysis" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="bookmark" style="width: 12px; height: 12px;"></i> Save Analysis
+                        </button>
                         <button type="button" id="btn-analytics-add-compare" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="arrow-left-right" style="width: 12px; height: 12px;"></i> Add to Compare
                         </button>
@@ -408,6 +414,32 @@ function attachAnalyticsEventListeners(etf) {
     if (selectEl) {
         selectEl.addEventListener("change", (e) => {
             selectAnalyticsTicker(e.target.value);
+        });
+    }
+
+    // Toggle Watchlist
+    const wlBtn = document.getElementById("btn-analytics-toggle-watchlist");
+    if (wlBtn) {
+        wlBtn.addEventListener("click", async () => {
+            if (window.toggleWatchlist) {
+                await window.toggleWatchlist(etf.ticker);
+                renderAnalyticsView();
+            }
+        });
+    }
+
+    // Save Analysis
+    const saveBtn = document.getElementById("btn-analytics-save-analysis");
+    if (saveBtn) {
+        saveBtn.addEventListener("click", async () => {
+            if (window.saveCurrentStrategy) {
+                await window.saveCurrentStrategy(
+                    `${etf.ticker} Quantitative Deep Dive`,
+                    'analytics',
+                    { ticker: etf.ticker, name: etf.name, assetClass: etf.assetClass },
+                    { price, ter, vol, sharpe, sortino, r1y, rYtd }
+                );
+            }
         });
     }
 

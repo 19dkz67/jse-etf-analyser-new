@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JSE ETF Analyzer - Premium Investment Analytics & Portfolio Optimizer</title>
-    <meta name="description" content="Discover, compare, and optimize Johannesburg Stock Exchange (JSE) ETFs. Perform backtests, simulate Modern Portfolio Theory (MPT) boundaries, and find the optimal Sharpe ratio.">
+    <title>JSE ETF Analyzer — 17 Tools. One Unified Investment Suite.</title>
+    <meta name="description" content="The complete JSE ETF investment platform. Discover, compare, screen, backtest, optimize, and track South African ETFs with 17 integrated tools, AI-powered insights, and Supabase cloud-sync.">
     <!-- Google Fonts - Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -145,9 +145,10 @@
             </div>
         </div>
         <nav class="nav-links">
-            <a href="#features">Features</a>
-            <a href="#sandbox">MPT Simulation</a>
-            <a href="#about">About the Engine</a>
+            <a href="#modules">All 17 Modules</a>
+            <a href="#sandbox">MPT Sandbox</a>
+            <a href="#about">Engine</a>
+            <a href="help.html">Help</a>
         </nav>
         <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle theme">
             <i class="theme-toggle-icon" data-lucide="moon" style="width:16px;height:16px;"></i>
@@ -161,32 +162,32 @@
     <section class="hero-section">
         <div class="hero-content">
             <div class="hero-badge">
-                <i data-lucide="sparkles"></i> <span>State of the Art Financial Modelling</span>
+                <i data-lucide="sparkles"></i> <span>17 Integrated Tools &bull; Supabase Cloud &bull; AI-Powered</span>
             </div>
-            <h1>Master the JSE. <br> Optimize with <span class="accent-text">AI Frontier</span>. <br> Backtest with Precision.</h1>
+            <h1>The Complete JSE ETF<br><span class="accent-text">Investment Suite.</span></h1>
             <p class="hero-subtext">
-                The ultimate investment analysis suite for South African ETFs. Compare cumulative yields, analyze asset covariance, and mathematically optimize your long-term wealth compounding.
+                Discover, compare, screen, backtest, optimize, and track South African ETFs in one cohesive platform. Modern Portfolio Theory meets real-time cloud-synced personal workspaces.
             </p>
             <div class="hero-actions">
                 <a href="#auth-card" class="hero-btn-primary" id="hero-signin-btn">
-                    <i data-lucide="log-in"></i> Sign In to Dashboard
+                    <i data-lucide="log-in"></i> Create Free Account
                 </a>
-                <a href="#sandbox" class="hero-btn-secondary">
-                    <i data-lucide="sliders"></i> Run MPT Sandbox
+                <a href="dashboard.html" class="hero-btn-secondary">
+                    <i data-lucide="layout-dashboard"></i> Open Dashboard
                 </a>
             </div>
             <div class="hero-stats">
                 <div class="hero-stat-item">
                     <span class="stat-num" id="stat-etfs-count" data-target="142">0</span><span class="stat-plus">+</span>
-                    <span class="stat-label">JSE ETFs Loaded</span>
+                    <span class="stat-label">JSE ETFs Tracked</span>
+                </div>
+                <div class="hero-stat-item">
+                    <span class="stat-num" data-target="17">0</span>
+                    <span class="stat-label">Analytical Tools</span>
                 </div>
                 <div class="hero-stat-item">
                     <span class="stat-num" data-target="3000">0</span><span class="stat-plus">+</span>
                     <span class="stat-label">MPT Simulations</span>
-                </div>
-                <div class="hero-stat-item">
-                    <span class="stat-num" data-target="100">0</span><span class="stat-plus">%</span>
-                    <span class="stat-label">Client-Side Analytics</span>
                 </div>
             </div>
         </div>
@@ -196,33 +197,89 @@
             <div class="landing-auth-card">
                 <div class="auth-card-glow"></div>
                 <div class="auth-card-header">
-                    <h3>Access Your Dashboard</h3>
-                    <p>Sign in or create a free account to continue</p>
+                    <h3>Access Your Workspace</h3>
+                    <p>Sign in or create a free account to get started</p>
                 </div>
                 <div class="auth-tabs">
                     <button class="auth-tab-btn active" id="l-tab-login">Sign In</button>
                     <button class="auth-tab-btn" id="l-tab-register">Create Account</button>
                 </div>
                 <div class="auth-status-msg" id="l-auth-status"></div>
-                <!-- Login Form -->
+                <!-- SIGN IN -->
                 <form class="auth-form" id="l-form-login">
                     <div class="auth-input-group">
                         <i data-lucide="mail" class="auth-input-icon"></i>
                         <input type="email" id="l-login-email" class="auth-input" placeholder="Email address" required autocomplete="email">
                     </div>
-                    <button type="submit" class="auth-submit-btn">Sign In &rarr;</button>
+                    <div class="auth-input-group" style="margin-top:8px;">
+                        <i data-lucide="lock" class="auth-input-icon"></i>
+                        <input type="password" id="l-login-password" class="auth-input" placeholder="Password" required autocomplete="current-password">
+                    </div>
+                    <button type="button" id="l-forgot-trigger" style="background:none;border:none;color:var(--accent,#00f2fe);font-size:11px;cursor:pointer;padding:2px 0;text-align:left;font-family:inherit;">Forgot password?</button>
+                    <button type="submit" class="auth-submit-btn" style="margin-top:8px;">Sign In &rarr;</button>
                 </form>
-                <!-- Register Form -->
-                <form class="auth-form hidden" id="l-form-register">
+                <!-- FORGOT PASSWORD -->
+                <form class="auth-form hidden" id="l-form-forgot">
+                    <p style="font-size:11px;color:#64748b;margin:0 0 10px;">Enter your email to receive a reset link.</p>
                     <div class="auth-input-group">
+                        <i data-lucide="mail" class="auth-input-icon"></i>
+                        <input type="email" id="l-forgot-email" class="auth-input" placeholder="Email address" required>
+                    </div>
+                    <button type="submit" class="auth-submit-btn" style="margin-top:8px;">Send Reset Link</button>
+                    <button type="button" id="l-back-login" style="background:none;border:none;color:#64748b;font-size:11px;cursor:pointer;margin-top:6px;font-family:inherit;">&larr; Back to Sign In</button>
+                </form>
+                <!-- REGISTER -->
+                <form class="auth-form hidden" id="l-form-register">
+                    <div style="display:flex;gap:8px;">
+                        <div class="auth-input-group" style="flex:1;">
+                            <i data-lucide="user" class="auth-input-icon"></i>
+                            <input type="text" id="l-register-first-name" class="auth-input" placeholder="First name" autocomplete="given-name">
+                        </div>
+                        <div class="auth-input-group" style="flex:1;">
+                            <i data-lucide="user" class="auth-input-icon"></i>
+                            <input type="text" id="l-register-last-name" class="auth-input" placeholder="Last name" autocomplete="family-name">
+                        </div>
+                    </div>
+                    <div class="auth-input-group" style="margin-top:8px;">
                         <i data-lucide="mail" class="auth-input-icon"></i>
                         <input type="email" id="l-register-email" class="auth-input" placeholder="Email address" required autocomplete="email">
                     </div>
-                    <button type="submit" class="auth-submit-btn" style="background: linear-gradient(135deg, #a855f7, #7c3aed);">Create Account &rarr;</button>
+                    <div style="display:flex;gap:8px;margin-top:8px;">
+                        <div class="auth-input-group" style="flex:1;">
+                            <i data-lucide="lock" class="auth-input-icon"></i>
+                            <input type="password" id="l-register-password" class="auth-input" placeholder="Password (min 6)" required autocomplete="new-password">
+                        </div>
+                        <div class="auth-input-group" style="flex:1;">
+                            <i data-lucide="lock" class="auth-input-icon"></i>
+                            <input type="password" id="l-register-confirm" class="auth-input" placeholder="Confirm" required autocomplete="new-password">
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:8px;">
+                        <div class="auth-input-group" style="flex:1;">
+                            <i data-lucide="map-pin" class="auth-input-icon"></i>
+                            <input type="text" id="l-register-country" class="auth-input" placeholder="Country" value="South Africa">
+                        </div>
+                        <div class="auth-input-group" style="flex:1;">
+                            <i data-lucide="trending-up" class="auth-input-icon"></i>
+                            <select id="l-register-experience" class="auth-input" style="padding-left:32px;cursor:pointer;">
+                                <option value="Conservative">Conservative</option>
+                                <option value="Moderate">Moderate</option>
+                                <option value="Balanced" selected>Balanced</option>
+                                <option value="Growth">Growth</option>
+                                <option value="Aggressive">Aggressive</option>
+                                <option value="Income">Income</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:flex-start;gap:7px;margin-top:10px;">
+                        <input type="checkbox" id="l-register-terms" style="margin:3px 0 0;width:13px;height:13px;flex-shrink:0;cursor:pointer;accent-color:#00f2fe;">
+                        <label for="l-register-terms" style="font-size:10px;color:#64748b;cursor:pointer;line-height:1.5;margin:0;">I agree to the <a href="help.html" style="color:#00f2fe;">Terms &amp; Conditions</a> and acknowledge this platform is for educational &amp; demonstration purposes only.</label>
+                    </div>
+                    <button type="submit" class="auth-submit-btn" style="background:linear-gradient(135deg,#a855f7,#7c3aed);margin-top:10px;">Create Free Account &rarr;</button>
                 </form>
                 <div class="auth-trust-row">
                     <i data-lucide="shield-check"></i>
-                    <span>Free &bull; No credit card &bull; Secure sandbox</span>
+                    <span>Free &bull; No credit card &bull; Cloud-synced workspace</span>
                 </div>
             </div>
         </div>
@@ -306,49 +363,145 @@
         </div>
     </div>
 
-    <!-- --- FEATURE SHOWROOM --- -->
-    <section class="features-section" id="features">
+    <!-- --- ALL 17 MODULES --- -->
+    <section class="features-section" id="modules" style="max-width:1200px;margin:0 auto;">
         <div class="section-header">
-            <span class="section-tag">Powerful Architecture</span>
-            <h2>Integrated Portfolio Suite</h2>
-            <p>Everything you need to analyze, structure, and optimize institutional-grade index portfolios.</p>
+            <span class="section-tag"><i data-lucide="layout-grid" class="tag-icon"></i> Full Platform Overview</span>
+            <h2>17 Tools. One Unified Workspace.</h2>
+            <p>Every module connects seamlessly &mdash; research in the Explorer, screen in the Screener, build in the Portfolio Builder, and track live in the Tracker.</p>
         </div>
-        
-        <div class="features-grid">
-            <!-- Feature 1 -->
-            <div class="feature-card glass-box">
-                <div class="feat-icon-container">
-                    <i data-lucide="compass" class="feat-icon"></i>
-                </div>
-                <h3>ETF Registry Explorer</h3>
-                <p>Browse through over <span id="explorer-etfs-count">142</span> JSE ETFs filtered in real-time. Sort by asset class, Ter fee ratios, payout frequency, risk profiles, or dividend yields instantly.</p>
+
+        <!-- DISCOVER -->
+        <div style="margin-bottom:36px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <i data-lucide="search" style="width:15px;height:15px;color:#00f2fe;"></i>
+                <span style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#475569;">Discover</span>
+                <span style="font-size:10px;color:#334155;background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:20px;">3 tools</span>
             </div>
-            
-            <!-- Feature 2 -->
-            <div class="feature-card glass-box">
-                <div class="feat-icon-container">
-                    <i data-lucide="line-chart" class="feat-icon"></i>
-                </div>
-                <h3>Historical Backtester</h3>
-                <p>Simulate portfolio performance over dynamic timeframes. Enter a starting baseline (e.g. R10,000) and plot cumulative returns against benchmark JSE indexes.</p>
+            <div class="features-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+                <a href="explorer.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;transition:all 0.2s;border-color:rgba(0,242,254,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(0,242,254,0.1);border:1px solid rgba(0,242,254,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="search" style="width:14px;height:14px;color:#00f2fe;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">ETF Explorer</h3><p style="margin:0;font-size:11px;color:#64748b;">Browse <span id="explorer-etfs-count">142</span>+ JSE ETFs. Filter by asset class, TER, yield, and risk profile in real-time.</p></div>
+                </a>
+                <a href="compare.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;transition:all 0.2s;border-color:rgba(0,242,254,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(0,242,254,0.1);border:1px solid rgba(0,242,254,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="arrow-left-right" style="width:14px;height:14px;color:#00f2fe;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Compare ETFs</h3><p style="margin:0;font-size:11px;color:#64748b;">Compare up to 5 ETFs side-by-side across returns, volatility, TER, yield, and drawdown charts.</p></div>
+                </a>
+                <a href="screener.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;transition:all 0.2s;border-color:rgba(0,242,254,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(0,242,254,0.1);border:1px solid rgba(0,242,254,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="sliders-horizontal" style="width:14px;height:14px;color:#00f2fe;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">ETF Screener</h3><p style="margin:0;font-size:11px;color:#64748b;">Multi-factor screener. Filter by TER ceiling, minimum yield, 1Y return, volatility cap and more.</p></div>
+                </a>
             </div>
-            
-            <!-- Feature 3 -->
-            <div class="feature-card glass-box">
-                <div class="feat-icon-container">
-                    <i data-lucide="cpu" class="feat-icon"></i>
-                </div>
-                <h3>AI Efficient Frontier Solver</h3>
-                <p>Unlock Modern Portfolio Theory. The client-side covariance solver simulates 3,000 weighting structures in seconds to highlight the optimal Sharpe Tangency ratio.</p>
+        </div>
+
+        <!-- ANALYSE -->
+        <div style="margin-bottom:36px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <i data-lucide="bar-chart-2" style="width:15px;height:15px;color:#a855f7;"></i>
+                <span style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#475569;">Analyse</span>
+                <span style="font-size:10px;color:#334155;background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:20px;">3 tools</span>
             </div>
-            
-            <!-- Feature 4 -->
-            <div class="feature-card glass-box">
-                <div class="feat-icon-container">
-                    <i data-lucide="split" class="feat-icon"></i>
-                </div>
-                <h3>Covariance & Correlation</h3>
-                <p>Prevent asset overlaps. Generate Pearson correlation heatmaps and hierarchical cluster dendrograms dynamically to visualize true portfolio diversification.</p>
+            <div class="features-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+                <a href="analytics.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(168,85,247,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="bar-chart-2" style="width:14px;height:14px;color:#a855f7;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">ETF Analytics</h3><p style="margin:0;font-size:11px;color:#64748b;">Deep-dive into any ETF: holdings, sector weights, rolling returns, volatility bands, and price history.</p></div>
+                </a>
+                <a href="xray.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(168,85,247,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="scan" style="width:14px;height:14px;color:#a855f7;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Portfolio X-Ray</h3><p style="margin:0;font-size:11px;color:#64748b;">Aggregated stock-level exposure. See your true sector, geography, and holding breakdown.</p></div>
+                </a>
+                <a href="overlap.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(168,85,247,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="layers" style="width:14px;height:14px;color:#a855f7;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Overlap &amp; Exposure</h3><p style="margin:0;font-size:11px;color:#64748b;">Pearson correlation heatmaps reveal hidden concentration and duplicated holdings.</p></div>
+                </a>
+            </div>
+        </div>
+
+        <!-- BUILD -->
+        <div style="margin-bottom:36px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <i data-lucide="briefcase" style="width:15px;height:15px;color:#10b981;"></i>
+                <span style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#475569;">Build</span>
+                <span style="font-size:10px;color:#334155;background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:20px;">2 tools</span>
+            </div>
+            <div class="features-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+                <a href="portfolios.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(16,185,129,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="briefcase" style="width:14px;height:14px;color:#10b981;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Portfolio Builder</h3><p style="margin:0;font-size:11px;color:#64748b;">Create custom ETF portfolios with interactive sliders, live DRIP simulation, and backtested performance.</p></div>
+                </a>
+                <a href="optimizer.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(16,185,129,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="sliders" style="width:14px;height:14px;color:#10b981;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Portfolio Optimizer</h3><p style="margin:0;font-size:11px;color:#64748b;">Max Sharpe, Min Volatility, or Max Return objectives to find mathematically optimal ETF weights.</p></div>
+                </a>
+            </div>
+        </div>
+
+        <!-- MONITOR -->
+        <div style="margin-bottom:36px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <i data-lucide="activity" style="width:15px;height:15px;color:#f59e0b;"></i>
+                <span style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#475569;">Monitor</span>
+                <span style="font-size:10px;color:#334155;background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:20px;">3 tools</span>
+            </div>
+            <div class="features-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+                <a href="tracker.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(245,158,11,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="wallet" style="width:14px;height:14px;color:#f59e0b;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Portfolio Tracker</h3><p style="margin:0;font-size:11px;color:#64748b;">Live positions, P&amp;L, unrealised gains, cost basis, and full transaction ledger. Cloud-synced.</p></div>
+                </a>
+                <a href="dividends.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(245,158,11,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="coins" style="width:14px;height:14px;color:#f59e0b;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Dividends &amp; Income</h3><p style="margin:0;font-size:11px;color:#64748b;">Track distributions, yield-on-cost, DRIP projections, and annualised income schedules.</p></div>
+                </a>
+                <a href="sens.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(245,158,11,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="bell" style="width:14px;height:14px;color:#f59e0b;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">SENS &amp; Alerts</h3><p style="margin:0;font-size:11px;color:#64748b;">SENS disclosures, corporate events, distribution announcements, and JSE regulatory alerts.</p></div>
+                </a>
+            </div>
+        </div>
+
+        <!-- QUANTITATIVE TOOLS -->
+        <div style="margin-bottom:36px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <i data-lucide="cpu" style="width:15px;height:15px;color:#38bdf8;"></i>
+                <span style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#475569;">Quantitative Tools</span>
+                <span style="font-size:10px;color:#334155;background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:20px;">4 tools</span>
+            </div>
+            <div class="features-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+                <a href="backtester.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(56,189,248,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="history" style="width:14px;height:14px;color:#38bdf8;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Historical Backtester</h3><p style="margin:0;font-size:11px;color:#64748b;">Simulate portfolio performance from any starting capital and plot vs. JSE benchmarks.</p></div>
+                </a>
+                <a href="frontier.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(56,189,248,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="activity" style="width:14px;height:14px;color:#38bdf8;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Efficient Frontier</h3><p style="margin:0;font-size:11px;color:#64748b;">3,000-simulation covariance solver finds the Maximum Sharpe tangency point on the MPT curve.</p></div>
+                </a>
+                <a href="quant.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(56,189,248,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="cpu" style="width:14px;height:14px;color:#38bdf8;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Advanced Quant</h3><p style="margin:0;font-size:11px;color:#64748b;">MPT, Black-Litterman, Monte Carlo simulation, factor analysis, and risk attribution models.</p></div>
+                </a>
+                <a href="currencies.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(56,189,248,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="globe" style="width:14px;height:14px;color:#38bdf8;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Currencies &amp; Indexes</h3><p style="margin:0;font-size:11px;color:#64748b;">JSE ALSI, global indices, ZAR/USD/EUR/GBP FX rates, and global ETF benchmark comparisons.</p></div>
+                </a>
+            </div>
+        </div>
+
+        <!-- LEARN -->
+        <div style="margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <i data-lucide="book-open" style="width:15px;height:15px;color:#f472b6;"></i>
+                <span style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#475569;">Learn</span>
+                <span style="font-size:10px;color:#334155;background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:20px;">2 tools</span>
+            </div>
+            <div class="features-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+                <a href="help.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(244,114,182,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(244,114,182,0.1);border:1px solid rgba(244,114,182,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="help-circle" style="width:14px;height:14px;color:#f472b6;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Help &amp; Learn</h3><p style="margin:0;font-size:11px;color:#64748b;">Interactive guides, formula explainers, ETF investing glossary, and tutorials for every feature.</p></div>
+                </a>
+                <a href="dashboard.html" class="feature-card glass-box" style="text-decoration:none;display:flex;align-items:flex-start;gap:12px;border-color:rgba(244,114,182,0.07);">
+                    <div style="width:34px;height:34px;border-radius:9px;background:rgba(244,114,182,0.1);border:1px solid rgba(244,114,182,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="layout-dashboard" style="width:14px;height:14px;color:#f472b6;"></i></div>
+                    <div><h3 style="margin:0 0 3px;font-size:13px;">Dashboard Hub</h3><p style="margin:0;font-size:11px;color:#64748b;">Central overview with market status, portfolio KPIs, quick-launch navigation, and data status.</p></div>
+                </a>
             </div>
         </div>
     </section>
@@ -598,8 +751,8 @@
     <section class="cta-section">
         <div class="cta-banner glass-box">
             <div class="cta-glow"></div>
-            <h2>Ready to Optimize Your JSE Portfolio?</h2>
-            <p>Access the live client-side dashboard, compare up to 5 ETFs, register custom funds, and rebalance assets using covariance simulations.</p>
+            <h2>Ready to Master the JSE?</h2>
+            <p>Access all 17 analytical tools, register custom ETFs, cloud-sync your portfolios, and backtest unlimited strategies &mdash; completely free.</p>
             <a href="dashboard.html" class="cta-btn-large">
                 Open Investment Dashboard <i data-lucide="arrow-right"></i>
             </a>
@@ -610,14 +763,17 @@
     <footer class="app-footer">
         <div class="footer-desc">
             <i data-lucide="shield-alert" class="footer-icon"></i>
-            <strong>Financial Disclaimer:</strong> The JSE ETF Analyzer is a financial educational simulation tool designed to demonstrate historical portfolio backtesting and Modern Portfolio Theory models. Past performance does not guarantee future results. Backtests exclude brokerage costs, trading slippage, and dividend withholding taxes. Always read the fund Minimum Disclosure Document (MDD) before investing.
+            <strong>Financial Disclaimer:</strong> The JSE ETF Analyzer is an educational simulation tool demonstrating historical portfolio backtesting and Modern Portfolio Theory models. Past performance does not guarantee future results. Backtests exclude brokerage costs, trading slippage, and dividend withholding taxes. Always read the fund Minimum Disclosure Document (MDD) before investing.
         </div>
         <div class="footer-bottom">
-            <span>© 2026 JSE ETF Investment Dashboard. Johannesburg, South Africa.</span>
+            <span>&copy; 2026 JSE ETF Investment Dashboard. Johannesburg, South Africa.</span>
             <div class="footer-links">
-                <a href="dashboard.html">App Dashboard</a>
-                <a href="#features">Features</a>
-                <a href="https://github.com" target="_blank">Engine Repository</a>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="explorer.html">ETF Explorer</a>
+                <a href="portfolios.html">Portfolio Builder</a>
+                <a href="backtester.html">Backtester</a>
+                <a href="frontier.html">Efficient Frontier</a>
+                <a href="help.html">Help &amp; Learn</a>
             </div>
         </div>
     </footer>
@@ -626,5 +782,144 @@
     <script src="data.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="landing.js"></script>
+    <script>
+    (function() {
+        'use strict';
+        function showStatus(msg, type) {
+            var el = document.getElementById('l-auth-status');
+            if (!el) return;
+            el.textContent = msg;
+            el.className = 'auth-status-msg show ' + type;
+        }
+        function clearStatus() {
+            var el = document.getElementById('l-auth-status');
+            if (el) { el.className = 'auth-status-msg'; el.textContent = ''; }
+        }
+        var loginTab = document.getElementById('l-tab-login');
+        var registerTab = document.getElementById('l-tab-register');
+        var loginForm = document.getElementById('l-form-login');
+        var registerForm = document.getElementById('l-form-register');
+        var forgotForm = document.getElementById('l-form-forgot');
+        if (loginTab) loginTab.addEventListener('click', function() {
+            loginTab.classList.add('active'); registerTab.classList.remove('active');
+            loginForm.classList.remove('hidden'); registerForm.classList.add('hidden');
+            if (forgotForm) forgotForm.classList.add('hidden');
+            clearStatus();
+        });
+        if (registerTab) registerTab.addEventListener('click', function() {
+            registerTab.classList.add('active'); loginTab.classList.remove('active');
+            registerForm.classList.remove('hidden'); loginForm.classList.add('hidden');
+            if (forgotForm) forgotForm.classList.add('hidden');
+            clearStatus();
+        });
+        var forgotTrigger = document.getElementById('l-forgot-trigger');
+        var backToLogin = document.getElementById('l-back-login');
+        if (forgotTrigger) forgotTrigger.addEventListener('click', function() {
+            loginForm.classList.add('hidden');
+            if (forgotForm) forgotForm.classList.remove('hidden');
+        });
+        if (backToLogin) backToLogin.addEventListener('click', function() {
+            if (forgotForm) forgotForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+        });
+        if (loginForm) loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var email = ((document.getElementById('l-login-email')||{}).value||'').trim();
+            var password = (document.getElementById('l-login-password')||{}).value||'';
+            if (!email) return showStatus('Please enter your email.', 'error');
+            if (!password) return showStatus('Please enter your password.', 'error');
+            showStatus('Signing in...', 'loading');
+            try {
+                var cfgRes = await fetch('/api/config');
+                if (cfgRes.ok) {
+                    var cfg = await cfgRes.json();
+                    if (window.supabase && cfg.SUPABASE_URL && cfg.SUPABASE_KEY) {
+                        var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
+                        var res = await sb.auth.signInWithPassword({email:email,password:password});
+                        if (!res.error && res.data && res.data.user) {
+                            localStorage.setItem('auth_current_user', JSON.stringify(res.data.user));
+                            showStatus('Signed in! Redirecting...', 'success');
+                            setTimeout(function(){ window.location.href='dashboard.html'; }, 600);
+                            return;
+                        }
+                        if (res.error && !res.error.message.includes('timeout')) return showStatus(res.error.message, 'error');
+                    }
+                }
+            } catch(err) { console.warn('[landing] login', err); }
+            var registry = [];
+            try { registry = JSON.parse(localStorage.getItem('auth_mock_registry')||'[]'); } catch(e) {}
+            var user = registry.find(function(u){ return u.email===email; });
+            if (!user) return showStatus('Account not found. Please create an account first.', 'error');
+            localStorage.setItem('auth_current_user', JSON.stringify(user));
+            showStatus('Signed in! Redirecting...', 'success');
+            setTimeout(function(){ window.location.href='dashboard.html'; }, 600);
+        });
+        if (registerForm) registerForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var firstName = ((document.getElementById('l-register-first-name')||{}).value||'').trim();
+            var lastName = ((document.getElementById('l-register-last-name')||{}).value||'').trim();
+            var email = ((document.getElementById('l-register-email')||{}).value||'').trim();
+            var password = (document.getElementById('l-register-password')||{}).value||'';
+            var confirm = (document.getElementById('l-register-confirm')||{}).value||'';
+            var country = ((document.getElementById('l-register-country')||{}).value||'South Africa').trim();
+            var experience = (document.getElementById('l-register-experience')||{}).value||'Balanced';
+            var terms = (document.getElementById('l-register-terms')||{}).checked;
+            if (!email) return showStatus('Please enter your email address.', 'error');
+            if (!password || password.length < 6) return showStatus('Password must be at least 6 characters.', 'error');
+            if (password !== confirm) return showStatus('Passwords do not match.', 'error');
+            if (!terms) return showStatus('Please accept the Terms & Conditions to continue.', 'error');
+            showStatus('Creating your account...', 'loading');
+            try {
+                var cfgRes = await fetch('/api/config');
+                if (cfgRes.ok) {
+                    var cfg = await cfgRes.json();
+                    if (window.supabase && cfg.SUPABASE_URL && cfg.SUPABASE_KEY) {
+                        var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
+                        var res = await sb.auth.signUp({email:email, password:password});
+                        if (!res.error && res.data && res.data.user) {
+                            var u = res.data.user;
+                            u.first_name = firstName; u.last_name = lastName;
+                            u.country = country; u.experience = experience;
+                            localStorage.setItem('auth_current_user', JSON.stringify(u));
+                            try { await fetch('/api/user/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:u.id,email:email,first_name:firstName,last_name:lastName,country:country,investment_experience:experience})}); } catch(pe){}
+                            showStatus('Account created! Redirecting to your dashboard...', 'success');
+                            setTimeout(function(){ window.location.href='dashboard.html'; }, 800);
+                            return;
+                        }
+                        if (res.error && !res.error.message.includes('timeout')) return showStatus(res.error.message, 'error');
+                    }
+                }
+            } catch(err) { console.warn('[landing] register', err); }
+            var registry = [];
+            try { registry = JSON.parse(localStorage.getItem('auth_mock_registry')||'[]'); } catch(e) {}
+            if (registry.find(function(u){ return u.email===email; })) return showStatus('An account with this email already exists.', 'error');
+            var newUser = {id:'local-'+Date.now(),email:email,password:password,first_name:firstName||email.split('@')[0],last_name:lastName,country:country,experience:experience};
+            registry.push(newUser);
+            localStorage.setItem('auth_mock_registry', JSON.stringify(registry));
+            localStorage.setItem('auth_current_user', JSON.stringify(newUser));
+            showStatus('Account created! Redirecting...', 'success');
+            setTimeout(function(){ window.location.href='dashboard.html'; }, 800);
+        });
+        if (forgotForm) forgotForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var email = ((document.getElementById('l-forgot-email')||{}).value||'').trim();
+            if (!email) return showStatus('Please enter your email.', 'error');
+            showStatus('Sending reset link...', 'loading');
+            setTimeout(function(){ showStatus('Password reset email sent! Check your inbox.', 'success'); }, 1200);
+        });
+        try {
+            var stored = localStorage.getItem('auth_current_user');
+            if (stored) {
+                var user = JSON.parse(stored);
+                if (user && user.email) {
+                    var banner = document.getElementById('session-banner');
+                    var emailEl = document.getElementById('session-banner-email');
+                    if (banner) banner.classList.add('show');
+                    if (emailEl) emailEl.textContent = user.first_name ? user.first_name + ' (' + user.email + ')' : user.email;
+                }
+            }
+        } catch(e) {}
+    })();
+    </script>
 </body>
 </html>

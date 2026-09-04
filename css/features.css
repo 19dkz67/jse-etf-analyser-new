@@ -5413,11 +5413,437 @@ select option,
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(239, 68, 68, 0.2);
 }
 
+/* ─── PERSONAL INVESTMENT WORKSPACE UI STYLES ─────────────────────────────── */
 
+/* 1. Header Portfolio Switcher */
+.header-portfolio-switcher {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
 
+.portfolio-switcher-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(0, 242, 254, 0.25);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    max-width: 170px;
+}
 
+.portfolio-switcher-btn:hover {
+    background: rgba(0, 242, 254, 0.1);
+    border-color: var(--accent);
+}
 
+.portfolio-switcher-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
+.portfolio-switcher-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 240px;
+    background: rgba(15, 23, 42, 0.98);
+    border: 1px solid rgba(0, 242, 254, 0.25);
+    border-radius: 12px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(12px);
+    z-index: 10003;
+    padding: 8px 0;
+}
 
+.portfolio-dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
 
+.btn-create-p-mini {
+    background: rgba(0, 242, 254, 0.15);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
 
+.btn-create-p-mini:hover {
+    background: var(--accent);
+    color: #000;
+}
+
+.portfolio-dropdown-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.portfolio-dropdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.portfolio-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.portfolio-dropdown-item.active {
+    background: rgba(0, 242, 254, 0.08);
+}
+
+.p-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.p-item-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.p-item-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.portfolio-dropdown-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 6px 14px 2px;
+}
+
+.portfolio-dropdown-footer button {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+.portfolio-dropdown-footer button:hover {
+    color: var(--accent);
+}
+
+/* 2. User Account Dropdown */
+.user-account-dropdown {
+    background: rgba(15, 23, 42, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(16px);
+}
+
+.user-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 16px;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.user-menu-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--accent);
+}
+
+.user-menu-item.text-danger:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.08);
+}
+
+/* 3. Session Indicator Pill Enhancements */
+.session-indicator-pill.auth {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.session-indicator-pill .session-pill-synced {
+}
+
+.tracker-toast.success {
+    border-color: rgba(16, 185, 129, 0.5);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(16, 185, 129, 0.2);
+}
+
+.tracker-toast.error {
+    border-color: rgba(239, 68, 68, 0.5);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(239, 68, 68, 0.2);
+}
+
+/* ─── PERSONAL INVESTMENT WORKSPACE UI STYLES ─────────────────────────────── */
+
+/* 1. Header Portfolio Switcher */
+.header-portfolio-switcher {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.portfolio-switcher-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(0, 242, 254, 0.25);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    max-width: 170px;
+}
+
+.portfolio-switcher-btn:hover {
+    background: rgba(0, 242, 254, 0.1);
+    border-color: var(--accent);
+}
+
+.portfolio-switcher-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.portfolio-switcher-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 240px;
+    background: rgba(15, 23, 42, 0.98);
+    border: 1px solid rgba(0, 242, 254, 0.25);
+    border-radius: 12px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(12px);
+    z-index: 10003;
+    padding: 8px 0;
+}
+
+.portfolio-dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.btn-create-p-mini {
+    background: rgba(0, 242, 254, 0.15);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-create-p-mini:hover {
+    background: var(--accent);
+    color: #000;
+}
+
+.portfolio-dropdown-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.portfolio-dropdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.portfolio-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.portfolio-dropdown-item.active {
+    background: rgba(0, 242, 254, 0.08);
+}
+
+.p-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.p-item-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.p-item-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.portfolio-dropdown-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 6px 14px 2px;
+}
+
+.portfolio-dropdown-footer button {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+.portfolio-dropdown-footer button:hover {
+    color: var(--accent);
+}
+
+/* 2. User Account Dropdown */
+.user-account-dropdown {
+    background: rgba(15, 23, 42, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(16px);
+}
+
+.user-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 16px;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.user-menu-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--accent);
+}
+
+.user-menu-item.text-danger:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.08);
+}
+
+/* 3. Session Indicator Pill Enhancements */
+.session-indicator-pill.auth {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.session-indicator-pill .session-pill-synced {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #10b981;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* 4. Light theme adjustments */
+[data-theme="light"] .portfolio-switcher-dropdown,
+[data-theme="light"] .user-account-dropdown {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.12);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .portfolio-switcher-btn {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .p-item-name,
+[data-theme="light"] .user-menu-item {
+    color: #0f172a;
+}
+
+/* 5. Watchlist Star Toggle Controls */
+.btn-watchlist-toggle {
+    background: transparent;
+    border: none;
+    padding: 2px 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    border-radius: 4px;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.btn-watchlist-toggle:hover {
+    transform: scale(1.22);
+    color: #f59e0b;
+}
+
+.btn-watchlist-toggle.is-watching {
+    color: #f59e0b !important;
+}
+
+.btn-watchlist-toggle.is-watching i {
+    fill: #f59e0b !important;
+    color: #f59e0b !important;
+}

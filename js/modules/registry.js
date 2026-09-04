@@ -285,7 +285,18 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
             else if (etf.assetClass === "Commodities") badgeClass = "badge-commodities";
             else if (etf.assetClass === "Real Estate") badgeClass = "badge-property";
 
-            let tickerCellHtml = `<span class="etf-ticker-cell">${etf.ticker}</span>`;
+            const isWatched = typeof window.isTickerInWatchlist === "function" && window.isTickerInWatchlist(etf.ticker);
+            const starFill = isWatched ? "#f59e0b" : "none";
+            const starColor = isWatched ? "#f59e0b" : "var(--text-muted)";
+            const starTitle = isWatched ? "Remove from Watchlist" : "Add to Watchlist";
+            let tickerCellHtml = `
+                <div style="display: inline-flex; align-items: center; gap: 6px;">
+                    <button type="button" class="btn-watchlist-toggle ${isWatched ? 'is-watching' : ''}" data-watchlist-ticker="${etf.ticker}" title="${starTitle}" onclick="event.stopPropagation(); window.toggleWatchlist && window.toggleWatchlist('${etf.ticker}');">
+                        <i data-lucide="star" style="width: 13px; height: 13px; fill: ${starFill}; color: ${starColor};"></i>
+                    </button>
+                    <span class="etf-ticker-cell">${etf.ticker}</span>
+                </div>
+            `;
 
             row.innerHTML = `
                 <td>${tickerCellHtml}</td>
@@ -786,6 +797,11 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         const fxDiffClass = fxDiff1yVal >= 0 ? "pos-change" : "neg-change";
         const fxDiffSign = fxDiff1yVal >= 0 ? "+" : "";
 
+        const isDetailWatched = typeof window.isTickerInWatchlist === "function" && window.isTickerInWatchlist(etf.ticker);
+        const starFill = isDetailWatched ? "#f59e0b" : "none";
+        const starColor = isDetailWatched ? "#f59e0b" : "var(--text-muted)";
+        const starTitle = isDetailWatched ? "Remove from Watchlist" : "Add to Watchlist";
+
         // Inject content
         detailsContent.innerHTML = `
             <div class="selected-etf-grid">
@@ -794,7 +810,12 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                     <div class="detail-head-row" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px;">
                         <div class="detail-title-block">
                             <span class="detail-sub-issuer">${etf.issuer} | ${etf.assetClass} | ${etf.risk} Risk</span>
-                            <h4 style="font-size: 16px; font-weight: 800; color: var(--text-primary);">[${etf.ticker}] ${etf.name}</h4>
+                            <h4 style="font-size: 16px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                                <button type="button" class="btn-watchlist-toggle ${isDetailWatched ? 'is-watching' : ''}" data-watchlist-ticker="${etf.ticker}" title="${starTitle}" onclick="window.toggleWatchlist && window.toggleWatchlist('${etf.ticker}'); showEtfDetails('${etf.ticker}');">
+                                    <i data-lucide="star" style="width: 16px; height: 16px; fill: ${starFill}; color: ${starColor};"></i>
+                                </button>
+                                <span>[${etf.ticker}] ${etf.name}</span>
+                            </h4>
                         </div>
                         <div class="detail-price-change-row">
                             <span class="detail-price" style="font-size: 20px; font-weight: 800; color: var(--text-primary); line-height: 1;">R${todayPrice.toFixed(2)}</span>
@@ -1037,6 +1058,7 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
 
         setupRegistryAiAnalyst(etf);
         setupRegistryCrewAiAnalyst(etf);
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
 
     // --- ETF HOLDINGS ANALYSIS ENGINE ---

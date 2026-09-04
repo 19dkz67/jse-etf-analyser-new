@@ -61,11 +61,25 @@ export const state = {
     dripEnabled: true,
     pricesData: [],
 
-    // Guest & Cloud Session State (Onboarding UX Architecture)
+    // Personal Investment Workspace & Cloud Session State
     isGuest: true,
     guestPortfolioName: "My Custom Portfolio",
     hasUnsavedGuestPortfolio: false,
     cloudPortfolios: [],
+    userProfile: null,
+    userPortfolios: [],
+    activeUserPortfolio: null,
+    userWatchlists: [],
+    savedAnalyses: [],
+    userPreferences: {
+        currency: 'ZAR',
+        risk_profile: 'Balanced',
+        default_chart_period: '1Y',
+        default_benchmark: 'STX40',
+        drip_enabled: true,
+        theme: 'dark'
+    },
+    workspaceSyncStatus: 'guest', // 'guest', 'syncing', 'synced', 'error'
 };
 
 // Hydrate customAllocations from localStorage on module load
@@ -115,10 +129,30 @@ export function getGuestPortfolioSnapshot() {
 export function markGuestPortfolioSaved(cloudPortfolio) {
     state.hasUnsavedGuestPortfolio = false;
     if (cloudPortfolio) {
-        if (!state.cloudPortfolios.find(p => p.id === cloudPortfolio.id)) {
+        if (!state.cloudPortfolios.find(p => p.id === (cloudPortfolio.portfolio_id || cloudPortfolio.id))) {
             state.cloudPortfolios.push(cloudPortfolio);
         }
     }
+}
+
+export function setActiveUserPortfolio(portfolioId) {
+    if (!portfolioId) return;
+    const found = (state.userPortfolios || []).find(p => p.portfolio_id === portfolioId || p.id === portfolioId);
+    if (found) {
+        state.activeUserPortfolio = found;
+        state.activePortfolioId = found.portfolio_id || found.id;
+        if (found.allocations && Object.keys(found.allocations).length > 0) {
+            state.customAllocations = { ...found.allocations };
+            window.customAllocations = state.customAllocations;
+        }
+        notify("activeUserPortfolio");
+        notify("customAllocations");
+    }
+}
+
+export function isTickerInWatchlist(ticker) {
+    if (!ticker || !state.userWatchlists) return false;
+    return state.userWatchlists.some(w => (w.items || []).some(item => item.ticker === ticker));
 }
 
 // Bind all state properties to window for global access across modules

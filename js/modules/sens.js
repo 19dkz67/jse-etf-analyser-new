@@ -195,6 +195,18 @@ async function renderSensFeedPanel() {
         }
     }
 
+    // Also include tracked watchlist tickers in SENS monitoring feed
+    if (state.userWatchlists) {
+        state.userWatchlists.forEach(w => {
+            (w.items || []).forEach(item => {
+                const t = (item.ticker || item);
+                if (t && !tickers.includes(t)) {
+                    tickers.push(t);
+                }
+            });
+        });
+    }
+
     const listContainer = document.getElementById("sens-wire-list");
     const countBadge = document.getElementById("sens-wire-count");
     const refreshAiBtn = document.getElementById("btn-refresh-sens-ai");

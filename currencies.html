@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -303,18 +303,14 @@
                 <header class="app-header glass-box">
                     <div class="header-stats">
                         <div class="stat-bubble">
-                            <span class="stat-label">Market Center</span>
-                            <span class="stat-val"><i data-lucide="map-pin" class="label-icon"></i>Johannesburg, SA</span>
+                            <span class="stat-label">JSE Status</span>
+                            <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
                         </div>
                         <div class="stat-bubble">
                             <span class="stat-label">Data Engine</span>
                             <span class="stat-val" id="db-status-badge" style="color: var(--text-secondary); transition: all 0.3s ease;">
                                 <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
                             </span>
-                        </div>
-                        <div class="stat-bubble">
-                            <span class="stat-label">JSE Status</span>
-                            <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
                         </div>
                     </div>
                     <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 5px;">
@@ -3184,40 +3180,77 @@
             <form id="form-login" class="auth-form">
                 <div class="form-group">
                     <label for="login-email">Email Address</label>
-                    <input type="email" id="login-email" required placeholder="name@example.com">
+                    <input type="email" id="login-email" required placeholder="name@example.com" autocomplete="email">
                 </div>
-                
-                <!-- 2FA SMS Placeholder for Log In -->
-                <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
-                    <input type="checkbox" id="login-2fa-toggle" style="margin: 0; width: 14px; height: 14px;">
-                    <label for="login-2fa-toggle" style="margin: 0; text-transform: none; font-size: 10px; font-weight: 500; cursor: pointer; color: var(--text-muted);">
-                        Enable 2FA via SMS (Placeholder: to be added at a later date)
-                    </label>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required placeholder="Enter your password" autocomplete="current-password">
                 </div>
-
-                <button type="submit" class="auth-submit-btn" style="margin-top: 15px;">Log In</button>
+                <button type="button" style="background:transparent;border:none;color:var(--accent);font-size:11px;cursor:pointer;padding:2px 0;text-align:left;margin-top:2px;" onclick="document.getElementById('form-login').classList.add('hide');document.getElementById('form-forgot').classList.remove('hide');">Forgot password?</button>
+                <button type="submit" class="auth-submit-btn" style="margin-top: 12px;">Sign In &rarr;</button>
             </form>
-            
+
+            <!-- Forgot Password Form -->
+            <form id="form-forgot" class="auth-form hide">
+                <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px;">Enter your email to receive a password reset link.</p>
+                <div class="form-group">
+                    <label for="forgot-email">Email Address</label>
+                    <input type="email" id="forgot-email" required placeholder="name@example.com">
+                </div>
+                <button type="submit" class="auth-submit-btn" style="margin-top: 12px;">Send Reset Link</button>
+                <button type="button" style="background:transparent;border:none;color:var(--text-muted);font-size:11px;cursor:pointer;margin-top:8px;width:100%;text-align:center;" onclick="document.getElementById('form-forgot').classList.add('hide');document.getElementById('form-login').classList.remove('hide');">&larr; Back to Sign In</button>
+            </form>
+
             <!-- Sign Up Form -->
             <form id="form-register" class="auth-form hide">
+                <div style="display: flex; gap: 10px;">
+                    <div class="form-group" style="flex:1;">
+                        <label for="register-first-name">First Name</label>
+                        <input type="text" id="register-first-name" placeholder="First name" autocomplete="given-name">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label for="register-last-name">Last Name</label>
+                        <input type="text" id="register-last-name" placeholder="Last name" autocomplete="family-name">
+                    </div>
+                </div>
                 <div class="form-group">
                     <label for="register-email">Email Address</label>
-                    <input type="email" id="register-email" required placeholder="name@example.com">
+                    <input type="email" id="register-email" required placeholder="name@example.com" autocomplete="email">
                 </div>
-                
-                <!-- Email Verification Placeholder Alert -->
-                <div class="auth-notice-box" style="margin-top: 10px; font-size: 10px; color: var(--text-muted); background: rgba(14, 165, 233, 0.05); padding: 8px; border-radius: 4px; border: 1px solid rgba(14, 165, 233, 0.15); display: flex; align-items: center; gap: 8px;">
-                    <i data-lucide="mail" style="width: 14px; height: 14px; flex-shrink: 0; color: var(--accent);"></i>
-                    <span>Email verification placeholder: In production, a verification link will be sent here to activate your account.</span>
+                <div style="display: flex; gap: 10px;">
+                    <div class="form-group" style="flex:1;">
+                        <label for="register-password">Password</label>
+                        <input type="password" id="register-password" required placeholder="Min. 6 characters" autocomplete="new-password">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label for="register-password-confirm">Confirm Password</label>
+                        <input type="password" id="register-password-confirm" required placeholder="Repeat password" autocomplete="new-password">
+                    </div>
                 </div>
-
-                <!-- 2FA Placeholder Alert -->
-                <div class="auth-notice-box" style="margin-top: 10px; font-size: 10px; color: var(--text-muted); background: rgba(168, 85, 247, 0.05); padding: 8px; border-radius: 4px; border: 1px solid rgba(168, 85, 247, 0.15); display: flex; align-items: center; gap: 8px;">
-                    <i data-lucide="shield-check" style="width: 14px; height: 14px; flex-shrink: 0; color: #a855f7;"></i>
-                    <span>2FA placeholder: SMS two-factor authentication capability will be added at a later date.</span>
+                <div style="display: flex; gap: 10px;">
+                    <div class="form-group" style="flex:1;">
+                        <label for="register-country">Country</label>
+                        <input type="text" id="register-country" value="South Africa" placeholder="Country">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label for="register-experience">Investment Experience</label>
+                        <select id="register-experience" class="auth-input" style="padding-left:10px;">
+                            <option value="Conservative">Conservative</option>
+                            <option value="Moderate">Moderate</option>
+                            <option value="Balanced" selected>Balanced</option>
+                            <option value="Growth">Growth</option>
+                            <option value="Aggressive">Aggressive</option>
+                            <option value="Income">Income</option>
+                        </select>
+                    </div>
                 </div>
-
-                <button type="submit" class="auth-submit-btn" style="margin-top: 15px;">Create Account</button>
+                <div style="display: flex; align-items: flex-start; gap: 8px; margin-top: 8px;">
+                    <input type="checkbox" id="register-terms-agree" style="margin: 3px 0 0; width: 13px; height: 13px; flex-shrink:0; cursor:pointer;">
+                    <label for="register-terms-agree" style="margin: 0; text-transform: none; font-size: 10px; font-weight: 400; cursor: pointer; color: var(--text-muted); line-height: 1.5;">
+                        I agree to the <a href="help.html" style="color:var(--accent);">Terms &amp; Conditions</a>, Privacy Policy and acknowledge this platform is for educational &amp; demonstration purposes only and does not constitute financial advice.
+                    </label>
+                </div>
+                <button type="submit" class="auth-submit-btn" style="margin-top: 14px;">Create Free Account &rarr;</button>
             </form>
             
             <div id="auth-status-message" class="auth-status hide"></div>
