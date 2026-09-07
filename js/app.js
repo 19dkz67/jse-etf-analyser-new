@@ -25,6 +25,15 @@ import { initOptimizerViewModule, renderOptimizerView } from "./modules/optimize
 import { initToolsModule, renderBacktesterView, renderFrontierView, renderAdvancedQuantView } from "./modules/tools.js";
 import { renderCommandCentreView } from "./modules/commandCentre.js";
 import { openGoalBuilderWizard } from "./modules/goalBuilder.js";
+import { initGlobalSearch, openPalette } from "./modules/globalSearch.js";
+import { calculateEtfQualityScore, renderQualityScoreBadge, showQualityScoreMethodology } from "./modules/etfQualityScore.js";
+import { findEtfAlternatives, renderAlternativeFinderWidget } from "./modules/alternativeFinder.js";
+import { calculatePortfolioCostDrag, openCostAnalyserModal } from "./modules/costAnalyser.js";
+import { runMonteCarloSimulation, openMonteCarloModal } from "./modules/monteCarlo.js";
+import { renderScenarioBuilderModal } from "./modules/scenarioBuilder.js";
+import { generateDailyBriefing, renderDailyBriefingWidget } from "./modules/dailyBriefing.js";
+import { renderResearchWorkspaceModal } from "./modules/researchWorkspace.js";
+import { queryResearchCopilot, openResearchCopilotModal } from "./modules/researchCopilot.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback
@@ -2909,6 +2918,7 @@ function setupNavigationRouter() {
 
 function startDashboard() {
   init();
+  initGlobalSearch();
   if (window.initToolsModule) window.initToolsModule();
   if (window.initHelpModule) window.initHelpModule();
 

@@ -6,6 +6,7 @@
 
 import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
+import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
 
 // Canonical Sector / Geographic mapping heuristics for JSE ETFs
 const SECTOR_MAPPINGS = {
@@ -429,6 +430,8 @@ export function renderAnalyticsView() {
                 </div>
             </div>
         </div>
+
+        ${renderAlternativeFinderWidget(etf.ticker)}
     `;
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();

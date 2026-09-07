@@ -1,0 +1,228 @@
+/**
+ * js/modules/researchCopilot.js
+ * Evidence-Based ETF Research Copilot
+ * 
+ * Provides verified quantitative answers to ETF queries citing actual JSE datasets,
+ * fact sheet disclosures, and transparent formulas.
+ */
+
+import { state } from "../core/state.js";
+import { calculateEtfQualityScore } from "./etfQualityScore.js";
+
+/**
+ * Answer an investment question using strictly grounded data
+ * @param {string} query 
+ * @returns {Promise<Object>} Answer with explanation, citations, and relevant tickers
+ */
+export async function queryResearchCopilot(query) {
+  const q = (query || "").trim().toLowerCase();
+  const etfs = (state && Array.isArray(state.etfs)) ? state.etfs : [];
+
+  // Query 1: Lowest TER / Cheapest ETF
+  if (q.includes("lowest ter") || q.includes("cheapest") || q.includes("lowest fee") || q.includes("lowest cost")) {
+    let pool = etfs;
+    let category = "All JSE ETFs";
+    if (q.includes("global")) {
+      pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("global"));
+      category = "Global Equity ETFs";
+    } else if (q.includes("bond") || q.includes("fixed income")) {
+      pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("bond"));
+      category = "Fixed Income ETFs";
+    } else if (q.includes("top 40") || q.includes("sa equity")) {
+      pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("sa") || (e.name || "").toLowerCase().includes("top 40"));
+      category = "South Africa Equity ETFs";
+    }
+
+    const sorted = [...pool]
+      .filter(e => typeof e.ter === "number" && e.ter > 0)
+      .sort((a, b) => a.ter - b.ter);
+
+    const top = sorted.slice(0, 3);
+    const topEtf = top[0];
+
+    return {
+      title: `Lowest Cost Leader in ${category}`,
+      response: `The lowest-cost fund in ${category} is **${topEtf.ticker}** (${topEtf.name}) with a Total Expense Ratio (TER) of **${(topEtf.ter * 100).toFixed(2)}%**.\n\n` +
+        `Top 3 lowest-cost peers:\n` +
+        top.map((e, idx) => `${idx + 1}. **${e.ticker}**: ${(e.ter * 100).toFixed(2)}% TER (${e.issuer || 'JSE'})\n`).join("") +
+        `\n*Data Grounding: Official Issuer Factsheet Net TER Disclosures.*`,
+      tickers: top.map(e => e.ticker),
+      source: "Factsheet TER Filings"
+    };
+  }
+
+  // Query 2: Highest Yield / Dividends
+  if (q.includes("yield") || q.includes("dividend") || q.includes("income")) {
+    const sorted = [...etfs]
+      .filter(e => typeof e.yield === "number" && e.yield > 0)
+      .sort((a, b) => b.yield - a.yield);
+
+    const top = sorted.slice(0, 3);
+
+    return {
+      title: "Highest Dividend & Income Leaders",
+      response: `The top distribution yield leader on the JSE is **${top[0].ticker}** (${top[0].name}) with a trailing 12-month distribution yield of **${(top[0].yield * 100).toFixed(2)}%**.\n\n` +
+        `Top 3 Income Funds:\n` +
+        top.map((e, idx) => `${idx + 1}. **${e.ticker}**: ${(e.yield * 100).toFixed(2)}% Yield (${e.assetClass || 'Fixed Income'})\n`).join("") +
+        `\n*Note: High dividend yield should be assessed alongside capital preservation to avoid dividend traps.*`,
+      tickers: top.map(e => e.ticker),
+      source: "JSE 12M Trailing Distribution History"
+    };
+  }
+
+  // Query 3: Best Sharpe / Risk-Adjusted
+  if (q.includes("sharpe") || q.includes("risk-adjusted") || q.includes("best performer")) {
+    const sorted = [...etfs]
+      .filter(e => e.metrics && typeof e.metrics.sharpe === "number")
+      .sort((a, b) => (b.metrics.sharpe || 0) - (a.metrics.sharpe || 0));
+
+    const top = sorted.slice(0, 3);
+
+    return {
+      title: "Top Risk-Adjusted Performers (Sharpe Ratio)",
+      response: `The leading fund by risk-adjusted return is **${top[0].ticker}** with a Sharpe ratio of **${parseFloat(top[0].metrics.sharpe).toFixed(2)}**.\n\n` +
+        `Top 3 Sharpe Leaders:\n` +
+        top.map((e, idx) => `${idx + 1}. **${e.ticker}**: Sharpe ${parseFloat(e.metrics.sharpe).toFixed(2)} (${e.name})\n`).join("") +
+        `\n*Calculated using 250 trading days historical price history relative to STXTRA cash proxy.*`,
+      tickers: top.map(e => e.ticker),
+      source: "JSE EOD Price Series Analytics"
+    };
+  }
+
+  // Fallback: General ETF Lookup / Summary
+  const words = q.toUpperCase().split(/\s+/);
+  const matched = etfs.find(e => words.includes(e.ticker));
+
+  if (matched) {
+    const score = calculateEtfQualityScore(matched);
+    return {
+      title: `${matched.ticker} — Workstation Profile`,
+      response: `**${matched.ticker} (${matched.name})**\n\n` +
+        `• **Issuer:** ${matched.issuer || 'JSE'}\n` +
+        `• **Asset Class:** ${matched.assetClass || 'Equity'}\n` +
+        `• **TER:** ${(matched.ter ? (matched.ter * 100).toFixed(2) + '%' : 'N/A')}\n` +
+        `• **Yield (TTM):** ${(matched.yield ? (matched.yield * 100).toFixed(2) + '%' : '0.00%')}\n` +
+        `• **ETF Quality Score:** ${score.total}/100 (${score.grade} - ${score.tier})\n` +
+        `• **1Y Return:** ${matched.metrics?.r250 ? '+' + matched.metrics.r250.toFixed(1) + '%' : 'N/A'}\n` +
+        `• **Volatility:** ${matched.metrics?.volatility ? (matched.metrics.volatility * 100).toFixed(1) + '%' : 'N/A'}`,
+      tickers: [matched.ticker],
+      source: "Verified JSE Workstation Data"
+    };
+  }
+
+  return {
+    title: "Institutional Research Intelligence",
+    response: `You can ask the Copilot quantitative questions about any of the 140+ JSE ETFs. Try asking:\n\n` +
+      `• *"Which ETF has the lowest TER in Global Equity?"*\n` +
+      `• *"What are the highest dividend yield ETFs?"*\n` +
+      `• *"Show me the top Sharpe ratio funds."*\n` +
+      `• Or enter any ticker like *"STX40"* or *"SYG500"* for an instant quality breakdown.`,
+    tickers: ["STX40", "SYG500", "STXWDM"],
+    source: "JSE ETF Knowledge Engine"
+  };
+}
+
+/**
+ * Open the interactive Research Copilot Modal
+ */
+export function openResearchCopilotModal(initialQuery = "") {
+  const modalId = "research-copilot-modal";
+  let modal = document.getElementById(modalId);
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = modalId;
+    modal.className = "command-palette-overlay";
+    document.body.appendChild(modal);
+  }
+
+  const renderUI = async (q = "") => {
+    let result = null;
+    if (q) {
+      result = await queryResearchCopilot(q);
+    }
+
+    modal.innerHTML = `
+      <div class="command-palette-modal" style="max-width:680px; padding:24px; max-height:90vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+          <div>
+            <div style="font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px;">Institutional Assistant</div>
+            <h3 style="margin:4px 0 0 0; font-size:20px; font-weight:800; color:var(--text-primary);">ETF Research Copilot</h3>
+          </div>
+          <button id="btn-close-copilot-modal" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:20px; padding:4px;">✕</button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:16px;">
+          <input type="text" id="copilot-query-input" value="${q}" placeholder="Ask about fees, returns, Sharpe ratios, or tickers..." style="flex:1; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.12); border-radius:6px; color:var(--text-primary); padding:10px 14px; font-size:13px; outline:none;" />
+          <button id="btn-submit-copilot" class="action-btn primary" style="background:var(--accent-gradient); color:#000; font-weight:700; padding:10px 18px; border-radius:6px; border:none; cursor:pointer; font-size:12px;">
+            Ask
+          </button>
+        </div>
+
+        <!-- Quick Prompts -->
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px;">
+          <button class="copilot-quick-prompt" data-q="Which ETF has the lowest TER in Global Equity?" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:50px; color:var(--text-secondary); font-size:10.5px; padding:4px 10px; cursor:pointer;">
+            Lowest Global TER
+          </button>
+          <button class="copilot-quick-prompt" data-q="What are the highest dividend yield ETFs?" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:50px; color:var(--text-secondary); font-size:10.5px; padding:4px 10px; cursor:pointer;">
+            Top Dividend Yields
+          </button>
+          <button class="copilot-quick-prompt" data-q="Show me the top Sharpe ratio funds" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:50px; color:var(--text-secondary); font-size:10.5px; padding:4px 10px; cursor:pointer;">
+            Best Sharpe Ratios
+          </button>
+          <button class="copilot-quick-prompt" data-q="STX40" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:50px; color:var(--text-secondary); font-size:10.5px; padding:4px 10px; cursor:pointer;">
+            STX40 Quality Score
+          </button>
+        </div>
+
+        ${result ? `
+          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,242,254,0.25); border-radius:10px; padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h4 style="margin:0; font-size:14px; font-weight:800; color:var(--accent);">${result.title}</h4>
+              <span style="font-size:10px; color:var(--text-muted); background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px;">${result.source}</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-primary); line-height:1.6; white-space:pre-line;">
+              ${result.response}
+            </div>
+            ${result.tickers && result.tickers.length > 0 ? `
+              <div style="margin-top:14px; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px; display:flex; gap:8px; align-items:center;">
+                <span style="font-size:11px; color:var(--text-muted);">Quick Action:</span>
+                ${result.tickers.map(t => `
+                  <button onclick="document.getElementById('${modalId}').classList.add('hide'); if(window.activateTabAndPanel) window.activateTabAndPanel('analytics'); if(window.selectAnalyticsTicker) window.selectAnalyticsTicker('${t}');" style="background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); padding:3px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">
+                    View ${t} Analytics →
+                  </button>
+                `).join("")}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    modal.classList.remove("hide");
+
+    const closeBtn = document.getElementById("btn-close-copilot-modal");
+    if (closeBtn) closeBtn.onclick = () => modal.classList.add("hide");
+
+    const submitBtn = document.getElementById("btn-submit-copilot");
+    const inputEl = document.getElementById("copilot-query-input");
+    if (submitBtn && inputEl) {
+      submitBtn.onclick = () => renderUI(inputEl.value.trim());
+      inputEl.onkeydown = (e) => {
+        if (e.key === "Enter") renderUI(inputEl.value.trim());
+      };
+    }
+
+    modal.querySelectorAll(".copilot-quick-prompt").forEach(btn => {
+      btn.onclick = () => renderUI(btn.dataset.q);
+    });
+  };
+
+  renderUI(initialQuery);
+
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.classList.add("hide");
+  };
+}
+
+window.queryResearchCopilot = queryResearchCopilot;
+window.openResearchCopilotModal = openResearchCopilotModal;

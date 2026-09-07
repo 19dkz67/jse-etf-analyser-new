@@ -7,6 +7,7 @@
 import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline } from "../core/db.js";
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb } from "../core/utils.js";
+import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityScore.js";
 
     let activeClassFilter = "all";
     window.setActiveClassFilter = function(val) {
@@ -289,12 +290,14 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
             const starFill = isWatched ? "#f59e0b" : "none";
             const starColor = isWatched ? "#f59e0b" : "var(--text-muted)";
             const starTitle = isWatched ? "Remove from Watchlist" : "Add to Watchlist";
+            const qScore = calculateEtfQualityScore(etf);
             let tickerCellHtml = `
                 <div style="display: inline-flex; align-items: center; gap: 6px;">
                     <button type="button" class="btn-watchlist-toggle ${isWatched ? 'is-watching' : ''}" data-watchlist-ticker="${etf.ticker}" title="${starTitle}" onclick="event.stopPropagation(); window.toggleWatchlist && window.toggleWatchlist('${etf.ticker}');">
                         <i data-lucide="star" style="width: 13px; height: 13px; fill: ${starFill}; color: ${starColor};"></i>
                     </button>
                     <span class="etf-ticker-cell">${etf.ticker}</span>
+                    ${renderQualityScoreBadge(qScore, etf.ticker)}
                     ${isWatched ? '<span class="watchlist-tag" title="In your Watchlist"><i data-lucide="star" style="width:9px;height:9px;fill:#f59e0b;color:#f59e0b;"></i> Saved</span>' : ''}
                 </div>
             `;

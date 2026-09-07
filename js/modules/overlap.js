@@ -224,7 +224,7 @@ export function renderOverlapView() {
             <div style="display: flex; align-items: center; gap: 8px;">
                 <button type="button" class="ai-download-btn universe-pdf-btn" id="btn-open-36etf-pdf" onclick="if(window.showOverlapReportModal) window.showOverlapReportModal(event); else window.open('/overlap_report.pdf', '_blank');" style="text-decoration: none; padding: 8px 14px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.35); transition: all 0.2s ease;">
                     <i data-lucide="external-link" style="width: 13px; height: 13px;"></i> Open / Download Full PDF Report
-                </a>
+                </button>
             </div>
         </div>
 

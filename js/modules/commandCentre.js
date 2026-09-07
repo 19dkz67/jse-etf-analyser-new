@@ -13,6 +13,12 @@
 import { state } from "../core/state.js";
 import { calculatePortfolioHealth } from "./healthScore.js";
 import { runScenarioSimulation, MACRO_SCENARIOS, HISTORICAL_CRISES } from "./scenarios.js";
+import { renderDailyBriefingWidget } from "./dailyBriefing.js";
+import { openCostAnalyserModal } from "./costAnalyser.js";
+import { openMonteCarloModal } from "./monteCarlo.js";
+import { renderScenarioBuilderModal } from "./scenarioBuilder.js";
+import { openResearchCopilotModal } from "./researchCopilot.js";
+import { renderResearchWorkspaceModal } from "./researchWorkspace.js";
 
 let commandChartInstance = null;
 let activeTimeframeDays = 250;
@@ -79,6 +85,9 @@ export function renderCommandCentreView() {
     container.innerHTML = `
         <div class="command-centre-wrapper" style="display: flex; flex-direction: column; gap: 20px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
             
+            <!-- ── JSE ETF DAILY BRIEFING WIDGET ────────────────── -->
+            ${renderDailyBriefingWidget()}
+
             <!-- ── 1. PORTFOLIO KPI SUMMARY CARDS (Top Strip) ────────────────── -->
             <section class="command-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; width: 100%; box-sizing: border-box;">
                 
@@ -327,6 +336,31 @@ export function renderCommandCentreView() {
                 </div>
 
             </div>
+
+            <!-- ── 4. INSTITUTIONAL WORKSTATION ACTION DOCK ────────────────── -->
+            <section class="command-quick-dock glass-box" style="padding: 14px 18px; border-radius: var(--radius-md); border: 1px solid rgba(0, 242, 254, 0.2); background: rgba(0, 242, 254, 0.02); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="zap" style="width: 14px; height: 14px; color: var(--accent);"></i>
+                    <span style="font-size: 11px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Institutional Workstation Quick Launch:</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <button type="button" onclick="window.openCostAnalyserModal && window.openCostAnalyserModal(${portfolioValue})" class="action-btn" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <i data-lucide="percent" style="width: 12px; height: 12px;"></i> Fee Drag Analyser
+                    </button>
+                    <button type="button" onclick="window.openMonteCarloModal && window.openMonteCarloModal({ initialCapital: ${portfolioValue} })" class="action-btn" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <i data-lucide="dices" style="width: 12px; height: 12px;"></i> Monte Carlo 1,000 Runs
+                    </button>
+                    <button type="button" onclick="window.renderScenarioBuilderModal && window.renderScenarioBuilderModal()" class="action-btn" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <i data-lucide="shield-alert" style="width: 12px; height: 12px;"></i> Scenario &amp; Stress Studio
+                    </button>
+                    <button type="button" onclick="window.openResearchCopilotModal && window.openResearchCopilotModal()" class="action-btn" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <i data-lucide="bot" style="width: 12px; height: 12px;"></i> Research Copilot
+                    </button>
+                    <button type="button" onclick="window.renderResearchWorkspaceModal && window.renderResearchWorkspaceModal()" class="action-btn" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <i data-lucide="file-text" style="width: 12px; height: 12px;"></i> Research Notes
+                    </button>
+                </div>
+            </section>
 
         </div>
     `;

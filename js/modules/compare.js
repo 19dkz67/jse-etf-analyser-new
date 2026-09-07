@@ -6,6 +6,7 @@
 
 import { state, saveCustomAllocations, isTickerInWatchlist } from "../core/state.js";
 import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
+import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityScore.js";
 
 const POPULAR_COMPARISON_PRESETS = [
     {
@@ -70,6 +71,64 @@ function getEtfDisplayPrice(etf) {
         return parseFloat(etf.startPrice);
     }
     return 0.0;
+}
+
+function generateCompareSynthesis(activeEtfs) {
+    if (!activeEtfs || activeEtfs.length < 2) return "";
+
+    const sortedByTer = [...activeEtfs].sort((a, b) => parseFloat(a.ter || 0.005) - parseFloat(b.ter || 0.005));
+    const lowestCost = sortedByTer[0];
+    const highestCost = sortedByTer[sortedByTer.length - 1];
+    const terDiffBps = Math.round((parseFloat(highestCost.ter || 0.005) - parseFloat(lowestCost.ter || 0.005)) * 10000);
+    
+    // 10-year fee difference on R500,000 portfolio at 8% baseline return
+    const r0 = 500000;
+    const years = 10;
+    const gRet = 0.08;
+    const valLow = r0 * Math.pow(1 + gRet - parseFloat(lowestCost.ter || 0.005), years);
+    const valHigh = r0 * Math.pow(1 + gRet - parseFloat(highestCost.ter || 0.005), years);
+    const feeSavings10Yr = Math.max(0, Math.round(valLow - valHigh));
+
+    const sortedBySharpe = [...activeEtfs].sort((a, b) => parseFloat(b.sharpe || 0) - parseFloat(a.sharpe || 0));
+    const bestSharpe = sortedBySharpe[0];
+
+    const sortedByVol = [...activeEtfs].sort((a, b) => parseFloat(a.volatility || 99) - parseFloat(b.volatility || 99));
+    const lowestVol = sortedByVol[0];
+
+    return `
+        <div class="what-actually-matters-box" style="margin-bottom: 20px;">
+            <div class="synthesis-header">
+                <div class="synthesis-badge">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <span>ANALYTICAL SYNTHESIS</span>
+                </div>
+                <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: var(--text-primary);">What Actually Matters Between These Funds?</h4>
+            </div>
+            <div class="synthesis-grid">
+                <div class="synthesis-point">
+                    <div class="point-num">1</div>
+                    <div class="point-content">
+                        <strong>Compound Cost Reality (10-Year Drag)</strong>
+                        <p>Choosing <strong>${lowestCost.ticker}</strong> over <strong>${highestCost.ticker}</strong> saves <strong>${terDiffBps} bps</strong> annually. On an initial R500,000 investment over 10 years, this compounds to an estimated <strong>R${feeSavings10Yr.toLocaleString()}</strong> in preserved wealth.</p>
+                    </div>
+                </div>
+                <div class="synthesis-point">
+                    <div class="point-num">2</div>
+                    <div class="point-content">
+                        <strong>Risk-Adjusted Efficiency</strong>
+                        <p><strong>${bestSharpe.ticker}</strong> delivers the superior Sharpe ratio (${parseFloat(bestSharpe.sharpe || 0).toFixed(2)}), providing higher historical excess return per unit of volatility compared to other selected funds.</p>
+                    </div>
+                </div>
+                <div class="synthesis-point">
+                    <div class="point-num">3</div>
+                    <div class="point-content">
+                        <strong>Downside Resilience &amp; Capital Preservation</strong>
+                        <p>For defensive allocations, <strong>${lowestVol.ticker}</strong> exhibits the lowest annualised volatility (${parseFloat(lowestVol.volatility || 0).toFixed(1)}%), serving as a stabilizing anchor during equity pullbacks.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
 }
 
 export function renderCompareView() {
@@ -168,6 +227,7 @@ export function renderCompareView() {
         `;
     } else {
         let awardsSummaryHtml = "";
+        let synthesisHtml = "";
         if (activeEtfs.length > 1) {
             const lowestCostEtf = [...activeEtfs].sort((a, b) => parseFloat(a.ter || 99) - parseFloat(b.ter || 99))[0];
             const highestReturnEtf = [...activeEtfs].sort((a, b) => parseFloat(b.r250 || -99) - parseFloat(a.r250 || -99))[0];
@@ -177,32 +237,32 @@ export function renderCompareView() {
             awardsSummaryHtml = `
                 <div class="compare-awards-summary glass-box" style="padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; border: 1px solid rgba(0, 242, 254, 0.25); background: rgba(0, 242, 254, 0.02);">
                     <div style="padding: 10px 14px; background: rgba(16,185,129,0.08); border-radius: 8px; border: 1px solid rgba(16,185,129,0.25);">
-                        <span style="font-size: 9.5px; font-weight: 800; color: #10b981; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
-                            <i data-lucide="award" style="width: 13px; height: 13px;"></i> Lowest Cost Winner
+                        <span class="battlecard-badge badge-lowest-cost" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                            <i data-lucide="award" style="width: 12px; height: 12px;"></i> Lowest Cost
                         </span>
                         <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
                             ${lowestCostEtf.ticker} <span style="font-size: 11px; color: #10b981;">(${parseFloat(lowestCostEtf.ter || 0).toFixed(2)}% TER)</span>
                         </div>
                     </div>
                     <div style="padding: 10px 14px; background: rgba(0,242,254,0.08); border-radius: 8px; border: 1px solid rgba(0,242,254,0.25);">
-                        <span style="font-size: 9.5px; font-weight: 800; color: #00f2fe; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
-                            <i data-lucide="trending-up" style="width: 13px; height: 13px;"></i> 1Y Return Leader
+                        <span class="battlecard-badge badge-highest-return" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                            <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> 1Y Return Leader
                         </span>
                         <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
                             ${highestReturnEtf.ticker} <span style="font-size: 11px; color: #00f2fe;">(+${parseFloat(highestReturnEtf.r250 || 0).toFixed(1)}%)</span>
                         </div>
                     </div>
                     <div style="padding: 10px 14px; background: rgba(245,158,11,0.08); border-radius: 8px; border: 1px solid rgba(245,158,11,0.25);">
-                        <span style="font-size: 9.5px; font-weight: 800; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
-                            <i data-lucide="zap" style="width: 13px; height: 13px;"></i> Best Risk-Adjusted (Sharpe)
+                        <span class="battlecard-badge badge-best-sharpe" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                            <i data-lucide="zap" style="width: 12px; height: 12px;"></i> Best Sharpe
                         </span>
                         <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
                             ${highestSharpeEtf.ticker} <span style="font-size: 11px; color: #f59e0b;">(${parseFloat(highestSharpeEtf.sharpe || 0).toFixed(2)})</span>
                         </div>
                     </div>
                     <div style="padding: 10px 14px; background: rgba(168,85,247,0.08); border-radius: 8px; border: 1px solid rgba(168,85,247,0.25);">
-                        <span style="font-size: 9.5px; font-weight: 800; color: #c084fc; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
-                            <i data-lucide="coins" style="width: 13px; height: 13px;"></i> Highest Yield
+                        <span class="battlecard-badge badge-highest-yield" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                            <i data-lucide="coins" style="width: 12px; height: 12px;"></i> Highest Yield
                         </span>
                         <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
                             ${highestYieldEtf.ticker} <span style="font-size: 11px; color: #c084fc;">(${parseFloat(highestYieldEtf.yield || 0).toFixed(1)}%)</span>
@@ -210,10 +270,13 @@ export function renderCompareView() {
                     </div>
                 </div>
             `;
+
+            synthesisHtml = generateCompareSynthesis(activeEtfs);
         }
 
         tableHtml = `
             ${awardsSummaryHtml}
+            ${synthesisHtml}
             <div class="compare-matrix-container">
                 <table class="compare-matrix-table">
                     <thead>
@@ -249,6 +312,17 @@ export function renderCompareView() {
                         </tr>
                     </thead>
                     <tbody>
+                        <!-- SECTION: QUALITY SCORE -->
+                        <tr class="section-divider-row">
+                            <td colspan="${activeEtfs.length + 1}">Workstation Rating &amp; Quality</td>
+                        </tr>
+                        <tr class="row-highlight">
+                            <td class="metric-label-cell accent-label">ETF Quality Score (0–100)</td>
+                            ${activeEtfs.map(e => {
+                                const qScore = calculateEtfQualityScore(e);
+                                return `<td>${renderQualityScoreBadge(qScore, e.ticker)}</td>`;
+                            }).join("")}
+                        </tr>
                         <!-- SECTION 1: FUND IDENTITY -->
                         <tr class="section-divider-row">
                             <td colspan="${activeEtfs.length + 1}">Fund Overview &amp; Issuer</td>
