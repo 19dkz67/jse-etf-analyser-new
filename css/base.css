@@ -563,12 +563,17 @@ body,
     padding: 0;
 }
 
-html, body {
+html {
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+body {
     font-family: 'Outfit', sans-serif;
     background-color: var(--bg-main);
     color: var(--text-primary);
-    overflow-x: hidden;
-    overflow-y: auto; /* Natural vertical scrolling */
+    overflow-x: clip;
+    overflow-y: visible;
     min-height: 100vh;
     line-height: 1.5;
 }
