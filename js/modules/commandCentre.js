@@ -26,50 +26,55 @@ export function renderCommandCentreView() {
     const container = document.getElementById("command-centre-panel");
     if (!container) return;
 
-    // Determine current portfolio values
-    const allocations = state.customAllocations || { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
-    const allEtfs = window.etfs || state.etfs || [];
-    
-    // Calculate portfolio financials from tracker or fallback baseline
-    let portfolioValue = 485250;
-    let contributions = 420000;
-    let todayPnlZar = 2430;
-    let todayPnlPct = 0.50;
-    let ytdReturnPct = 8.42;
-    let annualIncomeZar = 18420;
+    try {
+        // Determine current portfolio values - check for real positive holdings
+        const hasCustomAllocations = state.customAllocations && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0;
+        const allocations = hasCustomAllocations 
+            ? state.customAllocations 
+            : { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+        const allEtfs = window.etfs || state.etfs || [];
+        
+        // Calculate portfolio financials from tracker or fallback baseline
+        let portfolioValue = 485250;
+        let contributions = 420000;
+        let todayPnlZar = 2430;
+        let todayPnlPct = 0.50;
+        let ytdReturnPct = 8.42;
+        let annualIncomeZar = 18420;
 
-    // If tracker has real transactions or holdings, compute real numbers from Tracker
-    const userId = window.currentUser?.id;
-    const rawTxs = (userId && localStorage.getItem("tracker_transactions_" + userId)) ||
-                   localStorage.getItem("tracker_transactions") ||
-                   (Array.isArray(window.trackerTransactions) && window.trackerTransactions.length > 0 ? JSON.stringify(window.trackerTransactions) : null);
+        // If tracker has real transactions or holdings, compute real numbers from Tracker
+        const userId = window.currentUser?.id;
+        const rawTxs = (userId && localStorage.getItem("tracker_transactions_" + userId)) ||
+                       localStorage.getItem("tracker_transactions") ||
+                       (Array.isArray(window.trackerTransactions) && window.trackerTransactions.length > 0 ? JSON.stringify(window.trackerTransactions) : null);
 
-    if (rawTxs) {
-        try {
-            const txs = JSON.parse(rawTxs);
-            if (Array.isArray(txs) && txs.length > 0) {
-                let totalCost = 0;
-                let currentVal = 0;
-                txs.forEach(t => {
-                    const shares = Number(t.shares || t.units || t.qty || 0);
-                    const costPrice = Number(t.price || 0);
-                    totalCost += shares * costPrice;
-                    const etf = allEtfs.find(e => e.ticker === t.ticker);
-                    const curPrice = etf ? (Number(etf.price || etf.latestPrice) || costPrice) : costPrice;
-                    currentVal += shares * curPrice;
-                });
-                if (currentVal > 0) {
-                    portfolioValue = Math.round(currentVal);
-                    contributions = Math.round(totalCost);
-                    todayPnlZar = Math.round(portfolioValue * 0.0050); // Daily move estimate based on holdings
-                    ytdReturnPct = totalCost > 0 ? Number(((currentVal - totalCost) / totalCost * 100).toFixed(2)) : 8.42;
+        if (rawTxs) {
+            try {
+                const txs = JSON.parse(rawTxs);
+                if (Array.isArray(txs) && txs.length > 0) {
+                    let totalCost = 0;
+                    let currentVal = 0;
+                    txs.forEach(t => {
+                        const shares = Number(t.shares || t.units || t.qty || 0);
+                        const costPrice = Number(t.price || 0);
+                        totalCost += shares * costPrice;
+                        const etf = allEtfs.find(e => e.ticker === t.ticker);
+                        const curPrice = etf ? (Number(etf.price || etf.latestPrice) || costPrice) : costPrice;
+                        currentVal += shares * curPrice;
+                    });
+                    if (currentVal > 0) {
+                        portfolioValue = Math.round(currentVal);
+                        contributions = Math.round(totalCost);
+                        todayPnlZar = Math.round(portfolioValue * 0.0050); // Daily move estimate based on holdings
+                        ytdReturnPct = totalCost > 0 ? Number(((currentVal - totalCost) / totalCost * 100).toFixed(2)) : 8.42;
+                    }
                 }
-            }
-        } catch (e) {}
-    }
+            } catch (e) {}
+        }
 
-    const health = calculatePortfolioHealth(allocations);
-    annualIncomeZar = Math.round(portfolioValue * (health.metricsSummary.weightedYield / 100));
+        const health = calculatePortfolioHealth(allocations);
+        const weightedYield = health.metricsSummary?.weightedYield || 0;
+        annualIncomeZar = Math.round(portfolioValue * (weightedYield / 100));
 
     container.innerHTML = `
         <div class="command-centre-wrapper" style="display: flex; flex-direction: column; gap: 20px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
@@ -262,12 +267,12 @@ export function renderCommandCentreView() {
 
                         <!-- Progress Bars for Components -->
                         <div style="display: flex; flex-direction: column; gap: 9px; width: 100%; box-sizing: border-box;">
-                            ${renderFactorBar("Diversification", health.components.diversification.score, health.components.diversification.value)}
-                            ${renderFactorBar("Concentration", health.components.concentration.score, health.components.concentration.value)}
-                            ${renderFactorBar("Cost Efficiency", health.components.costEfficiency.score, health.components.costEfficiency.value)}
-                            ${renderFactorBar("Risk-Adjusted", health.components.riskQuality.score, health.components.riskQuality.value)}
-                            ${renderFactorBar("Income Yield", health.components.incomeYield.score, health.components.incomeYield.value)}
-                            ${renderFactorBar("Geographic", health.components.geographicBalance.score, health.components.geographicBalance.value)}
+                            ${renderFactorBar("Diversification", health.components?.diversification?.score || 0, health.components?.diversification?.value || "N/A")}
+                            ${renderFactorBar("Concentration", health.components?.concentration?.score || 0, health.components?.concentration?.value || "N/A")}
+                            ${renderFactorBar("Cost Efficiency", health.components?.costEfficiency?.score || 0, health.components?.costEfficiency?.value || "N/A")}
+                            ${renderFactorBar("Risk-Adjusted", health.components?.riskQuality?.score || 0, health.components?.riskQuality?.value || "N/A")}
+                            ${renderFactorBar("Income Yield", health.components?.incomeYield?.score || 0, health.components?.incomeYield?.value || "N/A")}
+                            ${renderFactorBar("Geographic", health.components?.geographicBalance?.score || 0, health.components?.geographicBalance?.value || "N/A")}
                         </div>
                     </div>
 
@@ -280,7 +285,7 @@ export function renderCommandCentreView() {
                             </h4>
                         </div>
                         
-                        ${health.recommendations.map(rec => `
+                        ${(health.recommendations || []).map(rec => `
                             <div style="margin-bottom: 10px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.04); width: 100%; box-sizing: border-box; overflow: hidden;">
                                 <div style="font-size: 11.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px; word-break: break-word;">
                                     ${rec.title}
@@ -289,8 +294,8 @@ export function renderCommandCentreView() {
                                     ${rec.desc}
                                 </div>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button type="button" onclick="window.switchTabTo('${rec.actionTab}')" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
-                                        ${rec.actionText}
+                                    <button type="button" onclick="window.switchTabTo('${rec.actionTab || 'portfolios'}')" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
+                                        ${rec.actionText || 'Action'}
                                     </button>
                                     <button type="button" onclick="window.switchTabTo('optimizer')" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 10px; font-weight: 600; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
                                         Simulate Change
@@ -365,24 +370,47 @@ export function renderCommandCentreView() {
 
     // Render the chart
     renderCommandChart();
+    } catch (renderErr) {
+        console.error("[CommandCentre] Render error:", renderErr);
+        container.innerHTML = `
+            <div style="padding: 30px; text-align: center; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 12px; margin: 20px 0;">
+                <i data-lucide="alert-triangle" style="width: 36px; height: 36px; color: #ef4444; margin-bottom: 12px;"></i>
+                <h3 style="color: #ef4444; margin: 0 0 8px 0; font-size: 18px;">Command Centre Initialization</h3>
+                <p style="color: var(--text-muted); font-size: 13px; max-width: 500px; margin: 0 auto 16px auto;">
+                    We encountered an issue preparing the portfolio analytics dashboard.
+                </p>
+                <div style="display: flex; justify-content: center; gap: 10px;">
+                    <button type="button" onclick="window.resetCommandPortfolioToDefault()" class="action-btn" style="background: var(--accent); color: #000; font-weight: 700; padding: 8px 16px; border-radius: 8px;">
+                        Reset to Core 4-ETF Model
+                    </button>
+                    <button type="button" onclick="window.renderCommandCentreView()" class="action-btn" style="background: rgba(255,255,255,0.08); color: var(--text-primary); font-weight: 600; padding: 8px 16px; border-radius: 8px;">
+                        Retry
+                    </button>
+                </div>
+            </div>
+        `;
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+    }
 }
 
-function renderFactorBar(label, score, valueText) {
+function renderFactorBar(label, score = 0, valueText = "N/A") {
     let barColor = "#10b981";
-    if (score < 60) barColor = "#ef4444";
-    else if (score < 75) barColor = "#f59e0b";
+    const numScore = Number(score) || 0;
+    if (numScore <= 0) barColor = "var(--text-muted)";
+    else if (numScore < 60) barColor = "#ef4444";
+    else if (numScore < 75) barColor = "#f59e0b";
 
     return `
         <div style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box;">
             <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; gap: 6px;">
                 <span style="color: var(--text-secondary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${label}</span>
                 <div style="display: flex; align-items: baseline; gap: 3px; flex-shrink: 0;">
-                    <span style="color: ${barColor}; font-weight: 800; font-size: 11.5px; font-family: 'Outfit', sans-serif;">${score}</span>
+                    <span style="color: ${barColor}; font-weight: 800; font-size: 11.5px; font-family: 'Outfit', sans-serif;">${numScore}</span>
                     <span style="font-size: 9px; color: var(--text-muted); font-weight: 600;">/100</span>
                 </div>
             </div>
             <div style="width: 100%; height: 5px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden;">
-                <div style="width: ${score}%; height: 100%; background: ${barColor}; border-radius: 4px; transition: width 0.3s ease;"></div>
+                <div style="width: ${numScore}%; height: 100%; background: ${barColor}; border-radius: 4px; transition: width 0.3s ease;"></div>
             </div>
             <div style="font-size: 9px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${valueText}">
                 ${valueText}
@@ -400,9 +428,13 @@ function renderCommandChart() {
         commandChartInstance = null;
     }
 
-    const allEtfs = window.etfs || state.etfs || [];
-    const allocations = state.customAllocations || { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
-    const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
+    try {
+        const allEtfs = window.etfs || state.etfs || [];
+        const hasCustomAllocations = state.customAllocations && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0;
+        const allocations = hasCustomAllocations 
+            ? state.customAllocations 
+            : { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+        const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
 
     const totalWeight = tickers.reduce((s, t) => s + Number(allocations[t]), 0) || 100;
     const len = activeTimeframeDays;
@@ -610,6 +642,9 @@ function renderCommandChart() {
             }
         }
     });
+    } catch (chartErr) {
+        console.warn("[CommandCentre] Chart rendering warning:", chartErr);
+    }
 }
 
 // Global reset to standard flagship 4-ETF benchmark portfolio

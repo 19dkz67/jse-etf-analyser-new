@@ -2121,8 +2121,9 @@ Schema:
                     <p>No assets in your portfolio yet. Add an ETF from the dropdown above to start structuring your allocations!</p>
                 </div>
             `;
-            lucide.createIcons();
-            customWeightChartBars.innerHTML = "";
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            const bars = document.getElementById("custom-weight-chart-bars");
+            if (bars) bars.innerHTML = "";
             return;
         }
 
@@ -2241,7 +2242,8 @@ Schema:
         renderCustomDonutChart(customAllocations);
 
         // Render weight bar visualisers
-        customWeightChartBars.innerHTML = "";
+        const bars = document.getElementById("custom-weight-chart-bars");
+        if (bars) bars.innerHTML = "";
 
         tickers.forEach(ticker => {
             const etf = etfs.find(e => e.ticker === ticker);
@@ -2260,7 +2262,7 @@ Schema:
             if (etf.risk === "Medium") medRiskCount += weight;
 
             // Generate a mini vertical bar for weight comparison
-            if (weight > 0) {
+            if (weight > 0 && bars) {
                 const barCol = document.createElement("div");
                 barCol.className = "weight-bar-col";
                 // Scale weight (0-100) to height in pixels (0-160px) to fit beautifully inside the 200px container
@@ -2269,14 +2271,17 @@ Schema:
                     <div class="weight-bar-visual" style="height: ${barHeight}px;"></div>
                     <span class="weight-bar-ticker">${ticker}</span>
                 `;
-                customWeightChartBars.appendChild(barCol);
+                bars.appendChild(barCol);
             }
         });
 
         // Set visual elements
-        customAllocatedVal.textContent = `${totalAllocated}%`;
-        customTer.textContent = `${weightedTer.toFixed(2)}%`;
-        customYield.textContent = `${weightedYield.toFixed(2)}%`;
+        const elAlloc = document.getElementById("custom-allocated-val");
+        const elTer = document.getElementById("custom-ter");
+        const elYield = document.getElementById("custom-yield");
+        if (elAlloc) elAlloc.textContent = `${totalAllocated}%`;
+        if (elTer) elTer.textContent = `${weightedTer.toFixed(2)}%`;
+        if (elYield) elYield.textContent = `${weightedYield.toFixed(2)}%`;
 
         // Estimate custom risk levels
         let customRisk = "Low";

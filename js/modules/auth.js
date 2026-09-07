@@ -504,6 +504,7 @@ export function updatePortfolioSwitcherUI() {
             if (window.renderCustomSliders) window.renderCustomSliders();
             if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
             if (window.runPortfolioBacktest) window.runPortfolioBacktest();
+            if (window.renderCommandCentreView) window.renderCommandCentreView();
             showToast(`Switched active portfolio to: ${state.activeUserPortfolio?.portfolio_name || 'Selected'}`, 'info');
         });
     });

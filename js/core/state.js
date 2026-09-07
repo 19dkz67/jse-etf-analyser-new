@@ -145,9 +145,18 @@ export function setActiveUserPortfolio(portfolioId) {
         if (found.allocations && Object.keys(found.allocations).length > 0) {
             state.customAllocations = { ...found.allocations };
             window.customAllocations = state.customAllocations;
+        } else {
+            state.customAllocations = {};
+            window.customAllocations = state.customAllocations;
         }
         notify("activeUserPortfolio");
         notify("customAllocations");
+        if (typeof window !== "undefined" && window.renderCommandCentreView) {
+            const cmdPanel = document.getElementById("command-centre-panel");
+            if (cmdPanel && !cmdPanel.classList.contains("hide")) {
+                window.renderCommandCentreView();
+            }
+        }
     }
 }
 

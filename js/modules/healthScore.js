@@ -36,7 +36,64 @@ export function calculatePortfolioHealth(customAllocations) {
             statusText: "No Holdings",
             statusColor: "var(--text-muted)",
             letterGrade: "N/A",
-            components: {},
+            components: {
+                diversification: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.diversification,
+                    value: "0 Asset Classes",
+                    interpretation: "No holdings configured",
+                    formula: "Asset Class Coverage + Effective Underlying Companies Count"
+                },
+                concentration: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.concentration,
+                    value: "No Holdings",
+                    interpretation: "No holdings configured",
+                    formula: "Penalised if any underlying equity exceeds 10% effective portfolio weight"
+                },
+                costEfficiency: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.costEfficiency,
+                    value: "0.00% TER",
+                    interpretation: "No holdings configured",
+                    formula: "Weighted Average Total Expense Ratio against low-cost JSE index baseline"
+                },
+                riskQuality: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.riskQuality,
+                    value: "0.0% Volatility",
+                    interpretation: "No holdings configured",
+                    formula: "Annualised portfolio standard deviation of returns against 14% benchmark"
+                },
+                incomeYield: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.incomeYield,
+                    value: "0.00% Yield",
+                    interpretation: "No holdings configured",
+                    formula: "Trailing 12-month weighted historical dividend distribution rate"
+                },
+                geographicBalance: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.geographicBalance,
+                    value: "0% SA / 0% Global",
+                    interpretation: "No holdings configured",
+                    formula: "Balance of ZAR-denominated domestic securities vs offshore foreign currency assets"
+                },
+                sectorBalance: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.sectorBalance,
+                    value: "0 Funds",
+                    interpretation: "No holdings configured",
+                    formula: "Sector dispersion index across financials, mining, technology and bonds"
+                },
+                liquidity: {
+                    score: 0,
+                    weight: HEALTH_WEIGHTS.liquidity,
+                    value: "N/A",
+                    interpretation: "No holdings configured",
+                    formula: "Constituent average trade turnover and liquidity provider density"
+                }
+            },
             recommendations: [
                 {
                     type: "empty",
