@@ -4,7 +4,7 @@
  * Wraps Chart.js and manages the single canvas instance on #performanceChart.
  */
 
-import { state } from '../core/state.js';
+import { state, isTickerInWatchlist } from '../core/state.js';
 import { generateTradingDates } from '../core/utils.js';
 
 // ─── Colour Palette ─────────────────────────────────────────────────────────
@@ -60,10 +60,12 @@ export function updateComparisonChips() {
 
     state.selectedEtfs.forEach((ticker, index) => {
         const chip = document.createElement("div");
-        chip.className = "compare-chip";
+        const isWatched = typeof isTickerInWatchlist === 'function' && isTickerInWatchlist(ticker);
+        chip.className = `compare-chip ${isWatched ? 'is-watching-chip' : ''}`;
         chip.innerHTML = `
             <span class="compare-chip-color" style="background-color: ${chartColors[index % chartColors.length]}"></span>
-            <span>${ticker}</span>
+            ${isWatched ? '<i data-lucide="star" style="width:11px; height:11px; fill:#f59e0b; color:#f59e0b; margin-right: 2px;"></i>' : ''}
+            <span style="${isWatched ? 'color: #f59e0b; font-weight: 700;' : ''}">${ticker}</span>
             <button class="compare-chip-close" data-ticker="${ticker}">
                 <i data-lucide="x" style="width:10px; height:10px;"></i>
             </button>

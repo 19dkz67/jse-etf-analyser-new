@@ -1,6 +1,7 @@
 import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded } from "../core/db.js";
 import { generateTradingDates } from "../core/utils.js";
+import { startGuestPortfolioTutorial, closeGuestPortfolioTutorial } from "./guestTutorial.js";
 
 // Active states
 let activeBacktestAllocations = { "STX40": 30, "STX500": 30, "STXWDM": 20, "GLD": 20 };
@@ -1931,6 +1932,28 @@ export const GLOSSARY_CATEGORIES = [
 
 export const GLOSSARY_TERMS = [
     {
+        id: 'guest-sandbox',
+        term: 'Guest Sandbox (Local Storage)',
+        category: 'portfolio',
+        shortDesc: 'A client-side environment where portfolio models, watchlists, and backtests run entirely in browser memory (localStorage) without an account.',
+        definition: 'The guest sandbox allows unregistered users to immediately research 142+ JSE ETFs, compile custom multi-asset allocations, and compute real-time risk metrics. All allocations and watchlists are persisted locally without cookies or servers.',
+        whyItMatters: 'Enables zero-friction investment strategy testing without requiring an email, credentials, or credit card.',
+        example: 'A guest creates a 50% STX40 / 50% SYG500 custom model in the builder. The allocation lives securely in browser localStorage and can be converted to a cloud vault later.',
+        relatedTerms: ['Cloud Portfolio Vault', 'Portfolio Builder', 'Backtesting'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'cloud-vault',
+        term: 'Cloud Portfolio Vault',
+        category: 'portfolio',
+        shortDesc: 'A permanent cloud-synchronized database vault backed by Supabase that preserves portfolio holdings across all devices.',
+        definition: 'When converting from a guest sandbox to a registered user, the system packages client-side allocations and transactions and migrates them directly into a Supabase Cloud Vault with zero data loss.',
+        whyItMatters: 'Prevents data loss when switching computers or clearing browser history, while unlocking multi-portfolio tracking and automated trade logging.',
+        example: 'Clicking "Save Your Work" during sign-up uploads your guest 50/50 model directly into your account as your primary default portfolio vault.',
+        relatedTerms: ['Guest Sandbox', 'Asset Allocation', 'Rebalancing'],
+        difficulty: 'intermediate'
+    },
+    {
         id: 'etf',
         term: 'ETF (Exchange Traded Fund)',
         category: 'etf',
@@ -2245,6 +2268,22 @@ export const CORE_BASICS = [
 
 export const FEATURE_GUIDES = [
     {
+        id: 'guide-guest-portfolio',
+        title: 'Guest Portfolio & Cloud Migration',
+        targetTab: 'portfolios',
+        icon: 'layers',
+        summary: 'Build custom ETF portfolios in your browser sandbox without an account, then migrate seamlessly to cloud sync with zero data loss.',
+        isInteractiveTutorial: true,
+        keywords: ['guest', 'sandbox', 'offline', 'migration', 'save your work', 'without account', 'portfolio builder', 'zero loss', 'convert'],
+        steps: [
+            'Launch into the Local Sandbox: build and test portfolios directly in browser memory without credentials.',
+            'Research and star leading JSE ETFs (e.g., STX40, SYG500, GLD) to your persistent browser watchlist.',
+            'Assemble custom models with interactive allocation sliders, real-time fee (TER) and dividend yield math.',
+            'Run full historical backtests to compute CAGR, Sharpe ratio, and drawdowns stored in client-side state.',
+            'Convert to an account anytime using the automated "Save Your Work" modal to migrate sandbox data to your Cloud Vault.'
+        ]
+    },
+    {
         id: 'guide-explorer',
         title: 'ETF Explorer',
         targetTab: 'registry',
@@ -2401,7 +2440,19 @@ export const LEARNING_PATHS = [
             { id: 'l8', title: 'How Correlation Shapes Portfolio Stability', refTerm: 'correlation' },
             { id: 'l9', title: 'Using the Portfolio Builder to Create Allocations', refGuide: 'guide-builder' },
             { id: 'l10', title: 'Backtesting Your Allocation Over Past Market Cycles', refGuide: 'guide-backtester' },
-            { id: 'l11', title: 'Rebalancing: Maintaining Discipline Over Time', refTerm: 'rebalancing' }
+            { id: 'l11', title: 'Rebalancing: Maintaining Discipline Over Time', refTerm: 'rebalancing' },
+            { id: 'l-guest', title: 'Guest Sandbox & Zero-Loss Cloud Migration', refGuide: 'guide-guest-portfolio' }
+        ]
+    },
+    {
+        id: 'path-guest',
+        title: 'Guest to Cloud Mastery',
+        subtitle: 'From sandbox experimentation to permanent cloud sync',
+        icon: 'layers',
+        lessons: [
+            { id: 'lg1', title: 'Local Sandbox Architecture: Zero-Login State', refTerm: 'guest-sandbox' },
+            { id: 'lg2', title: 'Interactive Guest Portfolio Tutorial Simulator', refGuide: 'guide-guest-portfolio' },
+            { id: 'lg3', title: 'Zero-Data-Loss Migration into Supabase Cloud Vault', refTerm: 'cloud-vault' }
         ]
     },
     {
@@ -2572,6 +2623,7 @@ export function renderHelpCenter(contextHint = null) {
                     <div>
                         <span style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:6px; text-align:center;">Popular Searches:</span>
                         <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="help-query-chip" data-query="guest" style="background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.3); color:var(--accent); font-size:10.5px; padding:3px 10px; border-radius:50px; cursor:pointer; font-family:inherit; font-weight:700;">★ Guest Sandbox</button>
                             <button type="button" class="help-query-chip" data-query="TER" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">What is TER?</button>
                             <button type="button" class="help-query-chip" data-query="Sharpe" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Sharpe Ratio</button>
                             <button type="button" class="help-query-chip" data-query="correlation" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Correlation</button>
@@ -2579,6 +2631,31 @@ export function renderHelpCenter(contextHint = null) {
                             <button type="button" class="help-query-chip" data-query="optimizer" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Optimizer</button>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- FEATURED INTERACTIVE TUTORIAL: GUEST PORTFOLIO & CLOUD MIGRATION -->
+            <div class="glass-box" style="padding: 18px 22px; display:flex; justify-content:space-between; align-items:center; background: linear-gradient(135deg, rgba(0, 242, 254, 0.08) 0%, rgba(168, 85, 247, 0.1) 100%); border: 1px solid rgba(0, 242, 254, 0.3) !important; border-radius: var(--radius-md); gap: 16px; flex-wrap: wrap;">
+                <div style="display:flex; align-items:center; gap: 16px; min-width: 280px; flex: 1;">
+                    <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i data-lucide="layers" style="width: 22px; height: 22px; color: var(--accent);"></i>
+                    </div>
+                    <div>
+                        <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 4px;">
+                            <span style="font-size: 9px; font-weight: 800; color: #22c55e; text-transform: uppercase; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); padding: 2px 8px; border-radius: 50px;">Interactive Masterclass</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">&bull; 5 Interactive Stages</span>
+                        </div>
+                        <h3 style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 2px 0;">Guest Sandbox to Cloud Migration Simulator</h3>
+                        <p style="font-size: 11.5px; color: var(--text-secondary); margin: 0; line-height: 1.4;">Master how to research 142+ JSE ETFs, build custom models with sliders, run local backtests, and migrate with zero data loss.</p>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap: 10px;">
+                    <button type="button" id="btn-launch-guest-tutorial-hero" onclick="if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="background: var(--accent-gradient); color: var(--bg-main); font-weight: 800; font-size: 12px; padding: 10px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0, 242, 254, 0.3); transition: var(--transition); white-space: nowrap;">
+                        <i data-lucide="play-circle" style="width: 15px; height: 15px;"></i> Launch Interactive Tutorial &rarr;
+                    </button>
+                    <button type="button" onclick="window.openHelpDrawer('guide-guest-portfolio', 'feature');" style="background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); font-size: 11.5px; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer; white-space: nowrap;">
+                        Read Guide &rarr;
+                    </button>
                 </div>
             </div>
 
@@ -2690,9 +2767,15 @@ export function renderHelpCenter(contextHint = null) {
                                 <button type="button" onclick="window.openHelpDrawer('${guide.id}', 'feature')" style="background:transparent; border:none; color:var(--accent); font-size:11px; font-weight:700; cursor:pointer; padding:0; font-family:inherit;">
                                     Step-by-step Guide &rarr;
                                 </button>
-                                <button type="button" onclick="window.switchTabTo('${guide.targetTab}')" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:4px; cursor:pointer; font-family:inherit;">
-                                    Open Tool
-                                </button>
+                                ${guide.isInteractiveTutorial ? `
+                                    <button type="button" onclick="if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:#22c55e; font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:4px; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:4px;">
+                                        <i data-lucide="play" style="width:10px; height:10px;"></i> Tutorial
+                                    </button>
+                                ` : `
+                                    <button type="button" onclick="window.switchTabTo('${guide.targetTab}')" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:4px; cursor:pointer; font-family:inherit;">
+                                        Open Tool
+                                    </button>
+                                `}
                             </div>
                         </div>
                     `).join('')}
@@ -2868,7 +2951,8 @@ function handleHelpSearch(query) {
     // Match feature guides
     const matchedGuides = FEATURE_GUIDES.filter(g =>
         g.title.toLowerCase().includes(query) ||
-        g.summary.toLowerCase().includes(query)
+        g.summary.toLowerCase().includes(query) ||
+        (g.keywords && g.keywords.some(k => k.toLowerCase().includes(query)))
     );
 
     // Match basics
@@ -3053,7 +3137,12 @@ export function openHelpDrawer(itemId, type = 'glossary') {
                         ${guide.steps.map(step => `<li>${step}</li>`).join('')}
                     </ol>
                 </div>
-                <div style="margin-top:10px;">
+                <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+                    ${guide.isInteractiveTutorial ? `
+                        <button type="button" onclick="window.closeHelpDrawer(); if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="width:100%; background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#fff; font-weight:800; font-size:12px; padding:10px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 14px rgba(16, 185, 129, 0.3);">
+                            <i data-lucide="play-circle" style="width:14px; height:14px;"></i> Start Interactive 5-Stage Tutorial &rarr;
+                        </button>
+                    ` : ''}
                     <button type="button" onclick="window.closeHelpDrawer(); window.switchTabTo('${guide.targetTab}');" style="width:100%; background:var(--accent-gradient); color:var(--bg-main); font-weight:800; font-size:12px; padding:10px; border-radius:var(--radius-sm); border:none; cursor:pointer;">
                         Launch ${guide.title} &rarr;
                     </button>
@@ -3440,3 +3529,5 @@ window.closeHelpDrawer = closeHelpDrawer;
 window.startGuidedTour = startGuidedTour;
 window.stopGuidedTour = stopGuidedTour;
 window.initHelpModule = initHelpModule;
+window.startGuestPortfolioTutorial = startGuestPortfolioTutorial;
+window.closeGuestPortfolioTutorial = closeGuestPortfolioTutorial;

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -287,11 +287,11 @@
                 </nav>
 
                 <div class="sidebar-footer">
-                    <div class="sidebar-status-badge" id="sidebar-live-status">
-                        <span class="pulse-dot" style="background-color: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);"></span>
+                    <div class="sidebar-status-badge" id="sidebar-live-status" title="Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: 04 Sep 2026.">
+                        <span class="eod-dot" style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); display: inline-block;"></span>
                         <div class="status-text-group">
-                            <span class="status-primary" style="font-weight: 700; color: #10b981; font-size: 11px; display: flex; align-items: center; gap: 4px;">Data Live</span>
-                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">142 ETFs &middot; Updated today</span>
+                            <span class="status-primary" style="font-weight: 700; color: #f59e0b; font-size: 11px; display: flex; align-items: center; gap: 4px;">Data Not Live (EOD)</span>
+                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">142 ETFs &middot; Updated: 04 Sep 2026</span>
                         </div>
                     </div>
                 </div>
@@ -355,34 +355,6 @@
                 <!-- --- ETF TICKER TAPE --- -->
                 <div class="ticker-wrap">
                     <div class="ticker-content" id="etf-ticker-content"></div>
-                </div>
-
-                <!-- --- ONBOARDING QUICK-START MICRO-BANNER --- -->
-                <div id="onboarding-micro-banner" class="onboarding-micro-banner hide">
-                    <div class="onboarding-banner-left">
-                        <div class="onboarding-sparkle-icon">
-                            <i data-lucide="sparkles" style="width: 12px; height: 12px; color: #a855f7;"></i>
-                        </div>
-                        <div class="onboarding-banner-text">
-                            <span class="onboarding-banner-title">Welcome to JSE ETF Analyzer</span>
-                            <span class="onboarding-banner-divider">•</span>
-                            <span class="onboarding-banner-sub">Guest Sandbox Active</span>
-                        </div>
-                    </div>
-                    <div class="onboarding-chips-cluster">
-                        <button type="button" class="onboarding-action-chip" id="chip-explore-top40" title="Explore predefined core market portfolios">
-                            <i data-lucide="pie-chart" style="width: 11px; height: 11px; color: #00f2fe;"></i> Top 40 Core Model
-                        </button>
-                        <button type="button" class="onboarding-action-chip" id="chip-build-custom" title="Construct and backtest a custom allocation">
-                            <i data-lucide="sliders" style="width: 11px; height: 11px; color: #a855f7;"></i> Build 3-Fund Portfolio
-                        </button>
-                        <button type="button" class="onboarding-action-chip" id="chip-audit-overlap" title="Audit underlying stock overlaps across the ETF universe">
-                            <i data-lucide="layers" style="width: 11px; height: 11px; color: #34d399;"></i> Audit 36-ETF Overlaps
-                        </button>
-                        <button type="button" class="onboarding-dismiss-btn" id="btn-dismiss-onboarding" title="Dismiss banner">
-                            <i data-lucide="x" style="width: 12px; height: 12px;"></i>
-                        </button>
-                    </div>
                 </div>
 
         <!-- --- MAIN DASHBOARD CONTAINER --- -->

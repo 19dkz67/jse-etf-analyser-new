@@ -571,17 +571,22 @@ window.trackerSqlCode = trackerSqlCode;
                     setProgress(90, "Aligning JSE trading calendars and computing indices...");
 
                     // Align the chart's date labels anchor to the latest date found in the database
-                    const todayStr = new Date().toISOString().split('T')[0];
-                    let maxDateFound = todayStr;
+                    let maxDateFound = null;
                     if (pricesData && pricesData.length > 0) {
                         for (let i = 0; i < pricesData.length; i++) {
                             const d = pricesData[i].trading_date;
-                            if (d && d > maxDateFound) maxDateFound = d;
+                            if (d && (!maxDateFound || d > maxDateFound)) maxDateFound = d;
                         }
+                    }
+                    if (!maxDateFound) {
+                        maxDateFound = "2026-09-04";
                     }
                     window.chartAnchorDate = maxDateFound;
                     state.chartAnchorDate = maxDateFound;
+                    window.latestDataDate = maxDateFound;
+                    state.latestDataDate = maxDateFound;
                     console.log(`[date] Chart calendar anchor dynamically aligned to latest DB date: ${maxDateFound}`);
+                    if (typeof updateSidebarDataStatus === "function") updateSidebarDataStatus(maxDateFound);
 
                     // Index holdings by ETF ticker first for O(1) lookup
                     const holdingsMap = {};
@@ -884,10 +889,7 @@ window.trackerSqlCode = trackerSqlCode;
             if (aKeyInput) aKeyInput.value = savedKey;
         }
 
-        const statusCountEl = document.getElementById("sidebar-etf-count-status");
-        if (statusCountEl && window.etfs && window.etfs.length > 0) {
-            statusCountEl.textContent = `${window.etfs.length} ETFs · Updated today`;
-        }
+        if (typeof updateSidebarDataStatus === "function") updateSidebarDataStatus();
 
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
         sessionStorage.setItem("jse_initialized", "true");
@@ -2219,75 +2221,7 @@ window.trackerSqlCode = trackerSqlCode;
     }
 
     function initOnboardingMicroBanner() {
-        const banner = document.getElementById("onboarding-micro-banner");
-        if (!banner) return;
-
-        const isDismissed = localStorage.getItem("jse_onboarding_dismissed") === "true";
-        if (!isDismissed) {
-            banner.classList.remove("hide");
-        }
-
-        const btnDismiss = document.getElementById("btn-dismiss-onboarding");
-        if (btnDismiss) {
-            btnDismiss.addEventListener("click", () => {
-                banner.classList.add("hide");
-                localStorage.setItem("jse_onboarding_dismissed", "true");
-            });
-        }
-
-        const chipTop40 = document.getElementById("chip-explore-top40");
-        if (chipTop40) {
-            chipTop40.addEventListener("click", (e) => {
-                e.preventDefault();
-                history.pushState({ tab: 'portfolios' }, '', 'portfolios.html');
-                if (typeof activateTabAndPanel === 'function') {
-                    activateTabAndPanel('portfolios');
-                } else {
-                    const mptTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
-                    if (mptTab) mptTab.click();
-                }
-                const aggTab = document.querySelector('.portfolio-tab[data-portfolio="aggressive"]');
-                if (aggTab) aggTab.click();
-            });
-        }
-
-        const chipCustom = document.getElementById("chip-build-custom");
-        if (chipCustom) {
-            chipCustom.addEventListener("click", (e) => {
-                e.preventDefault();
-                history.pushState({ tab: 'portfolios' }, '', 'portfolios.html');
-                if (typeof activateTabAndPanel === 'function') {
-                    activateTabAndPanel('portfolios');
-                } else {
-                    const mptTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
-                    if (mptTab) mptTab.click();
-                }
-                const customTab = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
-                if (customTab) customTab.click();
-            });
-        }
-
-        const chipOverlap = document.getElementById("chip-audit-overlap");
-        if (chipOverlap) {
-            chipOverlap.addEventListener("click", (e) => {
-                e.preventDefault();
-                // 1. Open the full in-app 36-ETF Overlap & Correlation Report Viewer Modal immediately
-                if (typeof showOverlapReportModal === 'function') {
-                    showOverlapReportModal(e);
-                } else if (window.showOverlapReportModal) {
-                    window.showOverlapReportModal(e);
-                } else {
-                    window.open('/overlap_report.pdf', '_blank');
-                }
-
-                // 2. Also ensure the underlying page activates the Overlap & Exposure panel
-                history.pushState({ tab: 'overlap' }, '', 'overlap.html');
-                if (typeof activateTabAndPanel === 'function') {
-                    activateTabAndPanel('overlap');
-                }
-                if (window.renderOverlapView) window.renderOverlapView();
-            });
-        }
+        // Quick-start onboarding banner removed per user preference
     }
 
     
@@ -3080,13 +3014,90 @@ window.applyChartTheme = function(theme) {
     }
 };
 
+// ─── Sidebar EOD Data Status Helper ──────────────────────────────────────────
+export function formatDataDate(isoDateStr) {
+    if (!isoDateStr) return "";
+    try {
+        const parts = isoDateStr.split("-");
+        if (parts.length === 3) {
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const m = parseInt(parts[1], 10) - 1;
+            const d = parseInt(parts[2], 10);
+            const y = parts[0];
+            if (m >= 0 && m < 12) {
+                return `${String(d).padStart(2, '0')} ${months[m]} ${y}`;
+            }
+        }
+        return new Date(isoDateStr + 'T12:00:00Z').toLocaleDateString("en-ZA", { day: '2-digit', month: 'short', year: 'numeric' });
+    } catch (e) {
+        return isoDateStr;
+    }
+}
+
+export function updateSidebarDataStatus(customDate) {
+    const badge = document.getElementById("sidebar-live-status");
+    if (!badge) return;
+
+    let lastDate = customDate || (state && state.latestDataDate) || window.latestDataDate;
+    if (!lastDate && window.pricesData && window.pricesData.length > 0) {
+        for (let i = 0; i < window.pricesData.length; i++) {
+            const d = window.pricesData[i].trading_date;
+            if (d && (!lastDate || d > lastDate)) lastDate = d;
+        }
+    }
+    if (!lastDate && window.etfs && window.etfs.length > 0) {
+        for (const etf of window.etfs) {
+            if (etf.historyDates && etf.historyDates.length > 0) {
+                const d = etf.historyDates[etf.historyDates.length - 1];
+                if (d && (!lastDate || d > lastDate)) lastDate = d;
+            }
+        }
+    }
+    if (!lastDate) {
+        lastDate = (state && state.chartAnchorDate) || "2026-09-04";
+    }
+
+    if (state) state.latestDataDate = lastDate;
+    window.latestDataDate = lastDate;
+
+    const formattedDate = formatDataDate(lastDate);
+    const count = (window.etfs && window.etfs.length) || 142;
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const primaryColor = isLight ? '#C97816' : '#f59e0b';
+
+    badge.setAttribute("title", `Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: ${formattedDate}.`);
+
+    const dotEl = badge.querySelector(".pulse-dot, .status-dot, .eod-dot");
+    if (dotEl) {
+        dotEl.className = "eod-dot";
+        dotEl.style.backgroundColor = primaryColor;
+        dotEl.style.boxShadow = isLight ? "0 0 6px rgba(201, 120, 22, 0.35)" : "0 0 6px rgba(245, 158, 11, 0.4)";
+    }
+
+    const primaryEl = badge.querySelector(".status-primary");
+    if (primaryEl) {
+        primaryEl.style.color = primaryColor;
+        primaryEl.textContent = "Data Not Live (EOD)";
+    }
+
+    const secondaryEl = badge.querySelector(".status-secondary, #sidebar-etf-count-status");
+    if (secondaryEl) {
+        secondaryEl.textContent = `${count} ETFs · Updated: ${formattedDate}`;
+    }
+}
+window.formatDataDate = formatDataDate;
+window.updateSidebarDataStatus = updateSidebarDataStatus;
+
 /* Set chart defaults on initial load */
 (function() {
     var theme = document.documentElement.getAttribute('data-theme') || 'dark';
     if (window.Chart) window.applyChartTheme(theme);
+    updateSidebarDataStatus();
     document.addEventListener('DOMContentLoaded', function() {
         if (window.Chart) window.applyChartTheme(
             document.documentElement.getAttribute('data-theme') || 'dark'
         );
+        updateSidebarDataStatus();
     });
 })();
+

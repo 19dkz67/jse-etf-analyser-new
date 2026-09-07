@@ -1760,7 +1760,7 @@ const server = http.createServer(async (req, res) => {
                         ticker: payload.ticker,
                         notes: payload.notes || ''
                     };
-                    const { data, error } = await supabaseAdmin.from('user_watchlist_items').upsert(itemData).select();
+                    const { data, error } = await supabaseAdmin.from('user_watchlist_items').upsert(itemData, { onConflict: 'watchlist_id,ticker' }).select();
                     if (error) throw error;
                     sendJson(req, res, 200, { success: true, item: data ? data[0] : itemData });
                 } else if (payload.action === 'remove_item') {

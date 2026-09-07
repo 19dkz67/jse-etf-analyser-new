@@ -177,6 +177,13 @@ export async function loadUserWorkspaceData() {
         setActiveUserPortfolio(defaultP.portfolio_id || defaultP.id);
 
         state.userWatchlists = watchlists || [];
+        if (state.userWatchlists.length === 0) {
+            state.userWatchlists = [{
+                watchlist_id: 'default-watchlist',
+                name: 'My Watchlist',
+                items: []
+            }];
+        }
         state.savedAnalyses = analyses || [];
         if (preferences) {
             state.userPreferences = { ...state.userPreferences, ...preferences };
@@ -193,6 +200,7 @@ export async function loadUserWorkspaceData() {
     updateSyncIndicatorUI();
     updatePortfolioSwitcherUI();
     updateAuthUI();
+    updateWatchlistStarButtons();
 }
 
 // ─── BUILD DEFAULT PROFILE OBJECT ─────────────────────────────────────────
@@ -538,8 +546,8 @@ function toggleUserMenuDropdown() {
     const firstName = state.userProfile?.first_name || "Investor";
 
     menu.innerHTML = `
-        <div class="user-menu-header" style="padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.08);">
-            <div style="font-size: 13px; font-weight: 700; color: #fff;">${firstName}</div>
+        <div class="user-menu-header" style="padding: 10px 16px; border-bottom: 1px solid var(--border-color);">
+            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${firstName}</div>
             <div style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis;">${email}</div>
         </div>
         <div class="user-menu-links" style="display: flex; flex-direction: column; padding: 6px 0;">
@@ -551,7 +559,7 @@ function toggleUserMenuDropdown() {
             <button type="button" class="user-menu-item" id="um-preferences"><i data-lucide="sliders" style="width:13px;height:13px;"></i> Preferences</button>
             <button type="button" class="user-menu-item" id="um-export"><i data-lucide="download" style="width:13px;height:13px;"></i> Export My Data</button>
             <button type="button" class="user-menu-item" id="um-help" onclick="window.location.href='help.html'"><i data-lucide="help-circle" style="width:13px;height:13px;"></i> Help & Tutorials</button>
-            <div style="height: 1px; background: rgba(255,255,255,0.08); margin: 4px 0;"></div>
+            <div style="height: 1px; background: var(--border-color); margin: 4px 0;"></div>
             <button type="button" class="user-menu-item text-danger" id="um-delete-account"><i data-lucide="user-x" style="width:13px;height:13px;color:#ef4444;"></i> Delete My Account</button>
             <button type="button" class="user-menu-item text-danger" id="um-signout"><i data-lucide="log-out" style="width:13px;height:13px;color:#ef4444;"></i> Sign Out</button>
         </div>
@@ -997,7 +1005,7 @@ function injectWorkspaceModals() {
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 20px;">
                     <div>
                         <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 700;">Personal Investment Workspace</div>
-                        <h2 style="margin: 2px 0 4px; font-size: 22px; font-weight: 800; color: #fff;" id="hub-user-greeting">My Investment Workspace</h2>
+                        <h2 style="margin: 2px 0 4px; font-size: 22px; font-weight: 800; color: var(--text-primary);" id="hub-user-greeting">My Investment Workspace</h2>
                         <p style="margin: 0; font-size: 12px; color: var(--text-muted);">Secure multi-portfolio cloud vault synchronized with live JSE market feeds.</p>
                     </div>
                     <button type="button" class="action-btn" id="btn-hub-new-portfolio" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color:#000; font-weight:800; padding:8px 14px; border-radius:8px; font-size:12px;">+ Create Portfolio</button>
@@ -1005,36 +1013,50 @@ function injectWorkspaceModals() {
 
                 <!-- KPI Cards Summary -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 24px;">
-                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Portfolio Value</div>
-                        <div style="font-size: 18px; font-weight: 800; color: #fff; margin-top: 4px;" id="hub-kpi-val">R 125,430</div>
+                        <div style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-top: 4px;" id="hub-kpi-val">R 125,430</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Invested Capital</div>
-                        <div style="font-size: 18px; font-weight: 800; color: #fff; margin-top: 4px;" id="hub-kpi-invested">R 110,000</div>
+                        <div style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-top: 4px;" id="hub-kpi-invested">R 110,000</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Unrealised P&L</div>
                         <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;" id="hub-kpi-pl">+R 15,430</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Dividends</div>
                         <div style="font-size: 18px; font-weight: 800; color: #a855f7; margin-top: 4px;" id="hub-kpi-div">R 4,280</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Portfolio Return</div>
                         <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;" id="hub-kpi-return">+14.0%</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px;">
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Cash Available</div>
                         <div style="font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 4px;" id="hub-kpi-cash">R 15,000</div>
                     </div>
                 </div>
 
                 <!-- My Portfolios Grid -->
-                <div style="margin-bottom: 20px;">
-                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 12px;">My Portfolios</div>
+                <div style="margin-bottom: 24px;">
+                    <div style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px;">My Portfolios</div>
                     <div id="hub-portfolios-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;"></div>
+                </div>
+
+                <!-- My Watchlist Section -->
+                <div style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div style="font-size: 14px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                            <span>My Watchlist</span>
+                            <span id="hub-wl-count" style="font-size: 11px; font-weight: 600; color: var(--accent); background: rgba(0,242,254,0.1); padding: 2px 8px; border-radius: 10px;">0 tracked</span>
+                        </div>
+                        <button type="button" class="action-btn" id="btn-hub-manage-wl" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; padding: 4px 12px; border-radius: 6px; font-size: 11px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                            <i data-lucide="star" style="width: 12px; height: 12px; fill: #f59e0b;"></i> Manage Full Watchlist
+                        </button>
+                    </div>
+                    <div id="hub-watchlist-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;"></div>
                 </div>
             </div>
         </div>
@@ -1043,7 +1065,7 @@ function injectWorkspaceModals() {
         <div class="auth-modal-overlay hide" id="profile-modal" style="z-index: 10005;">
             <div class="auth-modal glass-box" style="max-width: 480px; padding: 26px;">
                 <button type="button" class="auth-close-btn" onclick="document.getElementById('profile-modal').classList.add('hide')">&times;</button>
-                <h3 style="margin: 0 0 16px; font-size: 18px; font-weight: 800; color: #fff;">My Profile</h3>
+                <h3 style="margin: 0 0 16px; font-size: 18px; font-weight: 800; color: var(--text-primary);">My Profile</h3>
                 <form id="form-user-profile" class="auth-form">
                     <div style="display: flex; gap: 10px;">
                         <div class="form-group" style="flex:1;">
@@ -1092,7 +1114,7 @@ function injectWorkspaceModals() {
                 
                 <!-- View Header -->
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                    <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #fff;" id="pm-modal-title">My Portfolios</h3>
+                    <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: var(--text-primary);" id="pm-modal-title">My Portfolios</h3>
                     <button type="button" class="action-btn" id="btn-pm-toggle-create" style="background:var(--accent); color:#000; font-weight:700; padding:4px 12px; border-radius:6px; font-size:11px;">+ Create Portfolio</button>
                 </div>
 
@@ -1130,7 +1152,7 @@ function injectWorkspaceModals() {
                     </div>
                     <div style="display:flex; gap:10px; margin-top:12px;">
                         <button type="submit" class="auth-submit-btn" style="flex:1;">Save Portfolio</button>
-                        <button type="button" class="action-btn" id="btn-pm-cancel-create" style="padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px;">Cancel</button>
+                        <button type="button" class="action-btn" id="btn-pm-cancel-create" style="padding:10px 14px; background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-primary); border-radius:8px;">Cancel</button>
                     </div>
                 </form>
             </div>
@@ -1138,17 +1160,33 @@ function injectWorkspaceModals() {
 
         <!-- 4. Watchlists Modal -->
         <div class="auth-modal-overlay hide" id="watchlist-modal" style="z-index: 10005;">
-            <div class="auth-modal glass-box" style="max-width: 560px; padding: 26px;">
+            <div class="auth-modal glass-box" style="max-width: 620px; width: 95%; padding: 26px;">
                 <button type="button" class="auth-close-btn" onclick="document.getElementById('watchlist-modal').classList.add('hide')">&times;</button>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                     <div>
-                        <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #fff;">My Watchlists</h3>
-                        <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-muted);">Track and monitor JSE ETFs across custom categories.</p>
+                        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #f59e0b; font-weight: 700;">Market Tracking Vault</div>
+                        <h3 style="margin: 2px 0 0; font-size: 18px; font-weight: 800; color: var(--text-primary);">My Watchlist</h3>
+                        <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-muted);">Real-time monitoring and valuation for your selected JSE ETFs.</p>
                     </div>
+                    <div id="wl-count-badge" style="font-size: 11px; font-weight: 700; color: #f59e0b; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); border-radius: 12px; padding: 3px 10px;">0 ETFs</div>
                 </div>
-                <!-- Watchlist Select Bar -->
-                <div style="display:flex; gap:8px; margin-bottom:14px;">
-                    <select id="wl-active-select" class="auth-input" style="flex:1; padding-left:12px;">
+
+                <!-- Quick Add ETF to Watchlist Bar -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin-bottom: 16px; display: flex; gap: 8px; align-items: center;">
+                    <div style="position: relative; flex: 1;">
+                        <select id="wl-add-ticker-select" class="auth-input" style="width: 100%; padding-left: 12px; font-size: 12px; height: 38px; cursor: pointer;">
+                            <option value="">-- Select an ETF to add to Watchlist --</option>
+                        </select>
+                    </div>
+                    <button type="button" class="action-btn" id="btn-wl-add-ticker" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color: #000; font-weight: 800; padding: 0 16px; border-radius: 8px; font-size: 12px; height: 38px; white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                        <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Add ETF
+                    </button>
+                </div>
+
+                <!-- Watchlist Category Select Bar -->
+                <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center;">
+                    <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Category:</span>
+                    <select id="wl-active-select" class="auth-input" style="flex:1; padding-left:12px; height:32px; font-size:11px;">
                         <option value="default">My Watchlist</option>
                         <option value="etfs_to_buy">ETFs to Buy</option>
                         <option value="income_etfs">Income ETFs</option>
@@ -1156,7 +1194,8 @@ function injectWorkspaceModals() {
                         <option value="high_growth">High Growth</option>
                     </select>
                 </div>
-                <div id="wl-items-list" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
+
+                <div id="wl-items-list" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto;"></div>
             </div>
         </div>
 
@@ -1164,7 +1203,7 @@ function injectWorkspaceModals() {
         <div class="auth-modal-overlay hide" id="saved-strategies-modal" style="z-index: 10005;">
             <div class="auth-modal glass-box" style="max-width: 580px; padding: 26px;">
                 <button type="button" class="auth-close-btn" onclick="document.getElementById('saved-strategies-modal').classList.add('hide')">&times;</button>
-                <h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 800; color: #fff;">Saved Strategies & Backtests</h3>
+                <h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 800; color: var(--text-primary);">Saved Strategies & Backtests</h3>
                 <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 16px;">Re-run and fine-tune your historical simulations and Modern Portfolio Theory optimizations.</p>
                 <div id="saved-strategies-list" style="display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto;"></div>
             </div>
@@ -1174,7 +1213,7 @@ function injectWorkspaceModals() {
         <div class="auth-modal-overlay hide" id="preferences-modal" style="z-index: 10005;">
             <div class="auth-modal glass-box" style="max-width: 480px; padding: 26px;">
                 <button type="button" class="auth-close-btn" onclick="document.getElementById('preferences-modal').classList.add('hide')">&times;</button>
-                <h3 style="margin: 0 0 16px; font-size: 18px; font-weight: 800; color: #fff;">Preferences</h3>
+                <h3 style="margin: 0 0 16px; font-size: 18px; font-weight: 800; color: var(--text-primary);">Preferences</h3>
                 <form id="form-user-preferences" class="auth-form">
                     <div class="form-group">
                         <label>Default Benchmark</label>
@@ -1199,7 +1238,7 @@ function injectWorkspaceModals() {
                     </div>
                     <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0;">
                         <div>
-                            <div style="font-size:12px; font-weight:600; color:#fff;">Automatic Dividend Reinvestment (DRIP)</div>
+                            <div style="font-size:12px; font-weight:600; color:var(--text-primary);">Automatic Dividend Reinvestment (DRIP)</div>
                             <div style="font-size:10px; color:var(--text-muted);">Simulate compounding distributions automatically</div>
                         </div>
                         <input type="checkbox" id="pref-drip" checked style="width:16px;height:16px;">
@@ -1213,13 +1252,13 @@ function injectWorkspaceModals() {
         <div class="auth-modal-overlay hide" id="export-data-modal" style="z-index: 10005;">
             <div class="auth-modal glass-box" style="max-width: 460px; padding: 26px;">
                 <button type="button" class="auth-close-btn" onclick="document.getElementById('export-data-modal').classList.add('hide')">&times;</button>
-                <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 800; color: #fff;">Export My Data</h3>
+                <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 800; color: var(--text-primary);">Export My Data</h3>
                 <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 16px;">Download your complete personal investment records in CSV/JSON formats.</p>
                 <div style="display:flex; flex-direction:column; gap:10px;">
                     <button type="button" class="action-btn" id="btn-export-csv-tx" style="padding:12px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
                         <i data-lucide="file-spreadsheet" style="width:14px;height:14px;"></i> Export Transactions & Ledger (CSV)
                     </button>
-                    <button type="button" class="action-btn" id="btn-export-json-all" style="padding:12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                    <button type="button" class="action-btn" id="btn-export-json-all" style="padding:12px; background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-primary); font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
                         <i data-lucide="database" style="width:14px;height:14px;"></i> Export Complete Workspace (JSON)
                     </button>
                 </div>
@@ -1603,14 +1642,14 @@ export function openWorkspaceDashboardModal() {
                 }).join('') + (etfTickers.length > 4 ? `<span style="font-size:9px;color:var(--text-muted);">+${etfTickers.length - 4} more</span>` : '');
 
                 return `
-                    <div style="background:rgba(255,255,255,0.03);border:1px solid ${isActive ? 'rgba(0,242,254,0.4)' : 'rgba(255,255,255,0.08)'};border-radius:10px;padding:14px;position:relative;display:flex;flex-direction:column;gap:8px;">
+                    <div style="background:var(--bg-card);border:1px solid ${isActive ? 'rgba(0,242,254,0.4)' : 'var(--border-color)'};border-radius:10px;padding:14px;position:relative;display:flex;flex-direction:column;gap:8px;">
                         ${isActive ? '<span style="position:absolute;top:10px;right:10px;font-size:9px;background:rgba(0,242,254,0.15);color:var(--accent);padding:2px 7px;border-radius:4px;font-weight:700;letter-spacing:0.3px;">ACTIVE</span>' : ''}
                         <div>
-                            <div style="font-size:14px;font-weight:800;color:#fff;padding-right:${isActive ? '52px' : '0'};">${p.portfolio_name}</div>
+                            <div style="font-size:14px;font-weight:800;color:var(--text-primary);padding-right:${isActive ? '52px' : '0'};">${p.portfolio_name}</div>
                             <div style="font-size:10px;color:var(--text-muted);margin-top:1px;">${p.risk_profile || 'Balanced'} · ${etfCount} ETF${etfCount !== 1 ? 's' : ''}</div>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px;">${tagHtml || '<span style="font-size:10px;color:var(--text-muted);">No allocations set</span>'}</div>
-                        <div style="display:flex;justify-content:space-between;font-size:11px;border-top:1px solid rgba(255,255,255,0.06);padding-top:8px;">
+                        <div style="display:flex;justify-content:space-between;font-size:11px;border-top:1px solid var(--border-color);padding-top:8px;">
                             <span style="color:var(--text-muted);">Est. 1Y Return</span>
                             <strong style="color:${returnColor};">${returnStr}</strong>
                         </div>
@@ -1680,6 +1719,121 @@ export function openWorkspaceDashboardModal() {
                     updatePortfolioSwitcherUI();
                     openWorkspaceDashboardModal(); // re-render
                     showToast(`Portfolio "${name}" deleted.`, 'info');
+                });
+            });
+        }
+    }
+
+    // ── My Watchlist Section in Workspace Hub ──────────────────────────────
+    if (!state.userWatchlists || !state.userWatchlists.length) {
+        state.userWatchlists = [{ watchlist_id: 'default-watchlist', name: 'My Watchlist', items: [] }];
+    }
+    const hubWl = state.userWatchlists[0];
+    if (!hubWl.items) hubWl.items = [];
+    const wlGridEl = document.getElementById("hub-watchlist-grid");
+    const wlCountEl = document.getElementById("hub-wl-count");
+    if (wlCountEl) wlCountEl.textContent = `${hubWl.items.length} tracked`;
+
+    const btnManageWl = document.getElementById("btn-hub-manage-wl");
+    if (btnManageWl) {
+        btnManageWl.onclick = () => {
+            modal.classList.add("hide");
+            openWatchlistModal();
+        };
+    }
+
+    if (wlGridEl) {
+        if (hubWl.items.length === 0) {
+            wlGridEl.innerHTML = `
+                <div style="grid-column:1/-1; text-align:center; padding:24px 16px; color:var(--text-muted); font-size:12px; background:rgba(255,255,255,0.02); border:1px dashed rgba(255,255,255,0.08); border-radius:10px;">
+                    <div style="font-size:24px; margin-bottom:6px;">⭐</div>
+                    <div>Your watchlist is empty. Star funds from the Registry/Screener, or track an ETF below:</div>
+                    <div style="margin-top:12px; display:inline-flex; gap:8px; align-items:center; max-width:440px; width:100%;">
+                        <select id="hub-inline-add-wl" class="auth-input" style="flex:1; font-size:11px; padding:6px 10px; height:34px; cursor:pointer;">
+                            <option value="">-- Choose an ETF to track --</option>
+                            ${(window.etfs || []).slice().sort((a,b) => a.ticker.localeCompare(b.ticker)).map(e => `
+                                <option value="${e.ticker}">[${e.ticker}] ${e.name}</option>
+                            `).join('')}
+                        </select>
+                        <button type="button" class="action-btn" id="btn-hub-inline-add" style="background:var(--accent); color:#000; font-weight:700; padding:6px 14px; border-radius:6px; font-size:11px; height:34px; white-space:nowrap; cursor:pointer;">+ Track</button>
+                    </div>
+                </div>`;
+            const inlineBtn = document.getElementById("btn-hub-inline-add");
+            const inlineSel = document.getElementById("hub-inline-add-wl");
+            if (inlineBtn && inlineSel) {
+                inlineBtn.onclick = async () => {
+                    const t = inlineSel.value;
+                    if (!t) return;
+                    await toggleWatchlist(t);
+                    openWorkspaceDashboardModal();
+                };
+            }
+        } else {
+            wlGridEl.innerHTML = hubWl.items.map(item => {
+                const ticker = typeof item === 'string' ? item : item.ticker;
+                const etf = (window.etfs || []).find(e => e.ticker === ticker);
+                const price = etf?.latestPrice ?? etf?.price ?? etf?.nav ?? 0;
+                const r1y = etf?.r250 ?? etf?.return1Y ?? null;
+                const r1yColor = r1y !== null ? (r1y >= 0 ? '#10b981' : '#ef4444') : 'var(--text-muted)';
+                const r1yStr = r1y !== null ? (r1y >= 0 ? '+' : '') + r1y.toFixed(1) + '%' : '--';
+                const ter = etf?.ter ?? 0;
+
+                return `
+                    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <div style="font-size:14px; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
+                                    <i data-lucide="star" style="width:13px; height:13px; fill:#f59e0b; color:#f59e0b;"></i>
+                                    <span>${ticker}</span>
+                                    <span style="font-size:9px; background:rgba(0,242,254,0.08); color:var(--accent); border:1px solid rgba(0,242,254,0.2); padding:1px 5px; border-radius:4px;">${etf?.assetClass || 'ETF'}</span>
+                                </div>
+                                <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${etf?.name || ''}">${etf?.name || ''}</div>
+                            </div>
+                            <button type="button" class="btn-hub-wl-remove" data-ticker="${ticker}" title="Remove from Watchlist" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:3px; transition:color 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'">
+                                <i data-lucide="trash-2" style="width:13px; height:13px;"></i>
+                            </button>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:11px; background:var(--bg-card-hover); border:1px solid var(--border-color); padding:6px 10px; border-radius:6px;">
+                            <div>
+                                <span style="color:var(--text-muted); font-size:9.5px; display:block;">PRICE</span>
+                                <strong style="color:var(--text-primary);">R ${price ? price.toFixed(2) : '--'}</strong>
+                            </div>
+                            <div>
+                                <span style="color:var(--text-muted); font-size:9.5px; display:block;">1Y RETURN</span>
+                                <strong style="color:${r1yColor};">${r1yStr}</strong>
+                            </div>
+                            <div>
+                                <span style="color:var(--text-muted); font-size:9.5px; display:block;">TER</span>
+                                <strong style="color:var(--text-primary);">${ter.toFixed(2)}%</strong>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:6px; margin-top:2px;">
+                            <button type="button" class="action-btn btn-hub-wl-profile" data-ticker="${ticker}" style="flex:1; padding:5px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:6px; font-weight:700;">Profile</button>
+                            <button type="button" class="action-btn btn-hub-wl-analytics" data-ticker="${ticker}" style="flex:1; padding:5px; font-size:10px; background:rgba(168,85,247,0.1); color:#a855f7; border-radius:6px; font-weight:700;">Analytics</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            wlGridEl.querySelectorAll(".btn-hub-wl-profile").forEach(b => {
+                b.addEventListener("click", () => {
+                    modal.classList.add("hide");
+                    if (window.openEtfModal) window.openEtfModal(b.dataset.ticker);
+                    else window.location.href = `explorer.html?ticker=${b.dataset.ticker}`;
+                });
+            });
+
+            wlGridEl.querySelectorAll(".btn-hub-wl-analytics").forEach(b => {
+                b.addEventListener("click", () => {
+                    modal.classList.add("hide");
+                    window.location.href = `analytics.html?ticker=${b.dataset.ticker}`;
+                });
+            });
+
+            wlGridEl.querySelectorAll(".btn-hub-wl-remove").forEach(b => {
+                b.addEventListener("click", async () => {
+                    await toggleWatchlist(b.dataset.ticker);
+                    openWorkspaceDashboardModal();
                 });
             });
         }
@@ -1763,9 +1917,9 @@ export function openPortfolioManagerModal(mode = 'list') {
                 listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px;">No portfolios created yet. Click "+ Create Portfolio" to start.</div>`;
             } else {
                 listEl.innerHTML = state.userPortfolios.map(p => `
-                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
                         <div>
-                            <div style="font-weight:700; font-size:13px; color:#fff;">${p.portfolio_name} ${p.is_default ? '<span style="font-size:9px; background:rgba(0,242,254,0.15); color:var(--accent); padding:2px 6px; border-radius:4px;">Default</span>' : ''}</div>
+                            <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${p.portfolio_name} ${p.is_default ? '<span style="font-size:9px; background:rgba(0,242,254,0.15); color:var(--accent); padding:2px 6px; border-radius:4px;">Default</span>' : ''}</div>
                             <div style="font-size:11px; color:var(--text-muted);">${p.risk_profile || 'Balanced'} &bull; ${Object.keys(p.allocations || {}).length} ETFs</div>
                         </div>
                         <div style="display:flex; gap:6px;">
@@ -1804,25 +1958,111 @@ export function openPortfolioManagerModal(mode = 'list') {
 export function openWatchlistModal() {
     const modal = document.getElementById("watchlist-modal");
     if (!modal) return;
-    const listEl = document.getElementById("wl-items-list");
-    const activeWl = state.userWatchlists[0];
 
+    if (!state.userWatchlists || !state.userWatchlists.length) {
+        state.userWatchlists = [{ watchlist_id: 'default-watchlist', name: 'My Watchlist', items: [] }];
+    }
+
+    const activeSelect = document.getElementById("wl-active-select");
+    let activeWl = state.userWatchlists[0];
+    if (activeSelect && activeSelect.value && activeSelect.value !== 'default') {
+        let found = state.userWatchlists.find(w => w.watchlist_id === activeSelect.value || w.name === activeSelect.value);
+        if (!found) {
+            found = { watchlist_id: activeSelect.value, name: activeSelect.options[activeSelect.selectedIndex]?.text || activeSelect.value, items: [] };
+            state.userWatchlists.push(found);
+        }
+        activeWl = found;
+    }
+    if (!activeWl.items) activeWl.items = [];
+
+    // Update count badge
+    const countBadge = document.getElementById("wl-count-badge");
+    if (countBadge) {
+        countBadge.textContent = `${activeWl.items.length} ETF${activeWl.items.length !== 1 ? 's' : ''}`;
+    }
+
+    // Populate Quick-Add ETF dropdown
+    const addSelect = document.getElementById("wl-add-ticker-select");
+    if (addSelect) {
+        const etfs = window.etfs || [];
+        const watchedSet = new Set(activeWl.items.map(i => ((i.ticker || i) + '').toUpperCase()));
+        const availableEtfs = etfs.filter(e => e && e.ticker && !watchedSet.has(e.ticker.toUpperCase()));
+        availableEtfs.sort((a, b) => a.ticker.localeCompare(b.ticker));
+
+        addSelect.innerHTML = `
+            <option value="">-- Select an ETF to add (${availableEtfs.length} available) --</option>
+            ${availableEtfs.map(e => `
+                <option value="${e.ticker}">[${e.ticker}] ${e.name} (${e.assetClass || 'Equity'}) · TER: ${(e.ter || 0).toFixed(2)}%</option>
+            `).join('')}
+        `;
+    }
+
+    // Wire Quick-Add button
+    const addBtn = document.getElementById("btn-wl-add-ticker");
+    if (addBtn) {
+        addBtn.onclick = async () => {
+            const ticker = document.getElementById("wl-add-ticker-select")?.value;
+            if (!ticker) {
+                showToast("Please select an ETF to add to your watchlist", "info");
+                return;
+            }
+            await toggleWatchlist(ticker);
+            openWatchlistModal();
+        };
+    }
+
+    // Wire category switch
+    if (activeSelect && !activeSelect._hasWlListener) {
+        activeSelect._hasWlListener = true;
+        activeSelect.addEventListener("change", () => {
+            openWatchlistModal();
+        });
+    }
+
+    // Render list
+    const listEl = document.getElementById("wl-items-list");
     if (listEl) {
-        if (!activeWl || !activeWl.items || activeWl.items.length === 0) {
-            listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px;">Your watchlist is empty. Browse the ETF Registry and click the star icon to track funds.</div>`;
+        if (activeWl.items.length === 0) {
+            listEl.innerHTML = `
+                <div style="text-align:center; padding:32px 20px; color:var(--text-muted); font-size:12px; background:var(--bg-card); border:1px dashed var(--border-color); border-radius:10px;">
+                    <div style="font-size:26px; margin-bottom:8px;">⭐</div>
+                    <div style="font-weight:700; color:var(--text-primary); margin-bottom:4px;">Your watchlist is currently empty</div>
+                    <div>Select an ETF from the dropdown above or click the star icon on any ETF table row to track it here.</div>
+                </div>`;
         } else {
             listEl.innerHTML = activeWl.items.map(item => {
-                const etf = (window.etfs || []).find(e => e.ticker === item.ticker);
+                const ticker = typeof item === 'string' ? item : item.ticker;
+                const etf = (window.etfs || []).find(e => e.ticker === ticker);
+                const price = etf?.latestPrice ?? etf?.price ?? etf?.nav ?? 0;
+                const r1y = etf?.r250 ?? etf?.return1Y ?? null;
+                const r1m = etf?.r30 ?? etf?.return1M ?? null;
+                const r1yColor = r1y !== null ? (r1y >= 0 ? '#10b981' : '#ef4444') : 'var(--text-muted)';
+                const r1yStr = r1y !== null ? (r1y >= 0 ? '+' : '') + r1y.toFixed(1) + '%' : '--';
+                const r1mColor = r1m !== null ? (r1m >= 0 ? '#10b981' : '#ef4444') : 'var(--text-muted)';
+                const r1mStr = r1m !== null ? (r1m >= 0 ? '+' : '') + r1m.toFixed(1) + '%' : '--';
+                const ter = etf?.ter ?? 0;
+
                 return `
-                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <div style="font-weight:700; font-size:13px; color:#fff;">${item.ticker} <span style="font-size:11px; font-weight:400; color:var(--text-muted);">${etf?.name || ''}</span></div>
-                            <div style="font-size:11px; color:var(--text-muted);">TER: ${(etf?.ter || 0).toFixed(2)}% &bull; 1Y: ${etf?.r250 ? (etf.r250 >= 0 ? '+' : '') + etf.r250.toFixed(1) + '%' : '--'}</div>
+                    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                        <div style="flex:1; min-width:0;">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <div style="font-weight:800; font-size:14px; color:var(--text-primary);">${ticker}</div>
+                                <span style="font-size:9.5px; background:rgba(0,242,254,0.08); color:var(--accent); border:1px solid rgba(0,242,254,0.2); border-radius:4px; padding:1px 6px;">${etf?.assetClass || 'ETF'}</span>
+                                ${etf?.issuer ? `<span style="font-size:10px; color:var(--text-muted);">${etf.issuer}</span>` : ''}
+                            </div>
+                            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${etf?.name || 'JSE Listed Security'}</div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:4px; display:flex; gap:12px; flex-wrap:wrap;">
+                                <span>Price: <strong style="color:var(--text-primary);">R ${price ? price.toFixed(2) : '--'}</strong></span>
+                                <span>1Y Ret: <strong style="color:${r1yColor};">${r1yStr}</strong></span>
+                                <span>1M Ret: <strong style="color:${r1mColor};">${r1mStr}</strong></span>
+                                <span>TER: <strong style="color:var(--text-primary);">${ter.toFixed(2)}%</strong></span>
+                            </div>
                         </div>
-                        <div style="display:flex; gap:6px; align-items:center;">
-                            <button type="button" class="action-btn btn-wl-profile" data-ticker="${item.ticker}" style="padding:4px 8px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:4px;">Profile</button>
-                            <button type="button" class="btn-wl-remove" data-ticker="${item.ticker}" style="background:transparent; border:none; color:#ef4444; cursor:pointer; padding:4px;">
-                                <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                        <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+                            <button type="button" class="action-btn btn-wl-profile" data-ticker="${ticker}" style="padding:6px 10px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:6px; font-weight:700;">Profile</button>
+                            <button type="button" class="action-btn btn-wl-analytics" data-ticker="${ticker}" style="padding:6px 10px; font-size:10px; background:rgba(168,85,247,0.1); color:#a855f7; border-radius:6px; font-weight:700;">Analytics</button>
+                            <button type="button" class="btn-wl-remove" data-ticker="${ticker}" title="Remove from Watchlist" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:6px; transition:color 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'">
+                                <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
                             </button>
                         </div>
                     </div>
@@ -1834,6 +2074,13 @@ export function openWatchlistModal() {
                     modal.classList.add("hide");
                     if (window.openEtfModal) window.openEtfModal(b.dataset.ticker);
                     else window.location.href = `explorer.html?ticker=${b.dataset.ticker}`;
+                });
+            });
+
+            listEl.querySelectorAll(".btn-wl-analytics").forEach(b => {
+                b.addEventListener("click", () => {
+                    modal.classList.add("hide");
+                    window.location.href = `analytics.html?ticker=${b.dataset.ticker}`;
                 });
             });
 
@@ -1861,9 +2108,9 @@ export function openSavedStrategiesModal() {
             listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px;">No saved strategies yet. Save simulations from the Backtester, Analytics, or Efficient Frontier.</div>`;
         } else {
             listEl.innerHTML = state.savedAnalyses.map(a => `
-                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <div style="font-weight:700; font-size:13px; color:#fff;">${a.name} <span style="font-size:9px; background:rgba(168,85,247,0.15); color:#a855f7; padding:2px 6px; border-radius:4px; text-transform:uppercase;">${a.analysis_type}</span></div>
+                        <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${a.name} <span style="font-size:9px; background:rgba(168,85,247,0.15); color:#a855f7; padding:2px 6px; border-radius:4px; text-transform:uppercase;">${a.analysis_type}</span></div>
                         <div style="font-size:10px; color:var(--text-muted);">${new Date(a.created_at || Date.now()).toLocaleDateString()}</div>
                     </div>
                     <div style="display:flex; gap:6px;">
@@ -1967,7 +2214,10 @@ export async function toggleWatchlist(ticker, notes = '') {
     const activeWl = state.userWatchlists[0];
     if (!activeWl.items) activeWl.items = [];
 
-    const existingIndex = activeWl.items.findIndex(item => (item.ticker || item) === ticker);
+    const existingIndex = activeWl.items.findIndex(item => {
+        const itemTicker = typeof item === 'string' ? item : (item.ticker || '');
+        return (itemTicker + '').trim().toUpperCase() === ticker;
+    });
     const isAdding = existingIndex === -1;
     const userId = window.currentUser?.id;
 
@@ -2003,6 +2253,17 @@ export async function toggleWatchlist(ticker, notes = '') {
 
     updateWatchlistStarButtons();
     notify('userWatchlists');
+
+    // Live refresh visible workspace modals
+    const hubModal = document.getElementById("workspace-hub-modal");
+    if (hubModal && !hubModal.classList.contains("hide")) {
+        openWorkspaceDashboardModal();
+    }
+    const wlModal = document.getElementById("watchlist-modal");
+    if (wlModal && !wlModal.classList.contains("hide")) {
+        openWatchlistModal();
+    }
+
     return isAdding;
 }
 
@@ -2027,6 +2288,43 @@ export function updateWatchlistStarButtons() {
             }
         }
     });
+
+    // Dynamically toggle table row colour-coding across ETF Registry, Screener, etc.
+    document.querySelectorAll('tr[data-ticker]').forEach(row => {
+        const ticker = row.getAttribute('data-ticker');
+        const isWatched = isTickerInWatchlist(ticker);
+        row.classList.toggle('is-watchlist-item', isWatched);
+        
+        let tag = row.querySelector('.watchlist-tag');
+        if (isWatched && !tag) {
+            const tickerCell = row.querySelector('.etf-ticker-cell') || row.querySelector('td:first-child span');
+            if (tickerCell && tickerCell.parentNode) {
+                const newTag = document.createElement('span');
+                newTag.className = 'watchlist-tag';
+                newTag.title = 'In your Watchlist';
+                newTag.innerHTML = '<i data-lucide="star" style="width:9px;height:9px;fill:#f59e0b;color:#f59e0b;"></i> Saved';
+                tickerCell.parentNode.appendChild(newTag);
+            }
+        } else if (!isWatched && tag) {
+            tag.remove();
+        }
+    });
+
+    document.querySelectorAll('#btn-analytics-watchlist').forEach(btn => {
+        const ticker = btn.getAttribute('data-ticker') || state.activeAnalyticsTicker;
+        const isWatched = isTickerInWatchlist(ticker);
+        btn.classList.toggle('is-watching', isWatched);
+        btn.innerHTML = `<i data-lucide="star" style="width: 12px; height: 12px; ${isWatched ? 'fill: #f59e0b; color: #f59e0b;' : ''}"></i> ${isWatched ? 'In Watchlist' : 'Add to Watchlist'}`;
+    });
+
+    // Update Compare module action buttons if present
+    document.querySelectorAll('.btn-compare-watchlist-action').forEach(btn => {
+        const ticker = btn.getAttribute('data-ticker');
+        const isWatched = isTickerInWatchlist(ticker);
+        btn.classList.toggle('is-watching', isWatched);
+        btn.innerHTML = `<i data-lucide="star" style="width: 12px; height: 12px; ${isWatched ? 'fill: #f59e0b; color: #f59e0b;' : ''}"></i> <span>${isWatched ? '★ In Watchlist' : '+ Add to Watchlist'}</span>`;
+    });
+
     if (window.lucide) window.lucide.createIcons();
 }
 

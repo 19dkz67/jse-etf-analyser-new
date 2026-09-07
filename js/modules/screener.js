@@ -157,10 +157,22 @@ export function renderScreenerView() {
         const r1ySign = r1y >= 0 ? "+" : "";
 
         const isCompared = window.selectedEtfs && window.selectedEtfs.includes(e.ticker);
+        const isWatched = typeof window.isTickerInWatchlist === "function" && window.isTickerInWatchlist(e.ticker);
+        const starFill = isWatched ? "#f59e0b" : "none";
+        const starColor = isWatched ? "#f59e0b" : "var(--text-muted)";
+        const starTitle = isWatched ? "Remove from Watchlist" : "Add to Watchlist";
 
         return `
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11.5px; transition: background 0.15s ease;">
-                <td style="padding: 10px 12px; font-weight: 800; color: #00f2fe;">${e.ticker}</td>
+            <tr data-ticker="${e.ticker}" class="${isWatched ? 'is-watchlist-item' : ''}" style="border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11.5px; transition: background 0.15s ease;">
+                <td style="padding: 10px 12px; font-weight: 800; color: #00f2fe;">
+                    <div style="display: inline-flex; align-items: center; gap: 6px;">
+                        <button type="button" class="btn-watchlist-toggle ${isWatched ? 'is-watching' : ''}" data-watchlist-ticker="${e.ticker}" title="${starTitle}" onclick="event.stopPropagation(); window.toggleWatchlist && window.toggleWatchlist('${e.ticker}');">
+                            <i data-lucide="star" style="width: 13px; height: 13px; fill: ${starFill}; color: ${starColor};"></i>
+                        </button>
+                        <span>${e.ticker}</span>
+                        ${isWatched ? '<span class="watchlist-tag" title="In your Watchlist"><i data-lucide="star" style="width:9px;height:9px;fill:#f59e0b;color:#f59e0b;"></i> Saved</span>' : ''}
+                    </div>
+                </td>
                 <td style="padding: 10px 12px;">
                     <div style="font-weight: 600; color: var(--text-primary); line-height: 1.2;">${e.name}</div>
                     <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">${e.issuer}</div>
@@ -295,6 +307,7 @@ export function renderScreenerView() {
     `;
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+    if (window.updateWatchlistStarButtons) window.updateWatchlistStarButtons();
 
     attachScreenerEventListeners();
 }

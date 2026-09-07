@@ -4,7 +4,7 @@
  * metric matrices, constituent overlap analysis, and workflow transitions.
  */
 
-import { state, saveCustomAllocations } from "../core/state.js";
+import { state, saveCustomAllocations, isTickerInWatchlist } from "../core/state.js";
 import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
 
 const POPULAR_COMPARISON_PRESETS = [
@@ -88,14 +88,27 @@ export function renderCompareView() {
     // Compute live metrics for each active ETF
     activeEtfs.forEach(e => calculateEtfMetrics(e));
 
-    // Build preset buttons HTML
-    const presetsHtml = POPULAR_COMPARISON_PRESETS.map(p => `
+    // Build preset buttons HTML with Watchlist button
+    const activeWlItems = (state.userWatchlists?.[0]?.items || []).map(it => typeof it === 'string' ? it : it.ticker).filter(Boolean);
+    const watchlistCount = activeWlItems.length;
+    const isWlActive = activeWlItems.length > 0 && selectedTickers.length > 0 &&
+        selectedTickers.every(t => activeWlItems.includes(t)) &&
+        activeWlItems.slice(0, 5).join(',') === selectedTickers.join(',');
+
+    const watchlistPresetBtn = `
+        <button type="button" class="compare-preset-chip compare-watchlist-preset ${isWlActive ? 'active' : ''}" id="btn-compare-load-watchlist" style="padding: 6px 14px; border-radius: 50px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Compare funds from your Watchlist">
+            <i data-lucide="star" style="width: 12px; height: 12px; fill: #f59e0b; color: #f59e0b;"></i>
+            <span>Compare My Watchlist (${watchlistCount})</span>
+        </button>
+    `;
+
+    const presetsHtml = watchlistPresetBtn + POPULAR_COMPARISON_PRESETS.map(p => `
         <button type="button" class="compare-preset-chip ${selectedTickers.join(',') === p.tickers.join(',') ? 'active' : ''}" data-preset="${p.id}" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color); border-radius: 50px; font-size: 11px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
             <span>${p.name}</span>
         </button>
     `).join("");
 
-    // Build selectable options for adding more ETFs
+    // Build selectable options for adding more ETFs, grouping watchlisted funds first
     const availableEtfs = allEtfs.filter(e => !selectedTickers.includes(e.ticker));
     availableEtfs.sort((a, b) => a.ticker.localeCompare(b.ticker));
 
@@ -110,20 +123,38 @@ export function renderCompareView() {
         });
     }
 
-    const optionsHtml = availableEtfs.map(e => `
-        <option value="${e.ticker}">${e.ticker} - ${e.name} (${e.issuer})</option>
-    `).join("");
+    const watchedAvailable = availableEtfs.filter(e => isTickerInWatchlist(e.ticker));
+    const otherAvailable = availableEtfs.filter(e => !isTickerInWatchlist(e.ticker));
+    let optionsHtml = "";
+    if (watchedAvailable.length > 0) {
+        optionsHtml += `
+            <optgroup label="⭐ Watchlisted ETFs (${watchedAvailable.length})">
+                ${watchedAvailable.map(e => `<option value="${e.ticker}">★ ${e.ticker} - ${e.name} (${e.issuer})</option>`).join("")}
+            </optgroup>
+        `;
+    }
+    optionsHtml += `
+        <optgroup label="All Available JSE ETFs (${otherAvailable.length})">
+            ${otherAvailable.map(e => `<option value="${e.ticker}">${e.ticker} - ${e.name} (${e.issuer})</option>`).join("")}
+        </optgroup>
+    `;
 
-    // Build active comparison pills
-    const activePillsHtml = activeEtfs.map(e => `
-        <div class="compare-active-pill">
-            <strong>${e.ticker}</strong>
-            <span style="color: var(--text-muted); font-size: 10px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.name}</span>
-            <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: flex; align-items: center; margin-left: 2px;" title="Remove from comparison">
-                <i data-lucide="x" style="width: 12px; height: 12px;"></i>
-            </button>
-        </div>
-    `).join("");
+    // Build active comparison pills with colour coding
+    const activePillsHtml = activeEtfs.map(e => {
+        const isWatched = isTickerInWatchlist(e.ticker);
+        return `
+            <div class="compare-active-pill ${isWatched ? 'is-watching-pill' : ''}">
+                <div style="display: inline-flex; align-items: center; gap: 4px;">
+                    ${isWatched ? '<i data-lucide="star" style="width: 11px; height: 11px; fill: #f59e0b; color: #f59e0b;"></i>' : ''}
+                    <strong>${e.ticker}</strong>
+                </div>
+                <span style="color: var(--text-muted); font-size: 10px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.name}</span>
+                <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: flex; align-items: center; margin-left: 2px;" title="Remove from comparison">
+                    <i data-lucide="x" style="width: 12px; height: 12px;"></i>
+                </button>
+            </div>
+        `;
+    }).join("");
 
     // Generate comparison columns table
     let tableHtml = "";
@@ -132,7 +163,7 @@ export function renderCompareView() {
             <div style="text-align: center; padding: 50px 20px; color: var(--text-muted); background: rgba(0,0,0,0.15); border-radius: 12px; border: 1px dashed var(--border-color);">
                 <i data-lucide="arrow-left-right" style="width: 36px; height: 36px; margin-bottom: 10px; color: var(--accent); opacity: 0.8;"></i>
                 <h4 style="margin: 0 0 6px 0; color: var(--text-primary); font-size: 14px;">No ETFs Selected for Comparison</h4>
-                <p style="margin: 0; font-size: 12px; max-width: 400px; margin: 0 auto;">Pick a benchmark preset above or add funds from the search dropdown to evaluate metrics side by side.</p>
+                <p style="margin: 0; font-size: 12px; max-width: 400px; margin: 0 auto;">Pick a benchmark preset above, click "Compare My Watchlist", or add funds from the search dropdown to evaluate metrics side by side.</p>
             </div>
         `;
     } else {
@@ -142,19 +173,33 @@ export function renderCompareView() {
                     <thead>
                         <tr>
                             <th>Metric / Attribute</th>
-                            ${activeEtfs.map(e => `
-                                <th>
-                                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
-                                        <div>
-                                            <span style="font-size: 14px; font-weight: 800; color: var(--accent);">${e.ticker}</span>
-                                            <div style="font-size: 10.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.25; margin-top: 3px;">${e.name}</div>
+                            ${activeEtfs.map(e => {
+                                const isWatched = isTickerInWatchlist(e.ticker);
+                                const starFill = isWatched ? '#f59e0b' : 'none';
+                                const starColor = isWatched ? '#f59e0b' : 'var(--text-muted)';
+                                const starTitle = isWatched ? 'Remove from Watchlist' : 'Add to Watchlist';
+                                return `
+                                    <th class="${isWatched ? 'compare-th-watching' : ''}">
+                                        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+                                            <div style="display: flex; align-items: flex-start; gap: 6px;">
+                                                <button type="button" class="btn-watchlist-toggle ${isWatched ? 'is-watching' : ''}" data-watchlist-ticker="${e.ticker}" title="${starTitle}" onclick="event.stopPropagation(); window.toggleWatchlist && window.toggleWatchlist('${e.ticker}').then(() => window.renderCompareView && window.renderCompareView());">
+                                                    <i data-lucide="star" style="width: 14px; height: 14px; fill: ${starFill}; color: ${starColor};"></i>
+                                                </button>
+                                                <div>
+                                                    <div style="display: flex; align-items: center; gap: 5px;">
+                                                        <span style="font-size: 14px; font-weight: 800; color: ${isWatched ? '#f59e0b' : 'var(--accent)'};">${e.ticker}</span>
+                                                        ${isWatched ? '<span class="compare-watchlist-badge">★ WATCHLIST</span>' : ''}
+                                                    </div>
+                                                    <div style="font-size: 10.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.25; margin-top: 3px;">${e.name}</div>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); cursor: pointer; padding: 3px 5px; display: flex; align-items: center;" title="Remove ${e.ticker}">
+                                                <i data-lucide="x" style="width: 11px; height: 11px;"></i>
+                                            </button>
                                         </div>
-                                        <button type="button" class="btn-remove-compare" data-ticker="${e.ticker}" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); cursor: pointer; padding: 3px 5px; display: flex; align-items: center;" title="Remove ${e.ticker}">
-                                            <i data-lucide="x" style="width: 11px; height: 11px;"></i>
-                                        </button>
-                                    </div>
-                                </th>
-                            `).join("")}
+                                    </th>
+                                `;
+                            }).join("")}
                         </tr>
                     </thead>
                     <tbody>
@@ -249,9 +294,15 @@ export function renderCompareView() {
                         <!-- ACTIONS ROW -->
                         <tr style="background: rgba(0,0,0,0.25);">
                             <td class="metric-label-cell" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;">Quick Actions</td>
-                            ${activeEtfs.map(e => `
+                            ${activeEtfs.map(e => {
+                                const isWatched = isTickerInWatchlist(e.ticker);
+                                return `
                                 <td>
                                     <div style="display: flex; flex-direction: column; gap: 6px;">
+                                        <button type="button" class="btn-compare-watchlist-action ${isWatched ? 'is-watching' : ''}" data-ticker="${e.ticker}" style="padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s ease;">
+                                            <i data-lucide="star" style="width: 12px; height: 12px; fill: ${isWatched ? '#f59e0b' : 'none'}; color: ${isWatched ? '#f59e0b' : 'inherit'};"></i>
+                                            <span>${isWatched ? '★ In Watchlist' : '+ Add to Watchlist'}</span>
+                                        </button>
                                         <button type="button" class="btn-compare-view-analytics" data-ticker="${e.ticker}" style="padding: 7px 10px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s ease;">
                                             <i data-lucide="bar-chart-2" style="width: 12px; height: 12px;"></i> View Analytics
                                         </button>
@@ -260,7 +311,7 @@ export function renderCompareView() {
                                         </button>
                                     </div>
                                 </td>
-                            `).join("")}
+                            `;}).join("")}
                         </tr>
                     </tbody>
                 </table>
@@ -488,6 +539,37 @@ function attachCompareEventListeners() {
         });
     });
 
+    // Load Watchlist Preset Button
+    const watchlistPresetBtn = document.getElementById("btn-compare-load-watchlist");
+    if (watchlistPresetBtn) {
+        watchlistPresetBtn.addEventListener("click", () => {
+            const watchedTickers = [];
+            if (state && state.userWatchlists) {
+                state.userWatchlists.forEach(wl => {
+                    (wl.items || []).forEach(item => {
+                        const t = typeof item === 'string' ? item : item.ticker;
+                        if (t && !watchedTickers.includes(t)) watchedTickers.push(t);
+                    });
+                });
+            }
+            if (watchedTickers.length === 0) {
+                if (typeof showToast === 'function') {
+                    showToast("No ETFs found in your watchlist. Star some ETFs first!", "info");
+                } else {
+                    alert("No ETFs in your watchlist yet. Star some ETFs from the Registry or Screener first!");
+                }
+                return;
+            }
+            if (watchedTickers.length > 5 && typeof showToast === 'function') {
+                showToast(`Loaded first 5 of ${watchedTickers.length} watchlisted funds into comparison.`, "info");
+            }
+            window.selectedEtfs = watchedTickers.slice(0, 5);
+            if (window.updateComparisonChips) window.updateComparisonChips();
+            if (window.drawComparisonChart) window.drawComparisonChart();
+            renderCompareView();
+        });
+    }
+
     // Add single ETF to builder
     document.querySelectorAll(".btn-compare-add-builder").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -501,6 +583,19 @@ function attachCompareEventListeners() {
                 saveCustomAllocations();
                 const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
                 if (builderTab) builderTab.click();
+            }
+        });
+    });
+
+    // Watchlist Quick Action Toggle
+    document.querySelectorAll(".btn-compare-watchlist-action").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const ticker = btn.dataset.ticker;
+            if (ticker && window.toggleWatchlist) {
+                window.toggleWatchlist(ticker).then(() => {
+                    renderCompareView();
+                });
             }
         });
     });

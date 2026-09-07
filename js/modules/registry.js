@@ -188,8 +188,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         filtered.forEach(etf => {
             try {
             const isSelected = selectedEtfs.includes(etf.ticker);
+            const isWatched = typeof window.isTickerInWatchlist === "function" && window.isTickerInWatchlist(etf.ticker);
             const row = document.createElement("tr");
-            row.className = isSelected ? 'selected' : '';
+            row.className = `${isSelected ? 'selected' : ''} ${isWatched ? 'is-watchlist-item' : ''}`.trim();
             row.dataset.ticker = etf.ticker;
 
             const terPct = (etf.ter != null && !isNaN(parseFloat(etf.ter))) ? parseFloat(etf.ter) : 0;
@@ -285,7 +286,6 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
             else if (etf.assetClass === "Commodities") badgeClass = "badge-commodities";
             else if (etf.assetClass === "Real Estate") badgeClass = "badge-property";
 
-            const isWatched = typeof window.isTickerInWatchlist === "function" && window.isTickerInWatchlist(etf.ticker);
             const starFill = isWatched ? "#f59e0b" : "none";
             const starColor = isWatched ? "#f59e0b" : "var(--text-muted)";
             const starTitle = isWatched ? "Remove from Watchlist" : "Add to Watchlist";
@@ -295,6 +295,7 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                         <i data-lucide="star" style="width: 13px; height: 13px; fill: ${starFill}; color: ${starColor};"></i>
                     </button>
                     <span class="etf-ticker-cell">${etf.ticker}</span>
+                    ${isWatched ? '<span class="watchlist-tag" title="In your Watchlist"><i data-lucide="star" style="width:9px;height:9px;fill:#f59e0b;color:#f59e0b;"></i> Saved</span>' : ''}
                 </div>
             `;
 
@@ -558,6 +559,7 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
         }
 
         if (window.lucide) lucide.createIcons();
+        if (window.updateWatchlistStarButtons) window.updateWatchlistStarButtons();
 
         // Populate Winners / Losers / Streaks side panels
         _renderPulseSidePanels(sorted);
@@ -815,6 +817,7 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
                                     <i data-lucide="star" style="width: 16px; height: 16px; fill: ${starFill}; color: ${starColor};"></i>
                                 </button>
                                 <span>[${etf.ticker}] ${etf.name}</span>
+                                ${isDetailWatched ? '<span class="watchlist-tag" style="margin-left: 6px;"><i data-lucide="star" style="width:9px;height:9px;fill:#f59e0b;color:#f59e0b;"></i> On Watchlist</span>' : ''}
                             </h4>
                         </div>
                         <div class="detail-price-change-row">

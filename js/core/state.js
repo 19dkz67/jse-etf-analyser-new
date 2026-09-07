@@ -26,7 +26,8 @@ export const state = {
     miniChartInstance: null,
     chartMode: "comparison",
     isolatedDatasetIndex: null,
-    chartAnchorDate: "2026-06-10",
+    chartAnchorDate: "2026-09-04",
+    latestDataDate: "2026-09-04",
 
     // ETF detail panel
     activeDetailTicker: null,
@@ -151,8 +152,12 @@ export function setActiveUserPortfolio(portfolioId) {
 }
 
 export function isTickerInWatchlist(ticker) {
-    if (!ticker || !state.userWatchlists) return false;
-    return state.userWatchlists.some(w => (w.items || []).some(item => item.ticker === ticker));
+    if (!ticker || !state.userWatchlists || !Array.isArray(state.userWatchlists)) return false;
+    const t = (ticker + '').trim().toUpperCase();
+    return state.userWatchlists.some(w => (w.items || []).some(item => {
+        const itemTicker = typeof item === 'string' ? item : (item.ticker || '');
+        return (itemTicker + '').trim().toUpperCase() === t;
+    }));
 }
 
 // Bind all state properties to window for global access across modules

@@ -415,17 +415,21 @@
     cursor: pointer;
     border-radius: 10px;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
+    justify-content: center;
+    gap: 6px;
     transition: all 0.2s ease;
-    text-align: left;
+    text-align: center;
     box-sizing: border-box;
 }
 
 .nav-tab-text-group {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 2px;
 }
 
@@ -433,12 +437,14 @@
     font-size: 12px;
     font-weight: 700;
     line-height: 1.2;
+    text-align: center;
 }
 
 .nav-tab-sub {
     font-size: 10px;
     font-weight: 500;
     color: var(--text-muted);
+    text-align: center;
 }
 
 .nav-tab i {
@@ -446,6 +452,8 @@
     height: 20px;
     stroke-width: 2px;
     flex-shrink: 0;
+    margin: 0 auto;
+    display: block;
 }
 
 .nav-tab:hover {
