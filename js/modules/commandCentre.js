@@ -17,6 +17,7 @@ import { runScenarioSimulation, MACRO_SCENARIOS, HISTORICAL_CRISES } from "./sce
 let commandChartInstance = null;
 let activeTimeframeDays = 250;
 let activeBenchmark = "STX40";
+let showAllConstituentEtfs = true;
 
 /**
  * Initializes and renders the Command Centre view inside #command-centre-panel
@@ -67,10 +68,10 @@ export function renderCommandCentreView() {
     annualIncomeZar = Math.round(portfolioValue * (health.metricsSummary.weightedYield / 100));
 
     container.innerHTML = `
-        <div class="command-centre-wrapper" style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
+        <div class="command-centre-wrapper" style="display: flex; flex-direction: column; gap: 20px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
             
             <!-- ── 1. PORTFOLIO KPI SUMMARY CARDS (Top Strip) ────────────────── -->
-            <section class="command-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+            <section class="command-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; width: 100%; box-sizing: border-box;">
                 
                 <!-- Card 1: Portfolio Value -->
                 <div class="command-kpi-card glass-box clickable" onclick="window.switchTabTo('tracker')" style="padding: 16px; border-radius: var(--radius-md); position: relative; overflow: hidden; cursor: pointer; border: 1px solid var(--border-color); transition: all 0.2s ease;">
@@ -154,7 +155,7 @@ export function renderCommandCentreView() {
             </section>
 
             <!-- ── 2. QUICK ACTIONS DOCK ──────────────────────────────────────── -->
-            <section class="command-quick-actions glass-box" style="padding: 12px 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; overflow-x: auto; border: 1px solid var(--border-color);">
+            <section class="command-quick-actions glass-box" style="padding: 12px 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; overflow-x: auto; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box;">
                 <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; margin-right: 6px;">
                     <i data-lucide="zap" style="width: 13px; height: 13px; color: var(--accent); vertical-align: middle; margin-right: 3px;"></i> Actions:
                 </span>
@@ -182,10 +183,10 @@ export function renderCommandCentreView() {
             </section>
 
             <!-- ── 3. MIDDLE DUAL-COLUMN: PRIMARY PERFORMANCE + HEALTH & ALERTS ─── -->
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: start;">
+            <div class="command-middle-grid">
                 
                 <!-- Left: Primary Performance Chart & Benchmarks -->
-                <div class="glass-box" style="padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px;">
+                <div class="glass-box" style="padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px; width: 100%; box-sizing: border-box; overflow: hidden; min-width: 0;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <div>
                             <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
@@ -207,46 +208,56 @@ export function renderCommandCentreView() {
                         </div>
                     </div>
 
-                    <!-- Benchmark Selection Bar -->
-                    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); font-size: 11px;">
-                        <span style="color: var(--text-muted); font-weight: 600;">Benchmark:</span>
-                        <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary);">
-                            <input type="radio" name="cmd-benchmark" value="STX40" checked style="accent-color: var(--accent);"> JSE Top 40 (STX40)
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary);">
-                            <input type="radio" name="cmd-benchmark" value="SYG500" style="accent-color: var(--accent);"> S&P 500 (SYG500)
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary);">
-                            <input type="radio" name="cmd-benchmark" value="CPI" style="accent-color: var(--accent);"> SA CPI Inflation (4.4%)
-                        </label>
-                        <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
-                            <span style="font-size: 10px; color: var(--text-muted);">Current Strategy: <strong>${health.metricsSummary.totalHoldings} ETFs</strong></span>
+                    <!-- Benchmark Selection Bar & Strategy Controls -->
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); font-size: 11px; width: 100%; box-sizing: border-box;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <span style="color: var(--text-muted); font-weight: 600;">Benchmark:</span>
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary); font-size: 11px;">
+                                <input type="radio" name="cmd-benchmark" value="STX40" checked style="accent-color: var(--accent);"> JSE Top 40 (STX40)
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary); font-size: 11px;">
+                                <input type="radio" name="cmd-benchmark" value="SYG500" style="accent-color: var(--accent);"> S&P 500 (SYG500)
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary); font-size: 11px;">
+                                <input type="radio" name="cmd-benchmark" value="CPI" style="accent-color: var(--accent);"> SA CPI (4.4%)
+                            </label>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--text-secondary); cursor: pointer; user-select: none;" title="Toggle plotting individual constituent ETF curves">
+                                <input type="checkbox" id="cmd-show-all-etfs" checked style="accent-color: var(--accent); width: 12px; height: 12px;">
+                                <span>Constituent ETFs</span>
+                            </label>
+                            <span style="font-size: 10px; color: var(--text-muted);">|</span>
+                            <span style="font-size: 10px; color: var(--text-muted);">Strategy: <strong style="color: var(--text-primary);">${health.metricsSummary.totalHoldings} ETFs</strong></span>
+                            <button type="button" onclick="window.resetCommandPortfolioToDefault()" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; cursor: pointer;" title="Reset to standard 4-ETF diversified model (STX40, SYG500, STXGVI, GLD)">
+                                Core 4-ETF
+                            </button>
                         </div>
                     </div>
 
                     <!-- Canvas -->
-                    <div style="position: relative; height: 320px; width: 100%;">
+                    <div style="position: relative; height: 320px; width: 100%; box-sizing: border-box;">
                         <canvas id="commandCentreChart"></canvas>
                     </div>
                 </div>
 
                 <!-- Right: Portfolio Health Breakdown & Recommendations -->
-                <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="display: flex; flex-direction: column; gap: 16px; width: 100%; box-sizing: border-box; min-width: 0;">
                     
                     <!-- Health Factor Breakdown Card -->
-                    <div class="glass-box" style="padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <div class="glass-box" style="padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; overflow: hidden;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
                             <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
                                 <i data-lucide="shield-check" style="width: 14px; height: 14px; color: var(--accent);"></i>
                                 Health Score Factors
                             </h4>
-                            <button type="button" onclick="window.openHelpDrawer('health-score')" style="background: transparent; border: none; color: var(--accent); font-size: 10px; font-weight: 700; cursor: pointer;">
+                            <button type="button" onclick="window.openHelpDrawer('health-score')" style="background: transparent; border: none; color: var(--accent); font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap;">
                                 Methodology ⓘ
                             </button>
                         </div>
 
                         <!-- Progress Bars for Components -->
-                        <div style="display: flex; flex-direction: column; gap: 9px;">
+                        <div style="display: flex; flex-direction: column; gap: 9px; width: 100%; box-sizing: border-box;">
                             ${renderFactorBar("Diversification", health.components.diversification.score, health.components.diversification.value)}
                             ${renderFactorBar("Concentration", health.components.concentration.score, health.components.concentration.value)}
                             ${renderFactorBar("Cost Efficiency", health.components.costEfficiency.score, health.components.costEfficiency.value)}
@@ -257,7 +268,7 @@ export function renderCommandCentreView() {
                     </div>
 
                     <!-- Improvement Recommendations ("Improve Your Portfolio") -->
-                    <div class="glass-box" style="padding: 16px; border-radius: var(--radius-md); border: 1px solid rgba(16, 185, 129, 0.25); background: rgba(16, 185, 129, 0.02);">
+                    <div class="glass-box" style="padding: 16px; border-radius: var(--radius-md); border: 1px solid rgba(16, 185, 129, 0.25); background: rgba(16, 185, 129, 0.02); width: 100%; box-sizing: border-box; overflow: hidden;">
                         <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
                             <i data-lucide="sparkles" style="width: 14px; height: 14px; color: #10b981;"></i>
                             <h4 style="margin: 0; font-size: 12px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">
@@ -266,14 +277,14 @@ export function renderCommandCentreView() {
                         </div>
                         
                         ${health.recommendations.map(rec => `
-                            <div style="margin-bottom: 10px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.04);">
-                                <div style="font-size: 11.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px;">
+                            <div style="margin-bottom: 10px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.04); width: 100%; box-sizing: border-box; overflow: hidden;">
+                                <div style="font-size: 11.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px; word-break: break-word;">
                                     ${rec.title}
                                 </div>
-                                <div style="font-size: 10.5px; color: var(--text-muted); line-height: 1.4; margin-bottom: 8px;">
+                                <div style="font-size: 10.5px; color: var(--text-muted); line-height: 1.4; margin-bottom: 8px; word-break: break-word;">
                                     ${rec.desc}
                                 </div>
-                                <div style="display: flex; gap: 6px;">
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                     <button type="button" onclick="window.switchTabTo('${rec.actionTab}')" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
                                         ${rec.actionText}
                                     </button>
@@ -286,7 +297,7 @@ export function renderCommandCentreView() {
                     </div>
 
                     <!-- Portfolio Alerts Card -->
-                    <div class="glass-box" style="padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div class="glass-box" style="padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; overflow: hidden;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                             <h4 style="margin: 0; font-size: 12px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px;">
                                 <i data-lucide="bell" style="width: 13px; height: 13px; color: #f59e0b;"></i>
@@ -294,11 +305,11 @@ export function renderCommandCentreView() {
                             </h4>
                             <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px;">2 Active</span>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 10.5px;">
-                            <div class="alert-item clickable" onclick="window.switchTabTo('dividends')" style="padding: 7px 10px; background: rgba(0,0,0,0.15); border-radius: var(--radius-sm); border-left: 2px solid #10b981; cursor: pointer;">
+                        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 10.5px; width: 100%; box-sizing: border-box;">
+                            <div class="alert-item clickable" onclick="window.switchTabTo('dividends')" style="padding: 7px 10px; background: rgba(0,0,0,0.15); border-radius: var(--radius-sm); border-left: 2px solid #10b981; cursor: pointer; word-break: break-word;">
                                 <span style="font-weight: 700; color: #10b981;">💰 Dividend Approaching:</span> Satrix 40 (STX40) LDT approaching on next cycle.
                             </div>
-                            <div class="alert-item clickable" onclick="window.switchTabTo('sens')" style="padding: 7px 10px; background: rgba(0,0,0,0.15); border-radius: var(--radius-sm); border-left: 2px solid #38bdf8; cursor: pointer;">
+                            <div class="alert-item clickable" onclick="window.switchTabTo('sens')" style="padding: 7px 10px; background: rgba(0,0,0,0.15); border-radius: var(--radius-sm); border-left: 2px solid #38bdf8; cursor: pointer; word-break: break-word;">
                                 <span style="font-weight: 700; color: #38bdf8;">📢 SENS Notice:</span> Satrix issues updated quarterly factsheets.
                             </div>
                         </div>
@@ -333,6 +344,16 @@ export function renderCommandCentreView() {
         });
     });
 
+    // Attach Show All ETFs toggle listener
+    const toggleEtfCheckbox = container.querySelector("#cmd-show-all-etfs");
+    if (toggleEtfCheckbox) {
+        toggleEtfCheckbox.checked = showAllConstituentEtfs;
+        toggleEtfCheckbox.addEventListener("change", (e) => {
+            showAllConstituentEtfs = e.target.checked;
+            renderCommandChart();
+        });
+    }
+
     // Render the chart
     renderCommandChart();
 }
@@ -343,13 +364,19 @@ function renderFactorBar(label, score, valueText) {
     else if (score < 75) barColor = "#f59e0b";
 
     return `
-        <div>
-            <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
-                <span style="color: var(--text-secondary);">${label}</span>
-                <span style="color: var(--text-primary); font-weight: 700;">${score} <span style="font-size: 9.5px; color: var(--text-muted);">(${valueText})</span></span>
+        <div style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; gap: 6px;">
+                <span style="color: var(--text-secondary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${label}</span>
+                <div style="display: flex; align-items: baseline; gap: 3px; flex-shrink: 0;">
+                    <span style="color: ${barColor}; font-weight: 800; font-size: 11.5px; font-family: 'Outfit', sans-serif;">${score}</span>
+                    <span style="font-size: 9px; color: var(--text-muted); font-weight: 600;">/100</span>
+                </div>
             </div>
             <div style="width: 100%; height: 5px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden;">
                 <div style="width: ${score}%; height: 100%; background: ${barColor}; border-radius: 4px; transition: width 0.3s ease;"></div>
+            </div>
+            <div style="font-size: 9px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${valueText}">
+                ${valueText}
             </div>
         </div>
     `;
@@ -380,9 +407,10 @@ function renderCommandChart() {
         labels.push(d.toISOString().split('T')[0]);
     }
 
-    // Build portfolio synthesized curve
-    const portfolioCurve = [];
     const baseline = 10000;
+
+    // 1. Build portfolio synthesized curve
+    const portfolioCurve = [];
     for (let i = 0; i < len; i++) {
         let weightedIndex = 0;
         tickers.forEach(t => {
@@ -402,7 +430,47 @@ function renderCommandChart() {
         portfolioCurve.push(parseFloat((baseline * weightedIndex).toFixed(2)));
     }
 
-    // Build Benchmark Curve
+    // 2. Build Individual Constituent ETF Curves (plotting ALL ETFs in active strategy)
+    const etfColors = [
+        '#a855f7', // purple
+        '#10b981', // emerald
+        '#38bdf8', // sky blue
+        '#ec4899', // pink
+        '#eab308', // yellow
+        '#f97316', // orange
+        '#06b6d4', // cyan
+        '#8b5cf6'  // violet
+    ];
+
+    const etfDatasets = tickers.map((t, idx) => {
+        const etf = allEtfs.find(e => e.ticker === t);
+        const curve = [];
+        for (let i = 0; i < len; i++) {
+            if (etf && etf.history && etf.history.length > 0) {
+                const hist = etf.history;
+                const p = hist[Math.max(0, hist.length - len + i)] || hist[0];
+                const baseP = hist[Math.max(0, hist.length - len)] || hist[0];
+                curve.push(parseFloat((baseline * (p / baseP)).toFixed(2)));
+            } else {
+                const dailyReturn = 0.0004 + (Math.sin(i / 16 + idx) * 0.0028);
+                curve.push(parseFloat((baseline * (1 + (dailyReturn * i))).toFixed(2)));
+            }
+        }
+        return {
+            label: `${t} (${allocations[t]}%)`,
+            data: curve,
+            borderColor: etfColors[idx % etfColors.length],
+            borderWidth: 1.6,
+            borderDash: [3, 2],
+            fill: false,
+            tension: 0.15,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            hidden: !showAllConstituentEtfs
+        };
+    });
+
+    // 3. Build Benchmark Curve
     const benchmarkCurve = [];
     const bmarkEtf = allEtfs.find(e => e.ticker === activeBenchmark);
     for (let i = 0; i < len; i++) {
@@ -423,34 +491,37 @@ function renderCommandChart() {
 
     const isDark = document.documentElement.getAttribute("data-theme") !== "light";
 
+    const allDatasets = [
+        {
+            label: 'Your Portfolio (Total)',
+            data: portfolioCurve,
+            borderColor: '#00f2fe',
+            backgroundColor: 'rgba(0, 242, 254, 0.04)',
+            borderWidth: 2.6,
+            fill: true,
+            tension: 0.15,
+            pointRadius: 0,
+            pointHoverRadius: 5
+        },
+        ...etfDatasets,
+        {
+            label: activeBenchmark === 'CPI' ? 'SA CPI Benchmark' : `${activeBenchmark} Benchmark`,
+            data: benchmarkCurve,
+            borderColor: '#f59e0b',
+            borderWidth: 1.8,
+            borderDash: [5, 5],
+            fill: false,
+            tension: 0.15,
+            pointRadius: 0,
+            pointHoverRadius: 4
+        }
+    ];
+
     commandChartInstance = new window.Chart(canvas, {
         type: 'line',
         data: {
             labels,
-            datasets: [
-                {
-                    label: 'Your Portfolio',
-                    data: portfolioCurve,
-                    borderColor: '#00f2fe',
-                    backgroundColor: 'rgba(0, 242, 254, 0.04)',
-                    borderWidth: 2.2,
-                    fill: true,
-                    tension: 0.15,
-                    pointRadius: 0,
-                    pointHoverRadius: 5
-                },
-                {
-                    label: activeBenchmark === 'CPI' ? 'SA CPI Benchmark' : `${activeBenchmark} Benchmark`,
-                    data: benchmarkCurve,
-                    borderColor: '#f59e0b',
-                    borderWidth: 1.5,
-                    borderDash: [5, 5],
-                    fill: false,
-                    tension: 0.15,
-                    pointRadius: 0,
-                    pointHoverRadius: 4
-                }
-            ]
+            datasets: allDatasets
         },
         options: {
             responsive: true,
@@ -466,7 +537,9 @@ function renderCommandChart() {
                     labels: {
                         color: isDark ? '#94a3b8' : '#475569',
                         boxWidth: 12,
-                        font: { family: 'Outfit', size: 11 }
+                        font: { family: 'Outfit', size: 10.5 },
+                        usePointStyle: true,
+                        pointStyle: 'line'
                     }
                 },
                 tooltip: {
@@ -496,6 +569,15 @@ function renderCommandChart() {
         }
     });
 }
+
+// Global reset to standard flagship 4-ETF benchmark portfolio
+window.resetCommandPortfolioToDefault = function() {
+    state.customAllocations = { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+    try {
+        localStorage.setItem("customAllocations", JSON.stringify(state.customAllocations));
+    } catch (e) {}
+    renderCommandCentreView();
+};
 
 // Global modal trigger for Health Score
 window.openHealthScoreModal = function() {

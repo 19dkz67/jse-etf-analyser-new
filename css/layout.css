@@ -833,3 +833,62 @@
         display: none !important;
     }
 }
+
+/* --- COMMAND CENTRE 2.0 RESPONSIVE LAYOUT & CARDS --- */
+#command-centre-panel {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+}
+
+.command-centre-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.command-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.command-middle-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr) !important;
+    gap: 16px !important;
+    align-items: start !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.command-middle-grid > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.app-workspace-panel,
+.dashboard-workspace-main {
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 1150px) {
+    .command-middle-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
