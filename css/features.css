@@ -3718,12 +3718,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .nav-tab {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 6px;
-    padding: 10px 12px;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 10px;
+    padding: 7px 10px;
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
@@ -3732,27 +3732,29 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .nav-tab-text-group {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    text-align: center;
-    gap: 2px;
+    text-align: left;
+    gap: 1px;
     width: 100%;
     min-width: 0;
 }
 
 .nav-tab i {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
-    margin: 0 auto;
+    margin: 0;
     display: block;
 }
 
 .nav-tab-label {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
-    white-space: normal;
-    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
     width: 100%;
     display: block;
     line-height: 1.2;
@@ -3762,8 +3764,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     font-size: 9.5px;
     font-weight: 400;
     color: var(--text-muted);
-    white-space: normal;
-    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
     width: 100%;
     display: block;
     line-height: 1.2;
