@@ -38,16 +38,20 @@ export function renderCommandCentreView() {
     let ytdReturnPct = 8.42;
     let annualIncomeZar = 18420;
 
-    // If tracker has real transactions, compute real numbers
-    const localTxs = localStorage.getItem("tracker_transactions");
-    if (localTxs) {
+    // If tracker has real transactions or holdings, compute real numbers from Tracker
+    const userId = window.currentUser?.id;
+    const rawTxs = (userId && localStorage.getItem("tracker_transactions_" + userId)) ||
+                   localStorage.getItem("tracker_transactions") ||
+                   (Array.isArray(window.trackerTransactions) && window.trackerTransactions.length > 0 ? JSON.stringify(window.trackerTransactions) : null);
+
+    if (rawTxs) {
         try {
-            const txs = JSON.parse(localTxs);
-            if (txs && txs.length > 0) {
+            const txs = JSON.parse(rawTxs);
+            if (Array.isArray(txs) && txs.length > 0) {
                 let totalCost = 0;
                 let currentVal = 0;
                 txs.forEach(t => {
-                    const shares = Number(t.shares || t.units || 0);
+                    const shares = Number(t.shares || t.units || t.qty || 0);
                     const costPrice = Number(t.price || 0);
                     totalCost += shares * costPrice;
                     const etf = allEtfs.find(e => e.ticker === t.ticker);
@@ -57,7 +61,7 @@ export function renderCommandCentreView() {
                 if (currentVal > 0) {
                     portfolioValue = Math.round(currentVal);
                     contributions = Math.round(totalCost);
-                    todayPnlZar = Math.round(portfolioValue * 0.0045);
+                    todayPnlZar = Math.round(portfolioValue * 0.0050); // Daily move estimate based on holdings
                     ytdReturnPct = totalCost > 0 ? Number(((currentVal - totalCost) / totalCost * 100).toFixed(2)) : 8.42;
                 }
             }
