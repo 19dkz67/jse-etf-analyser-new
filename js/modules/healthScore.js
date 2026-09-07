@@ -136,9 +136,17 @@ export function calculatePortfolioHealth(customAllocations) {
         if (etf) {
             const ac = etf.assetClass || "SA Equity";
             assetClasses[ac] = (assetClasses[ac] || 0) + wPct;
-            weightedTer += (Number(etf.ter) || 0.40) * wFraction;
-            weightedYield += (Number(etf.yield) || 3.0) * wFraction;
-            weightedVol += (Number(etf.volatility) || 16.0) * wFraction;
+            const rawTer = Number(etf.ter) || 0.40;
+            const normTer = rawTer <= 0.05 ? rawTer * 100 : rawTer;
+            weightedTer += normTer * wFraction;
+
+            const rawYield = Number(etf.yield) || 3.0;
+            const normYield = rawYield <= 0.15 ? rawYield * 100 : rawYield;
+            weightedYield += normYield * wFraction;
+
+            const rawVol = Number(etf.volatility) || 16.0;
+            const normVol = rawVol <= 1.0 ? rawVol * 100 : rawVol;
+            weightedVol += normVol * wFraction;
 
             const constituents = etf.holdings || [];
             nominalHoldingsCount += constituents.length;

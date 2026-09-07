@@ -22,13 +22,28 @@ import { state } from "../core/state.js";
 export function calculateEtfQualityScore(etf) {
   if (!etf) return getFallbackScore("UNKNOWN");
 
-  const ter = typeof etf.ter === "number" ? etf.ter : 0.005;
+  // 1. TER: In data.js, ter is stored as e.g. 0.10 (0.10%), 0.25 (0.25%), 0.85 (0.85%).
+  // In some decimal formats it may be 0.0025. Normalize to decimal:
+  const rawTer = typeof etf.ter === "number" ? etf.ter : (parseFloat(etf.ter) || 0.25);
+  const ter = rawTer > 0.05 ? rawTer / 100 : rawTer;
+
   const metrics = etf.metrics || {};
-  const sharpe = typeof metrics.sharpe === "number" ? metrics.sharpe : 0.5;
-  const vol = typeof metrics.volatility === "number" ? metrics.volatility : 0.16;
-  const rYtd = typeof metrics.rYtd === "number" ? metrics.rYtd : 0.08;
-  const r250 = typeof metrics.r250 === "number" ? metrics.r250 : 0.12;
-  const yieldPct = typeof etf.yield === "number" ? etf.yield : 0.02;
+  const sharpe = parseFloat(etf.sharpe ?? metrics.sharpe ?? 0.5);
+
+  // Volatility: can be stored as 16.4 (16.4%) or 0.164. Normalize to decimal:
+  const rawVol = parseFloat(etf.volatility ?? metrics.volatility ?? 16.0);
+  const vol = rawVol > 1.0 ? rawVol / 100 : rawVol;
+
+  const rawRYtd = parseFloat(etf.rYtd ?? metrics.rYtd ?? 8.0);
+  const rYtd = rawRYtd > 1.0 ? rawRYtd / 100 : rawRYtd;
+
+  // r250: can be stored as 14.5 (14.5%) or 0.145. Normalize to decimal:
+  const rawR250 = parseFloat(etf.r250 ?? metrics.r250 ?? 12.0);
+  const r250 = Math.abs(rawR250) > 1.0 ? rawR250 / 100 : rawR250;
+
+  // Yield: can be stored as 3.4 (3.4%) or 0.034. Normalize to decimal:
+  const rawYield = typeof etf.yield === "number" ? etf.yield : (parseFloat(etf.yield) || 2.0);
+  const yieldPct = rawYield > 0.15 ? rawYield / 100 : rawYield;
 
   // 1. Cost Score (Max 20 pts)
   // JSE TER benchmark: <0.20% is elite (20), 0.20-0.40% is great (16-19), 0.40-0.65% is standard (12-15), >0.85% is poor (<8)
@@ -191,11 +206,14 @@ export function renderQualityScoreBadge(scoreObj, ticker = "") {
  */
 export function showQualityScoreMethodology(ticker) {
   let etf = null;
-  if (state && Array.isArray(state.etfs)) {
+  if (state && Array.isArray(state.etfs) && state.etfs.length > 0) {
     etf = state.etfs.find(e => e.ticker === ticker);
   }
+  if (!etf && typeof window !== "undefined" && Array.isArray(window.etfs)) {
+    etf = window.etfs.find(e => e.ticker === ticker);
+  }
   if (!etf && ticker) {
-    etf = { ticker, name: ticker, ter: 0.004, yield: 0.02 };
+    etf = { ticker, name: ticker, ter: 0.25, yield: 2.0, volatility: 16.0, sharpe: 0.85 };
   }
 
   const score = calculateEtfQualityScore(etf || { ticker: "SAMPLE" });

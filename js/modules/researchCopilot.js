@@ -16,7 +16,23 @@ import { calculateEtfQualityScore } from "./etfQualityScore.js";
  */
 export async function queryResearchCopilot(query) {
   const q = (query || "").trim().toLowerCase();
-  const etfs = (state && Array.isArray(state.etfs)) ? state.etfs : [];
+  const etfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (window.etfs || []);
+
+  const formatTerPct = (val) => {
+    if (val == null || isNaN(val)) return "N/A";
+    const n = parseFloat(val);
+    return (n <= 0.05 ? n * 100 : n).toFixed(2) + "%";
+  };
+  const formatYieldPct = (val) => {
+    if (val == null || isNaN(val)) return "0.00%";
+    const n = parseFloat(val);
+    return (n <= 0.15 ? n * 100 : n).toFixed(2) + "%";
+  };
+  const formatVolPct = (val) => {
+    if (val == null || isNaN(val)) return "N/A";
+    const n = parseFloat(val);
+    return (n <= 1.0 ? n * 100 : n).toFixed(1) + "%";
+  };
 
   // Query 1: Lowest TER / Cheapest ETF
   if (q.includes("lowest ter") || q.includes("cheapest") || q.includes("lowest fee") || q.includes("lowest cost")) {
@@ -26,11 +42,11 @@ export async function queryResearchCopilot(query) {
       pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("global"));
       category = "Global Equity ETFs";
     } else if (q.includes("bond") || q.includes("fixed income")) {
-      pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("bond"));
+      pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("bond") || (e.assetClass || "").toLowerCase().includes("fixed income"));
       category = "Fixed Income ETFs";
-    } else if (q.includes("top 40") || q.includes("sa equity")) {
-      pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("sa") || (e.name || "").toLowerCase().includes("top 40"));
-      category = "South Africa Equity ETFs";
+    } else if (q.includes("sa equity") || q.includes("local") || q.includes("top 40")) {
+      pool = etfs.filter(e => (e.assetClass || "").toLowerCase().includes("sa equity"));
+      category = "SA Equity ETFs";
     }
 
     const sorted = [...pool]
@@ -42,9 +58,9 @@ export async function queryResearchCopilot(query) {
 
     return {
       title: `Lowest Cost Leader in ${category}`,
-      response: `The lowest-cost fund in ${category} is **${topEtf.ticker}** (${topEtf.name}) with a Total Expense Ratio (TER) of **${(topEtf.ter * 100).toFixed(2)}%**.\n\n` +
+      response: `The lowest-cost fund in ${category} is **${topEtf.ticker}** (${topEtf.name}) with a Total Expense Ratio (TER) of **${formatTerPct(topEtf.ter)}**.\n\n` +
         `Top 3 lowest-cost peers:\n` +
-        top.map((e, idx) => `${idx + 1}. **${e.ticker}**: ${(e.ter * 100).toFixed(2)}% TER (${e.issuer || 'JSE'})\n`).join("") +
+        top.map((e, idx) => `${idx + 1}. **${e.ticker}**: ${formatTerPct(e.ter)} TER (${e.issuer || 'JSE'})\n`).join("") +
         `\n*Data Grounding: Official Issuer Factsheet Net TER Disclosures.*`,
       tickers: top.map(e => e.ticker),
       source: "Factsheet TER Filings"
@@ -61,9 +77,9 @@ export async function queryResearchCopilot(query) {
 
     return {
       title: "Highest Dividend & Income Leaders",
-      response: `The top distribution yield leader on the JSE is **${top[0].ticker}** (${top[0].name}) with a trailing 12-month distribution yield of **${(top[0].yield * 100).toFixed(2)}%**.\n\n` +
+      response: `The top distribution yield leader on the JSE is **${top[0].ticker}** (${top[0].name}) with a trailing 12-month distribution yield of **${formatYieldPct(top[0].yield)}**.\n\n` +
         `Top 3 Income Funds:\n` +
-        top.map((e, idx) => `${idx + 1}. **${e.ticker}**: ${(e.yield * 100).toFixed(2)}% Yield (${e.assetClass || 'Fixed Income'})\n`).join("") +
+        top.map((e, idx) => `${idx + 1}. **${e.ticker}**: ${formatYieldPct(e.yield)} Yield (${e.assetClass || 'Fixed Income'})\n`).join("") +
         `\n*Note: High dividend yield should be assessed alongside capital preservation to avoid dividend traps.*`,
       tickers: top.map(e => e.ticker),
       source: "JSE 12M Trailing Distribution History"
@@ -95,16 +111,18 @@ export async function queryResearchCopilot(query) {
 
   if (matched) {
     const score = calculateEtfQualityScore(matched);
+    const ret1y = parseFloat(matched.r250 ?? matched.metrics?.r250 ?? 0);
+    const volVal = parseFloat(matched.volatility ?? matched.metrics?.volatility ?? 0);
     return {
       title: `${matched.ticker} — Workstation Profile`,
       response: `**${matched.ticker} (${matched.name})**\n\n` +
         `• **Issuer:** ${matched.issuer || 'JSE'}\n` +
         `• **Asset Class:** ${matched.assetClass || 'Equity'}\n` +
-        `• **TER:** ${(matched.ter ? (matched.ter * 100).toFixed(2) + '%' : 'N/A')}\n` +
-        `• **Yield (TTM):** ${(matched.yield ? (matched.yield * 100).toFixed(2) + '%' : '0.00%')}\n` +
+        `• **TER:** ${formatTerPct(matched.ter)}\n` +
+        `• **Yield (TTM):** ${formatYieldPct(matched.yield)}\n` +
         `• **ETF Quality Score:** ${score.total}/100 (${score.grade} - ${score.tier})\n` +
-        `• **1Y Return:** ${matched.metrics?.r250 ? '+' + matched.metrics.r250.toFixed(1) + '%' : 'N/A'}\n` +
-        `• **Volatility:** ${matched.metrics?.volatility ? (matched.metrics.volatility * 100).toFixed(1) + '%' : 'N/A'}`,
+        `• **1Y Return:** ${ret1y !== 0 ? (ret1y >= 0 ? '+' : '') + ret1y.toFixed(1) + '%' : 'N/A'}\n` +
+        `• **Volatility:** ${formatVolPct(volVal)}`,
       tickers: [matched.ticker],
       source: "Verified JSE Workstation Data"
     };

@@ -5,6 +5,7 @@
  */
 
 import { state } from "../core/state.js";
+import { calculateEtfQualityScore } from "./etfQualityScore.js";
 
 let paletteOverlay = null;
 let paletteInput = null;
@@ -146,7 +147,7 @@ function renderResults(query) {
   currentItems = [];
 
   const q = query.toLowerCase();
-  const etfs = (state && Array.isArray(state.etfs)) ? state.etfs : [];
+  const etfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (window.etfs || []);
   const portfolios = (state && state.predefinedPortfolios) ? Object.entries(state.predefinedPortfolios) : [];
 
   let html = "";
@@ -188,8 +189,11 @@ function renderResults(query) {
     matchedEtfs.forEach(e => {
       const idx = currentItems.length;
       currentItems.push({ type: "etf", item: e });
-      const ter = e.ter ? (e.ter * 100).toFixed(2) + "%" : "N/A";
-      const yieldPct = e.yield ? (e.yield * 100).toFixed(2) + "%" : "0.00%";
+      const rawTer = parseFloat(e.ter || 0);
+      const ter = rawTer > 0.05 ? rawTer.toFixed(2) + "%" : (rawTer * 100).toFixed(2) + "%";
+      const rawYield = parseFloat(e.yield || 0);
+      const yieldPct = rawYield > 0.15 ? rawYield.toFixed(2) + "%" : (rawYield * 100).toFixed(2) + "%";
+      const qScore = calculateEtfQualityScore(e);
       html += `
         <div class="command-palette-item" data-idx="${idx}">
           <div style="display:flex; align-items:center; gap:10px;">
@@ -201,9 +205,15 @@ function renderResults(query) {
               <div style="font-size:11px; color:var(--text-muted);">${e.issuer || "JSE"} · ${e.assetClass || "Equity"}</div>
             </div>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:11px; font-weight:600; color:var(--text-primary);">TER: ${ter}</div>
-            <div style="font-size:10px; color:var(--text-muted);">Yield: ${yieldPct}</div>
+          <div style="display:flex; align-items:center; gap:12px; text-align:right;">
+            <div>
+              <div style="font-size:11px; font-weight:600; color:var(--text-primary);">TER: ${ter}</div>
+              <div style="font-size:10px; color:var(--text-muted);">Yield: ${yieldPct}</div>
+            </div>
+            <div class="quality-score-badge ${qScore.tierClass}" style="padding:2px 7px; border-radius:4px; font-size:10.5px;" title="Quality Score: ${qScore.total}/100 (${qScore.grade})">
+              <span>${qScore.total}</span>
+              <span style="font-size:9px; opacity:0.8;">${qScore.grade}</span>
+            </div>
           </div>
         </div>
       `;

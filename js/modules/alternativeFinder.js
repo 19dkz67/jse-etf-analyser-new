@@ -13,26 +13,29 @@ import { calculateEtfQualityScore } from "./etfQualityScore.js";
  * @returns {Array} List of alternative ETF opportunities
  */
 export function findEtfAlternatives(targetTicker) {
-  if (!state || !Array.isArray(state.etfs)) return [];
+  const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (window.etfs || []);
+  if (allEtfs.length === 0) return [];
 
-  const target = state.etfs.find(e => e.ticker === targetTicker);
+  const target = allEtfs.find(e => e.ticker === targetTicker);
   if (!target) return [];
 
-  const targetTer = typeof target.ter === "number" ? target.ter : 0.005;
+  const rawTargetTer = typeof target.ter === "number" ? target.ter : (parseFloat(target.ter) || 0.25);
+  const targetTer = rawTargetTer > 0.05 ? rawTargetTer / 100 : rawTargetTer;
   const targetMetrics = target.metrics || {};
-  const targetSharpe = typeof targetMetrics.sharpe === "number" ? targetMetrics.sharpe : 0.5;
+  const targetSharpe = parseFloat(target.sharpe ?? targetMetrics.sharpe ?? 0.5);
   const targetScore = calculateEtfQualityScore(target).total;
   const targetClass = (target.assetClass || "").toLowerCase();
 
   const candidates = [];
 
-  state.etfs.forEach(etf => {
+  allEtfs.forEach(etf => {
     if (etf.ticker === targetTicker) return;
 
     const candClass = (etf.assetClass || "").toLowerCase();
-    const candTer = typeof etf.ter === "number" ? etf.ter : 0.005;
+    const rawCandTer = typeof etf.ter === "number" ? etf.ter : (parseFloat(etf.ter) || 0.25);
+    const candTer = rawCandTer > 0.05 ? rawCandTer / 100 : rawCandTer;
     const candMetrics = etf.metrics || {};
-    const candSharpe = typeof candMetrics.sharpe === "number" ? candMetrics.sharpe : 0.5;
+    const candSharpe = parseFloat(etf.sharpe ?? candMetrics.sharpe ?? 0.5);
     const candScore = calculateEtfQualityScore(etf).total;
 
     // Check category match

@@ -22,19 +22,22 @@ export function calculatePortfolioCostDrag(capital = 500000, constituents = [], 
   // Default to active custom allocations or sample core basket if constituents empty
   let items = constituents;
   if (!items || items.length === 0) {
+    const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (window.etfs || []);
     if (state && state.customAllocations && Object.keys(state.customAllocations).length > 0) {
       items = Object.entries(state.customAllocations).map(([ticker, weight]) => {
-        const etf = (state.etfs || []).find(e => e.ticker === ticker);
+        const etf = allEtfs.find(e => e.ticker === ticker);
+        const rawTer = etf && typeof etf.ter === "number" ? etf.ter : 0.25;
+        const normTer = rawTer > 0.05 ? rawTer / 100 : rawTer;
         return {
           ticker,
           weight: weight / 100,
-          ter: etf && typeof etf.ter === "number" ? etf.ter : 0.0045
+          ter: normTer
         };
       });
     } else {
-      // Benchmark default: 50% STX40 (0.25%), 50% SYG500 (0.40%)
+      // Benchmark default: 50% STX40 (0.10%), 50% SYG500 (0.40%)
       items = [
-        { ticker: "STX40", weight: 0.5, ter: 0.0025 },
+        { ticker: "STX40", weight: 0.5, ter: 0.0010 },
         { ticker: "SYG500", weight: 0.5, ter: 0.0040 }
       ];
     }
@@ -45,7 +48,8 @@ export function calculatePortfolioCostDrag(capital = 500000, constituents = [], 
   let weightedTer = 0;
   items.forEach(it => {
     const w = it.weight || 0;
-    const t = typeof it.ter === "number" ? it.ter : 0.0045;
+    const rawT = typeof it.ter === "number" ? it.ter : 0.0045;
+    const t = rawT > 0.05 ? rawT / 100 : rawT;
     totalWeight += w;
     weightedTer += w * t;
   });

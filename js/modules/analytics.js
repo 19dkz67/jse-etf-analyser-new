@@ -7,6 +7,7 @@
 import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
 import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
+import { calculateEtfQualityScore } from "./etfQualityScore.js";
 
 // Canonical Sector / Geographic mapping heuristics for JSE ETFs
 const SECTOR_MAPPINGS = {
@@ -129,23 +130,8 @@ export function renderAnalyticsView() {
         <option value="${e.ticker}" ${e.ticker === etf.ticker ? 'selected' : ''}>${e.ticker} - ${e.name} (${e.issuer})</option>
     `).join("");
 
-    // Fund Score Calculation (0-100)
-    let fundScore = 50;
-    let fundGrade = 'B';
-    let fundScoreColor = '#10b981';
-    {
-        const costPts = Math.max(0, Math.min(25, 25 - (ter - 0.15) * 30));
-        const riskPts = Math.max(0, Math.min(30, (sharpe + 0.2) * 20));
-        const volPts = Math.max(0, Math.min(20, 20 - Math.max(0, vol - 14) * 0.8));
-        const retPts = Math.max(0, Math.min(25, (r1y / 20) * 25));
-        fundScore = Math.round(costPts + riskPts + volPts + retPts);
-        fundScore = Math.max(15, Math.min(98, fundScore));
-        if (fundScore >= 85) { fundGrade = 'A+'; fundScoreColor = '#10b981'; }
-        else if (fundScore >= 75) { fundGrade = 'A'; fundScoreColor = '#34d399'; }
-        else if (fundScore >= 60) { fundGrade = 'B'; fundScoreColor = '#00f2fe'; }
-        else if (fundScore >= 45) { fundGrade = 'C'; fundScoreColor = '#f59e0b'; }
-        else { fundGrade = 'D'; fundScoreColor = '#ef4444'; }
-    }
+    // ETF Quality Score Engine (Single Canonical Source of Truth)
+    const qScore = calculateEtfQualityScore(etf);
 
     container.innerHTML = `
         <!-- Top Toolbar & ETF Selector -->
@@ -165,7 +151,7 @@ export function renderAnalyticsView() {
             </div>
         </div>
 
-        <!-- 1. ETF Identity Header Card with Fund Score 2.0 -->
+        <!-- 1. ETF Identity Header Card with Canonical Quality Score -->
         <div class="glass-box" style="padding: 20px; border-radius: 12px; margin-bottom: 16px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.04) 0%, rgba(168, 85, 247, 0.03) 100%); border: 1px solid rgba(0, 242, 254, 0.2);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
                 <div>
@@ -174,11 +160,12 @@ export function renderAnalyticsView() {
                         <span class="badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-size: 11px; font-weight: 700;">${etf.assetClass || 'Equity'}</span>
                         <span class="badge" style="background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); border: 1px solid var(--border-color); font-size: 11px;">${etf.issuer || 'JSE'}</span>
                         
-                        <!-- Fund Score 2.0 Badge -->
-                        <div style="display: flex; align-items: center; gap: 6px; background: rgba(0, 242, 254, 0.06); padding: 3px 10px; border-radius: 50px; border: 1px solid rgba(0, 242, 254, 0.3);">
-                            <span style="font-size: 9.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Fund Score</span>
-                            <span style="font-size: 13px; font-weight: 900; color: ${fundScoreColor}; font-family: 'Outfit';">${fundScore}/100</span>
-                            <span style="font-size: 10px; font-weight: 800; color: ${fundScoreColor}; background: rgba(0,0,0,0.3); padding: 1px 5px; border-radius: 4px;">${fundGrade}</span>
+                        <!-- Canonical ETF Quality Score Badge -->
+                        <div class="quality-score-badge ${qScore.tierClass}" onclick="window.showQualityScoreMethodology && window.showQualityScoreMethodology('${etf.ticker}')" style="cursor: pointer; padding: 4px 12px; border-radius: 50px; display: inline-flex; align-items: center; gap: 7px; transition: transform 0.15s ease;" title="ETF Quality Score: ${qScore.total}/100 (${qScore.tier}). Click to inspect full 7-pillar institutional methodology.">
+                            <span style="font-size: 9.5px; font-weight: 800; text-transform: uppercase; opacity: 0.85;">Quality Score</span>
+                            <span style="font-size: 13px; font-weight: 900; font-family: 'Outfit';">${qScore.total}/100</span>
+                            <span style="font-size: 10px; font-weight: 800; background: rgba(0,0,0,0.25); padding: 1px 6px; border-radius: 4px;">${qScore.grade}</span>
+                            <span style="font-size: 9.5px; opacity: 0.8; margin-left: 2px;">• ${qScore.tier} ⓘ</span>
                         </div>
                     </div>
                     <h3 style="margin: 0 0 6px 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">${etf.name}</h3>
