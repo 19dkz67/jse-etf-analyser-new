@@ -252,6 +252,8 @@ export function renderAnalyticsView() {
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Risk-Adjusted Efficiency</span>
                 <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
+        </div>
+
         <!-- 3. Two-Column Analytical Deep Dive Grid -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px;">
             
