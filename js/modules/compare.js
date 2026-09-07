@@ -167,7 +167,53 @@ export function renderCompareView() {
             </div>
         `;
     } else {
+        let awardsSummaryHtml = "";
+        if (activeEtfs.length > 1) {
+            const lowestCostEtf = [...activeEtfs].sort((a, b) => parseFloat(a.ter || 99) - parseFloat(b.ter || 99))[0];
+            const highestReturnEtf = [...activeEtfs].sort((a, b) => parseFloat(b.r250 || -99) - parseFloat(a.r250 || -99))[0];
+            const highestSharpeEtf = [...activeEtfs].sort((a, b) => parseFloat(b.sharpe || -99) - parseFloat(a.sharpe || -99))[0];
+            const highestYieldEtf = [...activeEtfs].sort((a, b) => parseFloat(b.yield || 0) - parseFloat(a.yield || 0))[0];
+
+            awardsSummaryHtml = `
+                <div class="compare-awards-summary glass-box" style="padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; border: 1px solid rgba(0, 242, 254, 0.25); background: rgba(0, 242, 254, 0.02);">
+                    <div style="padding: 10px 14px; background: rgba(16,185,129,0.08); border-radius: 8px; border: 1px solid rgba(16,185,129,0.25);">
+                        <span style="font-size: 9.5px; font-weight: 800; color: #10b981; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
+                            <i data-lucide="award" style="width: 13px; height: 13px;"></i> Lowest Cost Winner
+                        </span>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
+                            ${lowestCostEtf.ticker} <span style="font-size: 11px; color: #10b981;">(${parseFloat(lowestCostEtf.ter || 0).toFixed(2)}% TER)</span>
+                        </div>
+                    </div>
+                    <div style="padding: 10px 14px; background: rgba(0,242,254,0.08); border-radius: 8px; border: 1px solid rgba(0,242,254,0.25);">
+                        <span style="font-size: 9.5px; font-weight: 800; color: #00f2fe; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
+                            <i data-lucide="trending-up" style="width: 13px; height: 13px;"></i> 1Y Return Leader
+                        </span>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
+                            ${highestReturnEtf.ticker} <span style="font-size: 11px; color: #00f2fe;">(+${parseFloat(highestReturnEtf.r250 || 0).toFixed(1)}%)</span>
+                        </div>
+                    </div>
+                    <div style="padding: 10px 14px; background: rgba(245,158,11,0.08); border-radius: 8px; border: 1px solid rgba(245,158,11,0.25);">
+                        <span style="font-size: 9.5px; font-weight: 800; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
+                            <i data-lucide="zap" style="width: 13px; height: 13px;"></i> Best Risk-Adjusted (Sharpe)
+                        </span>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
+                            ${highestSharpeEtf.ticker} <span style="font-size: 11px; color: #f59e0b;">(${parseFloat(highestSharpeEtf.sharpe || 0).toFixed(2)})</span>
+                        </div>
+                    </div>
+                    <div style="padding: 10px 14px; background: rgba(168,85,247,0.08); border-radius: 8px; border: 1px solid rgba(168,85,247,0.25);">
+                        <span style="font-size: 9.5px; font-weight: 800; color: #c084fc; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px;">
+                            <i data-lucide="coins" style="width: 13px; height: 13px;"></i> Highest Yield
+                        </span>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
+                            ${highestYieldEtf.ticker} <span style="font-size: 11px; color: #c084fc;">(${parseFloat(highestYieldEtf.yield || 0).toFixed(1)}%)</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         tableHtml = `
+            ${awardsSummaryHtml}
             <div class="compare-matrix-container">
                 <table class="compare-matrix-table">
                     <thead>

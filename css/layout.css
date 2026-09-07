@@ -781,3 +781,55 @@
     width: 100% !important;
     grid-column: 1 / -1 !important;
 }
+
+/* --- HEADER PILLAR NAVIGATION (JSE ETF Analyzer 2.0) --- */
+.header-pillar-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 3px 6px;
+    border-radius: 50px;
+    border: 1px solid var(--border-color);
+    margin-left: 12px;
+}
+
+.header-pillar-btn {
+    padding: 5px 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 50px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+}
+
+.header-pillar-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.header-pillar-btn.active {
+    color: #000;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+    font-weight: 800;
+}
+
+[data-theme="light"] .header-pillar-nav {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .header-pillar-btn.active {
+    color: #ffffff;
+    background: var(--accent);
+}
+
+@media (max-width: 1100px) {
+    .header-pillar-nav {
+        display: none !important;
+    }
+}

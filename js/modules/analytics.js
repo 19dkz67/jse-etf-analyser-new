@@ -128,6 +128,24 @@ export function renderAnalyticsView() {
         <option value="${e.ticker}" ${e.ticker === etf.ticker ? 'selected' : ''}>${e.ticker} - ${e.name} (${e.issuer})</option>
     `).join("");
 
+    // Fund Score Calculation (0-100)
+    let fundScore = 50;
+    let fundGrade = 'B';
+    let fundScoreColor = '#10b981';
+    {
+        const costPts = Math.max(0, Math.min(25, 25 - (ter - 0.15) * 30));
+        const riskPts = Math.max(0, Math.min(30, (sharpe + 0.2) * 20));
+        const volPts = Math.max(0, Math.min(20, 20 - Math.max(0, vol - 14) * 0.8));
+        const retPts = Math.max(0, Math.min(25, (r1y / 20) * 25));
+        fundScore = Math.round(costPts + riskPts + volPts + retPts);
+        fundScore = Math.max(15, Math.min(98, fundScore));
+        if (fundScore >= 85) { fundGrade = 'A+'; fundScoreColor = '#10b981'; }
+        else if (fundScore >= 75) { fundGrade = 'A'; fundScoreColor = '#34d399'; }
+        else if (fundScore >= 60) { fundGrade = 'B'; fundScoreColor = '#00f2fe'; }
+        else if (fundScore >= 45) { fundGrade = 'C'; fundScoreColor = '#f59e0b'; }
+        else { fundGrade = 'D'; fundScoreColor = '#ef4444'; }
+    }
+
     container.innerHTML = `
         <!-- Top Toolbar & ETF Selector -->
         <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
@@ -146,14 +164,21 @@ export function renderAnalyticsView() {
             </div>
         </div>
 
-        <!-- 1. ETF Identity Header Card -->
+        <!-- 1. ETF Identity Header Card with Fund Score 2.0 -->
         <div class="glass-box" style="padding: 20px; border-radius: 12px; margin-bottom: 16px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.04) 0%, rgba(168, 85, 247, 0.03) 100%); border: 1px solid rgba(0, 242, 254, 0.2);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
                 <div>
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
                         <span style="font-size: 24px; font-weight: 900; color: #00f2fe; letter-spacing: 0.5px;">${etf.ticker}</span>
                         <span class="badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-size: 11px; font-weight: 700;">${etf.assetClass || 'Equity'}</span>
                         <span class="badge" style="background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); border: 1px solid var(--border-color); font-size: 11px;">${etf.issuer || 'JSE'}</span>
+                        
+                        <!-- Fund Score 2.0 Badge -->
+                        <div style="display: flex; align-items: center; gap: 6px; background: rgba(0, 242, 254, 0.06); padding: 3px 10px; border-radius: 50px; border: 1px solid rgba(0, 242, 254, 0.3);">
+                            <span style="font-size: 9.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Fund Score</span>
+                            <span style="font-size: 13px; font-weight: 900; color: ${fundScoreColor}; font-family: 'Outfit';">${fundScore}/100</span>
+                            <span style="font-size: 10px; font-weight: 800; color: ${fundScoreColor}; background: rgba(0,0,0,0.3); padding: 1px 5px; border-radius: 4px;">${fundGrade}</span>
+                        </div>
                     </div>
                     <h3 style="margin: 0 0 6px 0; font-size: 15px; font-weight: 700; color: var(--text-primary);">${etf.name}</h3>
                     <p style="margin: 0; font-size: 11.5px; color: var(--text-muted); max-width: 600px; line-height: 1.4;">
@@ -190,39 +215,42 @@ export function renderAnalyticsView() {
             </div>
         </div>
 
-        <!-- 2. Quick 5-Second KPI Cards -->
+        <!-- 2. Quick 5-Second KPI Cards with "Why?" Contextual Explanation -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px;">
-            <div class="glass-box" style="padding: 14px; text-align: center; border-radius: 8px;">
+            <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('ter', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view full TER fee calculation & peer breakdown">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Expense Ratio (TER)</span>
                 <div style="font-size: 18px; font-weight: 800; color: ${ter <= 0.35 ? '#10b981' : '#f59e0b'}; margin-top: 4px;">${ter.toFixed(2)}%</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">${isCheap ? 'Below Peer Avg' : 'Above Peer Avg'}</span>
+                <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
 
-            <div class="glass-box" style="padding: 14px; text-align: center; border-radius: 8px;">
+            <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('return', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view 1-Year return compounding formula">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">1-Yr Total Return</span>
                 <div style="font-size: 18px; font-weight: 800; color: ${r1y >= 0 ? '#34d399' : '#ef4444'}; margin-top: 4px;">${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Trailing 250 Days</span>
+                <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
 
-            <div class="glass-box" style="padding: 14px; text-align: center; border-radius: 8px;">
+            <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('yield', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view distribution yield & withholding tax details">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Distribution Yield</span>
                 <div style="font-size: 18px; font-weight: 800; color: #d8b4fe; margin-top: 4px;">${yld.toFixed(1)}%</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">${etf.payoutFrequency || 'Quarterly'}</span>
+                <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
 
-            <div class="glass-box" style="padding: 14px; text-align: center; border-radius: 8px;">
+            <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('volatility', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view annualised volatility calculation">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annualised Volatility</span>
                 <div style="font-size: 18px; font-weight: 800; color: #00f2fe; margin-top: 4px;">${vol.toFixed(1)}%</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Risk Level: ${etf.risk || 'Medium'}</span>
+                <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
 
-            <div class="glass-box" style="padding: 14px; text-align: center; border-radius: 8px;">
+            <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('sharpe', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view Sharpe ratio & South African risk-free rate assumption">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
                 <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;">${sharpe.toFixed(2)}</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Risk-Adjusted Efficiency</span>
+                <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
-        </div>
-
         <!-- 3. Two-Column Analytical Deep Dive Grid -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px;">
             
@@ -498,3 +526,99 @@ function attachAnalyticsEventListeners(etf) {
 window.renderAnalyticsView = renderAnalyticsView;
 window.initAnalyticsModule = initAnalyticsModule;
 window.selectAnalyticsTicker = selectAnalyticsTicker;
+
+/**
+ * Global "Why is this metric like this?" Contextual Explanation Drawer
+ */
+window.openMetricWhyDrawer = function(metricKey, ticker) {
+    const allEtfs = window.etfs || [];
+    const etf = allEtfs.find(e => e.ticker === ticker) || { ticker, name: ticker, ter: 0.35, r250: 12.0, yield: 3.5, volatility: 16.0, sharpe: 0.95 };
+
+    let title = "Metric Methodology & Context";
+    let content = "";
+
+    if (metricKey === "ter") {
+        const ter = parseFloat(etf.ter || 0);
+        title = `${etf.ticker} &mdash; Expense Ratio (TER: ${ter.toFixed(2)}%)`;
+        content = `
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
+                <div style="padding:10px; background:rgba(0,242,254,0.06); border-radius:6px; border:1px solid rgba(0,242,254,0.2);">
+                    <strong style="color:var(--accent);">What is TER?</strong>
+                    <p style="margin:4px 0 0 0; color:var(--text-secondary);">The Total Expense Ratio (TER) measures the annual percentage of fund assets deducted by the manager (e.g., Satrix, Sygnia, 1nvest) to cover portfolio management, index licensing, audit, and custody fees.</p>
+                </div>
+                <div>
+                    <h5 style="margin:0 0 4px 0; color:var(--text-primary); font-size:12px; text-transform:uppercase;">How It Affects Your Money</h5>
+                    <p style="margin:0; color:var(--text-muted);">Fees compound silently against your returns. A <strong>R100,000</strong> investment in an ETF with a <strong>${ter.toFixed(2)}%</strong> TER costs approximately <strong>R${(100000 * (ter / 100)).toFixed(0)}/year</strong>. JSE domestic equity index ETFs typically charge between 0.15% &ndash; 0.40%, while offshore and active thematic funds range between 0.45% &ndash; 0.85%.</p>
+                </div>
+                <div style="padding:8px 10px; background:rgba(0,0,0,0.2); border-radius:4px; font-size:11px; color:var(--text-secondary);">
+                    <strong>Formula:</strong> <code>TER % = (Total Annual Operating Costs / Total Fund AUM) &times; 100</code>
+                </div>
+            </div>
+        `;
+    } else if (metricKey === "sharpe") {
+        const sharpe = parseFloat(etf.sharpe || 0.95);
+        const vol = parseFloat(etf.volatility || 16.0);
+        title = `${etf.ticker} &mdash; Sharpe Ratio (${sharpe.toFixed(2)})`;
+        content = `
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
+                <div style="padding:10px; background:rgba(16,185,129,0.06); border-radius:6px; border:1px solid rgba(16,185,129,0.2);">
+                    <strong style="color:#10b981;">What is the Sharpe Ratio?</strong>
+                    <p style="margin:4px 0 0 0; color:var(--text-secondary);">The Sharpe Ratio measures the excess return generated per unit of total risk (volatility) endured, relative to the risk-free South African Treasury benchmark.</p>
+                </div>
+                <div>
+                    <h5 style="margin:0 0 4px 0; color:var(--text-primary); font-size:12px; text-transform:uppercase;">South African Benchmark Context</h5>
+                    <p style="margin:0; color:var(--text-muted);">We benchmark against the <strong>South African 91-Day Treasury Bill (R_f = 7.50% p.a.)</strong>. 
+                    A Sharpe &gt; 1.0 indicates strong return efficiency above cash; a Sharpe between 0.50 &ndash; 1.0 indicates acceptable risk-compensation; a negative Sharpe indicates performance lagged risk-free cash.</p>
+                </div>
+                <div style="padding:8px 10px; background:rgba(0,0,0,0.2); border-radius:4px; font-size:11px; color:var(--text-secondary);">
+                    <strong>Formula:</strong> <code>Sharpe = (Annualised Return &minus; 7.50% R_f) / Annualised Volatility (${vol.toFixed(1)}%)</code>
+                </div>
+            </div>
+        `;
+    } else if (metricKey === "volatility") {
+        const vol = parseFloat(etf.volatility || 16.0);
+        title = `${etf.ticker} &mdash; Volatility (${vol.toFixed(1)}% p.a.)`;
+        content = `
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
+                <div style="padding:10px; background:rgba(0,242,254,0.06); border-radius:6px; border:1px solid rgba(0,242,254,0.2);">
+                    <strong style="color:var(--accent);">What is Annualised Volatility?</strong>
+                    <p style="margin:4px 0 0 0; color:var(--text-secondary);">The statistical dispersion of daily log returns over the trailing 250 JSE trading days, scaled to an annual basis using the square root of time (&radic;250).</p>
+                </div>
+                <div>
+                    <h5 style="margin:0 0 4px 0; color:var(--text-primary); font-size:12px; text-transform:uppercase;">Risk Interpretation</h5>
+                    <p style="margin:0; color:var(--text-muted);">A volatility of <strong>${vol.toFixed(1)}%</strong> means that in approximately 68% of years, this fund's return is expected to fall within &plusmn;${vol.toFixed(1)}% of its mean return. Domestic SA Government bonds typically sit at 7% &ndash; 10%, while equities sit at 14% &ndash; 22%.</p>
+                </div>
+            </div>
+        `;
+    } else if (metricKey === "yield") {
+        const yld = parseFloat(etf.yield || 3.5);
+        title = `${etf.ticker} &mdash; Dividend Yield (${yld.toFixed(1)}% TTM)`;
+        content = `
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
+                <div style="padding:10px; background:rgba(168,85,247,0.06); border-radius:6px; border:1px solid rgba(168,85,247,0.2);">
+                    <strong style="color:#c084fc;">What is Trailing Distribution Yield?</strong>
+                    <p style="margin:4px 0 0 0; color:var(--text-secondary);">The total gross distributions paid per ETF unit over the preceding 12 months, divided by the fund's current market price on the JSE.</p>
+                </div>
+                <div>
+                    <h5 style="margin:0 0 4px 0; color:var(--text-primary); font-size:12px; text-transform:uppercase;">Tax &amp; TFSA Treatment</h5>
+                    <p style="margin:0; color:var(--text-muted);">In standard taxable accounts, South African dividends are subject to <strong>20% Dividends Withholding Tax (DWT)</strong> withheld at source. When held inside a <strong>Tax-Free Savings Account (TFSA)</strong>, this yield is 100% exempt from South African DWT and local income tax.</p>
+                </div>
+            </div>
+        `;
+    } else {
+        const r1y = parseFloat(etf.r250 || 10.0);
+        title = `${etf.ticker} &mdash; 1-Year Total Return (${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%)`;
+        content = `
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
+                <div style="padding:10px; background:rgba(0,242,254,0.06); border-radius:6px; border:1px solid rgba(0,242,254,0.2);">
+                    <strong style="color:var(--accent);">How 1-Year Return is Computed</strong>
+                    <p style="margin:4px 0 0 0; color:var(--text-secondary);">Measures price change over the trailing 250 JSE trading sessions (approximately 365 calendar days), net of TER expense deductions.</p>
+                </div>
+            </div>
+        `;
+    }
+
+    if (window.openHelpDrawerWithContent) {
+        window.openHelpDrawerWithContent(title, content);
+    }
+};

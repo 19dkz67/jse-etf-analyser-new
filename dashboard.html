@@ -154,9 +154,19 @@
 
                 <!-- --- APP NAVIGATION --- -->
                 <nav class="app-nav" id="app-main-nav">
+                    <!-- FLAGSHIP: COMMAND CENTRE -->
+                    <div class="nav-section-header" style="color: var(--accent); font-weight: 800;">COMMAND</div>
+                    <a href="dashboard.html" class="nav-tab active" data-tab="dashboard" data-tooltip="Command Centre — Executive investment intelligence &amp; health">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Command Centre</span>
+                            <span class="nav-tab-sub">Executive portfolio overview &amp; health</span>
+                        </span>
+                    </a>
+
                     <!-- SECTION 1: DISCOVER -->
                     <div class="nav-section-header">DISCOVER</div>
-                    <a href="explorer.html" class="nav-tab active" data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
+                    <a href="explorer.html" class="nav-tab" data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
                         <i data-lucide="search"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Explorer</span>
@@ -313,6 +323,16 @@
                             </span>
                         </div>
                     </div>
+                    <!-- Operational Pillars Global Navigation -->
+                    <nav class="header-pillar-nav hide-mobile" id="header-pillar-nav" aria-label="Operational Pillars">
+                        <a href="dashboard.html" class="header-pillar-btn active" data-pillar="command" title="Investment Command Centre">COMMAND</a>
+                        <a href="explorer.html" class="header-pillar-btn" data-pillar="discover" title="Discover ETFs: Registry, Screener &amp; Compare">DISCOVER</a>
+                        <a href="analytics.html" class="header-pillar-btn" data-pillar="analyse" title="Analyse: In-Depth Analytics, X-Ray &amp; Overlap">ANALYSE</a>
+                        <a href="portfolios.html" class="header-pillar-btn" data-pillar="build" title="Build: Portfolio Builder &amp; Goal Wizard">BUILD</a>
+                        <a href="backtester.html" class="header-pillar-btn" data-pillar="test" title="Test: Backtester &amp; Scenario Stress Testing">TEST</a>
+                        <a href="tracker.html" class="header-pillar-btn" data-pillar="monitor" title="Monitor: Portfolio Tracker &amp; Dividends">MONITOR</a>
+                        <a href="quant.html" class="header-pillar-btn" data-pillar="quant" title="Quant: MPT, Black-Litterman &amp; Macro">QUANT</a>
+                    </nav>
                     <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 5px;">
                         <div id="user-session-indicator" class="session-indicator-pill guest" title="Guest Sandbox session active. Build portfolios locally or sign in to save to your cloud vault.">
                             <div class="session-pill-row-top">
@@ -1320,6 +1340,11 @@
                 </div>
             </section>
 
+            <!-- FLAGSHIP: INVESTMENT COMMAND CENTRE PANEL -->
+            <section class="panel command-centre-panel hide" id="command-centre-panel">
+                <!-- Injected dynamically by js/modules/commandCentre.js -->
+            </section>
+
             <!-- DISCOVER: COMPARE ETFS PANEL -->
             <section class="panel compare-panel hide" id="compare-panel">
                 <!-- Injected dynamically by js/modules/compare.js -->
@@ -1588,6 +1613,9 @@
                     </button>
                     <button class="portfolio-tab custom-tab" data-portfolio="custom">
                         <i data-lucide="sliders"></i> Custom Builder
+                    </button>
+                    <button type="button" class="portfolio-tab goal-wizard-tab" id="btn-goal-builder-wizard" onclick="if(window.openGoalBuilderWizard) window.openGoalBuilderWizard()" title="Launch Guided Goal-Based Portfolio Builder Wizard" style="background: rgba(0, 242, 254, 0.12); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 800;">
+                        <i data-lucide="compass"></i> Goal Wizard
                     </button>
                     <button class="portfolio-tab slot-add-tab" id="btn-add-portfolio-slot" title="Create a new custom portfolio slot in your vault">
                         <i data-lucide="plus"></i> New Slot

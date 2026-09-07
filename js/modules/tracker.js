@@ -2007,6 +2007,61 @@ function initTrackerEventListeners() {
         const dripReinvestedPct = dripEnabled ? 100 : 0;
         if (trDividendsSub) trDividendsSub.textContent = `${dripReinvestedPct}% DRIP reinvested`;
 
+        // ── TFSA ALLOWANCE TRACKER (JSE ETF Analyzer 2.0) ───────────────────
+        const currentYear = new Date().getFullYear();
+        let currentYearBuys = 0;
+        let lifetimeBuys = 0;
+        txs.forEach(t => {
+            if (t.type === 'BUY') {
+                const cost = Number(t.shares || t.qty || 0) * Number(t.price || 0);
+                lifetimeBuys += cost;
+                const d = new Date(t.date);
+                if (!isNaN(d.getTime()) && d.getFullYear() === currentYear) {
+                    currentYearBuys += cost;
+                }
+            }
+        });
+
+        let tfsaEl = document.getElementById("tracker-tfsa-banner");
+        if (!tfsaEl) {
+            const kpiRow = document.querySelector(".tracker-kpi-row") || document.querySelector(".kpi-summary-grid") || trPortfolioVal?.closest(".kpi-grid") || trPortfolioVal?.closest(".tracker-kpis");
+            if (kpiRow && kpiRow.parentElement) {
+                tfsaEl = document.createElement("div");
+                tfsaEl.id = "tracker-tfsa-banner";
+                kpiRow.parentElement.insertBefore(tfsaEl, kpiRow.nextSibling);
+            }
+        }
+        if (tfsaEl) {
+            const annualLimit = 36000;
+            const lifetimeLimit = 500000;
+            const annualPct = Math.min(100, (currentYearBuys / annualLimit) * 100);
+            const lifetimePct = Math.min(100, (lifetimeBuys / lifetimeLimit) * 100);
+            tfsaEl.innerHTML = `
+                <div class="glass-box" style="padding: 12px 16px; border-radius: 8px; margin-top: 14px; margin-bottom: 14px; background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.2); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i data-lucide="piggy-bank" style="width: 20px; height: 20px; color: var(--accent);"></i>
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <strong style="font-size: 12.5px; color: var(--text-primary);">TFSA Tax-Free Allowance Tracker</strong>
+                                <span class="badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); font-size: 9.5px; padding: 1px 6px;">SARS Compliant</span>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                                ${currentYear} Used: <strong>${formatZar(currentYearBuys)}</strong> / R36,000 (${annualPct.toFixed(0)}%) &middot; Lifetime: <strong>${formatZar(lifetimeBuys)}</strong> / R500,000 (${lifetimePct.toFixed(0)}%)
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 220px;">
+                        <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annual:</span>
+                        <div style="flex: 1; height: 7px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden;">
+                            <div style="width: ${annualPct}%; height: 100%; background: linear-gradient(90deg, #00f2fe, #10b981); border-radius: 4px;"></div>
+                        </div>
+                        <span style="font-size: 10px; font-weight: 700; color: #10b981;">${annualPct.toFixed(0)}%</span>
+                    </div>
+                </div>
+            `;
+            if (window.lucide) window.lucide.createIcons();
+        }
+
         renderHoldingsTable(holdings);
         renderTradesTable(txs, simulatedDividends);
         renderCashTable(cashLogs);

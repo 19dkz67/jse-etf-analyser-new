@@ -23,6 +23,8 @@ import { initXrayModule, renderXrayView, setXrayPortfolio } from "./modules/xray
 import { initOverlapModule, renderOverlapView, setOverlapTickers } from "./modules/overlap.js";
 import { initOptimizerViewModule, renderOptimizerView } from "./modules/optimizer-view.js";
 import { initToolsModule, renderBacktesterView, renderFrontierView, renderAdvancedQuantView } from "./modules/tools.js";
+import { renderCommandCentreView } from "./modules/commandCentre.js";
+import { openGoalBuilderWizard } from "./modules/goalBuilder.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback
@@ -133,6 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let activeDetailTicker = null; // tracks which row has the detail panel open
 
     // SPA Panel Switcher Elements
+    const commandCentrePanel = document.getElementById("command-centre-panel");
     const explorerPanel = document.querySelector(".explorer-panel");
     const comparePanel = document.getElementById("compare-panel");
     const screenerPanel = document.getElementById("screener-panel");
@@ -966,6 +969,7 @@ window.trackerSqlCode = trackerSqlCode;
             const chartAside = document.querySelector(".dashboard-chart-aside");
             const hideAllWorkspacePanels = () => {
                 if (chartAside) chartAside.classList.remove("hide");
+                if (commandCentrePanel) commandCentrePanel.classList.add("hide");
                 if (portfoliosPanel) portfoliosPanel.classList.add("hide");
                 if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                 if (optimizerPanel) optimizerPanel.classList.add("hide");
@@ -2595,6 +2599,9 @@ window.initTickerTape = initTickerTape;
 
 
 const TAB_PAGE_MAP = {
+    'dashboard': 'dashboard.html',
+    'command-centre': 'dashboard.html',
+    'command': 'dashboard.html',
     'registry': 'explorer.html',
     'explorer': 'explorer.html',
     'compare': 'compare.html',
@@ -2619,14 +2626,15 @@ const TAB_PAGE_MAP = {
 
 function getTabFromPath(path) {
     const clean = path.split('/').pop().toLowerCase().replace('.html', '');
+    if (clean === 'dashboard' || clean === 'command-centre' || clean === 'command') return 'dashboard';
     for (const [tab, file] of Object.entries(TAB_PAGE_MAP)) {
         if (file.replace('.html', '') === clean || tab === clean) return tab;
     }
-    return 'registry';
+    return 'dashboard';
 }
 
 function activateTabAndPanel(targetTab, queryParams = '') {
-    const cleanTab = targetTab || 'registry';
+    const cleanTab = targetTab || 'dashboard';
     
     // 1. Highlight active tab in sidebar & scroll into view
     const appMainNav = document.getElementById("app-main-nav");
@@ -2647,6 +2655,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     }
 
     // 2. Panels reference lookup
+    const commandCentrePanel = document.getElementById("command-centre-panel");
     const explorerPanel = document.querySelector(".explorer-panel");
     const comparePanel = document.getElementById("compare-panel");
     const screenerPanel = document.getElementById("screener-panel");
@@ -2669,6 +2678,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const dashContainer = document.querySelector(".dashboard-main-container");
 
     const hideAll = () => {
+        if (commandCentrePanel) commandCentrePanel.classList.add("hide");
         if (explorerPanel) explorerPanel.classList.add("hide");
         if (comparePanel) comparePanel.classList.add("hide");
         if (screenerPanel) screenerPanel.classList.add("hide");
@@ -2689,8 +2699,34 @@ function activateTabAndPanel(targetTab, queryParams = '') {
 
     hideAll();
 
+    // Sync Header Pillar Nav active state
+    const pillarNav = document.getElementById("header-pillar-nav");
+    if (pillarNav) {
+        let activePillar = "command";
+        if (['registry', 'explorer', 'screener', 'compare'].includes(cleanTab)) activePillar = "discover";
+        else if (['analytics', 'xray', 'overlap'].includes(cleanTab)) activePillar = "analyse";
+        else if (['portfolios', 'builder', 'optimizer', 'goal-builder'].includes(cleanTab)) activePillar = "build";
+        else if (['backtester', 'frontier', 'stress'].includes(cleanTab)) activePillar = "test";
+        else if (['tracker', 'dividends', 'sens-feed', 'sens'].includes(cleanTab)) activePillar = "monitor";
+        else if (['quant', 'currencies-indexes', 'currencies'].includes(cleanTab)) activePillar = "quant";
+        
+        pillarNav.querySelectorAll(".header-pillar-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.pillar === activePillar);
+        });
+    }
+
     // 3. Activate specific panel & run its initialization function
-    if (cleanTab === 'registry' || cleanTab === 'explorer') {
+    if (cleanTab === 'dashboard' || cleanTab === 'command-centre' || cleanTab === 'command') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (commandCentrePanel) commandCentrePanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderCommandCentreView) window.renderCommandCentreView();
+    } else if (cleanTab === 'registry' || cleanTab === 'explorer') {
         if (chartAside) chartAside.classList.remove("hide");
         if (explorerPanel) explorerPanel.classList.remove("hide");
         if (chartModeToggle) chartModeToggle.classList.add("hide");
@@ -2832,7 +2868,31 @@ function setupNavigationRouter() {
             if (!tabLink) return;
             e.preventDefault();
             const targetTab = tabLink.dataset.tab;
-            const targetHref = tabLink.getAttribute("href") || (TAB_PAGE_MAP[targetTab] || "explorer.html");
+            const targetHref = tabLink.getAttribute("href") || (TAB_PAGE_MAP[targetTab] || "dashboard.html");
+            history.pushState({ tab: targetTab }, '', targetHref);
+            activateTabAndPanel(targetTab);
+        });
+    }
+
+    // Handle Top Header Operational Pillars navigation
+    const pillarNav = document.getElementById("header-pillar-nav");
+    if (pillarNav) {
+        pillarNav.addEventListener("click", (e) => {
+            const link = e.target.closest(".header-pillar-btn");
+            if (!link) return;
+            e.preventDefault();
+            const pillar = link.dataset.pillar;
+            const targetMap = {
+                'command': 'dashboard',
+                'discover': 'registry',
+                'analyse': 'analytics',
+                'build': 'portfolios',
+                'test': 'backtester',
+                'monitor': 'tracker',
+                'quant': 'quant'
+            };
+            const targetTab = targetMap[pillar] || 'dashboard';
+            const targetHref = link.getAttribute("href") || (TAB_PAGE_MAP[targetTab] || "dashboard.html");
             history.pushState({ tab: targetTab }, '', targetHref);
             activateTabAndPanel(targetTab);
         });
@@ -2840,7 +2900,7 @@ function setupNavigationRouter() {
 
     // Handle browser back/forward history buttons
     window.addEventListener("popstate", (e) => {
-        const curPath = window.location.pathname.split('/').pop().toLowerCase() || 'explorer.html';
+        const curPath = window.location.pathname.split('/').pop().toLowerCase() || 'dashboard.html';
         const tab = (e.state && e.state.tab) ? e.state.tab : getTabFromPath(curPath);
         activateTabAndPanel(tab);
     });

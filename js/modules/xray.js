@@ -186,6 +186,7 @@ export function renderXrayView() {
 
     // Concentration Alerts
     const topHolding = sortedHoldings[0];
+    const top10Concentration = sortedHoldings.slice(0, 10).reduce((acc, cur) => acc + (cur.totalWeight || 0), 0);
     const topSectorEntry = Object.entries(sectorMap).sort((a, b) => b[1] - a[1])[0];
     const topGeoEntry = Object.entries(geoMap).sort((a, b) => b[1] - a[1])[0];
 
@@ -218,6 +219,26 @@ export function renderXrayView() {
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 8px;">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Active ETF Allocations (${totalAlloc}%):</span>
                 ${allocChipsHtml}
+            </div>
+        </div>
+
+        <!-- FLAGSHIP HERO: WHAT DO I ACTUALLY OWN? -->
+        <div class="glass-box" style="padding: 16px 20px; border-radius: 12px; margin-bottom: 16px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.06), rgba(168, 85, 247, 0.04)); border: 1px solid rgba(0, 242, 254, 0.25);">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i data-lucide="layers" style="width: 22px; height: 22px; color: var(--accent);"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 800; color: var(--text-primary);">
+                            You hold <span style="color: var(--accent);">${Object.keys(allocations).length} ETFs</span> &mdash; but you actually own <span style="color: #10b981;">${sortedHoldings.length}+ unique securities</span>.
+                        </h3>
+                        <p style="margin: 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.4;">
+                            Your top 10 look-through companies account for <strong style="color: ${top10Concentration > 45 ? '#f59e0b' : '#34d399'};">${top10Concentration.toFixed(1)}%</strong> of your total invested capital.
+                            ${topHolding && topHolding.totalWeight > 8 ? `<span style="color: #f59e0b; margin-left: 6px;">⚠️ Single-stock concentration: <strong>${topHolding.name}</strong> holds ${topHolding.totalWeight.toFixed(1)}% effective exposure.</span>` : ''}
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
 
