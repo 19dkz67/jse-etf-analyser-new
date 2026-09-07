@@ -887,6 +887,27 @@
     box-sizing: border-box !important;
 }
 
+.command-quick-actions {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+}
+
+.command-action-pill {
+    transition: all 0.2s ease !important;
+}
+
+.command-action-pill:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: var(--accent) !important;
+    transform: translateY(-1px);
+}
+
 @media (max-width: 1150px) {
     .command-middle-grid {
         grid-template-columns: 1fr !important;

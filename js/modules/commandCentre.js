@@ -16,7 +16,7 @@ import { runScenarioSimulation, MACRO_SCENARIOS, HISTORICAL_CRISES } from "./sce
 
 let commandChartInstance = null;
 let activeTimeframeDays = 250;
-let activeBenchmark = "STX40";
+let activeBenchmarks = ["STX40", "SYG500", "CPI"];
 let showAllConstituentEtfs = true;
 
 /**
@@ -155,29 +155,29 @@ export function renderCommandCentreView() {
             </section>
 
             <!-- ── 2. QUICK ACTIONS DOCK ──────────────────────────────────────── -->
-            <section class="command-quick-actions glass-box" style="padding: 12px 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; overflow-x: auto; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box;">
-                <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; margin-right: 6px;">
-                    <i data-lucide="zap" style="width: 13px; height: 13px; color: var(--accent); vertical-align: middle; margin-right: 3px;"></i> Actions:
+            <section class="command-quick-actions glass-box" style="padding: 10px 14px; border-radius: var(--radius-md); display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; overflow: visible;">
+                <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; margin-right: 4px; display: flex; align-items: center; gap: 4px;">
+                    <i data-lucide="zap" style="width: 13px; height: 13px; color: var(--accent);"></i> Actions:
                 </span>
-                <button type="button" class="command-action-pill" onclick="window.switchTabTo('analytics')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" class="command-action-pill" onclick="window.switchTabTo('analytics')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="bar-chart-2" style="width: 12px; height: 12px; color: #00f2fe;"></i> Analyse ETF
                 </button>
-                <button type="button" class="command-action-pill" onclick="window.switchTabTo('portfolios')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" class="command-action-pill" onclick="window.switchTabTo('portfolios')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="briefcase" style="width: 12px; height: 12px; color: #10b981;"></i> Build Portfolio
                 </button>
-                <button type="button" class="command-action-pill" onclick="window.switchTabTo('optimizer')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" class="command-action-pill" onclick="window.switchTabTo('optimizer')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="sliders" style="width: 12px; height: 12px; color: #a855f7;"></i> Optimise Portfolio
                 </button>
-                <button type="button" class="command-action-pill" onclick="window.switchTabTo('backtester')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" class="command-action-pill" onclick="window.switchTabTo('backtester')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="history" style="width: 12px; height: 12px; color: #f59e0b;"></i> Backtest Strategy
                 </button>
-                <button type="button" class="command-action-pill" onclick="window.openStressTestModal()" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" class="command-action-pill" onclick="window.openStressTestModal()" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="shield-alert" style="width: 12px; height: 12px;"></i> Stress Test
                 </button>
-                <button type="button" class="command-action-pill" onclick="window.switchTabTo('tracker')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" class="command-action-pill" onclick="window.switchTabTo('tracker')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="wallet" style="width: 12px; height: 12px; color: #00f2fe;"></i> Track Portfolio
                 </button>
-                <button type="button" class="command-action-pill" onclick="window.switchTabTo('compare')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" class="command-action-pill" onclick="window.switchTabTo('compare')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="arrow-left-right" style="width: 12px; height: 12px; color: #38bdf8;"></i> Compare ETFs
                 </button>
             </section>
@@ -211,20 +211,20 @@ export function renderCommandCentreView() {
                     <!-- Benchmark Selection Bar & Strategy Controls -->
                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); font-size: 11px; width: 100%; box-sizing: border-box;">
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                            <span style="color: var(--text-muted); font-weight: 600;">Benchmark:</span>
-                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary); font-size: 11px;">
-                                <input type="radio" name="cmd-benchmark" value="STX40" checked style="accent-color: var(--accent);"> JSE Top 40 (STX40)
+                            <span style="color: var(--text-muted); font-weight: 700; font-size: 11px;">Benchmarks:</span>
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: #f59e0b; font-size: 11px; font-weight: 600;" title="JSE Top 40 Total Return Benchmark">
+                                <input type="checkbox" name="cmd-benchmark" value="STX40" ${activeBenchmarks.includes('STX40') ? 'checked' : ''} style="accent-color: #f59e0b; width: 12px; height: 12px;"> JSE Top 40 (STX40)
                             </label>
-                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary); font-size: 11px;">
-                                <input type="radio" name="cmd-benchmark" value="SYG500" style="accent-color: var(--accent);"> S&P 500 (SYG500)
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: #f43f5e; font-size: 11px; font-weight: 600;" title="S&P 500 Index (ZAR) Benchmark">
+                                <input type="checkbox" name="cmd-benchmark" value="SYG500" ${activeBenchmarks.includes('SYG500') ? 'checked' : ''} style="accent-color: #f43f5e; width: 12px; height: 12px;"> S&P 500 (SYG500)
                             </label>
-                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-secondary); font-size: 11px;">
-                                <input type="radio" name="cmd-benchmark" value="CPI" style="accent-color: var(--accent);"> SA CPI (4.4%)
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; color: #94a3b8; font-size: 11px; font-weight: 600;" title="South African Headline CPI Inflation Rate (4.4%) Baseline">
+                                <input type="checkbox" name="cmd-benchmark" value="CPI" ${activeBenchmarks.includes('CPI') ? 'checked' : ''} style="accent-color: #94a3b8; width: 12px; height: 12px;"> SA CPI (4.4%)
                             </label>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <label style="display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--text-secondary); cursor: pointer; user-select: none;" title="Toggle plotting individual constituent ETF curves">
-                                <input type="checkbox" id="cmd-show-all-etfs" checked style="accent-color: var(--accent); width: 12px; height: 12px;">
+                                <input type="checkbox" id="cmd-show-all-etfs" ${showAllConstituentEtfs ? 'checked' : ''} style="accent-color: var(--accent); width: 12px; height: 12px;">
                                 <span>Constituent ETFs</span>
                             </label>
                             <span style="font-size: 10px; color: var(--text-muted);">|</span>
@@ -335,11 +335,16 @@ export function renderCommandCentreView() {
         });
     });
 
-    // Attach benchmark listener
+    // Attach benchmark listeners (checkboxes for multi-benchmark comparison)
     const bmarkInputs = container.querySelectorAll("input[name='cmd-benchmark']");
     bmarkInputs.forEach(input => {
         input.addEventListener("change", () => {
-            activeBenchmark = input.value;
+            const val = input.value;
+            if (input.checked) {
+                if (!activeBenchmarks.includes(val)) activeBenchmarks.push(val);
+            } else {
+                activeBenchmarks = activeBenchmarks.filter(b => b !== val);
+            }
             renderCommandChart();
         });
     });
@@ -470,24 +475,67 @@ function renderCommandChart() {
         };
     });
 
-    // 3. Build Benchmark Curve
-    const benchmarkCurve = [];
-    const bmarkEtf = allEtfs.find(e => e.ticker === activeBenchmark);
-    for (let i = 0; i < len; i++) {
-        if (activeBenchmark === "CPI") {
-            const annualRate = 0.044;
-            const dailyRate = annualRate / 250;
-            benchmarkCurve.push(parseFloat((baseline * Math.pow(1 + dailyRate, i)).toFixed(2)));
-        } else if (bmarkEtf && bmarkEtf.history && bmarkEtf.history.length > 0) {
-            const hist = bmarkEtf.history;
-            const p = hist[Math.max(0, hist.length - len + i)] || hist[0];
-            const baseP = hist[Math.max(0, hist.length - len)] || hist[0];
-            benchmarkCurve.push(parseFloat((baseline * (p / baseP)).toFixed(2)));
-        } else {
-            const dailyRate = 0.00035 + (Math.sin(i / 20) * 0.002);
-            benchmarkCurve.push(parseFloat((baseline * (1 + (dailyRate * i))).toFixed(2)));
+    // 3. Build Benchmark Curves for all active benchmarks
+    const benchmarkConfigs = [
+        {
+            key: 'STX40',
+            label: 'JSE Top 40 (STX40 Benchmark)',
+            color: '#f59e0b', // gold / amber
+            dash: [6, 4]
+        },
+        {
+            key: 'SYG500',
+            label: 'S&P 500 (SYG500 Benchmark)',
+            color: '#f43f5e', // coral rose
+            dash: [4, 4]
+        },
+        {
+            key: 'CPI',
+            label: 'SA CPI Inflation Baseline (4.4%)',
+            color: '#94a3b8', // slate gray
+            dash: [2, 3]
         }
-    }
+    ];
+
+    const benchmarkDatasets = [];
+    benchmarkConfigs.forEach(cfg => {
+        if (!activeBenchmarks.includes(cfg.key)) return;
+
+        const curve = [];
+        if (cfg.key === 'CPI') {
+            const annualRate = 0.044;
+            for (let i = 0; i < len; i++) {
+                const dailyRate = Math.pow(1 + annualRate, i / 250);
+                curve.push(parseFloat((baseline * dailyRate).toFixed(2)));
+            }
+        } else {
+            const bmarkEtf = allEtfs.find(e => e.ticker === cfg.key);
+            for (let i = 0; i < len; i++) {
+                if (bmarkEtf && bmarkEtf.history && bmarkEtf.history.length > 0) {
+                    const hist = bmarkEtf.history;
+                    const p = hist[Math.max(0, hist.length - len + i)] || hist[0];
+                    const baseP = hist[Math.max(0, hist.length - len)] || hist[0];
+                    curve.push(parseFloat((baseline * (p / baseP)).toFixed(2)));
+                } else {
+                    const rate = cfg.key === 'STX40' ? 0.00038 : 0.00055;
+                    const wave = cfg.key === 'STX40' ? Math.sin(i / 18) * 0.003 : Math.sin(i / 14) * 0.0025;
+                    curve.push(parseFloat((baseline * (1 + (rate + wave) * i)).toFixed(2)));
+                }
+            }
+        }
+
+        benchmarkDatasets.push({
+            label: cfg.label,
+            data: curve,
+            borderColor: cfg.color,
+            borderWidth: 2,
+            borderDash: cfg.dash,
+            fill: false,
+            tension: 0.15,
+            pointRadius: 0,
+            pointHoverRadius: 4
+        });
+    });
 
     const isDark = document.documentElement.getAttribute("data-theme") !== "light";
 
@@ -497,24 +545,14 @@ function renderCommandChart() {
             data: portfolioCurve,
             borderColor: '#00f2fe',
             backgroundColor: 'rgba(0, 242, 254, 0.04)',
-            borderWidth: 2.6,
+            borderWidth: 2.8,
             fill: true,
             tension: 0.15,
             pointRadius: 0,
             pointHoverRadius: 5
         },
         ...etfDatasets,
-        {
-            label: activeBenchmark === 'CPI' ? 'SA CPI Benchmark' : `${activeBenchmark} Benchmark`,
-            data: benchmarkCurve,
-            borderColor: '#f59e0b',
-            borderWidth: 1.8,
-            borderDash: [5, 5],
-            fill: false,
-            tension: 0.15,
-            pointRadius: 0,
-            pointHoverRadius: 4
-        }
+        ...benchmarkDatasets
     ];
 
     commandChartInstance = new window.Chart(canvas, {
