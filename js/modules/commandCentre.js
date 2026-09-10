@@ -846,36 +846,55 @@ function renderStressTestResults(sim) {
     `;
 }
 
+// Global modal close helper for Command Centre drawers
+window.closeCommandGlobalModal = function(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const modal = document.getElementById("command-global-modal");
+    if (modal) {
+        modal.classList.add("hide");
+        modal.style.setProperty("display", "none", "important");
+    }
+};
+
 // Global modal display helper for Command Centre drawers
 window.openHelpDrawerWithContent = function(title, content) {
     let modal = document.getElementById("command-global-modal");
     if (!modal) {
         modal = document.createElement("div");
         modal.id = "command-global-modal";
-        modal.className = "auth-modal-overlay";
-        modal.style.cssText = "position:fixed; inset:0; z-index:10008; background:rgba(0,0,0,0.75); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:16px;";
+        modal.className = "auth-modal-overlay hide";
+        modal.style.cssText = "position:fixed; inset:0; z-index:10008; background:rgba(0,0,0,0.8); backdrop-filter:blur(8px); display:none; align-items:center; justify-content:center; padding:16px;";
         modal.innerHTML = `
-            <div class="glass-box" style="width:100%; max-width:640px; max-height:85vh; display:flex; flex-direction:column; border-radius:var(--radius-lg, 16px); border:1px solid var(--border-color); background:var(--bg-panel); box-shadow:0 20px 50px rgba(0,0,0,0.6); overflow:hidden; animation:modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border-color);">
+            <div class="glass-box" style="position:relative; width:100%; max-width:680px; max-height:85vh; display:flex; flex-direction:column; border-radius:var(--radius-lg, 16px); border:1px solid var(--border-color); background:var(--bg-panel); box-shadow:0 24px 60px rgba(0,0,0,0.8); overflow:hidden; animation:modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border-color); background:rgba(255,255,255,0.02);">
                     <h3 id="cmd-modal-title" style="margin:0; font-size:15px; font-weight:800; color:var(--text-primary); text-transform:uppercase; letter-spacing:0.5px;"></h3>
-                    <button type="button" id="btn-close-cmd-modal" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:18px; padding:4px 8px; border-radius:4px; display:flex; align-items:center; justify-content:center;" title="Close">&times;</button>
+                    <button type="button" id="btn-close-cmd-modal" onclick="window.closeCommandGlobalModal(event)" style="background:rgba(255,255,255,0.08); border:1px solid var(--border-color); color:var(--text-primary); cursor:pointer; font-size:16px; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:all 0.2s ease; z-index:10;" title="Close (Esc)" aria-label="Close dialog">✕</button>
                 </div>
                 <div id="cmd-modal-body" style="padding:16px 20px; overflow-y:auto; flex:1;"></div>
             </div>
         `;
         document.body.appendChild(modal);
+
         modal.addEventListener("click", (e) => {
-            if (e.target === modal) modal.style.display = "none";
+            if (e.target === modal) {
+                window.closeCommandGlobalModal(e);
+            }
         });
-        modal.querySelector("#btn-close-cmd-modal")?.addEventListener("click", () => {
-            modal.style.display = "none";
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && modal && !modal.classList.contains("hide")) {
+                window.closeCommandGlobalModal(e);
+            }
         });
     }
+
     const titleEl = modal.querySelector("#cmd-modal-title");
     const bodyEl = modal.querySelector("#cmd-modal-body");
     if (titleEl) titleEl.textContent = title;
     if (bodyEl) bodyEl.innerHTML = content;
-    modal.style.display = "flex";
+
+    modal.classList.remove("hide");
+    modal.style.setProperty("display", "flex", "important");
     if (window.lucide) window.lucide.createIcons();
 };
 

@@ -635,7 +635,7 @@ export function renderHealthScoreDetailModalHtml(customAllocations) {
                                     <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">${r.desc}</div>
                                 </div>
                                 ${r.actionTab ? `
-                                    <button type="button" onclick="window.switchTabTo && window.switchTabTo('${r.actionTab}')" style="background: rgba(0, 242, 254, 0.1); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;">
+                                    <button type="button" onclick="window.closeCommandGlobalModal && window.closeCommandGlobalModal(event); window.switchTabTo && window.switchTabTo('${r.actionTab}')" style="background: rgba(0, 242, 254, 0.1); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;">
                                         ${r.actionText} →
                                     </button>
                                 ` : ''}
@@ -690,6 +690,13 @@ export function renderHealthScoreDetailModalHtml(customAllocations) {
                         </div>
                     `;
                 }).join('')}
+            </div>
+
+            <!-- Footer Action Button -->
+            <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                <button type="button" onclick="window.closeCommandGlobalModal && window.closeCommandGlobalModal(event)" style="background: var(--accent); color: #000; font-weight: 700; font-size: 11px; padding: 8px 22px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.2s ease;">
+                    Done
+                </button>
             </div>
         </div>
     `;
