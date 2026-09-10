@@ -14,23 +14,39 @@ let activeIndex = -1;
 let currentItems = [];
 
 const WORKSTATION_TOOLS = [
-  { id: "dashboard", name: "Command Centre", subtitle: "Executive Portfolio & Market Dashboard", category: "Pillar 1: Command", href: "dashboard.html", tab: "dashboard", icon: "layout-dashboard" },
-  { id: "explorer", name: "ETF Explorer", subtitle: "Full JSE ETF Registry & Discovery", category: "Pillar 2: Discover", href: "explorer.html", tab: "registry", icon: "compass" },
-  { id: "screener", name: "ETF Screener", subtitle: "Multi-factor filtering, cost & performance rank", category: "Pillar 2: Discover", href: "screener.html", tab: "screener", icon: "filter" },
-  { id: "compare", name: "ETF Battlecards", subtitle: "Head-to-head comparison & What Actually Matters", category: "Pillar 2: Discover", href: "compare.html", tab: "compare", icon: "columns-2" },
-  { id: "analytics", name: "ETF Analytics", subtitle: "Deep-dive fund metrics, risk & history", category: "Pillar 3: Analyse", href: "analytics.html", tab: "analytics", icon: "activity" },
-  { id: "xray", name: "Portfolio Look-Through X-Ray", subtitle: "Aggregate underlying company ownership", category: "Pillar 3: Analyse", href: "xray.html", tab: "xray", icon: "scan-search" },
-  { id: "overlap", name: "Overlap Matrix", subtitle: "Constituent overlap & concentration diagnostics", category: "Pillar 3: Analyse", href: "overlap.html", tab: "overlap", icon: "layers" },
-  { id: "portfolios", name: "Portfolio Builder", subtitle: "Custom basket allocation & factor weighting", category: "Pillar 4: Build", href: "portfolios.html", tab: "portfolios", icon: "briefcase" },
-  { id: "optimizer", name: "Portfolio Optimizer", subtitle: "Modern Portfolio Theory & Sharpe maximization", category: "Pillar 4: Build", href: "optimizer.html", tab: "optimizer", icon: "pie-chart" },
-  { id: "backtester", name: "Backtesting Laboratory", subtitle: "Historical compounding & drawdown simulation", category: "Pillar 5: Test", href: "backtester.html", tab: "backtester", icon: "history" },
-  { id: "frontier", name: "Efficient Frontier", subtitle: "Risk-return trade-off curve", category: "Pillar 5: Test", href: "frontier.html", tab: "frontier", icon: "trending-up" },
-  { id: "quant", name: "Advanced Quant", subtitle: "Factor analysis, correlations & risk parity", category: "Pillar 5: Test", href: "quant.html", tab: "quant", icon: "cpu" },
-  { id: "tracker", name: "Portfolio Tracker", subtitle: "Live ledger, cost basis & P&L", category: "Pillar 6: Monitor", href: "tracker.html", tab: "tracker", icon: "wallet" },
-  { id: "dividends", name: "Dividends & Income", subtitle: "12-month forward income & distribution calendar", category: "Pillar 6: Monitor", href: "dividends.html", tab: "dividends", icon: "calendar" },
-  { id: "sens", name: "Portfolio SENS Feed", subtitle: "Company news & regulatory filings", category: "Pillar 6: Monitor", href: "sens.html", tab: "sens", icon: "bell" },
-  { id: "currencies", name: "Currencies & Macro", subtitle: "USD/ZAR rate & benchmark comparisons", category: "Pillar 6: Monitor", href: "currencies.html", tab: "currencies", icon: "banknote" },
-  { id: "help", name: "Knowledge Hub", subtitle: "Methodology guides, formulas & documentation", category: "Pillar 7: Learn", href: "help.html", tab: "help", icon: "book-open" }
+  { id: "dashboard", name: "Command Centre", subtitle: "Executive Portfolio & Market Dashboard", category: "COMMAND", href: "dashboard.html", tab: "dashboard", icon: "layout-dashboard" },
+  { id: "explorer", name: "ETF Explorer", subtitle: "Full JSE ETF Registry & Discovery", category: "DISCOVER", href: "explorer.html", tab: "registry", icon: "compass" },
+  { id: "screener", name: "ETF Screener", subtitle: "Multi-factor filtering, cost & performance rank", category: "DISCOVER", href: "screener.html", tab: "screener", icon: "filter" },
+  { id: "compare", name: "ETF Battlecards", subtitle: "Head-to-head comparison & What Actually Matters", category: "DISCOVER", href: "compare.html", tab: "compare", icon: "columns-2" },
+  { id: "portfolios", name: "Portfolio Builder", subtitle: "Custom basket allocation & factor weighting", category: "BUILD", href: "portfolios.html", tab: "portfolios", icon: "briefcase" },
+  { id: "optimizer", name: "Portfolio Optimizer", subtitle: "Modern Portfolio Theory & Sharpe maximization", category: "BUILD", href: "optimizer.html", tab: "optimizer", icon: "pie-chart" },
+  { id: "analytics", name: "ETF Analytics", subtitle: "Deep-dive fund metrics, risk & history", category: "ANALYSE", href: "analytics.html", tab: "analytics", icon: "activity" },
+  { id: "xray", name: "Portfolio Look-Through X-Ray", subtitle: "Aggregate underlying company ownership", category: "ANALYSE", href: "xray.html", tab: "xray", icon: "scan-search" },
+  { id: "overlap", name: "Overlap Matrix", subtitle: "Constituent overlap & concentration diagnostics", category: "ANALYSE", href: "overlap.html", tab: "overlap", icon: "layers" },
+  { id: "backtester", name: "Backtesting Laboratory", subtitle: "Historical compounding & drawdown simulation", category: "BACKTEST", href: "backtester.html", tab: "backtester", icon: "history" },
+  { id: "frontier", name: "Efficient Frontier", subtitle: "Risk-return trade-off curve", category: "BACKTEST", href: "frontier.html", tab: "frontier", icon: "trending-up" },
+  { id: "tracker", name: "Portfolio Tracker", subtitle: "Live ledger, cost basis & P&L", category: "MONITOR", href: "tracker.html", tab: "tracker", icon: "wallet" },
+  { id: "dividends", name: "Dividends & Income", subtitle: "12-month forward income & distribution calendar", category: "MONITOR", href: "dividends.html", tab: "dividends", icon: "calendar" },
+  { id: "sens", name: "Portfolio SENS Feed", subtitle: "Company news & regulatory filings", category: "MONITOR", href: "sens.html", tab: "sens", icon: "bell" },
+  { id: "quant", name: "Advanced Quant", subtitle: "Factor analysis, correlations & risk parity", category: "QUANT", href: "quant.html", tab: "quant", icon: "cpu" },
+  { id: "currencies", name: "Currencies & Macro", subtitle: "USD/ZAR rate & benchmark comparisons", category: "MARKET", href: "currencies.html", tab: "currencies", icon: "banknote" },
+  { id: "help", name: "Knowledge Hub", subtitle: "Methodology guides, formulas & documentation", category: "LEARN", href: "help.html", tab: "help", icon: "book-open" }
+];
+
+const QUICK_ACTIONS = [
+  { id: "action-health", name: "Inspect Portfolio Health", subtitle: "View 9-factor institutional audit and explanations", category: "ACTION", handler: () => window.openHealthScoreModal && window.openHealthScoreModal() },
+  { id: "action-data", name: "Data Quality & Provenance", subtitle: "Check LIVE, DELAYED, and SIMULATED data feeds", category: "ACTION", handler: () => window.openDataQualityModal && window.openDataQualityModal() },
+  { id: "action-stress", name: "Run Portfolio Stress Test", subtitle: "Simulate COVID-19 and 2008 financial shocks", category: "ACTION", handler: () => window.openStressTestModal && window.openStressTestModal() },
+  { id: "action-monte-carlo", name: "Run Monte Carlo Simulation", subtitle: "1,000 statistical return trials across 10 years", category: "ACTION", handler: () => window.openMonteCarloModal && window.openMonteCarloModal() },
+  { id: "action-theme-toggle", name: "Toggle Visual Theme (Light/Dark)", subtitle: "Switch between Dark and Light mode", category: "ACTION", handler: () => {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    if (typeof window.setTheme === "function") {
+      window.setTheme(isLight ? "dark" : "light");
+    } else {
+      document.documentElement.setAttribute("data-theme", isLight ? "dark" : "light");
+    }
+  }},
+  { id: "action-reset-benchmark", name: "Reset to 4-ETF Core Benchmark", subtitle: "Load STX40 (40%), SYG500 (35%), STXGVI (15%), GLD (10%)", category: "ACTION", handler: () => window.resetCommandPortfolioToDefault && window.resetCommandPortfolioToDefault() }
 ];
 
 export function initGlobalSearch() {
@@ -247,6 +263,33 @@ function renderResults(query) {
     });
   }
 
+  // 4. Quick Actions
+  const matchedActions = QUICK_ACTIONS.filter(a => 
+    !q || a.name.toLowerCase().includes(q) || a.subtitle.toLowerCase().includes(q) || a.id.includes(q)
+  ).slice(0, 4);
+
+  if (matchedActions.length > 0) {
+    html += `<div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; padding:10px 8px 6px 8px; letter-spacing:0.5px;">Quick Actions &amp; Tools</div>`;
+    matchedActions.forEach(a => {
+      const idx = currentItems.length;
+      currentItems.push({ type: "action", item: a });
+      html += `
+        <div class="command-palette-item" data-idx="${idx}">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:28px; height:28px; border-radius:6px; background:rgba(16,185,129,0.15); display:flex; align-items:center; justify-content:center; color:#10b981; font-weight:700; font-size:13px;">
+              ⚡
+            </div>
+            <div>
+              <div style="font-weight:600; font-size:13px;">${highlightMatch(a.name, q)}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${a.subtitle}</div>
+            </div>
+          </div>
+          <span style="font-size:10px; color:#10b981; background:rgba(16,185,129,0.08); padding:3px 8px; border-radius:4px; font-weight:700;">RUN</span>
+        </div>
+      `;
+    });
+  }
+
   if (currentItems.length === 0) {
     html = `
       <div style="padding:32px 16px; text-align:center; color:var(--text-muted);">
@@ -327,6 +370,10 @@ function executeActive() {
       history.pushState({ tab: "portfolios" }, "", "portfolios.html");
     } else {
       window.location.href = "portfolios.html";
+    }
+  } else if (selected.type === "action") {
+    if (typeof selected.item.handler === "function") {
+      selected.item.handler();
     }
   }
 }

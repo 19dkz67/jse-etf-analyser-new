@@ -11,7 +11,8 @@
  */
 
 import { state } from "../core/state.js";
-import { calculatePortfolioHealth } from "./healthScore.js";
+import { calculatePortfolioHealth, renderHealthScoreDetailModalHtml } from "./healthScore.js";
+import { renderMarketOverviewGridHtml, renderMarketRegimePanelHtml, openDataQualityModal } from "./marketIntelligence.js";
 import { runScenarioSimulation, MACRO_SCENARIOS, HISTORICAL_CRISES } from "./scenarios.js";
 import { renderDailyBriefingWidget } from "./dailyBriefing.js";
 import { openCostAnalyserModal } from "./costAnalyser.js";
@@ -131,6 +132,12 @@ export function renderCommandCentreView() {
             <!-- ── JSE ETF DAILY BRIEFING WIDGET ────────────────── -->
             ${renderDailyBriefingWidget()}
 
+            <!-- ── MARKET OVERVIEW & MACRO BENCHMARKS ──────────── -->
+            ${renderMarketOverviewGridHtml()}
+
+            <!-- ── ANALYTICAL MARKET REGIME MODEL ──────────────── -->
+            ${renderMarketRegimePanelHtml()}
+
             <!-- ── 1. PORTFOLIO KPI SUMMARY CARDS (Top Strip) ────────────────── -->
             <section class="command-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; width: 100%; box-sizing: border-box;">
                 
@@ -207,7 +214,7 @@ export function renderCommandCentreView() {
                         <span style="font-size: 11px; font-weight: 700; color: ${health.statusColor}; text-transform: uppercase; margin-left: auto;">${health.statusText}</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 10.5px; color: var(--accent);">
-                        <span>View 8 Health Factors</span>
+                        <span>View 9 Health Factors</span>
                         <i data-lucide="chevron-right" style="width: 12px; height: 12px;"></i>
                     </div>
                 </div>
@@ -721,6 +728,10 @@ function renderCommandChart() {
     } catch (chartErr) {
         console.warn("[CommandCentre] Chart rendering warning:", chartErr);
     }
+
+    if (window.lucide && window.lucide.createIcons) {
+        window.lucide.createIcons();
+    }
 }
 
 // Global reset to standard flagship 4-ETF benchmark portfolio
@@ -732,37 +743,14 @@ window.resetCommandPortfolioToDefault = function() {
     renderCommandCentreView();
 };
 
+// Global modal trigger for Data Quality & Provenance
+window.openDataQualityModal = openDataQualityModal;
+
 // Global modal trigger for Health Score
 window.openHealthScoreModal = function() {
-    const health = calculatePortfolioHealth(state.customAllocations);
-    const content = `
-        <div style="padding: 10px;">
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-                <div style="font-size: 32px; font-weight: 800; color: ${health.statusColor}; font-family: 'Outfit';">
-                    ${health.overallScore} <span style="font-size: 14px; color: var(--text-muted);">/ 100</span>
-                </div>
-                <div>
-                    <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">${health.statusText} Portfolio Health</h3>
-                    <p style="margin: 2px 0 0 0; font-size: 11px; color: var(--text-muted);">Transparent, deterministic scoring across 8 investment principles</p>
-                </div>
-            </div>
-            
-            <div style="display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto;">
-                ${Object.entries(health.components).map(([k, c]) => `
-                    <div style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">
-                            <span style="text-transform: capitalize;">${k.replace(/([A-Z])/g, ' $1')} (Weight: ${(c.weight * 100).toFixed(0)}%)</span>
-                            <span style="color: ${c.score >= 75 ? '#10b981' : '#f59e0b'};">${c.score}/100</span>
-                        </div>
-                        <div style="font-size: 11px; color: var(--accent); margin-bottom: 4px;">Metric: ${c.value} &middot; ${c.interpretation}</div>
-                        <div style="font-size: 10px; color: var(--text-muted);">Formula: ${c.formula}</div>
-                    </div>
-                `).join('')}
-            </div>
-        </div>
-    `;
+    const content = renderHealthScoreDetailModalHtml(state.customAllocations);
     if (window.openHelpDrawerWithContent) {
-        window.openHelpDrawerWithContent("Portfolio Health Methodology", content);
+        window.openHelpDrawerWithContent("Portfolio Health Methodology & 9 Factors", content);
     } else if (window.openHelpDrawer) {
         window.openHelpDrawer("health-score");
     }
