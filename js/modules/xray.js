@@ -5,6 +5,10 @@
  */
 
 import { state, saveCustomAllocations } from "../core/state.js";
+import { analyzeHiddenConcentration, renderHiddenConcentrationCard } from "./hiddenConcentration.js";
+import { calculatePortfolioDrift, renderPortfolioDriftCard } from "./portfolioDrift.js";
+import { openRebalancingModal } from "./rebalancingEngine.js";
+import { openOneClickAnalysisModal } from "./oneClickAnalysis.js";
 
 const PREDEFINED_STRATEGIES = {
     aggressive: {
@@ -200,7 +204,13 @@ export function renderXrayView() {
                     <span style="font-size: 11px; color: var(--text-secondary);">Deconstruct your ETFs to reveal true underlying company holdings, geographic tilt, and sector exposures</span>
                 </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="btn-xray-oneclick-analyse" style="padding: 6px 14px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(168, 85, 247, 0.2)); border: 1px solid var(--accent); color: #fff; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 0 12px rgba(0, 242, 254, 0.25);">
+                    <i data-lucide="sparkles" style="width: 13px; height: 13px; color: var(--accent);"></i> Analyse Portfolio
+                </button>
+                <button type="button" id="btn-xray-rebalance" style="padding: 6px 12px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="git-branch" style="width: 12px; height: 12px;"></i> Rebalance
+                </button>
                 <button type="button" id="btn-xray-goto-builder" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Edit in Custom Builder
                 </button>
@@ -386,17 +396,43 @@ export function renderXrayView() {
                 </table>
             </div>
         </div>
+
+        <!-- Hidden Concentration & Overlap Engine -->
+        <div style="margin-bottom: 20px;">
+            ${renderHiddenConcentrationCard(analyzeHiddenConcentration(allocations))}
+        </div>
+
+        <!-- Portfolio Drift Engine -->
+        <div style="margin-bottom: 20px;">
+            ${renderPortfolioDriftCard(calculatePortfolioDrift(allocations))}
+        </div>
     `;
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-    attachXrayEventListeners();
+    attachXrayEventListeners(allocations);
 }
 
 let lastSortedHoldings = [];
 let lastPortfolioTitle = "";
 
-function attachXrayEventListeners() {
+function attachXrayEventListeners(allocations = {}) {
+    // Flagship Analyse Portfolio One-Click Modal
+    const analyseBtn = document.getElementById("btn-xray-oneclick-analyse");
+    if (analyseBtn) {
+        analyseBtn.addEventListener("click", () => {
+            openOneClickAnalysisModal(allocations);
+        });
+    }
+
+    // Rebalancing Planner Modal
+    const rebalanceBtn = document.getElementById("btn-xray-rebalance");
+    if (rebalanceBtn) {
+        rebalanceBtn.addEventListener("click", () => {
+            openRebalancingModal(allocations);
+        });
+    }
+
     // Strategy Tabs
     document.querySelectorAll(".xray-strategy-tab").forEach(btn => {
         btn.addEventListener("click", () => {

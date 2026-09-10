@@ -8,6 +8,9 @@
 
 import { state } from "../core/state.js";
 import { calculateEtfQualityScore } from "./etfQualityScore.js";
+import { runOneClickPortfolioAnalysis } from "./oneClickAnalysis.js";
+import { analyzeHiddenConcentration } from "./hiddenConcentration.js";
+import { calculatePortfolioDrift } from "./portfolioDrift.js";
 
 /**
  * Answer an investment question using strictly grounded data
@@ -33,6 +36,57 @@ export async function queryResearchCopilot(query) {
     const n = parseFloat(val);
     return (n <= 1.0 ? n * 100 : n).toFixed(1) + "%";
   };
+
+  // Query 0A: Active Portfolio Health / Diagnostic
+  if (q.includes("health") || q.includes("my portfolio") || q.includes("diagnose") || q.includes("diagnostic")) {
+    const analysis = runOneClickPortfolioAnalysis();
+    return {
+      title: `Active Portfolio Diagnostic (${analysis.health.overallScore}/100)`,
+      response: `Your active portfolio achieved an overall Health Score of **${analysis.health.overallScore}/100** (${analysis.health.letterGrade || 'Sound'} Grade).\n\n` +
+        `• **Constituents:** ${analysis.tickers.join(", ")} (${analysis.totalAlloc}% allocated)\n` +
+        `• **Expected Sharpe:** ${analysis.quant.sharpeEst.toFixed(2)} | **Sortino:** ${analysis.quant.sortinoEst.toFixed(2)}\n` +
+        `• **Annual Volatility:** ${analysis.quant.volEst.toFixed(1)}% | **VaR (95% 1M):** -${analysis.quant.var95Pct.toFixed(1)}%\n` +
+        `• **Weighted TER:** ${analysis.quant.weightedTer.toFixed(2)}% (Annual fee drag ~R ${analysis.cost.annualFeeZar.toFixed(0)})\n` +
+        `• **Max Single Stock:** ${analysis.concentration.maxSingleWeight.toFixed(1)}% (${analysis.concentration.topHoldings[0]?.name || 'N/A'})\n\n` +
+        `💡 *Recommendation:* Click the **Analyse Portfolio** button on your dashboard for the full 9-pillar breakdown, look-through overlaps, and macro shock simulations.`,
+      tickers: analysis.tickers,
+      source: "Portfolio Intelligence 2.0 Engine"
+    };
+  }
+
+  // Query 0B: Hidden Overlap / Concentration
+  if (q.includes("overlap") || q.includes("concentration") || q.includes("duplicate")) {
+    const conc = analyzeHiddenConcentration();
+    return {
+      title: `Hidden Concentration & Overlap Audit (${conc.riskTier.label})`,
+      response: `Concentration status: **${conc.riskTier.label}**\n\n` +
+        `• **Top 5 Company Weight:** ${conc.top5Weight.toFixed(1)}% look-through\n` +
+        `• **Top 10 Company Weight:** ${conc.top10Weight.toFixed(1)}% look-through\n` +
+        `• **Overlapping Securities:** ${conc.overlaps.length} stocks held across multiple ETFs\n\n` +
+        (conc.overlaps.length > 0
+          ? `Top hidden overlaps:\n` + conc.overlaps.slice(0, 3).map((o, idx) => `${idx + 1}. **${o.name}**: ${o.totalWeight.toFixed(1)}% (In ${o.count} ETFs: ${o.sources.map(s => s.ticker).join(", ")})`).join("\n")
+          : `No cross-fund overlaps detected. Excellent stock independence.`) +
+        `\n\n*Currency Exposure: ZAR: ${conc.currencyExposure.ZAR.toFixed(0)}% | USD: ${conc.currencyExposure.USD.toFixed(0)}%*`,
+      tickers: conc.topHoldings.slice(0, 3).map(h => h.sources?.[0]?.ticker).filter(Boolean),
+      source: "Factsheet Look-Through Engine"
+    };
+  }
+
+  // Query 0C: Portfolio Drift / Rebalance
+  if (q.includes("rebalance") || q.includes("drift") || q.includes("target")) {
+    const drift = calculatePortfolioDrift();
+    return {
+      title: `Portfolio Drift & Rebalancing Status (${drift.statusText})`,
+      response: `Drift Score: **${drift.driftScore}/100** — **${drift.statusText}**\n\n` +
+        `• **Drift Alert:** ${drift.hasDriftAlert ? '⚠️ Actionable drift detected beyond ±5% band.' : '✅ All holdings are in balance.'}\n` +
+        `• **Max Asset Drift:** ${drift.maxDrift.toFixed(1)}%\n\n` +
+        `Asset breakdown:\n` +
+        drift.items.map(i => `• **${i.ticker}**: Target ${i.targetPct.toFixed(0)}% vs Actual ${i.actualPct.toFixed(0)}% (Drift: ${i.driftPct > 0 ? '+' : ''}${i.driftPct.toFixed(1)}% - ${i.statusLabel})`).join("\n") +
+        `\n\n💡 *Action:* Click **Rebalance** on the Command Centre to view trade tickets or tax-free cash injection options.`,
+      tickers: drift.items.map(i => i.ticker),
+      source: "Portfolio Drift & Rebalance Engine"
+    };
+  }
 
   // Query 1: Lowest TER / Cheapest ETF
   if (q.includes("lowest ter") || q.includes("cheapest") || q.includes("lowest fee") || q.includes("lowest cost")) {
@@ -178,6 +232,15 @@ export function openResearchCopilotModal(initialQuery = "") {
 
         <!-- Quick Prompts -->
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px;">
+          <button class="copilot-quick-prompt" data-q="How healthy is my portfolio?" style="background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.25); border-radius:50px; color:var(--accent); font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
+            🩺 My Portfolio Health
+          </button>
+          <button class="copilot-quick-prompt" data-q="Do I have any hidden overlap or concentration?" style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.25); border-radius:50px; color:#d8b4fe; font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
+            🔍 Check Hidden Overlaps
+          </button>
+          <button class="copilot-quick-prompt" data-q="Does my portfolio need rebalancing?" style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:50px; color:#34d399; font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
+            ⚖️ Rebalance Check
+          </button>
           <button class="copilot-quick-prompt" data-q="Which ETF has the lowest TER in Global Equity?" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:50px; color:var(--text-secondary); font-size:10.5px; padding:4px 10px; cursor:pointer;">
             Lowest Global TER
           </button>

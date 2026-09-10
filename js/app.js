@@ -34,6 +34,14 @@ import { renderScenarioBuilderModal } from "./modules/scenarioBuilder.js";
 import { generateDailyBriefing, renderDailyBriefingWidget } from "./modules/dailyBriefing.js";
 import { renderResearchWorkspaceModal } from "./modules/researchWorkspace.js";
 import { queryResearchCopilot, openResearchCopilotModal } from "./modules/researchCopilot.js";
+import "./modules/etfDna.js";
+import "./modules/etfThesis.js";
+import "./modules/etfRadar.js";
+import "./modules/hiddenConcentration.js";
+import "./modules/portfolioDrift.js";
+import "./modules/rebalancingEngine.js";
+import "./modules/oneClickAnalysis.js";
+import "./modules/explainMetric.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback
@@ -1706,6 +1714,52 @@ window.trackerSqlCode = trackerSqlCode;
 
                 alert(`Successfully loaded ${portfolio.name} weights into the Custom Builder portfolio! Feel free to modify the allocations.`);
             });
+
+            // Auto-inject "Analyse Portfolio" button into Standard Portfolio view
+            if (!document.getElementById("btn-analyse-portfolio-standard")) {
+                const analyseStdBtn = document.createElement("button");
+                analyseStdBtn.id = "btn-analyse-portfolio-standard";
+                analyseStdBtn.className = "action-btn";
+                analyseStdBtn.style.cssText = "margin-top: 8px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(168, 85, 247, 0.2)); border: 1px solid var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; cursor: pointer; box-shadow: 0 0 12px rgba(0, 242, 254, 0.25);";
+                analyseStdBtn.innerHTML = `<i data-lucide="sparkles" style="width: 14px; height: 14px; color: var(--accent);"></i> Analyse Portfolio (One-Click)`;
+                analyseStdBtn.addEventListener("click", () => {
+                    const portfolio = (window.portfolios || []).find(p => p.id === window.activePortfolioId);
+                    if (window.openOneClickAnalysisModal) {
+                        window.openOneClickAnalysisModal(portfolio ? portfolio.allocations : null);
+                    }
+                });
+                loadPortfolioWeightsBtn.parentNode.insertBefore(analyseStdBtn, loadPortfolioWeightsBtn.nextSibling);
+                if (window.lucide) window.lucide.createIcons();
+            }
+        }
+
+        // Auto-inject "Analyse Portfolio" and "Rebalance" buttons into Custom Builder view
+        const saveCloudBtn = document.getElementById("btn-builder-save-cloud");
+        if (saveCloudBtn && !document.getElementById("btn-builder-oneclick-analyse")) {
+            const builderAnalyseBtn = document.createElement("button");
+            builderAnalyseBtn.id = "btn-builder-oneclick-analyse";
+            builderAnalyseBtn.className = "action-btn";
+            builderAnalyseBtn.style.cssText = "background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(168, 85, 247, 0.2)); border: 1px solid var(--accent); color: #fff; font-size: 11px; font-weight: 800; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 0 12px rgba(0, 242, 254, 0.25);";
+            builderAnalyseBtn.innerHTML = `<i data-lucide="sparkles" style="width: 13px; height: 13px; color: var(--accent);"></i> Analyse Portfolio`;
+            builderAnalyseBtn.addEventListener("click", () => {
+                if (window.openOneClickAnalysisModal) {
+                    window.openOneClickAnalysisModal(window.customAllocations || state?.customAllocations);
+                }
+            });
+            saveCloudBtn.parentNode.insertBefore(builderAnalyseBtn, saveCloudBtn);
+
+            const builderRebalanceBtn = document.createElement("button");
+            builderRebalanceBtn.id = "btn-builder-rebalance";
+            builderRebalanceBtn.className = "action-btn";
+            builderRebalanceBtn.style.cssText = "background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;";
+            builderRebalanceBtn.innerHTML = `<i data-lucide="git-branch" style="width: 13px; height: 13px; color: #10b981;"></i> Rebalance`;
+            builderRebalanceBtn.addEventListener("click", () => {
+                if (window.openRebalancingModal) {
+                    window.openRebalancingModal(window.customAllocations || state?.customAllocations);
+                }
+            });
+            saveCloudBtn.parentNode.insertBefore(builderRebalanceBtn, saveCloudBtn);
+            if (window.lucide) window.lucide.createIcons();
         }
 
         // Add ETF Custom Portfolio trigger

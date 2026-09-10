@@ -230,6 +230,12 @@ export function renderCommandCentreView() {
                 <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; margin-right: 4px; display: flex; align-items: center; gap: 4px;">
                     <i data-lucide="zap" style="width: 13px; height: 13px; color: var(--accent);"></i> Actions:
                 </span>
+                <button type="button" class="command-action-pill" onclick="if(window.openOneClickAnalysisModal) window.openOneClickAnalysisModal();" style="background: linear-gradient(135deg, rgba(0, 242, 254, 0.18), rgba(168, 85, 247, 0.18)); border: 1px solid var(--accent); color: #fff; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease; box-shadow: 0 0 10px rgba(0, 242, 254, 0.25);">
+                    <i data-lucide="sparkles" style="width: 12px; height: 12px; color: var(--accent);"></i> Analyse Portfolio
+                </button>
+                <button type="button" class="command-action-pill" onclick="if(window.openRebalancingModal) window.openRebalancingModal();" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                    <i data-lucide="git-branch" style="width: 12px; height: 12px; color: #10b981;"></i> Rebalance
+                </button>
                 <button type="button" class="command-action-pill" onclick="window.switchTabTo('analytics')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="bar-chart-2" style="width: 12px; height: 12px; color: #00f2fe;"></i> Analyse ETF
                 </button>

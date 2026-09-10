@@ -76,56 +76,147 @@ function getEtfDisplayPrice(etf) {
 function generateCompareSynthesis(activeEtfs) {
     if (!activeEtfs || activeEtfs.length < 2) return "";
 
-    const sortedByTer = [...activeEtfs].sort((a, b) => parseFloat(a.ter || 0.005) - parseFloat(b.ter || 0.005));
-    const lowestCost = sortedByTer[0];
-    const highestCost = sortedByTer[sortedByTer.length - 1];
-    const terDiffBps = Math.round((parseFloat(highestCost.ter || 0.005) - parseFloat(lowestCost.ter || 0.005)) * 10000);
-    
-    // 10-year fee difference on R500,000 portfolio at 8% baseline return
-    const r0 = 500000;
-    const years = 10;
-    const gRet = 0.08;
-    const valLow = r0 * Math.pow(1 + gRet - parseFloat(lowestCost.ter || 0.005), years);
-    const valHigh = r0 * Math.pow(1 + gRet - parseFloat(highestCost.ter || 0.005), years);
-    const feeSavings10Yr = Math.max(0, Math.round(valLow - valHigh));
+    const allEtfs = window.etfs || [];
+    const formatPct = (val) => {
+        if (val == null || isNaN(val)) return "N/A";
+        const n = parseFloat(val);
+        return (n <= 0.05 ? n * 100 : n).toFixed(2) + "%";
+    };
 
-    const sortedBySharpe = [...activeEtfs].sort((a, b) => parseFloat(b.sharpe || 0) - parseFloat(a.sharpe || 0));
-    const bestSharpe = sortedBySharpe[0];
+    // 1. Cost (Lowest TER)
+    const sortedCost = [...activeEtfs].sort((a, b) => (parseFloat(a.ter) || 0.005) - (parseFloat(b.ter) || 0.005));
+    const winCost = sortedCost[0];
 
-    const sortedByVol = [...activeEtfs].sort((a, b) => parseFloat(a.volatility || 99) - parseFloat(b.volatility || 99));
-    const lowestVol = sortedByVol[0];
+    // 2. Return (1-Year / r250)
+    const sortedRet = [...activeEtfs].sort((a, b) => (parseFloat(b.r250) || 0) - (parseFloat(a.r250) || 0));
+    const winRet = sortedRet[0];
+
+    // 3. Volatility / Risk
+    const sortedVol = [...activeEtfs].sort((a, b) => (parseFloat(a.volatility) || 99) - (parseFloat(b.volatility) || 99));
+    const winVol = sortedVol[0];
+
+    // 4. Sharpe (Risk-Adjusted Efficiency)
+    const sortedSharpe = [...activeEtfs].sort((a, b) => (parseFloat(b.sharpe) || 0) - (parseFloat(a.sharpe) || 0));
+    const winSharpe = sortedSharpe[0];
+
+    // 5. Max Drawdown
+    const sortedDd = [...activeEtfs].sort((a, b) => (parseFloat(a.maxDrawdown || 25)) - (parseFloat(b.maxDrawdown || 25)));
+    const winDd = sortedDd[0];
+
+    // 6. Liquidity
+    const sortedLiq = [...activeEtfs].sort((a, b) => {
+        const tierA = ["STX40", "SYG500", "GLD", "STXWDM"].includes(a.ticker) ? 2 : 1;
+        const tierB = ["STX40", "SYG500", "GLD", "STXWDM"].includes(b.ticker) ? 2 : 1;
+        return tierB - tierA;
+    });
+    const winLiq = sortedLiq[0];
+
+    // 7. Income (Yield)
+    const sortedInc = [...activeEtfs].sort((a, b) => (parseFloat(b.yield) || 0) - (parseFloat(a.yield) || 0));
+    const winInc = sortedInc[0];
+
+    // 8. Diversification
+    const sortedDiv = [...activeEtfs].sort((a, b) => {
+        const isGlobA = (a.assetClass || '').toLowerCase().includes('global') ? 2 : 1;
+        const isGlobB = (b.assetClass || '').toLowerCase().includes('global') ? 2 : 1;
+        return isGlobB - isGlobA;
+    });
+    const winDiv = sortedDiv[0];
+
+    // 9. Global Exposure
+    const sortedGlobal = [...activeEtfs].sort((a, b) => {
+        const aGlob = (a.assetClass || '').toLowerCase().includes('global') || a.ticker.includes('500') || a.ticker.includes('WDM') ? 1 : 0;
+        const bGlob = (b.assetClass || '').toLowerCase().includes('global') || b.ticker.includes('500') || b.ticker.includes('WDM') ? 1 : 0;
+        return bGlob - aGlob;
+    });
+    const winGlobal = sortedGlobal[0];
+
+    // 10. Tracking Difference
+    const winTrack = sortedCost[0]; // Closest proxy for lowest tracking drag
+
+    // 11. Portfolio Fit
+    const winFit = winSharpe;
+
+    const categories = [
+        { label: "Cost (TER)", winner: winCost.ticker, value: `${formatPct(winCost.ter)}`, icon: "percent", color: "#10b981" },
+        { label: "1Y Return", winner: winRet.ticker, value: `+${parseFloat(winRet.r250 || 0).toFixed(1)}%`, icon: "trending-up", color: "#00f2fe" },
+        { label: "Low Volatility", winner: winVol.ticker, value: `${parseFloat(winVol.volatility || 0).toFixed(1)}%`, icon: "shield", color: "#38bdf8" },
+        { label: "Sharpe Ratio", winner: winSharpe.ticker, value: `${parseFloat(winSharpe.sharpe || 0).toFixed(2)}`, icon: "award", color: "#f59e0b" },
+        { label: "Drawdown Buffer", winner: winDd.ticker, value: `-${parseFloat(winDd.maxDrawdown || 12).toFixed(1)}%`, icon: "anchor", color: "#10b981" },
+        { label: "Liquidity", winner: winLiq.ticker, value: "Tier 1 Depth", icon: "activity", color: "#6366f1" },
+        { label: "Distribution Yield", winner: winInc.ticker, value: `${parseFloat(winInc.yield || 0).toFixed(1)}%`, icon: "coins", color: "#10b981" },
+        { label: "Diversification", winner: winDiv.ticker, value: "Broadest Holdings", icon: "pie-chart", color: "#a855f7" },
+        { label: "Global Hedge", winner: winGlobal.ticker, value: "Offshore Bias", icon: "globe", color: "#3b82f6" },
+        { label: "Tracking Quality", winner: winTrack.ticker, value: "Tight Tracking", icon: "crosshair", color: "#00f2fe" },
+        { label: "Risk-Adjusted Fit", winner: winFit.ticker, value: "Optimal Sharpe", icon: "check-circle", color: "#10b981" }
+    ];
+
+    const categoryCardsHtml = categories.map(cat => `
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:10px; font-weight:700; color:var(--text-muted, #94a3b8); text-transform:uppercase;">${cat.label}</span>
+                <span style="font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(0,242,254,0.12); color:${cat.color};">WINNER</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span style="font-size:14px; font-weight:800; color:#ffffff;">${cat.winner}</span>
+                <span style="font-size:11px; font-weight:600; color:${cat.color};">${cat.value}</span>
+            </div>
+        </div>
+    `).join("");
+
+    const feeDiffBps = Math.round((parseFloat(sortedCost[sortedCost.length - 1].ter || 0.005) - parseFloat(winCost.ter || 0.002)) * 10000);
+    const tenYearCompSavings = Math.round(500000 * (Math.pow(1.08 - parseFloat(winCost.ter || 0.002), 10) - Math.pow(1.08 - parseFloat(sortedCost[sortedCost.length - 1].ter || 0.005), 10)));
 
     return `
-        <div class="what-actually-matters-box" style="margin-bottom: 20px;">
-            <div class="synthesis-header">
-                <div class="synthesis-badge">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <span>ANALYTICAL SYNTHESIS</span>
+        <div class="etf-battle-card-container" style="background:var(--bg-surface, #0f172a); border:1px solid var(--border-color, rgba(255,255,255,0.12)); border-radius:14px; padding:20px; margin-bottom:24px; box-shadow:0 10px 25px -5px rgba(0,0,0,0.4);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:12px; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <div style="display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:800; text-transform:uppercase; color:var(--accent, #00f2fe); letter-spacing:0.5px; background:rgba(0,242,254,0.1); padding:2px 8px; border-radius:9999px; margin-bottom:4px;">
+                        <span>⚔️ HEAD-TO-HEAD BATTLE CARD</span>
+                    </div>
+                    <h3 style="margin:0; font-size:18px; font-weight:800; color:#ffffff;">11-Pillar Analytical Category Winners</h3>
                 </div>
-                <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: var(--text-primary);">What Actually Matters Between These Funds?</h4>
+                <div style="font-size:11px; color:var(--text-muted, #94a3b8);">
+                    Comparing ${activeEtfs.map(e => `<strong>${e.ticker}</strong>`).join(" vs ")}
+                </div>
             </div>
-            <div class="synthesis-grid">
-                <div class="synthesis-point">
-                    <div class="point-num">1</div>
-                    <div class="point-content">
-                        <strong>Compound Cost Reality (10-Year Drag)</strong>
-                        <p>Choosing <strong>${lowestCost.ticker}</strong> over <strong>${highestCost.ticker}</strong> saves <strong>${terDiffBps} bps</strong> annually. On an initial R500,000 investment over 10 years, this compounds to an estimated <strong>R${feeSavings10Yr.toLocaleString()}</strong> in preserved wealth.</p>
+
+            <!-- 11 Category Matrix -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:18px;">
+                ${categoryCardsHtml}
+            </div>
+
+            <!-- Analytical Verdict & Trade-off Synthesis -->
+            <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:16px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                    <i data-lucide="scale" style="width:16px; height:16px; color:var(--accent, #00f2fe);"></i>
+                    <h4 style="margin:0; font-size:13px; font-weight:800; text-transform:uppercase; color:#ffffff; letter-spacing:0.5px;">Analytical Trade-Off Verdict</h4>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; font-size:12px; line-height:1.5; color:var(--text-secondary, #cbd5e1);">
+                    <div>
+                        <strong style="color:#ffffff;">1. Cost &amp; Long-Term Fee Drag:</strong>
+                        <p style="margin:2px 0 0 0;">
+                            <strong>${winCost.ticker}</strong> is the cost leader with a TER of <strong>${formatPct(winCost.ter)}</strong> (${feeDiffBps} bps cheaper than the priciest alternative). On an initial R500,000 investment compounded over 10 years at 8%, this fee differential preserves an estimated <strong>R${Math.max(0, tenYearCompSavings).toLocaleString()}</strong> in net capital.
+                        </p>
+                    </div>
+                    <div>
+                        <strong style="color:#ffffff;">2. Risk-Adjusted Productivity:</strong>
+                        <p style="margin:2px 0 0 0;">
+                            While <strong>${winCost.ticker}</strong> maximizes fee efficiency, <strong>${winSharpe.ticker}</strong> delivers the superior Sharpe ratio (<strong>${parseFloat(winSharpe.sharpe || 0).toFixed(2)}</strong>), compensating investors with more excess historical return for each unit of total volatility absorbed.
+                        </p>
+                    </div>
+                    <div>
+                        <strong style="color:#ffffff;">3. Portfolio Construction Role:</strong>
+                        <p style="margin:2px 0 0 0;">
+                            For capital growth and offshore currency protection, <strong>${winGlobal.ticker}</strong> offers vital global breadth. Conversely, for defensive capital preservation or income, <strong>${winVol.ticker}</strong> (volatility: <strong>${parseFloat(winVol.volatility || 0).toFixed(1)}%</strong>) or <strong>${winInc.ticker}</strong> provides stabilizing ballast.
+                        </p>
                     </div>
                 </div>
-                <div class="synthesis-point">
-                    <div class="point-num">2</div>
-                    <div class="point-content">
-                        <strong>Risk-Adjusted Efficiency</strong>
-                        <p><strong>${bestSharpe.ticker}</strong> delivers the superior Sharpe ratio (${parseFloat(bestSharpe.sharpe || 0).toFixed(2)}), providing higher historical excess return per unit of volatility compared to other selected funds.</p>
-                    </div>
-                </div>
-                <div class="synthesis-point">
-                    <div class="point-num">3</div>
-                    <div class="point-content">
-                        <strong>Downside Resilience &amp; Capital Preservation</strong>
-                        <p>For defensive allocations, <strong>${lowestVol.ticker}</strong> exhibits the lowest annualised volatility (${parseFloat(lowestVol.volatility || 0).toFixed(1)}%), serving as a stabilizing anchor during equity pullbacks.</p>
-                    </div>
-                </div>
+            </div>
+
+            <!-- Embedded Multi-Factor Radar View -->
+            <div id="compare-radar-wrapper" style="margin-top:20px;">
+                ${typeof window !== "undefined" && window.renderEtfRadarHtml ? window.renderEtfRadarHtml(activeEtfs.map(e => e.ticker)) : ''}
             </div>
         </div>
     `;

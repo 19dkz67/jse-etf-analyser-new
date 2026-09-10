@@ -8,6 +8,11 @@ import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline } from "../core/db.js";
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb } from "../core/utils.js";
 import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityScore.js";
+import { classifyEtf } from "../core/etfTaxonomy.js";
+import { renderEtfDnaComponentHtml } from "./etfDna.js";
+import { renderEtfInvestmentThesisHtml } from "./etfThesis.js";
+import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
+import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
 
     let activeClassFilter = "all";
     window.setActiveClassFilter = function(val) {
@@ -842,6 +847,8 @@ import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityS
         const starFill = isDetailWatched ? "#f59e0b" : "none";
         const starColor = isDetailWatched ? "#f59e0b" : "var(--text-muted)";
         const starTitle = isDetailWatched ? "Remove from Watchlist" : "Add to Watchlist";
+        const taxonomyMeta = classifyEtf(etf);
+        const scoreMeta = calculateEtfQualityScore(etf);
 
         // Inject content
         detailsContent.innerHTML = `
@@ -850,7 +857,12 @@ import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityS
                 <div class="selected-etf-profile">
                     <div class="detail-head-row" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px;">
                         <div class="detail-title-block">
-                            <span class="detail-sub-issuer">${etf.issuer} | ${etf.assetClass} | ${etf.risk} Risk</span>
+                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                                <span class="detail-sub-issuer">${etf.issuer} · ${etf.assetClass} · ${etf.risk} Risk</span>
+                                ${taxonomyMeta ? taxonomyMeta.badgeHtml : ''}
+                                ${renderQualityScoreBadge(scoreMeta)}
+                                ${renderProvenanceBadgeHtml({ datasetKey: "jse_prices", customLabel: "JSE Verified" })}
+                            </div>
                             <h4 style="font-size: 16px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
                                 <button type="button" class="btn-watchlist-toggle ${isDetailWatched ? 'is-watching' : ''}" data-watchlist-ticker="${etf.ticker}" title="${starTitle}" onclick="window.toggleWatchlist && window.toggleWatchlist('${etf.ticker}'); showEtfDetails('${etf.ticker}');">
                                     <i data-lucide="star" style="width: 16px; height: 16px; fill: ${starFill}; color: ${starColor};"></i>
@@ -955,6 +967,32 @@ import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityS
                     </div>
                 </div>
             </div>
+
+            <!-- Contextual Next Actions (Navigation Intelligence) -->
+            <div class="detail-next-actions-bar" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding:12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:10px;">
+                <span style="font-size:11px; font-weight:700; color:var(--text-muted); display:flex; align-items:center; margin-right:4px;">NEXT ACTIONS:</span>
+                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('compare'); if(window.selectComparisonTicker) window.selectComparisonTicker('${etf.ticker}'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.3); cursor:pointer;">
+                    <i data-lucide="scale" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Compare ETF
+                </button>
+                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('portfolios'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(16,185,129,0.1); color:#10b981; border:1px solid rgba(16,185,129,0.3); cursor:pointer;">
+                    <i data-lucide="plus-circle" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Add to Portfolio
+                </button>
+                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('backtester'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(245,158,11,0.1); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); cursor:pointer;">
+                    <i data-lucide="history" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Backtest Strategy
+                </button>
+                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('xray'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(139,92,246,0.1); color:#a78bfa; border:1px solid rgba(139,92,246,0.3); cursor:pointer;">
+                    <i data-lucide="eye" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> X-Ray Look-Through
+                </button>
+            </div>
+
+            <!-- ETF DNA Profile Component -->
+            ${renderEtfDnaComponentHtml(etf)}
+
+            <!-- Auto-Generated Investment Thesis -->
+            ${renderEtfInvestmentThesisHtml(etf)}
+
+            <!-- Replacement & Alternative Finder Widget -->
+            ${renderAlternativeFinderWidget(etf.ticker)}
         `;
 
         lucide.createIcons();
