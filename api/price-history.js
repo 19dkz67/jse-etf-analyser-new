@@ -9,7 +9,14 @@ module.exports = async (req, res) => {
 
     try {
         const body = await parseBody(req);
-        const { tickers, all } = body;
+        let tickers = body.tickers;
+        const all = body.all || (req.query && (req.query.all === 'true' || req.query.all === '1'));
+        if (!tickers && req.query && req.query.tickers) {
+            tickers = typeof req.query.tickers === 'string'
+                ? req.query.tickers.split(',').map(s => s.trim()).filter(Boolean)
+                : req.query.tickers;
+        }
+
         const cutoffDate = new Date();
         cutoffDate.setFullYear(cutoffDate.getFullYear() - 5);
         const cutoffStr = cutoffDate.toISOString().split('T')[0];
@@ -18,7 +25,9 @@ module.exports = async (req, res) => {
             let allRows = [];
             let offset = 0;
             const pageSize = 1000;
-            while (true) {
+            const maxPages = 4; // Max 4,000 records to prevent Vercel 10s serverless gateway timeout
+            let pageCount = 0;
+            while (pageCount < maxPages) {
                 const { data, error } = await supabaseAdmin
                     .from('etf_price_history')
                     .select('etf_ticker, trading_date, close_price')
@@ -30,6 +39,7 @@ module.exports = async (req, res) => {
                 allRows = allRows.concat(data);
                 if (data.length < pageSize) break;
                 offset += pageSize;
+                pageCount++;
             }
             sendJson(req, res, 200, allRows);
             return;

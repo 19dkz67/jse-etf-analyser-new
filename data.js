@@ -743,7 +743,7 @@ window.etfs = [
         ter: 0.40,
         yield: 0.0,
         inception: "2004-11-03",
-        startPrice: 382.40,
+        startPrice: 234.20,
         description: "The largest and most liquid ETF in SA. Physically backed by institutional gold bullion stored in secure vaults. Acts as the ultimate hedge against market panic."
     },
     {
@@ -1019,7 +1019,7 @@ window.etfs = [
         ter: 0.10,
         yield: 3.4,
         inception: "2000-11-27",
-        startPrice: 68.50,
+        startPrice: 83.87,
         description: "Tracks the FTSE/JSE Top 40 Index, representing the largest 40 companies by market capitalisation listed on the JSE. A cornerstone of local equity portfolios."
     },
     {

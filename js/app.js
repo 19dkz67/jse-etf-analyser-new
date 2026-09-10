@@ -577,7 +577,8 @@ window.trackerSqlCode = trackerSqlCode;
                 const dbResult = await Promise.race([dbFetchPromise, timeoutPromise]);
                 const etfsData = dbResult.etfsData;
                 const holdingsData = dbResult.holdingsData;
-                window.pricesData = dbResult.pricesData;
+                const pricesData = dbResult.pricesData || [];
+                window.pricesData = pricesData;
 
                 if (etfsData && etfsData.length > 0) {
                     setProgress(90, "Aligning JSE trading calendars and computing indices...");
@@ -747,8 +748,17 @@ window.trackerSqlCode = trackerSqlCode;
                     window.etfs = mappedEtfs;
                     state.etfs = mappedEtfs;
 
-                    // Patch the YTD card in-place now that rYtd is available on all ETFs
-                    if (window.refreshCommandCentreYtd) window.refreshCommandCentreYtd();
+                    // Immediately re-render Command Centre & Briefing with live Supabase ETF prices
+                    if (window.renderCommandCentreView) {
+                        try { window.renderCommandCentreView(); } catch(e) { console.warn('[db-init] CC view render:', e); }
+                    }
+                    if (window.refreshCommandCentreYtd) {
+                        try { window.refreshCommandCentreYtd(); } catch(e) {}
+                    }
+                    if (window.renderDailyBriefingWidget) {
+                        try { window.renderDailyBriefingWidget(); } catch(e) {}
+                    }
+                    window.dispatchEvent(new CustomEvent('jse-etfs-loaded', { detail: { count: mappedEtfs.length } }));
 
                     loadCustomLocalRegistryEtfs();
 
@@ -870,6 +880,12 @@ window.trackerSqlCode = trackerSqlCode;
         if (window.populateOptimizerChecklist) window.populateOptimizerChecklist();
         if (window.renderPortfolioPanel) window.renderPortfolioPanel("aggressive");
         if (window.showEtfDetails) window.showEtfDetails("STX40");
+        if (window.renderCommandCentreView) {
+            try { window.renderCommandCentreView(); } catch(e) {}
+        }
+        if (window.renderDailyBriefingWidget) {
+            try { window.renderDailyBriefingWidget(); } catch(e) {}
+        }
 
         // Pre-load top 3 ETFs by 1-year return into the chart on startup
         (function preloadTopPerformers() {

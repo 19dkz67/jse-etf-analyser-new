@@ -3804,32 +3804,38 @@ function renderAiPortfolioSummary(portfolio) {
 async function initSarbBadge() {
     try {
         const sarbData = await getSarbCycle();
-        const rateCycle = sarbData.cycle ?? -1;
+        const rateCycle = sarbData?.cycle ?? -1;
         const sarbBadgeEl = document.getElementById('sarb-cycle-badge');
         if (sarbBadgeEl) {
             const icons = { '-1': '↓', '0': '→', '1': '↑' };
             const colors = { '-1': '#22c55e', '0': '#f59e0b', '1': '#ef4444' };
-            sarbBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(rateCycle)] || '#94a3b8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> ${sarbData.cycleName} ${icons[String(rateCycle)] || ''} ${sarbData.repoRate.toFixed(2)}%`;
+            const cycleName = sarbData?.cycleName || (rateCycle === -1 ? 'Easing' : (rateCycle === 1 ? 'Tightening' : 'Neutral'));
+            const repoRateNum = typeof sarbData?.repoRate === 'number' ? sarbData.repoRate : (typeof sarbData?.rate === 'number' ? sarbData.rate : 7.50);
+            sarbBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(rateCycle)] || '#94a3b8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> ${cycleName} ${icons[String(rateCycle)] || ''} ${repoRateNum.toFixed(2)}%`;
             sarbBadgeEl.style.color = colors[String(rateCycle)] || '#94a3b8';
         }
 
         const fxData = await getExchangeRateCycle();
-        const fxCycle = fxData.cycle ?? -1;
+        const fxCycle = fxData?.cycle ?? -1;
         const fxBadgeEl = document.getElementById('zar-usd-badge');
         if (fxBadgeEl) {
             const icons = { '-1': '↓', '0': '→', '1': '↑' };
             const colors = { '-1': '#22c55e', '0': '#94a3b8', '1': '#ef4444' };
-            fxBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(fxCycle)] || '#94a3b8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> $ ${fxData.rate.toFixed(2)} ZAR ${fxData.cycleName} ${icons[String(fxCycle)] || ''}`;
+            const fxCycleName = fxData?.cycleName || (fxCycle === -1 ? 'Strengthening' : (fxCycle === 1 ? 'Weakening' : 'Stable'));
+            const fxRateNum = typeof fxData?.rate === 'number' ? fxData.rate : (parseFloat(fxData?.rate) || 16.49);
+            fxBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(fxCycle)] || '#94a3b8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> $ ${fxRateNum.toFixed(2)} ZAR ${fxCycleName} ${icons[String(fxCycle)] || ''}`;
             fxBadgeEl.style.color = colors[String(fxCycle)] || '#94a3b8';
         }
 
         const cpiData = await getSaCpi();
-        const cpiCycle = cpiData.cpiCycle ?? -1;
+        const cpiCycle = cpiData?.cpiCycle ?? -1;
         const cpiBadgeEl = document.getElementById('sa-cpi-badge');
         if (cpiBadgeEl) {
             const icons = { '-1': '↓', '0': '→', '1': '↑' };
             const colors = { '-1': '#38bdf8', '0': '#f59e0b', '1': '#ef4444' };
-            cpiBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(cpiCycle)] || '#38bdf8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> CPI ${cpiData.cpiRate.toFixed(2)}% ${cpiData.cpiCycleName} ${icons[String(cpiCycle)] || ''}`;
+            const cpiCycleName = cpiData?.cpiCycleName || (cpiCycle === -1 ? 'Moderating' : (cpiCycle === 1 ? 'Elevated' : 'Stable'));
+            const cpiRateNum = typeof cpiData?.cpiRate === 'number' ? cpiData.cpiRate : (parseFloat(cpiData?.rate) || 3.08);
+            cpiBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(cpiCycle)] || '#38bdf8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> CPI ${cpiRateNum.toFixed(2)}% ${cpiCycleName} ${icons[String(cpiCycle)] || ''}`;
             cpiBadgeEl.style.color = colors[String(cpiCycle)] || '#38bdf8';
         }
     } catch (e) {
