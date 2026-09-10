@@ -694,12 +694,48 @@ import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityS
     }
 
     // --- DETAILED SELECTED ETF PRICE ACTION LOG CARD ---
-    async function showEtfDetails(ticker) {
-        const etf = etfs.find(e => e.ticker === ticker);
-        if (!etf) return;
+    async function showEtfDetails(ticker, shouldScroll = true) {
+        if (!ticker) return;
+        const cleanTicker = String(ticker).trim().toUpperCase();
 
-        detailsPlaceholder.classList.add("hide");
-        detailsContent.classList.remove("hide");
+        const etfList = (typeof etfs !== "undefined" && Array.isArray(etfs) && etfs.length > 0)
+            ? etfs
+            : (Array.isArray(window.etfs) && window.etfs.length > 0)
+                ? window.etfs
+                : (state && Array.isArray(state.etfs) && state.etfs.length > 0)
+                    ? state.etfs
+                    : (window.JSE_DATA?.etfs || []);
+
+        const etf = etfList.find(e => (e.ticker || '').toUpperCase() === cleanTicker);
+        if (!etf) {
+            console.warn("[registry] showEtfDetails: ETF not found for ticker:", ticker);
+            return;
+        }
+
+        const placeholderEl = document.getElementById("details-placeholder") || (typeof detailsPlaceholder !== "undefined" ? detailsPlaceholder : null);
+        const contentEl = document.getElementById("details-content") || (typeof detailsContent !== "undefined" ? detailsContent : null);
+        const skeletonEl = document.getElementById("details-skeleton") || (typeof detailsSkeleton !== "undefined" ? detailsSkeleton : null);
+
+        if (placeholderEl) placeholderEl.classList.add("hide");
+        if (skeletonEl) skeletonEl.classList.add("hide");
+        if (contentEl) contentEl.classList.remove("hide");
+
+        const detailsPlaceholder = placeholderEl;
+        const detailsContent = contentEl;
+
+        activeDetailTicker = etf.ticker;
+        if (typeof state !== "undefined" && state) state.activeDetailTicker = etf.ticker;
+        window.activeDetailTicker = etf.ticker;
+
+        // Highlight matching row in the ETF table
+        const tableRows = document.querySelectorAll("#etf-table-body tr");
+        tableRows.forEach(row => {
+            const isMatch = (row.dataset.ticker || '').toUpperCase() === etf.ticker.toUpperCase();
+            row.classList.toggle("detail-active", isMatch);
+            if (isMatch && shouldScroll) {
+                row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
 
         // Calculate Daily price movement (Today vs Yesterday)
         const prices = etf.history || [];
@@ -1065,6 +1101,27 @@ import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityS
         setupRegistryAiAnalyst(etf);
         setupRegistryCrewAiAnalyst(etf);
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+        // Smooth scroll to the ETF details panel and trigger highlight pulse
+        if (shouldScroll) {
+            const detailsPanel = document.getElementById("selected-etf-details-panel");
+            if (detailsPanel) {
+                setTimeout(() => {
+                    detailsPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    detailsPanel.classList.remove("panel-highlight-pulse");
+                    void detailsPanel.offsetWidth; // trigger reflow to replay CSS pulse
+                    detailsPanel.classList.add("panel-highlight-pulse");
+                }, 80);
+            }
+        }
+
+        // Background price history fetch from DB if needed
+        if (etf.needsDbHistoryFetch) {
+            ensureEtfHistoryLoaded(etf.ticker).then(() => {
+                // Re-render chart and returns once real DB history lands without jumping viewport
+                showEtfDetails(etf.ticker, false);
+            }).catch(err => console.debug('[registry] Background history fetch note:', err));
+        }
     }
 
     // --- ETF HOLDINGS ANALYSIS ENGINE ---

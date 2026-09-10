@@ -747,6 +747,9 @@ window.trackerSqlCode = trackerSqlCode;
                     window.etfs = mappedEtfs;
                     state.etfs = mappedEtfs;
 
+                    // Patch the YTD card in-place now that rYtd is available on all ETFs
+                    if (window.refreshCommandCentreYtd) window.refreshCommandCentreYtd();
+
                     loadCustomLocalRegistryEtfs();
 
                     // Dynamically retrieve and set SARB rate cycle badge in UI
@@ -2726,8 +2729,13 @@ function activateTabAndPanel(targetTab, queryParams = '') {
 
     // 3. Activate specific panel & run its initialization function
     if (cleanTab === 'dashboard' || cleanTab === 'command-centre' || cleanTab === 'command') {
+        const cmdPanel = commandCentrePanel || document.getElementById("command-centre-panel");
+        if (!cmdPanel) {
+            window.location.href = "dashboard.html";
+            return;
+        }
         if (chartAside) chartAside.classList.add("hide");
-        if (commandCentrePanel) commandCentrePanel.classList.remove("hide");
+        cmdPanel.classList.remove("hide");
         if (chartModeToggle) chartModeToggle.classList.add("hide");
         if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
         if (dashContainer) {
@@ -2875,9 +2883,16 @@ function setupNavigationRouter() {
         appMainNav.addEventListener("click", (e) => {
             const tabLink = e.target.closest(".nav-tab");
             if (!tabLink) return;
-            e.preventDefault();
             const targetTab = tabLink.dataset.tab;
             const targetHref = tabLink.getAttribute("href") || (TAB_PAGE_MAP[targetTab] || "dashboard.html");
+
+            // If navigating to dashboard and command-centre-panel is missing on this page, do full page navigation
+            if ((targetTab === 'dashboard' || targetTab === 'command-centre' || targetTab === 'command') && !document.getElementById('command-centre-panel')) {
+                window.location.href = targetHref;
+                return;
+            }
+
+            e.preventDefault();
             history.pushState({ tab: targetTab }, '', targetHref);
             activateTabAndPanel(targetTab);
         });
@@ -2889,7 +2904,6 @@ function setupNavigationRouter() {
         pillarNav.addEventListener("click", (e) => {
             const link = e.target.closest(".header-pillar-btn");
             if (!link) return;
-            e.preventDefault();
             const pillar = link.dataset.pillar;
             const targetMap = {
                 'command': 'dashboard',
@@ -2902,6 +2916,13 @@ function setupNavigationRouter() {
             };
             const targetTab = targetMap[pillar] || 'dashboard';
             const targetHref = link.getAttribute("href") || (TAB_PAGE_MAP[targetTab] || "dashboard.html");
+
+            if (targetTab === 'dashboard' && !document.getElementById('command-centre-panel')) {
+                window.location.href = targetHref;
+                return;
+            }
+
+            e.preventDefault();
             history.pushState({ tab: targetTab }, '', targetHref);
             activateTabAndPanel(targetTab);
         });
@@ -2957,6 +2978,21 @@ function startDashboard() {
 
   // Check for shared portfolio deep link
   checkAndApplySharedPortfolioUrl();
+
+  // Check for direct ETF inspection deep link (e.g. ?ticker=STX40 or ?etf=STX40)
+  try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const deepTicker = urlParams.get('ticker') || urlParams.get('etf');
+      if (deepTicker) {
+          setTimeout(() => {
+              if (typeof window.showEtfDetails === "function") {
+                  window.showEtfDetails(deepTicker, true);
+              }
+          }, 300);
+      }
+  } catch (err) {
+      console.debug('[app.js] Deep ticker param check note:', err);
+  }
 }
 
 if (document.readyState === "loading") {

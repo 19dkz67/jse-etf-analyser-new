@@ -353,6 +353,33 @@
     padding: 18px 24px;
 }
 
+/* --- PINNED / STICKY COMMAND CENTRE SECTION --- */
+.nav-command-sticky-group {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #080d1a;
+    padding: 0 0 6px 0;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+[data-theme="light"] .nav-command-sticky-group {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.app-sidebar-panel.collapsed .nav-command-sticky-group {
+    padding: 0 0 6px 0;
+    margin-bottom: 6px;
+}
+
 /* --- APP NAVIGATION BAR (VERTICAL SIDEBAR) --- */
 .app-nav {
     display: flex;
@@ -364,6 +391,8 @@
     box-shadow: none;
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
     flex: 1;
     min-height: 0;
     width: 100%;

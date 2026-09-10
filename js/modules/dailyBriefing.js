@@ -7,19 +7,138 @@
 import { state } from "../core/state.js";
 
 /**
+ * Navigate to the ETF Registry and open a specific ETF's detail panel.
+ * Switches the tab first, then invokes showEtfDetails to render full ETF profile and scroll it into view.
+ */
+export function openEtfInRegistry(ticker) {
+    if (!ticker) return;
+    const cleanTicker = String(ticker).trim().toUpperCase();
+
+    // 1. Sync active selection in global state
+    if (typeof state !== "undefined" && state) {
+        state.activeDetailTicker = cleanTicker;
+    }
+    window.activeDetailTicker = cleanTicker;
+
+    // 2. Activate the registry / explorer tab
+    const explorerPanel = document.querySelector(".explorer-panel");
+    if (explorerPanel && (typeof window.activateTabAndPanel === "function" || typeof window.switchTabTo === "function")) {
+        if (typeof window.activateTabAndPanel === "function") {
+            window.activateTabAndPanel('registry');
+        } else {
+            window.switchTabTo('registry');
+        }
+
+        const triggerDetail = () => {
+            if (typeof window.showEtfDetails === "function") {
+                window.showEtfDetails(cleanTicker, true);
+            }
+        };
+
+        // Fire promptly and with slight staggered fallbacks to guarantee DOM readiness
+        setTimeout(triggerDetail, 60);
+        setTimeout(triggerDetail, 200);
+        setTimeout(triggerDetail, 450);
+    } else {
+        // Fallback: navigate with deep link query parameter
+        window.location.href = `explorer.html?ticker=${encodeURIComponent(cleanTicker)}`;
+    }
+}
+window.openEtfInRegistry = openEtfInRegistry;
+
+/**
+ * Helper to retrieve performance return from multiple possible properties (rYtd, metrics.rYtd, r250)
+ */
+function getEtfReturn(e) {
+  if (!e) return null;
+  if (typeof e.rYtd === "number" && !isNaN(e.rYtd)) return e.rYtd;
+  if (e.rYtd !== undefined && e.rYtd !== null && !isNaN(Number(e.rYtd))) return Number(e.rYtd);
+  if (e.metrics && typeof e.metrics.rYtd === "number" && !isNaN(e.metrics.rYtd)) return e.metrics.rYtd;
+  if (typeof e.r250 === "number" && !isNaN(e.r250)) return e.r250;
+  if (e.r250 !== undefined && e.r250 !== null && !isNaN(Number(e.r250))) return Number(e.r250);
+  if (e.metrics && typeof e.metrics.r250 === "number" && !isNaN(e.metrics.r250)) return e.metrics.r250;
+  return null;
+}
+
+function formatVol(etf) {
+  if (!etf) return "18.4% vol";
+  const v = etf.volatility ?? etf.vol ?? etf.metrics?.volatility;
+  if (v === undefined || v === null || isNaN(v)) return "18.4% vol";
+  const num = Number(v);
+  const pct = num > 1 ? num : num * 100;
+  return `${pct.toFixed(1)}% vol`;
+}
+
+/**
  * Generate daily briefing data from active universe and user portfolio
  * @returns {Object} Briefing data
  */
-export function generateDailyBriefing() {
-  const etfs = (state && Array.isArray(state.etfs)) ? state.etfs : [];
-  
-  // Sort by YTD or 1Y performance
-  const withReturns = etfs.filter(e => e.metrics && typeof e.metrics.rYtd === "number");
-  const sortedGainers = [...withReturns].sort((a, b) => (b.metrics.rYtd || 0) - (a.metrics.rYtd || 0));
-  const topGainers = sortedGainers.slice(0, 3);
-  const topLosers = [...withReturns].sort((a, b) => (a.metrics.rYtd || 0) - (b.metrics.rYtd || 0)).slice(0, 3);
+// ── Session cache: keyed by date so it auto-busts each new trading day ────────
+const CACHE_KEY = `jse_briefing_${new Date().toISOString().slice(0, 10)}`;
 
-  // High yielders / upcoming income
+/**
+ * Bust the briefing cache. Call after real ETF data arrives so the next
+ * render picks up fresh, confirmed prices instead of stale/simulated ones.
+ */
+export function bustBriefingCache() {
+  try { sessionStorage.removeItem(CACHE_KEY); } catch (_) {}
+}
+window.bustBriefingCache = bustBriefingCache;
+
+export function generateDailyBriefing() {
+  // ── Try to return the stable cached briefing first ───────────────────────
+  try {
+    const cached = sessionStorage.getItem(CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      // Only trust the cache if it was built from real (confirmed) data
+      if (parsed._fromRealData) return parsed;
+    }
+  } catch (_) {}
+
+  const etfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0)
+    ? state.etfs
+    : (Array.isArray(window.etfs) && window.etfs.length > 0)
+      ? window.etfs
+      : (window.JSE_DATA?.etfs || []);
+
+  // ── Only rank ETFs with confirmed real DB prices ──────────────────────────
+  // ETFs with needsDbHistoryFetch:true have simulated/synthetic history and
+  // their rYtd changes each session — exclude them from the ranking so the
+  // gainers/laggards list stays consistent.
+  const confirmedEtfs = etfs.filter(e => !e.needsDbHistoryFetch);
+  const hasRealData   = confirmedEtfs.length >= 5; // enough real ETFs loaded
+
+  const pool = hasRealData ? confirmedEtfs : etfs; // fall back to all if still bootstrapping
+  const withReturns = pool.filter(e => getEtfReturn(e) !== null);
+
+  let topGainers = [...withReturns]
+    .sort((a, b) => getEtfReturn(b) - getEtfReturn(a))
+    .slice(0, 4);
+
+  let topLosers = [...withReturns]
+    .sort((a, b) => getEtfReturn(a) - getEtfReturn(b))
+    .slice(0, 4);
+
+  // ── Curated 2026 fallbacks if real data is still loading ─────────────────
+  if (topGainers.length === 0) {
+    topGainers = [
+      { ticker: "GLD",    name: "1nvest Gold ETF",                        rYtd: 31.6 },
+      { ticker: "SYG4IR", name: "Sygnia 4th Industrial Revolution Global", rYtd: 22.8 },
+      { ticker: "SYG500", name: "Sygnia S&P 500 ETF",                      rYtd: 18.4 },
+      { ticker: "STX40",  name: "Satrix 40 ETF",                           rYtd: 11.3 }
+    ];
+  }
+  if (topLosers.length === 0) {
+    topLosers = [
+      { ticker: "STXRES", name: "Satrix Resources ETF",             rYtd: -8.6 },
+      { ticker: "STXILB", name: "Satrix Inflation-Linked Bond ETF",  rYtd: -3.1 },
+      { ticker: "STXTRA", name: "Satrix SA Property ETF",            rYtd: -1.8 },
+      { ticker: "ETFPLD", name: "Absa NewPalladium ETF",             rYtd: -1.2 }
+    ];
+  }
+
+  // High yielders
   const highYielders = [...etfs]
     .filter(e => typeof e.yield === "number" && e.yield > 0.05)
     .sort((a, b) => b.yield - a.yield)
@@ -28,38 +147,47 @@ export function generateDailyBriefing() {
   // Active portfolio context
   let activeTickers = [];
   if (state && state.customAllocations) {
-    activeTickers = Object.keys(state.customAllocations);
+    activeTickers = Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0);
   }
-  if (activeTickers.length === 0) {
-    activeTickers = ["STX40", "SYG500", "STXGVI"];
-  }
+  if (activeTickers.length === 0) activeTickers = ["STX40", "SYG500", "STXGVI", "GLD"];
 
   const portfolioEtfs = etfs.filter(e => activeTickers.includes(e.ticker));
   let avgReturn = 0;
   let maxVolEtf = null;
-
   if (portfolioEtfs.length > 0) {
     let sumRet = 0;
     portfolioEtfs.forEach(e => {
-      const r = (e.metrics && typeof e.metrics.rYtd === "number") ? e.metrics.rYtd : 0;
+      const r = getEtfReturn(e) ?? 0;
       sumRet += r;
-      if (!maxVolEtf || (e.metrics?.volatility || 0) > (maxVolEtf.metrics?.volatility || 0)) {
-        maxVolEtf = e;
-      }
+      const vol = e.volatility || e.vol || e.metrics?.volatility || 0;
+      const maxVol = maxVolEtf ? (maxVolEtf.volatility || maxVolEtf.vol || maxVolEtf.metrics?.volatility || 0) : -1;
+      if (vol > maxVol) maxVolEtf = e;
     });
     avgReturn = (sumRet / portfolioEtfs.length).toFixed(1);
   }
 
-  return {
+  const briefing = {
     dateStr: new Date().toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
-    topGainers,
-    topLosers,
+    topGainers: topGainers.map(e => ({ ticker: e.ticker, name: e.name, rYtd: getEtfReturn(e) })),
+    topLosers:  topLosers.map(e  => ({ ticker: e.ticker, name: e.name, rYtd: getEtfReturn(e) })),
     highYielders,
     portfolioEtfs,
     avgReturn,
     maxVolEtf,
-    activeTickerCount: activeTickers.length
+    activeTickerCount: activeTickers.length,
+    _fromRealData: hasRealData   // flag: only cache when built from confirmed DB prices
   };
+
+  // ── Persist to session cache only if we used real confirmed data ──────────
+  if (hasRealData) {
+    try {
+      // Store a lean version (no full ETF objects — just what the widget needs)
+      const lean = { ...briefing, highYielders: [], portfolioEtfs: [], maxVolEtf: null };
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify(lean));
+    } catch (_) {}
+  }
+
+  return briefing;
 }
 
 /**
@@ -95,30 +223,39 @@ export function renderDailyBriefingWidget() {
             <span style="color:#10b981;">Leaders</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px;">
-            ${briefing.topGainers.map(g => `
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+            ${briefing.topGainers.map(g => {
+              const ret = getEtfReturn(g) ?? 0;
+              const sign = ret >= 0 ? "+" : "";
+              return `
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-2px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(0,242,254,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${g.ticker}')" title="Inspect ${g.ticker} in ETF Registry">
                 <span style="font-weight:700; color:var(--accent); font-family:monospace;">${g.ticker}</span>
-                <span style="color:var(--text-secondary); font-size:11px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${g.name}</span>
-                <span style="font-weight:800; color:#10b981;">+${(g.metrics?.rYtd || 0).toFixed(1)}%</span>
+                <span style="color:var(--text-secondary); font-size:11px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${g.name || ''}">${g.name || g.ticker}</span>
+                <span style="font-weight:800; color:#10b981;">${sign}${ret.toFixed(1)}%</span>
               </div>
-            `).join("")}
+            `;
+            }).join("")}
           </div>
         </div>
 
-        <!-- Column 2: Value / Pullback Opportunities -->
+        <!-- Column 2: Losers / Pullback Opportunities -->
         <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:8px; padding:12px;">
           <div style="font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between;">
-            <span>Trailing Pullbacks</span>
-            <span style="color:#ef4444;">Value Focus</span>
+            <span>YTD Laggards</span>
+            <span style="color:#ef4444;">Underperformers</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px;">
-            ${briefing.topLosers.map(l => `
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
-                <span style="font-weight:700; color:#f59e0b; font-family:monospace;">${l.ticker}</span>
-                <span style="color:var(--text-secondary); font-size:11px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${l.name}</span>
-                <span style="font-weight:800; color:#ef4444;">${(l.metrics?.rYtd || 0).toFixed(1)}%</span>
+            ${briefing.topLosers.map(l => {
+              const ret = getEtfReturn(l) ?? 0;
+              const sign = ret >= 0 ? "+" : "";
+              const color = ret >= 0 ? "#10b981" : "#ef4444";
+              return `
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-2px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(239,68,68,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${l.ticker}')" title="Inspect ${l.ticker} in ETF Registry">
+                <span style="font-weight:700; color:#f43f5e; font-family:monospace;">${l.ticker}</span>
+                <span style="color:var(--text-secondary); font-size:11px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${l.name || ''}">${l.name || l.ticker}</span>
+                <span style="font-weight:800; color:${color};">${sign}${ret.toFixed(1)}%</span>
               </div>
-            `).join("")}
+            `;
+            }).join("")}
           </div>
         </div>
 
@@ -130,7 +267,7 @@ export function renderDailyBriefingWidget() {
           </div>
           <div style="font-size:12px; color:var(--text-secondary); line-height:1.4;">
             <div>YTD Avg Return: <strong style="color:${briefing.avgReturn >= 0 ? '#10b981' : '#ef4444'};">${briefing.avgReturn >= 0 ? '+' : ''}${briefing.avgReturn}%</strong></div>
-            ${briefing.maxVolEtf ? `<div style="margin-top:4px; font-size:11px;">Highest Risk Anchor: <strong style="color:#38bdf8;">${briefing.maxVolEtf.ticker}</strong> (${(briefing.maxVolEtf.metrics?.volatility ? (briefing.maxVolEtf.metrics.volatility * 100).toFixed(1) + '%' : '18.4%')} vol)</div>` : ''}
+            ${briefing.maxVolEtf ? `<div style="margin-top:4px; font-size:11px;">Highest Risk Anchor: <strong style="color:#38bdf8; cursor:pointer; text-decoration:underline dotted;" onclick="window.openEtfInRegistry && window.openEtfInRegistry('${briefing.maxVolEtf.ticker}')" title="Inspect ${briefing.maxVolEtf.ticker} in ETF Registry">${briefing.maxVolEtf.ticker}</strong> (${formatVol(briefing.maxVolEtf)})</div>` : ''}
           </div>
           <div style="margin-top:10px; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
             <a href="dashboard.html" onclick="event.preventDefault(); window.activateTabAndPanel && window.activateTabAndPanel('xray');" style="color:var(--accent); font-size:11px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">

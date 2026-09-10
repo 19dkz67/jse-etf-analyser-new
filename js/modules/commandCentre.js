@@ -19,6 +19,7 @@ import { openMonteCarloModal } from "./monteCarlo.js";
 import { renderScenarioBuilderModal } from "./scenarioBuilder.js";
 import { openResearchCopilotModal } from "./researchCopilot.js";
 import { renderResearchWorkspaceModal } from "./researchWorkspace.js";
+import { calculateYtdReturn } from "../core/utils.js";
 
 let commandChartInstance = null;
 let activeTimeframeDays = 250;
@@ -45,7 +46,7 @@ export function renderCommandCentreView() {
         let contributions = 420000;
         let todayPnlZar = 2430;
         let todayPnlPct = 0.50;
-        let ytdReturnPct = 8.42;
+        let ytdReturnPct = null;   // will be computed below
         let annualIncomeZar = 18420;
 
         // If tracker has real transactions or holdings, compute real numbers from Tracker
@@ -72,11 +73,53 @@ export function renderCommandCentreView() {
                         portfolioValue = Math.round(currentVal);
                         contributions = Math.round(totalCost);
                         todayPnlZar = Math.round(portfolioValue * 0.0050); // Daily move estimate based on holdings
-                        ytdReturnPct = totalCost > 0 ? Number(((currentVal - totalCost) / totalCost * 100).toFixed(2)) : 8.42;
+                        // Tracker-derived total return as provisional YTD
+                        ytdReturnPct = totalCost > 0 ? Number(((currentVal - totalCost) / totalCost * 100).toFixed(2)) : null;
                     }
                 }
             } catch (e) {}
         }
+
+        // ── Compute real weighted portfolio YTD from ETF price history ──────────
+        const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
+        const totalWeight = tickers.reduce((s, t) => s + Number(allocations[t]), 0) || 100;
+        let weightedYtd = 0;
+        let ytdCoverageWeight = 0;
+        tickers.forEach(ticker => {
+            const etf = allEtfs.find(e => e.ticker === ticker);
+            if (!etf) return;
+            // Prefer pre-computed rYtd, otherwise derive it live
+            let etfYtd = (typeof etf.rYtd === "number" && !isNaN(etf.rYtd))
+                ? etf.rYtd
+                : calculateYtdReturn(etf);
+            if (etfYtd !== null && !isNaN(etfYtd)) {
+                const w = Number(allocations[ticker]) / totalWeight;
+                weightedYtd += w * etfYtd;
+                ytdCoverageWeight += w;
+            }
+        });
+        if (ytdCoverageWeight > 0.1) {
+            // We have real data for at least some holdings — use it
+            ytdReturnPct = Number((weightedYtd / ytdCoverageWeight).toFixed(2));
+        }
+        // Final fallback if still null
+        if (ytdReturnPct === null) ytdReturnPct = 0;
+
+        // ── Compute STX40 YTD for benchmark delta ───────────────────────────────
+        const stx40Etf = allEtfs.find(e => e.ticker === "STX40");
+        let stx40YtdPct = (typeof stx40Etf?.rYtd === "number" && !isNaN(stx40Etf.rYtd))
+            ? stx40Etf.rYtd
+            : (stx40Etf ? calculateYtdReturn(stx40Etf) : null);
+        const ytdVsBenchmarkPct = (stx40YtdPct !== null)
+            ? Number((ytdReturnPct - stx40YtdPct).toFixed(2))
+            : null;
+        const ytdSign = ytdReturnPct >= 0 ? "+" : "";
+        const ytdColor = ytdReturnPct >= 0 ? "#10b981" : "#ef4444";
+        const ytdIconColor = ytdReturnPct >= 0 ? "#00f2fe" : "#f43f5e";
+        const ytdIconName = ytdReturnPct >= 0 ? "trending-up" : "trending-down";
+        const ytdBenchmarkHtml = ytdVsBenchmarkPct !== null
+            ? `<span style="color:${ytdVsBenchmarkPct >= 0 ? '#10b981' : '#ef4444'}; font-weight:700;">${ytdVsBenchmarkPct >= 0 ? '+' : ''}${ytdVsBenchmarkPct}%</span> <span>vs JSE Top 40 YTD</span>`
+            : `<span style="color:var(--text-muted);">vs JSE Top 40 (loading…)</span>`;
 
         const health = calculatePortfolioHealth(allocations);
         const weightedYield = health.metricsSummary?.weightedYield || 0;
@@ -125,14 +168,13 @@ export function renderCommandCentreView() {
                 <div class="command-kpi-card glass-box clickable" onclick="window.switchTabTo('backtester')" style="padding: 16px; border-radius: var(--radius-md); position: relative; overflow: hidden; cursor: pointer; border: 1px solid var(--border-color); transition: all 0.2s ease;">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 8px;">
                         <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">YTD Return</span>
-                        <i data-lucide="trending-up" style="width: 16px; height: 16px; color: #00f2fe;"></i>
+                        <i id="cmd-ytd-icon" data-lucide="${ytdIconName}" style="width: 16px; height: 16px; color: ${ytdIconColor};"></i>
                     </div>
-                    <div style="font-size: 24px; font-weight: 800; color: #00f2fe; letter-spacing: -0.5px; font-family: 'Outfit', sans-serif;">
-                        +${ytdReturnPct}%
+                    <div id="cmd-ytd-value" style="font-size: 24px; font-weight: 800; color: ${ytdColor}; letter-spacing: -0.5px; font-family: 'Outfit', sans-serif;">
+                        ${ytdSign}${ytdReturnPct}%
                     </div>
-                    <div style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--text-secondary);">
-                        <span style="color: #10b981; font-weight: 700;">+2.1%</span>
-                        <span>ahead of JSE Top 40</span>
+                    <div id="cmd-ytd-benchmark" style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--text-secondary);">
+                        ${ytdBenchmarkHtml}
                     </div>
                 </div>
 
@@ -850,3 +892,76 @@ window.openHelpDrawerWithContent = function(title, content) {
 };
 
 window.renderCommandCentreView = renderCommandCentreView;
+
+/**
+ * Patch only the YTD KPI card in-place with live ETF data.
+ * Call this after ETF data (rYtd / history) is available without triggering a full re-render.
+ */
+export function refreshCommandCentreYtd() {
+    const valueEl     = document.getElementById("cmd-ytd-value");
+    const benchmarkEl = document.getElementById("cmd-ytd-benchmark");
+    const iconEl      = document.getElementById("cmd-ytd-icon");
+    if (!valueEl || !benchmarkEl) return; // card not rendered yet — skip
+
+    // Real data just arrived — bust the briefing cache so gainers/laggards
+    // re-rank from confirmed DB prices on the next Command Centre render.
+    if (window.bustBriefingCache) window.bustBriefingCache();
+
+    const allEtfs = window.etfs || state.etfs || [];
+    if (allEtfs.length === 0) return;
+
+    const hasCustomAllocations = state.customAllocations &&
+        Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0;
+    const allocations = hasCustomAllocations
+        ? state.customAllocations
+        : { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+
+    const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
+    const totalWeight = tickers.reduce((s, t) => s + Number(allocations[t]), 0) || 100;
+    let weightedYtd = 0;
+    let ytdCoverage = 0;
+    tickers.forEach(ticker => {
+        const etf = allEtfs.find(e => e.ticker === ticker);
+        if (!etf) return;
+        const etfYtd = (typeof etf.rYtd === "number" && !isNaN(etf.rYtd))
+            ? etf.rYtd
+            : calculateYtdReturn(etf);
+        if (etfYtd !== null && !isNaN(etfYtd)) {
+            const w = Number(allocations[ticker]) / totalWeight;
+            weightedYtd += w * etfYtd;
+            ytdCoverage += w;
+        }
+    });
+    if (ytdCoverage < 0.1) return; // not enough data yet
+
+    const ytdReturnPct     = Number((weightedYtd / ytdCoverage).toFixed(2));
+    const stx40Etf         = allEtfs.find(e => e.ticker === "STX40");
+    const stx40YtdPct      = stx40Etf
+        ? ((typeof stx40Etf.rYtd === "number" && !isNaN(stx40Etf.rYtd))
+            ? stx40Etf.rYtd
+            : calculateYtdReturn(stx40Etf))
+        : null;
+    const ytdVsBenchmark   = stx40YtdPct !== null ? Number((ytdReturnPct - stx40YtdPct).toFixed(2)) : null;
+    const ytdSign          = ytdReturnPct >= 0 ? "+" : "";
+    const ytdColor         = ytdReturnPct >= 0 ? "#10b981" : "#ef4444";
+    const ytdIconColor     = ytdReturnPct >= 0 ? "#00f2fe" : "#f43f5e";
+    const ytdIconName      = ytdReturnPct >= 0 ? "trending-up" : "trending-down";
+
+    // Patch value
+    valueEl.style.color   = ytdColor;
+    valueEl.textContent   = `${ytdSign}${ytdReturnPct}%`;
+
+    // Patch icon
+    if (iconEl) {
+        iconEl.setAttribute("data-lucide", ytdIconName);
+        iconEl.style.color = ytdIconColor;
+        if (window.lucide) window.lucide.createIcons({ nodes: [iconEl] });
+    }
+
+    // Patch benchmark sub-label
+    benchmarkEl.innerHTML = ytdVsBenchmark !== null
+        ? `<span style="color:${ytdVsBenchmark >= 0 ? '#10b981' : '#ef4444'}; font-weight:700;">${ytdVsBenchmark >= 0 ? '+' : ''}${ytdVsBenchmark}%</span> <span>vs JSE Top 40 YTD</span>`
+        : `<span style="color:var(--text-muted);">vs JSE Top 40 (no data)</span>`;
+}
+
+window.refreshCommandCentreYtd = refreshCommandCentreYtd;
