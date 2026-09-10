@@ -272,6 +272,98 @@ export function getMarketOverviewData() {
 }
 
 /**
+ * Generates historical price/point series for any of the 10 market overview indexes over len trading days
+ */
+export function getIndexHistorySeries(indexId, len = 250) {
+    const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0)
+        ? state.etfs
+        : (Array.isArray(window.etfs) && window.etfs.length > 0)
+            ? window.etfs
+            : (window.JSE_DATA?.etfs || []);
+
+    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.4972;
+    const eurZar = Number((usdZar * 1.085).toFixed(4));
+
+    const getEtfSeries = (ticker, fallbackPrice, scaleFactor = 1) => {
+        const etf = allEtfs.find(e => (e.ticker || '').toUpperCase() === ticker.toUpperCase());
+        const curve = [];
+        if (etf && etf.history && etf.history.length > 0) {
+            const hist = etf.history;
+            for (let i = 0; i < len; i++) {
+                const idx = Math.max(0, hist.length - len + i);
+                const p = (hist[idx] !== undefined ? hist[idx] : hist[0]) * scaleFactor;
+                curve.push(p);
+            }
+        } else {
+            for (let i = 0; i < len; i++) {
+                const dailyReturn = 0.0004 + Math.sin(i / 16) * 0.0025;
+                const p = fallbackPrice * scaleFactor * (1 + dailyReturn * i);
+                curve.push(p);
+            }
+        }
+        return curve;
+    };
+
+    let rawCurve = [];
+    switch (indexId) {
+        case "alsi":
+            rawCurve = getEtfSeries("STX40", 110.51, 762.5);
+            break;
+        case "top40":
+            rawCurve = getEtfSeries("STX40", 110.51, 698.5);
+            break;
+        case "midcap":
+            rawCurve = getEtfSeries("CSEW40", 54.20, 420);
+            break;
+        case "smallcap":
+            rawCurve = getEtfSeries("CSEW40", 54.20, 287);
+            break;
+        case "property":
+            rawCurve = getEtfSeries("STXPRO", 14.85, 1);
+            break;
+        case "gold":
+            rawCurve = getEtfSeries("GLD", 495.20, 98.4);
+            break;
+        case "usdzar": {
+            for (let i = 0; i < len; i++) {
+                const t = (len - 1 - i);
+                const drift = (t / len) * 1.2;
+                const wave = Math.sin(i / 14) * 0.22;
+                rawCurve.push(Number((usdZar + drift + wave).toFixed(4)));
+            }
+            break;
+        }
+        case "eurzar": {
+            for (let i = 0; i < len; i++) {
+                const t = (len - 1 - i);
+                const drift = (t / len) * 1.35;
+                const wave = Math.sin(i / 15) * 0.25;
+                rawCurve.push(Number((eurZar + drift + wave).toFixed(4)));
+            }
+            break;
+        }
+        case "global-eq":
+            rawCurve = getEtfSeries("SYG500", 108.40, 1);
+            break;
+        case "global-bond":
+            rawCurve = getEtfSeries("STXGVI", 89.60, 1);
+            break;
+        default:
+            rawCurve = getEtfSeries("STX40", 110.51, 762.5);
+            break;
+    }
+
+    const baseP = rawCurve[0] || 1;
+    const baseline = 10000;
+    const normalizedCurve = rawCurve.map(p => parseFloat((baseline * (p / baseP)).toFixed(2)));
+
+    return {
+        rawCurve,
+        normalizedCurve
+    };
+}
+
+/**
  * Calculates quantitative Market Regime based on momentum, breadth, volatility, and currency
  */
 export function calculateMarketRegime() {
@@ -393,15 +485,24 @@ export function renderDataStatusPill(status = "DELAYED", source = "JSE EOD", tim
  */
 export function renderMarketOverviewGridHtml() {
     const items = getMarketOverviewData();
+    const activeId = window.activeCommandIndexId || null;
 
     return `
         <section class="market-overview-section" style="width: 100%; box-sizing: border-box; margin-bottom: 4px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <i data-lucide="globe" style="width: 16px; height: 16px; color: var(--accent);"></i>
                     <h3 style="margin: 0; font-size: 14px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">
                         Market Overview &amp; Macro Benchmarks
                     </h3>
+                    ${activeId ? `
+                        <div style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: rgba(0, 242, 254, 0.12); border: 1px solid var(--accent); border-radius: 4px;">
+                            <span style="font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px;">
+                                Active: ${items.find(i => i.id === activeId)?.name || activeId}
+                            </span>
+                            <button type="button" onclick="window.selectCommandMarketIndex(null); event.stopPropagation();" style="background: transparent; border: none; color: var(--accent); cursor: pointer; font-size: 12px; line-height: 1; padding: 0 2px;" title="Deselect index and return to portfolio chart">✕</button>
+                        </div>
+                    ` : ''}
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--text-muted);">
                     <span>${renderDataStatusPill("DELAYED", "JSE EOD 17:00 SAST")}</span>
@@ -418,13 +519,28 @@ export function renderMarketOverviewGridHtml() {
                     const isPos = item.changePct >= 0;
                     const changeColor = isPos ? "#10b981" : "#ef4444";
                     const sparkline = generateSparklineSvg(item.history, 75, 24, changeColor);
+                    const isSelected = (activeId === item.id);
+
+                    const cardBorder = isSelected ? "2px solid var(--accent)" : "1px solid var(--border-color)";
+                    const cardBg = isSelected ? "rgba(0, 242, 254, 0.12)" : "rgba(15, 23, 42, 0.45)";
+                    const cardShadow = isSelected ? "0 0 16px rgba(0, 242, 254, 0.35), inset 0 0 10px rgba(0, 242, 254, 0.08)" : "none";
+                    const cardTransform = isSelected ? "transform: translateY(-2px);" : "";
+                    const cardTitle = isSelected ? "Active index plotted in primary chart. Click to deselect." : `Click to plot ${item.name} in primary performance chart`;
 
                     return `
-                        <div class="market-overview-card glass-box clickable" onclick="window.switchTabTo && window.switchTabTo('${item.tab || 'explorer'}')" style="padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(15, 23, 42, 0.45); cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;" title="Click to view in ${item.tab}">
+                        <div class="market-overview-card glass-box clickable ${isSelected ? 'active-index-card' : ''}" 
+                             onclick="window.selectCommandMarketIndex && window.selectCommandMarketIndex('${item.id}')" 
+                             style="padding: 12px; border-radius: var(--radius-sm); border: ${cardBorder}; background: ${cardBg}; box-shadow: ${cardShadow}; ${cardTransform} cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative;" 
+                             title="${cardTitle}">
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;">
-                                <div>
-                                    <span style="font-size: 9.5px; font-weight: 800; color: var(--text-muted); font-family: monospace; display: block;">${item.symbol}</span>
-                                    <span style="font-size: 11.5px; font-weight: 700; color: var(--text-primary); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;" title="${item.name}">${item.name}</span>
+                                <div style="min-width: 0; flex: 1;">
+                                    <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
+                                        <span style="font-size: 9.5px; font-weight: 800; color: var(--text-muted); font-family: monospace; display: block;">${item.symbol}</span>
+                                        ${isSelected ? `
+                                            <span class="badge" style="background: var(--accent); color: #000; font-size: 7.5px; font-weight: 900; padding: 1px 4px; border-radius: 3px; letter-spacing: 0.4px; text-transform: uppercase;">ACTIVE GRAPH</span>
+                                        ` : ''}
+                                    </div>
+                                    <span style="font-size: 11.5px; font-weight: 700; color: ${isSelected ? 'var(--accent)' : 'var(--text-primary)'}; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;" title="${item.name}">${item.name}</span>
                                 </div>
                                 ${renderDataStatusPill(item.status, item.source)}
                             </div>
@@ -613,3 +729,4 @@ export function openDataQualityModal() {
 window.openDataQualityModal = openDataQualityModal;
 window.getMarketOverviewData = getMarketOverviewData;
 window.calculateMarketRegime = calculateMarketRegime;
+window.getIndexHistorySeries = getIndexHistorySeries;

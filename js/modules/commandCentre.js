@@ -12,7 +12,7 @@
 
 import { state } from "../core/state.js";
 import { calculatePortfolioHealth, renderHealthScoreDetailModalHtml } from "./healthScore.js";
-import { renderMarketOverviewGridHtml, renderMarketRegimePanelHtml, openDataQualityModal } from "./marketIntelligence.js";
+import { renderMarketOverviewGridHtml, renderMarketRegimePanelHtml, openDataQualityModal, getMarketOverviewData, getIndexHistorySeries } from "./marketIntelligence.js";
 import { runScenarioSimulation, MACRO_SCENARIOS, HISTORICAL_CRISES } from "./scenarios.js";
 import { renderDailyBriefingWidget } from "./dailyBriefing.js";
 import { openCostAnalyserModal } from "./costAnalyser.js";
@@ -26,6 +26,8 @@ let commandChartInstance = null;
 let activeTimeframeDays = 250;
 let activeBenchmarks = ["STX40", "SYG500", "CPI"];
 let showAllConstituentEtfs = true;
+let activeCommandIndexId = null;
+window.activeCommandIndexId = null;
 
 /**
  * Initializes and renders the Command Centre view inside #command-centre-panel
@@ -133,7 +135,9 @@ export function renderCommandCentreView() {
             ${renderDailyBriefingWidget()}
 
             <!-- ── MARKET OVERVIEW & MACRO BENCHMARKS ──────────── -->
-            ${renderMarketOverviewGridHtml()}
+            <div id="cmd-market-overview-container" style="width: 100%; box-sizing: border-box;">
+                ${renderMarketOverviewGridHtml()}
+            </div>
 
             <!-- ── ANALYTICAL MARKET REGIME MODEL ──────────────── -->
             ${renderMarketRegimePanelHtml()}
@@ -253,25 +257,30 @@ export function renderCommandCentreView() {
             <div class="command-middle-grid">
                 
                 <!-- Left: Primary Performance Chart & Benchmarks -->
-                <div class="glass-box" style="padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px; width: 100%; box-sizing: border-box; overflow: hidden; min-width: 0;">
+                <div id="command-primary-chart-card" class="glass-box" style="padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px; width: 100%; box-sizing: border-box; overflow: hidden; min-width: 0;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                        <div>
-                            <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
+                        <div id="cmd-chart-header-group">
+                            <h3 id="cmd-chart-title" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
                                 <i data-lucide="line-chart" style="width: 16px; height: 16px; color: var(--accent);"></i>
-                                Portfolio Performance vs Benchmark
+                                <span>Portfolio Performance vs Benchmark</span>
                             </h3>
-                            <p style="margin: 2px 0 0 0; font-size: 11px; color: var(--text-muted);">Cumulative return indexed to R10,000 baseline (daily close)</p>
+                            <p id="cmd-chart-subtitle" style="margin: 2px 0 0 0; font-size: 11px; color: var(--text-muted);">Cumulative return indexed to R10,000 baseline (daily close)</p>
                         </div>
                         
-                        <!-- Timeframe Selector -->
-                        <div class="timeframe-buttons" id="command-timeframe-buttons" style="display: flex; gap: 4px;">
-                            <button class="time-btn" data-days="21">1M</button>
-                            <button class="time-btn" data-days="63">3M</button>
-                            <button class="time-btn" data-days="126">6M</button>
-                            <button class="time-btn" data-days="180">YTD</button>
-                            <button class="time-btn active" data-days="250">1Y</button>
-                            <button class="time-btn" data-days="750">3Y</button>
-                            <button class="time-btn" data-days="1250">5Y</button>
+                        <!-- Header Action Controls & Timeframe Selector -->
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <button id="cmd-reset-portfolio-chart-btn" type="button" onclick="window.selectCommandMarketIndex(null)" style="display: none; background: rgba(0, 242, 254, 0.12); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer; align-items: center; gap: 5px;" title="Switch back to Portfolio performance graph">
+                                <i data-lucide="rotate-ccw" style="width: 12px; height: 12px;"></i> Back to Portfolio
+                            </button>
+                            <div class="timeframe-buttons" id="command-timeframe-buttons" style="display: flex; gap: 4px;">
+                                <button class="time-btn" data-days="21">1M</button>
+                                <button class="time-btn" data-days="63">3M</button>
+                                <button class="time-btn" data-days="126">6M</button>
+                                <button class="time-btn" data-days="180">YTD</button>
+                                <button class="time-btn active" data-days="250">1Y</button>
+                                <button class="time-btn" data-days="750">3Y</button>
+                                <button class="time-btn" data-days="1250">5Y</button>
+                            </div>
                         </div>
                     </div>
 
@@ -658,21 +667,62 @@ function renderCommandChart() {
 
     const isDark = document.documentElement.getAttribute("data-theme") !== "light";
 
-    const allDatasets = [
-        {
-            label: 'Your Portfolio (Total)',
-            data: portfolioCurve,
-            borderColor: '#00f2fe',
-            backgroundColor: 'rgba(0, 242, 254, 0.04)',
-            borderWidth: 2.8,
-            fill: true,
-            tension: 0.15,
-            pointRadius: 0,
-            pointHoverRadius: 5
-        },
-        ...etfDatasets,
-        ...benchmarkDatasets
-    ];
+    let allDatasets = [];
+
+    if (activeCommandIndexId) {
+        // Selected Index Mode:
+        const seriesObj = (typeof getIndexHistorySeries === "function") 
+            ? getIndexHistorySeries(activeCommandIndexId, len) 
+            : (window.getIndexHistorySeries ? window.getIndexHistorySeries(activeCommandIndexId, len) : null);
+        
+        const overviewItems = (typeof getMarketOverviewData === "function") 
+            ? getMarketOverviewData() 
+            : (window.getMarketOverviewData ? window.getMarketOverviewData() : []);
+        const activeMeta = overviewItems.find(i => i.id === activeCommandIndexId) || { name: activeCommandIndexId.toUpperCase(), symbol: activeCommandIndexId };
+        const indexCurve = (seriesObj && Array.isArray(seriesObj.normalizedCurve)) ? seriesObj.normalizedCurve : portfolioCurve;
+
+        allDatasets = [
+            {
+                label: `${activeMeta.name} (${activeMeta.symbol})`,
+                data: indexCurve,
+                borderColor: '#00f2fe',
+                backgroundColor: 'rgba(0, 242, 254, 0.08)',
+                borderWidth: 3.2,
+                fill: true,
+                tension: 0.15,
+                pointRadius: 0,
+                pointHoverRadius: 5
+            },
+            {
+                label: 'Your Active Portfolio',
+                data: portfolioCurve,
+                borderColor: '#10b981',
+                borderWidth: 2,
+                borderDash: [5, 4],
+                fill: false,
+                tension: 0.15,
+                pointRadius: 0,
+                pointHoverRadius: 4
+            },
+            ...benchmarkDatasets
+        ];
+    } else {
+        allDatasets = [
+            {
+                label: 'Your Portfolio (Total)',
+                data: portfolioCurve,
+                borderColor: '#00f2fe',
+                backgroundColor: 'rgba(0, 242, 254, 0.04)',
+                borderWidth: 2.8,
+                fill: true,
+                tension: 0.15,
+                pointRadius: 0,
+                pointHoverRadius: 5
+            },
+            ...etfDatasets,
+            ...benchmarkDatasets
+        ];
+    }
 
     commandChartInstance = new window.Chart(canvas, {
         type: 'line',
@@ -733,6 +783,75 @@ function renderCommandChart() {
         window.lucide.createIcons();
     }
 }
+
+export function updateCommandChartHeader() {
+    const titleEl = document.getElementById("cmd-chart-title");
+    const subEl = document.getElementById("cmd-chart-subtitle");
+    const resetBtn = document.getElementById("cmd-reset-portfolio-chart-btn");
+    
+    if (!titleEl || !subEl) return;
+
+    if (activeCommandIndexId) {
+        const items = typeof getMarketOverviewData === "function" ? getMarketOverviewData() : (window.getMarketOverviewData ? window.getMarketOverviewData() : []);
+        const item = items.find(i => i.id === activeCommandIndexId);
+        const name = item ? item.name : activeCommandIndexId.toUpperCase();
+        const symbol = item ? item.symbol : "";
+        const levelStr = item ? item.levelStr : "";
+        const changePct = (item && typeof item.changePct === "number") ? item.changePct : 0;
+        const sign = changePct >= 0 ? "+" : "";
+
+        titleEl.innerHTML = `
+            <i data-lucide="trending-up" style="width: 16px; height: 16px; color: var(--accent);"></i>
+            <span>${name} (${symbol}) Trajectory</span>
+        `;
+        subEl.innerHTML = `
+            Current Level: <strong style="color: var(--text-primary);">${levelStr}</strong> (<span style="color: ${changePct >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">${sign}${changePct.toFixed(2)}%</span>) · Daily trajectory indexed to R10,000 baseline
+        `;
+        if (resetBtn) resetBtn.style.display = "inline-flex";
+    } else {
+        titleEl.innerHTML = `
+            <i data-lucide="line-chart" style="width: 16px; height: 16px; color: var(--accent);"></i>
+            <span>Portfolio Performance vs Benchmark</span>
+        `;
+        subEl.innerHTML = `Cumulative return indexed to R10,000 baseline (daily close)`;
+        if (resetBtn) resetBtn.style.display = "none";
+    }
+
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+}
+window.updateCommandChartHeader = updateCommandChartHeader;
+
+export function selectCommandMarketIndex(indexId) {
+    if (activeCommandIndexId === indexId) {
+        activeCommandIndexId = null;
+    } else {
+        activeCommandIndexId = indexId;
+    }
+    window.activeCommandIndexId = activeCommandIndexId;
+
+    // 1. Update market overview grid in place so active card gets highlighted with ACTIVE GRAPH badge
+    const gridContainer = document.getElementById("cmd-market-overview-container");
+    if (gridContainer) {
+        gridContainer.innerHTML = renderMarketOverviewGridHtml();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+    }
+
+    // 2. Update chart title and subtitle
+    updateCommandChartHeader();
+
+    // 3. Re-render the chart with chosen index
+    renderCommandChart();
+
+    // 4. Smooth scroll chart into view if an index was selected
+    if (activeCommandIndexId) {
+        const chartCard = document.getElementById("command-primary-chart-card");
+        if (chartCard) {
+            chartCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+}
+window.selectCommandMarketIndex = selectCommandMarketIndex;
+
 
 // Global reset to standard flagship 4-ETF benchmark portfolio
 window.resetCommandPortfolioToDefault = function() {
