@@ -239,6 +239,15 @@ export function renderCommandCentreView() {
                 <button type="button" class="command-action-pill" onclick="if(window.openPortfolioReportModal) window.openPortfolioReportModal();" style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="file-text" style="width: 12px; height: 12px; color: #38bdf8;"></i> Portfolio Report
                 </button>
+                <button type="button" class="command-action-pill" onclick="if(window.openWhatIfLabModal) window.openWhatIfLabModal();" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                    <i data-lucide="shuffle" style="width: 12px; height: 12px; color: #c084fc;"></i> What-If Lab
+                </button>
+                <button type="button" class="command-action-pill" onclick="if(window.openMonteCarloModal) window.openMonteCarloModal();" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                    <i data-lucide="trending-up" style="width: 12px; height: 12px; color: var(--accent);"></i> Monte Carlo
+                </button>
+                <button type="button" class="command-action-pill" onclick="if(window.openDividendIntelligenceModal) window.openDividendIntelligenceModal();" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                    <i data-lucide="coins" style="width: 12px; height: 12px; color: #34d399;"></i> Dividend Intel
+                </button>
                 <button type="button" class="command-action-pill" onclick="if(window.openAlertsModal) window.openAlertsModal();" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="bell" style="width: 12px; height: 12px; color: #f59e0b;"></i> Alerts
                 </button>

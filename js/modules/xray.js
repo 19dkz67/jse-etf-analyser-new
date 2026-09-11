@@ -5,6 +5,7 @@
  */
 
 import { state, saveCustomAllocations } from "../core/state.js";
+import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
 import { analyzeHiddenConcentration, renderHiddenConcentrationCard } from "./hiddenConcentration.js";
 import { calculatePortfolioDrift, renderPortfolioDriftCard } from "./portfolioDrift.js";
 import { openRebalancingModal } from "./rebalancingEngine.js";
@@ -55,6 +56,7 @@ function computeLookThroughData(allocations) {
     const sectorMap = { Financials: 0, Technology: 0, Resources: 0, Industrials: 0, "Consumer / Retail": 0, "Fixed Income / Debt": 0, Commodities: 0, Other: 0 };
     const geoMap = { "South Africa": 0, "United States": 0, "Europe / UK": 0, "Asia-Pacific": 0, "Other / Global": 0 };
     const assetClassMap = { "SA Equity": 0, "Global Equity": 0, "Fixed Income": 0, "Commodities": 0, "Real Estate": 0 };
+    const incompleteHoldingsTickers = [];
 
     let totalAlloc = 0;
     Object.entries(allocations).forEach(([ticker, weight]) => {
@@ -100,7 +102,11 @@ function computeLookThroughData(allocations) {
         }
 
         // Holdings look-through
-        const holdings = (etf.holdings && etf.holdings.length > 0)
+        const hasRealHoldings = etf.holdings && Array.isArray(etf.holdings) && etf.holdings.length > 0;
+        if (!hasRealHoldings && !incompleteHoldingsTickers.includes(ticker)) {
+            incompleteHoldingsTickers.push(ticker);
+        }
+        const holdings = hasRealHoldings
             ? etf.holdings
             : [
                 { name: `Top Holdings of ${ticker}`, weight: 60.0 },
@@ -128,7 +134,8 @@ function computeLookThroughData(allocations) {
         sortedHoldings,
         sectorMap,
         geoMap,
-        assetClassMap
+        assetClassMap,
+        incompleteHoldingsTickers
     };
 }
 
@@ -156,7 +163,7 @@ export function renderXrayView() {
         portfolioTitle = PREDEFINED_STRATEGIES.growth.name;
     }
 
-    const { totalAlloc, sortedHoldings, sectorMap, geoMap, assetClassMap } = computeLookThroughData(allocations);
+    const { totalAlloc, sortedHoldings, sectorMap, geoMap, assetClassMap, incompleteHoldingsTickers } = computeLookThroughData(allocations);
     lastSortedHoldings = sortedHoldings;
     lastPortfolioTitle = portfolioTitle;
 
@@ -205,6 +212,7 @@ export function renderXrayView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                ${renderProvenanceBadgeHtml({ datasetKey: "etf_holdings", customLabel: "Factsheet Disclosures" })}
                 <button type="button" id="btn-xray-oneclick-analyse" style="padding: 6px 14px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(168, 85, 247, 0.2)); border: 1px solid var(--accent); color: #fff; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 0 12px rgba(0, 242, 254, 0.25);">
                     <i data-lucide="sparkles" style="width: 13px; height: 13px; color: var(--accent);"></i> Analyse Portfolio
                 </button>
@@ -231,6 +239,13 @@ export function renderXrayView() {
                 ${allocChipsHtml}
             </div>
         </div>
+
+        ${incompleteHoldingsTickers && incompleteHoldingsTickers.length > 0 ? `
+            <div style="margin-bottom: 16px; padding: 10px 14px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; font-size: 11px; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
+                <i data-lucide="alert-triangle" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+                <span><strong>Holdings Disclosure Notice:</strong> Look-through constituents for <strong>${incompleteHoldingsTickers.join(', ')}</strong> reflect statutory quarterly factsheet disclosures or issuer estimates. Never invent exposure.</span>
+            </div>
+        ` : ''}
 
         <!-- FLAGSHIP HERO: WHAT DO I ACTUALLY OWN? -->
         <div class="glass-box" style="padding: 16px 20px; border-radius: 12px; margin-bottom: 16px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.06), rgba(168, 85, 247, 0.04)); border: 1px solid rgba(0, 242, 254, 0.25);">

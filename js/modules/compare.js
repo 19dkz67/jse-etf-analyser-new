@@ -540,6 +540,9 @@ export function renderCompareView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="btn-compare-export-csv" class="action-btn secondary" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Export side-by-side comparison metrics to CSV spreadsheet">
+                    <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export CSV
+                </button>
                 <button type="button" id="btn-compare-load-all-builder" class="action-btn primary" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(0, 242, 254, 0.25);">
                     <i data-lucide="pie-chart" style="width: 12px; height: 12px;"></i> Build Portfolio with These Funds
                 </button>
@@ -581,7 +584,7 @@ export function renderCompareView() {
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     // Attach Event Listeners
-    attachCompareEventListeners();
+    attachCompareEventListeners(activeEtfs);
 }
 
 function formatReturnCell(val, isLarge = false) {
@@ -597,7 +600,15 @@ function formatReturnCell(val, isLarge = false) {
     return `<td style="padding: 10px 14px;"><span style="color: ${color}; font-weight: ${weight}; font-size: ${size};">${sign}${num.toFixed(1)}%</span></td>`;
 }
 
-function attachCompareEventListeners() {
+function attachCompareEventListeners(activeEtfs = []) {
+    // Export CSV Button
+    const exportCsvBtn = document.getElementById("btn-compare-export-csv");
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener("click", () => {
+            exportCompareToCsv(activeEtfs);
+        });
+    }
+
     // Preset Clicks
     document.querySelectorAll(".compare-preset-chip").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -812,6 +823,99 @@ function attachCompareEventListeners() {
     });
 }
 
+/**
+ * Institutional CSV Export for Side-by-Side Fund Comparisons
+ */
+export function exportCompareToCsv(activeEtfs) {
+    const etfsToExport = activeEtfs || (window.selectedEtfs || []).map(t => (window.etfs || []).find(e => e.ticker === t)).filter(Boolean);
+    if (!etfsToExport || etfsToExport.length === 0) {
+        if (typeof showToast === 'function') {
+            showToast("No ETFs selected for export.", "info");
+        } else {
+            alert("No ETFs selected to export.");
+        }
+        return;
+    }
+
+    const headers = ["Category", "Metric / Attribute", ...etfsToExport.map(e => `"${e.ticker} - ${(e.name || '').replace(/"/g, '""')}"`)];
+    const rows = [];
+
+    const addRow = (category, metric, extractor) => {
+        const row = [
+            `"${category}"`,
+            `"${metric}"`,
+            ...etfsToExport.map(e => {
+                const val = extractor(e);
+                if (val === undefined || val === null) return '""';
+                return `"${String(val).replace(/"/g, '""')}"`;
+            })
+        ];
+        rows.push(row.join(","));
+    };
+
+    // 1. Workstation & Quality Score
+    addRow("Rating", "ETF Quality Score (0–100)", e => {
+        const q = calculateEtfQualityScore(e);
+        return `${q.totalScore}/100 (${q.ratingGrade})`;
+    });
+    addRow("Rating", "Quality Rank", e => calculateEtfQualityScore(e).qualityTier);
+
+    // 2. Fund Overview & Structure
+    addRow("Overview", "Ticker Symbol", e => e.ticker);
+    addRow("Overview", "Fund Name", e => e.name);
+    addRow("Overview", "Issuer / Asset Manager", e => e.issuer);
+    addRow("Overview", "Asset Class", e => e.assetClass);
+    addRow("Overview", "Benchmark Index", e => e.benchmark || e.index || "JSE Index");
+    addRow("Overview", "Distribution Policy", e => e.distributionPolicy || e.payoutFrequency || "Quarterly");
+    addRow("Overview", "Inception Date", e => e.inceptionDate || "N/A");
+    addRow("Overview", "TER (Total Expense Ratio)", e => `${parseFloat(e.ter || 0).toFixed(2)}%`);
+    addRow("Overview", "Market Cap / AUM", e => e.aum || "N/A");
+
+    // 3. Pricing & Dividend Yield
+    addRow("Pricing", "Latest Price (ZAR)", e => `R${getEtfDisplayPrice(e).toFixed(2)}`);
+    addRow("Pricing", "Dividend Yield", e => `${parseFloat(e.yield || 0).toFixed(2)}%`);
+    addRow("Pricing", "Payout Frequency", e => e.payoutFrequency || "Quarterly");
+
+    // 4. Trailing Returns
+    addRow("Returns", "1-Month Return", e => e.r30 != null ? `${parseFloat(e.r30).toFixed(2)}%` : "N/A");
+    addRow("Returns", "3-Month Return", e => e.r90 != null ? `${parseFloat(e.r90).toFixed(2)}%` : "N/A");
+    addRow("Returns", "6-Month Return", e => e.r180 != null ? `${parseFloat(e.r180).toFixed(2)}%` : "N/A");
+    addRow("Returns", "YTD Return", e => e.rYtd != null ? `${parseFloat(e.rYtd).toFixed(2)}%` : "N/A");
+    addRow("Returns", "1-Year Return (R250)", e => e.r250 != null ? `${parseFloat(e.r250).toFixed(2)}%` : "N/A");
+    addRow("Returns", "3-Year Annualized Return", e => e.r3y != null ? `${parseFloat(e.r3y).toFixed(2)}%` : "N/A");
+    addRow("Returns", "5-Year Annualized Return", e => e.r5y != null ? `${parseFloat(e.r5y).toFixed(2)}%` : "N/A");
+
+    // 5. Risk & Volatility Metrics
+    addRow("Risk", "Annualized Volatility (250D)", e => `${parseFloat(e.volatility || e.vol250 || 0).toFixed(1)}%`);
+    addRow("Risk", "Sharpe Ratio (SARB 7.50% Rf)", e => parseFloat(e.sharpe || 0).toFixed(2));
+    addRow("Risk", "Sortino Ratio", e => e.sortino != null ? parseFloat(e.sortino).toFixed(2) : "N/A");
+    addRow("Risk", "Max Drawdown (1Y)", e => `${parseFloat(e.maxDrawdown || 0).toFixed(1)}%`);
+    addRow("Risk", "Beta (vs ALSI Top 40)", e => parseFloat(e.beta || 1.0).toFixed(2));
+    addRow("Risk", "Tracking Error", e => e.trackingError != null ? `${parseFloat(e.trackingError).toFixed(2)}%` : "N/A");
+
+    // 6. Data Provenance & Methodology
+    const dateStr = new Date().toISOString().slice(0, 10);
+    addRow("Provenance", "Data Source", () => "Johannesburg Stock Exchange (JSE) / ASISA Official Disclosures");
+    addRow("Provenance", "Export Timestamp", () => new Date().toISOString());
+    addRow("Provenance", "SARB Risk-Free Rate", () => "7.50% Cash Benchmark");
+
+    const csvContent = [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `jse_etf_comparison_${etfsToExport.map(e => e.ticker).join("_")}_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    if (typeof showToast === 'function') {
+        showToast(`Exported comparison table for ${etfsToExport.length} funds to CSV.`, "success");
+    }
+}
+
 // Window registrations
 window.renderCompareView = renderCompareView;
 window.initCompareModule = initCompareModule;
+window.exportCompareToCsv = exportCompareToCsv;

@@ -37,7 +37,7 @@ export function analyzeHiddenConcentration(customAllocations) {
     const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
     const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0)
         ? state.etfs
-        : (Array.isArray(window.etfs) && window.etfs.length > 0 ? window.etfs : []);
+        : (typeof window !== "undefined" && Array.isArray(window.etfs) && window.etfs.length > 0 ? window.etfs : []);
 
     const totalAlloc = tickers.reduce((sum, t) => sum + (parseFloat(allocations[t]) || 0), 0);
     if (tickers.length === 0 || totalAlloc <= 0) {
@@ -69,6 +69,7 @@ export function analyzeHiddenConcentration(customAllocations) {
     };
     const issuerMap = {};
     const currencyMap = { ZAR: 0, USD: 0, EUR_GBP: 0, Global_Basket: 0 };
+    const incompleteHoldingsTickers = [];
 
     tickers.forEach(ticker => {
         const rawWeight = parseFloat(allocations[ticker]) || 0;
@@ -113,7 +114,11 @@ export function analyzeHiddenConcentration(customAllocations) {
         }
 
         // Holdings look-through
-        const holdings = (etf && Array.isArray(etf.holdings) && etf.holdings.length > 0)
+        const hasRealHoldings = etf && Array.isArray(etf.holdings) && etf.holdings.length > 0;
+        if (!hasRealHoldings && !incompleteHoldingsTickers.includes(ticker)) {
+            incompleteHoldingsTickers.push(ticker);
+        }
+        const holdings = hasRealHoldings
             ? etf.holdings
             : getDefaultHoldings(ticker, etf);
 
@@ -264,7 +269,9 @@ export function analyzeHiddenConcentration(customAllocations) {
         sectorConcentration: sectorMap,
         issuerConcentration: issuerMap,
         currencyExposure: currencyMap,
-        recommendations
+        recommendations,
+        hasIncompleteHoldings: incompleteHoldingsTickers.length > 0,
+        incompleteHoldingsTickers
     };
 }
 
@@ -339,6 +346,13 @@ export function renderHiddenConcentrationCard(analysis) {
                     </span>
                 </div>
             </div>
+
+            ${analysis.hasIncompleteHoldings ? `
+                <div class="holdings-disclosure-warning" style="margin-bottom: 14px; padding: 10px 14px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; font-size: 11px; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="alert-triangle" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+                    <span><strong>Holdings Disclosure Notice:</strong> Look-through constituents for <strong>${analysis.incompleteHoldingsTickers.join(', ')}</strong> reflect statutory quarterly factsheet disclosures or issuer estimates. Never invent exposure.</span>
+                </div>
+            ` : ''}
 
             <!-- Top Summary Stats Grid -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px;">

@@ -111,6 +111,8 @@ export function generatePortfolioReportData(customAllocations = null, customName
         holdingCount: holdings.length,
         weightedTer,
         weightedYield,
+        annualGrossIncomeZar: Math.round(totalVal * (weightedYield / 100)),
+        annualNetIncomeZar: Math.round(totalVal * (weightedYield / 100) * 0.80),
         weightedReturn1Y,
         weightedVol,
         sharpe,

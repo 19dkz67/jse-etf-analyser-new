@@ -95,6 +95,15 @@ try {
 
         const savedWatchlists = localStorage.getItem("jse_etf_user_watchlists");
         if (savedWatchlists) state.userWatchlists = JSON.parse(savedWatchlists);
+
+        const savedPortfolios = localStorage.getItem("jse_etf_user_portfolios");
+        if (savedPortfolios) {
+            state.userPortfolios = JSON.parse(savedPortfolios);
+            if (Array.isArray(state.userPortfolios) && state.userPortfolios.length > 0 && !state.activeUserPortfolio) {
+                state.activeUserPortfolio = state.userPortfolios[0];
+                state.activePortfolioId = state.userPortfolios[0].portfolio_id || state.userPortfolios[0].id;
+            }
+        }
     }
 } catch (e) {
     console.error("[state] Failed to parse saved local state:", e);
@@ -261,18 +270,24 @@ export function toggleUserAlert(alertId) {
 export function saveNamedPortfolio(name, allocations, description = "") {
     if (!name) return null;
     const allocs = allocations || state.customAllocations || {};
+    const pid = 'port_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
     const newPortfolio = {
-        id: 'port_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+        id: pid,
+        portfolio_id: pid,
+        portfolio_name: name.trim(),
         name: name.trim(),
         description: description.trim(),
         allocations: { ...allocs },
+        risk_profile: 'Custom',
+        is_default: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     };
     if (!Array.isArray(state.userPortfolios)) state.userPortfolios = [];
     state.userPortfolios.push(newPortfolio);
     state.activeUserPortfolio = newPortfolio;
-    state.activePortfolioId = newPortfolio.id;
+    state.activePortfolioId = pid;
+    state.hasUnsavedGuestPortfolio = false;
     try {
         if (typeof localStorage !== "undefined") {
             localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
@@ -283,31 +298,33 @@ export function saveNamedPortfolio(name, allocations, description = "") {
     return newPortfolio;
 }
 
-// Bind all state properties to window for global access across modules
-Object.keys(state).forEach(key => {
-    // If the window already has a value for this key (e.g. from data.js), hydrate state with it!
-    if (window[key] !== undefined) {
-        if (Array.isArray(window[key])) {
-            if (window[key].length > 0) {
+// Bind all state properties to window for global access across modules (when running in browser)
+if (typeof window !== "undefined") {
+    Object.keys(state).forEach(key => {
+        // If the window already has a value for this key (e.g. from data.js), hydrate state with it!
+        if (window[key] !== undefined) {
+            if (Array.isArray(window[key])) {
+                if (window[key].length > 0) {
+                    state[key] = window[key];
+                }
+            } else {
                 state[key] = window[key];
             }
-        } else {
-            state[key] = window[key];
         }
-    }
 
-    Object.defineProperty(window, key, {
-        get() { return state[key]; },
-        set(v) {
-            const oldVal = state[key];
-            state[key] = v;
-            if (oldVal !== v) {
-                notify(key);
-            }
-        },
-        configurable: true
+        Object.defineProperty(window, key, {
+            get() { return state[key]; },
+            set(v) {
+                const oldVal = state[key];
+                state[key] = v;
+                if (oldVal !== v) {
+                    notify(key);
+                }
+            },
+            configurable: true
+        });
     });
-});
+}
 
 export function generateShareablePortfolioUrl(allocations = null, name = null) {
     const allocs = allocations || state.customAllocations || {};
@@ -392,21 +409,23 @@ export function exportPortfolioAsText(allocations = null, name = null) {
     return lines.join("\n");
 }
 
-// Bind subscribe and notify globally for easy cross-module subscription
-window.subscribe = subscribe;
-window.notify = notify;
-window.saveCustomAllocations = saveCustomAllocations;
-window.getGuestPortfolioSnapshot = getGuestPortfolioSnapshot;
-window.markGuestPortfolioSaved = markGuestPortfolioSaved;
-window.generateShareablePortfolioUrl = generateShareablePortfolioUrl;
-window.parseSharedPortfolioUrl = parseSharedPortfolioUrl;
-window.exportPortfolioAsText = exportPortfolioAsText;
-window.setActiveUserPortfolio = setActiveUserPortfolio;
-window.isTickerInWatchlist = isTickerInWatchlist;
-window.toggleWatchlistTicker = toggleWatchlistTicker;
-window.saveUserAlerts = saveUserAlerts;
-window.addUserAlert = addUserAlert;
-window.removeUserAlert = removeUserAlert;
-window.toggleUserAlert = toggleUserAlert;
-window.saveNamedPortfolio = saveNamedPortfolio;
+// Bind subscribe and notify globally for easy cross-module subscription (when in browser)
+if (typeof window !== "undefined") {
+    window.subscribe = subscribe;
+    window.notify = notify;
+    window.saveCustomAllocations = saveCustomAllocations;
+    window.getGuestPortfolioSnapshot = getGuestPortfolioSnapshot;
+    window.markGuestPortfolioSaved = markGuestPortfolioSaved;
+    window.generateShareablePortfolioUrl = generateShareablePortfolioUrl;
+    window.parseSharedPortfolioUrl = parseSharedPortfolioUrl;
+    window.exportPortfolioAsText = exportPortfolioAsText;
+    window.setActiveUserPortfolio = setActiveUserPortfolio;
+    window.isTickerInWatchlist = isTickerInWatchlist;
+    window.toggleWatchlistTicker = toggleWatchlistTicker;
+    window.saveUserAlerts = saveUserAlerts;
+    window.addUserAlert = addUserAlert;
+    window.removeUserAlert = removeUserAlert;
+    window.toggleUserAlert = toggleUserAlert;
+    window.saveNamedPortfolio = saveNamedPortfolio;
+}
 

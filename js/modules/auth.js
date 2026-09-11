@@ -771,6 +771,31 @@ function attachAuthEventListeners() {
         };
     }
 
+    // Wire Save Portfolio Button on Header Session Pill (present on all pages)
+    const btnSaveSessionPortfolio = document.getElementById("btn-session-save-portfolio");
+    if (btnSaveSessionPortfolio && !btnSaveSessionPortfolio._wired) {
+        btnSaveSessionPortfolio._wired = true;
+        btnSaveSessionPortfolio.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const allocs = state.customAllocations || {};
+            const count = Object.keys(allocs).length;
+            if (count === 0) {
+                showToast("No ETF allocations to save. Build a portfolio in the Builder first!", "info");
+                return;
+            }
+            if (window.currentUser && !window.currentUser.isGuest) {
+                openPortfolioManagerModal('create');
+            } else {
+                const name = prompt("Enter a name for this portfolio to save to your local vault:", state.guestPortfolioName || "My Custom Portfolio");
+                if (name && name.trim()) {
+                    saveNamedPortfolio(name.trim(), allocs);
+                    showToast(`Saved "${name.trim()}" to local vault. Sign up to sync across devices!`, "success");
+                    updatePortfolioSwitcherUI();
+                }
+            }
+        });
+    }
+
     if (tabLogin && tabRegister) {
         tabLogin.onclick = () => {
             tabLogin.classList.add("active");
@@ -837,6 +862,9 @@ function attachAuthEventListeners() {
                             state.isGuest = false;
                             localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
                             showAuthStatus("Welcome back! Loading your workspace...", "success");
+                            if (Object.keys(state.customAllocations || {}).length > 0) {
+                                await promptGuestDataMigration(window.currentUser.id, email);
+                            }
                             await loadUserWorkspaceData();
                             setTimeout(() => {
                                 document.getElementById("auth-modal")?.classList.add("hide");
@@ -865,6 +893,9 @@ function attachAuthEventListeners() {
             state.currentUser = found;
             state.isGuest = false;
             localStorage.setItem("auth_current_user", JSON.stringify(found));
+            if (Object.keys(state.customAllocations || {}).length > 0) {
+                await promptGuestDataMigration(found.id, email);
+            }
             await loadUserWorkspaceData();
             showAuthStatus("Login successful! Workspace loaded.", "success");
             setTimeout(() => {

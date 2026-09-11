@@ -74,6 +74,20 @@ export function checkUserAlerts(etfsList = null, allocations = null, actualAlloc
                     }
                 }
             }
+        } else if (alert.type === "volatility") {
+            const etf = etfs.find(e => e.ticker === alert.ticker);
+            currentValue = etf ? (etf.volatility || 0) : 0;
+            if (currentValue >= alert.threshold) {
+                isTriggered = true;
+                triggerReason = `${alert.ticker} annualized volatility (${currentValue.toFixed(1)}%) exceeds risk threshold ${alert.threshold}%`;
+            }
+        } else if (alert.type === "drawdown") {
+            const etf = etfs.find(e => e.ticker === alert.ticker);
+            currentValue = etf ? Math.abs(etf.drawdown ?? etf.maxDrawdown ?? 0) : 0;
+            if (currentValue >= alert.threshold) {
+                isTriggered = true;
+                triggerReason = `${alert.ticker} drawdown (${currentValue.toFixed(1)}%) exceeds stop threshold ${alert.threshold}%`;
+            }
         }
 
         if (isTriggered) {
@@ -269,14 +283,22 @@ export function openAlertsModal(defaultTicker = null, defaultType = "price") {
                 <form id="form-create-user-alert" style="display: flex; flex-direction: column; gap: 14px;">
                     <div>
                         <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">Alert Type</label>
-                        <div style="display: flex; gap: 10px;">
-                            <label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; font-size: 12px; font-weight: 600;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;">
+                            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; font-size: 11.5px; font-weight: 600;">
                                 <input type="radio" name="alert-type-input" value="price" ${defaultType === 'price' ? 'checked' : ''}>
-                                Price Threshold (ZAR)
+                                Price (ZAR)
                             </label>
-                            <label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; font-size: 12px; font-weight: 600;">
+                            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; font-size: 11.5px; font-weight: 600;">
                                 <input type="radio" name="alert-type-input" value="drift" ${defaultType === 'drift' ? 'checked' : ''}>
-                                Portfolio Drift (±%)
+                                Drift (±%)
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; font-size: 11.5px; font-weight: 600;">
+                                <input type="radio" name="alert-type-input" value="volatility" ${defaultType === 'volatility' ? 'checked' : ''}>
+                                Volatility (>%)
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; font-size: 11.5px; font-weight: 600;">
+                                <input type="radio" name="alert-type-input" value="drawdown" ${defaultType === 'drawdown' ? 'checked' : ''}>
+                                Drawdown (>%)
                             </label>
                         </div>
                     </div>
@@ -363,11 +385,22 @@ export function openAlertsModal(defaultTicker = null, defaultType = "price") {
 
     typeRadios.forEach(radio => {
         radio.addEventListener("change", (e) => {
-            if (e.target.value === "drift") {
+            const val = e.target.value;
+            if (val === "drift") {
                 conditionSelect.innerHTML = `<option value="drift_exceeds">Drift Exceeds Target (±%)</option>`;
                 thresholdLabel.textContent = "Drift Threshold (±%)";
                 thresholdInput.placeholder = "e.g. 5.0";
                 thresholdInput.value = "5.0";
+            } else if (val === "volatility") {
+                conditionSelect.innerHTML = `<option value="above">Volatility Exceeds Target (≥%)</option>`;
+                thresholdLabel.textContent = "Annualized Volatility (% p.a.)";
+                thresholdInput.placeholder = "e.g. 18.0";
+                thresholdInput.value = "18.0";
+            } else if (val === "drawdown") {
+                conditionSelect.innerHTML = `<option value="above">Drawdown Exceeds Target (≥%)</option>`;
+                thresholdLabel.textContent = "Max Drawdown Breach (% from peak)";
+                thresholdInput.placeholder = "e.g. 12.0";
+                thresholdInput.value = "12.0";
             } else {
                 conditionSelect.innerHTML = `
                     <option value="below">Price Drops Below (≤)</option>

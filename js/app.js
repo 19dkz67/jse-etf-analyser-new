@@ -44,6 +44,9 @@ import "./modules/oneClickAnalysis.js";
 import "./modules/explainMetric.js";
 import "./modules/alerts.js";
 import "./modules/portfolioReport.js";
+import "./modules/advancedOptimizer.js";
+import "./modules/whatIfLab.js";
+import "./modules/dividendIntelligence.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback

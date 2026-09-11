@@ -772,9 +772,14 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
             });
         } else {
             holdingsHtml = `
-                <div class="empty-sliders-msg" style="padding: 20px 0;">
-                    <i data-lucide="info" class="empty-icon" style="width:20px; height:20px;"></i>
-                    <p style="font-size:10px;">Holdings data is unavailable for this fund.</p>
+                <div style="padding: 16px; background: rgba(245,158,11,0.06); border: 1px dashed rgba(245,158,11,0.3); border-radius: 8px; text-align: left;">
+                    <div style="display: flex; align-items: center; gap: 6px; color: #f59e0b; font-size: 11px; font-weight: 700; margin-bottom: 4px;">
+                        <i data-lucide="alert-triangle" style="width: 14px; height: 14px;"></i>
+                        <span>Issuer Holdings Disclosure Pending</span>
+                    </div>
+                    <p style="font-size: 10.5px; color: var(--text-muted); margin: 0; line-height: 1.4;">
+                        Detailed look-through constituent breakdown is pending quarterly statutory publication from ${etf.issuer || "the issuer"}. Underlying exposure is never invented.
+                    </p>
                 </div>
             `;
         }
@@ -961,6 +966,7 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 <div class="selected-etf-holdings">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                         <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin: 0;">Top Underlying Holdings</h4>
+                        ${renderProvenanceBadgeHtml({ datasetKey: "etf_holdings", customLabel: "Factsheet Disclosures" })}
                     </div>
                     <div class="holdings-list-wrapper" style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.15); padding: 14px; display:flex; flex-direction:column; gap:10px;">
                         ${holdingsHtml}
