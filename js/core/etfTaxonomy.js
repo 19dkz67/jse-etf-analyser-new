@@ -184,3 +184,10 @@ export function classifyEtf(etf) {
         `
     };
 }
+
+export const classifyEtfInstrument = classifyEtf;
+
+if (typeof window !== "undefined") {
+    window.classifyEtf = classifyEtf;
+    window.classifyEtfInstrument = classifyEtfInstrument;
+}

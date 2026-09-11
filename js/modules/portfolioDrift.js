@@ -129,10 +129,12 @@ export function calculatePortfolioDrift(targetAllocations, actualAllocations = n
         isEmpty: false,
         driftScore,
         hasDriftAlert,
+        isDrifted: hasDriftAlert,
         statusText,
         statusColor,
         threshold,
         maxDrift,
+        maxDriftPct: maxDrift,
         totalAbsDrift,
         items
     };

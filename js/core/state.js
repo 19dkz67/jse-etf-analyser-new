@@ -71,6 +71,7 @@ export const state = {
     userPortfolios: [],
     activeUserPortfolio: null,
     userWatchlists: [],
+    userAlerts: [],
     savedAnalyses: [],
     userPreferences: {
         currency: 'ZAR',
@@ -83,12 +84,20 @@ export const state = {
     workspaceSyncStatus: 'guest', // 'guest', 'syncing', 'synced', 'error'
 };
 
-// Hydrate customAllocations from localStorage on module load
+// Hydrate customAllocations & userAlerts from localStorage on module load
 try {
-    const saved = localStorage.getItem("jse_etf_custom_allocations");
-    if (saved) state.customAllocations = JSON.parse(saved);
+    if (typeof localStorage !== "undefined") {
+        const saved = localStorage.getItem("jse_etf_custom_allocations");
+        if (saved) state.customAllocations = JSON.parse(saved);
+        
+        const savedAlerts = localStorage.getItem("jse_etf_user_alerts");
+        if (savedAlerts) state.userAlerts = JSON.parse(savedAlerts);
+
+        const savedWatchlists = localStorage.getItem("jse_etf_user_watchlists");
+        if (savedWatchlists) state.userWatchlists = JSON.parse(savedWatchlists);
+    }
 } catch (e) {
-    console.error("[state] Failed to parse saved custom allocations:", e);
+    console.error("[state] Failed to parse saved local state:", e);
 }
 
 const subscribers = {};
@@ -167,6 +176,111 @@ export function isTickerInWatchlist(ticker) {
         const itemTicker = typeof item === 'string' ? item : (item.ticker || '');
         return (itemTicker + '').trim().toUpperCase() === t;
     }));
+}
+
+export function toggleWatchlistTicker(ticker) {
+    if (!ticker) return false;
+    const t = (ticker + '').trim().toUpperCase();
+    if (!Array.isArray(state.userWatchlists)) state.userWatchlists = [];
+    if (state.userWatchlists.length === 0) {
+        state.userWatchlists.push({ id: 'default', name: 'Primary Watchlist', items: [] });
+    }
+    const defaultList = state.userWatchlists[0];
+    if (!Array.isArray(defaultList.items)) defaultList.items = [];
+
+    const existingIdx = defaultList.items.findIndex(item => {
+        const itemTicker = typeof item === 'string' ? item : (item.ticker || '');
+        return (itemTicker + '').trim().toUpperCase() === t;
+    });
+
+    let isAdded = false;
+    if (existingIdx >= 0) {
+        defaultList.items.splice(existingIdx, 1);
+        isAdded = false;
+    } else {
+        defaultList.items.push({ ticker: t, addedAt: new Date().toISOString() });
+        isAdded = true;
+    }
+
+    try {
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem("jse_etf_user_watchlists", JSON.stringify(state.userWatchlists));
+        }
+    } catch (_) {}
+
+    notify("userWatchlists");
+    return isAdded;
+}
+
+export function saveUserAlerts(alerts) {
+    state.userAlerts = Array.isArray(alerts) ? alerts : [];
+    try {
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem("jse_etf_user_alerts", JSON.stringify(state.userAlerts));
+        }
+    } catch (_) {}
+    notify("userAlerts");
+}
+
+export function addUserAlert(alert) {
+    if (!alert) return;
+    const newAlert = {
+        id: alert.id || 'alert_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+        type: alert.type || 'price', // 'price' or 'drift'
+        ticker: (alert.ticker || '').toUpperCase(),
+        condition: alert.condition || 'below', // 'below', 'above', 'drift_exceeds'
+        threshold: parseFloat(alert.threshold) || 0,
+        note: alert.note || '',
+        active: alert.active !== false,
+        createdAt: alert.createdAt || new Date().toISOString(),
+        lastTriggeredAt: null
+    };
+    const current = Array.isArray(state.userAlerts) ? state.userAlerts : [];
+    current.push(newAlert);
+    saveUserAlerts(current);
+    return newAlert;
+}
+
+export function removeUserAlert(alertId) {
+    if (!alertId) return;
+    const current = Array.isArray(state.userAlerts) ? state.userAlerts : [];
+    const filtered = current.filter(a => a.id !== alertId);
+    saveUserAlerts(filtered);
+}
+
+export function toggleUserAlert(alertId) {
+    if (!alertId) return;
+    const current = Array.isArray(state.userAlerts) ? state.userAlerts : [];
+    const found = current.find(a => a.id === alertId);
+    if (found) {
+        found.active = !found.active;
+        saveUserAlerts(current);
+    }
+}
+
+export function saveNamedPortfolio(name, allocations, description = "") {
+    if (!name) return null;
+    const allocs = allocations || state.customAllocations || {};
+    const newPortfolio = {
+        id: 'port_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+        name: name.trim(),
+        description: description.trim(),
+        allocations: { ...allocs },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+    if (!Array.isArray(state.userPortfolios)) state.userPortfolios = [];
+    state.userPortfolios.push(newPortfolio);
+    state.activeUserPortfolio = newPortfolio;
+    state.activePortfolioId = newPortfolio.id;
+    try {
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+        }
+    } catch (_) {}
+    notify("userPortfolios");
+    notify("activeUserPortfolio");
+    return newPortfolio;
 }
 
 // Bind all state properties to window for global access across modules
@@ -287,4 +401,12 @@ window.markGuestPortfolioSaved = markGuestPortfolioSaved;
 window.generateShareablePortfolioUrl = generateShareablePortfolioUrl;
 window.parseSharedPortfolioUrl = parseSharedPortfolioUrl;
 window.exportPortfolioAsText = exportPortfolioAsText;
+window.setActiveUserPortfolio = setActiveUserPortfolio;
+window.isTickerInWatchlist = isTickerInWatchlist;
+window.toggleWatchlistTicker = toggleWatchlistTicker;
+window.saveUserAlerts = saveUserAlerts;
+window.addUserAlert = addUserAlert;
+window.removeUserAlert = removeUserAlert;
+window.toggleUserAlert = toggleUserAlert;
+window.saveNamedPortfolio = saveNamedPortfolio;
 

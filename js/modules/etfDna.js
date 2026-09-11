@@ -170,7 +170,10 @@ export function renderEtfDnaComponentHtml(etf) {
     `;
 }
 
+export const generateEtfDnaProfile = calculateEtfDna;
+
 if (typeof window !== "undefined") {
     window.calculateEtfDna = calculateEtfDna;
+    window.generateEtfDnaProfile = generateEtfDnaProfile;
     window.renderEtfDnaComponentHtml = renderEtfDnaComponentHtml;
 }

@@ -63,6 +63,7 @@ export function calculateVolatility(returns, tradingDays = JSE_TRADING_DAYS_PER_
     const variance = returns.reduce((sum, r) => sum + Math.pow(r - mean, 2), 0) / (n - 1);
     return Math.sqrt(variance) * Math.sqrt(tradingDays);
 }
+export const calculateAnnualVolatility = calculateVolatility;
 
 /**
  * Calculates Downside Deviation (semi-deviation below target return or zero)

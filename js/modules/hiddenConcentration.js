@@ -499,8 +499,11 @@ function getDefaultHoldings(ticker, etf) {
     ];
 }
 
+export const auditHiddenConcentration = analyzeHiddenConcentration;
+
 // Global browser scope binding
 if (typeof window !== "undefined") {
     window.analyzeHiddenConcentration = analyzeHiddenConcentration;
+    window.auditHiddenConcentration = auditHiddenConcentration;
     window.renderHiddenConcentrationCard = renderHiddenConcentrationCard;
 }

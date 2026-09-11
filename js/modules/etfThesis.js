@@ -210,7 +210,10 @@ export function renderEtfInvestmentThesisHtml(etf) {
     `;
 }
 
+export const generateEtfThesis = generateEtfInvestmentThesis;
+
 if (typeof window !== "undefined") {
     window.generateEtfInvestmentThesis = generateEtfInvestmentThesis;
+    window.generateEtfThesis = generateEtfThesis;
     window.renderEtfInvestmentThesisHtml = renderEtfInvestmentThesisHtml;
 }

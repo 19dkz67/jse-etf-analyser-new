@@ -2,6 +2,15 @@ import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded } from "../core/db.js";
 import { generateTradingDates } from "../core/utils.js";
 import { startGuestPortfolioTutorial, closeGuestPortfolioTutorial } from "./guestTutorial.js";
+import {
+    calculateCagr,
+    calculateVolatility,
+    calculateDownsideDeviation,
+    calculateSharpeRatio,
+    calculateSortinoRatio,
+    calculateDrawdowns,
+    DEFAULT_SA_RISK_FREE_RATE
+} from "../core/calcEngine.js";
 
 // Active states
 let activeBacktestAllocations = { "STX40": 30, "STX500": 30, "STXWDM": 20, "GLD": 20 };
@@ -295,8 +304,12 @@ export function renderBacktesterView() {
                         <div style="font-size: 16px; font-weight: 800; color: #ef4444; margin-top: 3px;">-${results.maxDrawdown.toFixed(1)}%</div>
                     </div>
                     <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #a855f7;">
-                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe (SARB)</span>
                         <div style="font-size: 16px; font-weight: 800; color: #d8b4fe; margin-top: 3px;">${results.sharpe.toFixed(2)}</div>
+                    </div>
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #10b981;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sortino Ratio</span>
+                        <div style="font-size: 16px; font-weight: 800; color: #10b981; margin-top: 3px;">${(results.sortino || 0).toFixed(2)}</div>
                     </div>
                 </div>
 
@@ -326,6 +339,12 @@ export function renderBacktesterView() {
                     <!-- Visual SVG Chart Canvas -->
                     <div style="height: 250px; width: 100%; position: relative; background: rgba(0,0,0,0.25); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
                         ${renderHistoricalGrowthSvg(results)}
+                    </div>
+
+                    <!-- Institutional Backtest Disclaimer Watermark -->
+                    <div style="margin-top: 12px; padding: 9px 14px; border-radius: 6px; background: rgba(245, 158, 11, 0.08); border-left: 3px solid #f59e0b; display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); flex-wrap: wrap; gap: 8px;">
+                        <span>⚠️ <strong>Historical / Hypothetical Backtest Analysis:</strong> Past performance is no guarantee of future returns. Rebalancing friction and transaction fees are simulated.</span>
+                        <span style="color: #f59e0b; font-weight: 700; white-space: nowrap;">Quant Engine v2.4 (SARB Rf: 7.50%)</span>
                     </div>
                 </div>
 
@@ -540,7 +559,8 @@ function computeBacktestSimulation(allocations, initial, monthly, period, rebala
     const bmTotalReturn = totalInvested > 0 ? (((bmFinalVal - totalInvested) / totalInvested) * 100) : 0;
 
     const years = Math.max(0.5, targetDays / 252);
-    const cagr = totalInvested > 0 ? ((Math.pow(Math.max(0.01, finalVal / totalInvested), 1 / years) - 1) * 100) : 0;
+    // Institutional CAGR calculation via calcEngine
+    const cagr = totalInvested > 0 ? (calculateCagr(totalInvested, finalVal, years) * 100) : 0;
 
     // Daily returns for Volatility & Sharpe
     const dailyReturns = [];
@@ -553,31 +573,15 @@ function computeBacktestSimulation(allocations, initial, monthly, period, rebala
         }
     }
 
-    const avgDailyRet = dailyReturns.reduce((a, b) => a + b, 0) / (dailyReturns.length || 1);
-    const varDailyRet = dailyReturns.reduce((a, b) => a + Math.pow(b - avgDailyRet, 2), 0) / (dailyReturns.length || 1);
-    const dailyStdDev = Math.sqrt(varDailyRet);
-    const annualVol = Math.max(1, dailyStdDev * Math.sqrt(252) * 100);
+    // Standardized Annual Volatility & Downside Dev via calcEngine
+    const annualVolDec = calculateVolatility(dailyReturns, 252);
+    const annualVol = Math.max(1, annualVolDec * 100);
+    const downsideDevDec = calculateDownsideDeviation(dailyReturns, 0, 252);
 
-    // Max Drawdown & Recovery
-    let peak = dailyPortVals[0];
-    let maxDd = 0;
-    let maxUnderwaterDays = 0;
-    let currentUnderwaterDays = 0;
-
-    for (let d = 0; d < dailyPortVals.length; d++) {
-        const v = dailyPortVals[d];
-        if (v >= peak) {
-            peak = v;
-            currentUnderwaterDays = 0;
-        } else {
-            const dd = peak > 0 ? (((peak - v) / peak) * 100) : 0;
-            if (dd > maxDd) maxDd = dd;
-            currentUnderwaterDays++;
-            if (currentUnderwaterDays > maxUnderwaterDays) {
-                maxUnderwaterDays = currentUnderwaterDays;
-            }
-        }
-    }
+    // Standardized Drawdowns & Recovery via calcEngine
+    const ddStats = calculateDrawdowns(dailyPortVals);
+    const maxDd = (ddStats.maxDrawdown || 0) * 100;
+    const maxUnderwaterDays = ddStats.longestRecoveryDays || 0;
 
     // Positive periods & Best/Worst Year
     let positiveCyclesCount = 0;
@@ -605,7 +609,9 @@ function computeBacktestSimulation(allocations, initial, monthly, period, rebala
     if (!isFinite(bestYearRet)) bestYearRet = cagr * 1.35;
     if (!isFinite(worstYearRet)) worstYearRet = -(annualVol * 0.85);
 
-    const sharpe = annualVol > 0 ? (cagr - 7.0) / annualVol : 0.8;
+    // Standardized Sharpe & Sortino via calcEngine (SARB 7.50% Rf)
+    const sharpe = calculateSharpeRatio(cagr / 100, annualVolDec, DEFAULT_SA_RISK_FREE_RATE);
+    const sortino = calculateSortinoRatio(cagr / 100, downsideDevDec, DEFAULT_SA_RISK_FREE_RATE);
     const recoveryMonths = Math.max(1, Math.round(maxUnderwaterDays / 21));
 
     // Downsampled series for crisp SVG charting
@@ -637,6 +643,7 @@ function computeBacktestSimulation(allocations, initial, monthly, period, rebala
         volatility: annualVol,
         maxDrawdown: maxDd,
         sharpe,
+        sortino,
         bestYear: bestYearRet,
         worstYear: worstYearRet,
         positiveMonthsPct,

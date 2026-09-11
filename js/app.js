@@ -42,6 +42,8 @@ import "./modules/portfolioDrift.js";
 import "./modules/rebalancingEngine.js";
 import "./modules/oneClickAnalysis.js";
 import "./modules/explainMetric.js";
+import "./modules/alerts.js";
+import "./modules/portfolioReport.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback

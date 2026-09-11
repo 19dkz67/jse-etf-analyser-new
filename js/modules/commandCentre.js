@@ -236,6 +236,12 @@ export function renderCommandCentreView() {
                 <button type="button" class="command-action-pill" onclick="if(window.openRebalancingModal) window.openRebalancingModal();" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="git-branch" style="width: 12px; height: 12px; color: #10b981;"></i> Rebalance
                 </button>
+                <button type="button" class="command-action-pill" onclick="if(window.openPortfolioReportModal) window.openPortfolioReportModal();" style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                    <i data-lucide="file-text" style="width: 12px; height: 12px; color: #38bdf8;"></i> Portfolio Report
+                </button>
+                <button type="button" class="command-action-pill" onclick="if(window.openAlertsModal) window.openAlertsModal();" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
+                    <i data-lucide="bell" style="width: 12px; height: 12px; color: #f59e0b;"></i> Alerts
+                </button>
                 <button type="button" class="command-action-pill" onclick="window.switchTabTo('analytics')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="bar-chart-2" style="width: 12px; height: 12px; color: #00f2fe;"></i> Analyse ETF
                 </button>

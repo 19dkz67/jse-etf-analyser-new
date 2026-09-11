@@ -213,7 +213,25 @@ export function showProvenanceModal(datasetKey, effectiveDate) {
     }
 }
 
+/**
+ * Returns a summary of current market data freshness tier and date.
+ */
+export function getDataFreshnessInfo(datasetKey = "jse_prices", dateStr = "2026-09-04") {
+    const meta = DATA_PROVENANCE_REGISTRY[datasetKey] || DATA_PROVENANCE_REGISTRY.jse_prices;
+    const effDate = meta.lastVerified || dateStr;
+    const conf = evaluateDataConfidence(effDate, datasetKey);
+    return {
+        tierId: conf.id,
+        tierLabel: conf.label,
+        tierIcon: conf.id === "current" ? "🟢" : (conf.id === "delayed" ? "🟡" : "🔴"),
+        asOfDate: effDate,
+        source: meta.source,
+        methodology: meta.methodology
+    };
+}
+
 if (typeof window !== "undefined") {
     window.renderProvenanceBadgeHtml = renderProvenanceBadgeHtml;
     window.showProvenanceModal = showProvenanceModal;
+    window.getDataFreshnessInfo = getDataFreshnessInfo;
 }
