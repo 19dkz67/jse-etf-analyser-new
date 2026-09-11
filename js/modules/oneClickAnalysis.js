@@ -27,8 +27,18 @@ import * as calcEngine from "../core/calcEngine.js";
  * @returns {Object} Complete unified diagnostic dataset
  */
 export function runOneClickPortfolioAnalysis(customAllocations = null, portfolioValueZar = 100000) {
-    const allocations = customAllocations || state?.customAllocations || {};
-    const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
+    let allocations = customAllocations || state?.customAllocations;
+    let tickers = allocations ? Object.keys(allocations).filter(t => (allocations[t] || 0) > 0) : [];
+
+    // If no custom allocations configured yet, default to active standard strategy
+    if (tickers.length === 0) {
+        const activeStrategy = (window.portfolios || []).find(p => p.id === (window.activePortfolioId || "growth"));
+        allocations = (activeStrategy && activeStrategy.allocations)
+            ? activeStrategy.allocations
+            : { "STX40": 35, "STXWDM": 35, "SYG500": 15, "STXDIV": 10, "GLD": 5 };
+        tickers = Object.keys(allocations);
+    }
+
     const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0)
         ? state.etfs
         : (Array.isArray(window.etfs) && window.etfs.length > 0 ? window.etfs : []);
@@ -322,12 +332,12 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
                     </div>
                     <div style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 10px;">
                         ${report.drift.hasDriftAlert 
-                            ? `<span style="color: #f59e0b; font-weight: 700;">⚠️ Drift Detected:</span> Max asset drift is ${report.drift.maxDrift.toFixed(1)}%. Rebalancing recommended.` 
+                            ? `<span style="color: #f59e0b; font-weight: 700;">⚠️ Drift Detected:</span> Max asset drift is ${(report.drift.maxDrift || 0).toFixed(1)}%. Rebalancing recommended.` 
                             : `<span style="color: #10b981; font-weight: 700;">✅ In Corridor:</span> All assets are within target tolerance bands.`
                         }
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
-                        ${report.rebalance.trades.slice(0, 4).map(t => `
+                        ${(report.rebalance.trades || []).slice(0, 4).map(t => `
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: rgba(255,255,255,0.02); border-radius: 4px; font-size: 11px;">
                                 <div>
                                     <span style="font-weight: 800; font-size: 9.5px; padding: 2px 6px; border-radius: 3px; background: ${t.actionBg}; color: ${t.actionColor}; margin-right: 6px;">${t.action}</span>
@@ -340,7 +350,7 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
                         `).join("")}
                     </div>
                     <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">
-                        Est. total friction to rebalance: R ${report.rebalance.totalEstimatedFeesZar.toFixed(2)}
+                        Est. total friction to rebalance: R ${(report.rebalance.totalEstimatedFeesZar || 0).toFixed(2)}
                     </div>
                 </div>
             </div>

@@ -42,7 +42,7 @@ export function generateRebalancingPlan(targetAllocations, actualAllocations = n
             isEmpty: true,
             trades: [],
             totalTradeVolumeZar: 0,
-            estimatedTotalFeesZar: 0,
+            totalEstimatedFeesZar: 0,
             depositRequiredZar: 0
         };
     }
