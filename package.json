@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "description": "JSE ETF Investment Dashboard — web server, price scheduler, and database seeding utilities",
   "main": "server.js",
+  "type": "module",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "test": "node tests/quantMatrix.test.js && node tests/quantRegistry.test.js && node tests/quantConsistency.test.js && node tests/calcEngine.test.js && node tests/portfolioIntelligence.test.js && node tests/mvpJourney.test.js && node tests/postMvp1.test.js",
     "scheduler": "node daily_updater.js",
     "seed": "node seed_database.js",
     "seed:holdings": "node seed_holdings.js"
