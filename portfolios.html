@@ -152,6 +152,21 @@
                     </div>
                 </div>
 
+                <!-- Quick Search & Alerts Action Bar -->
+                <div class="sidebar-quick-actions">
+                    <button type="button" class="sidebar-search-btn" data-action="open-global-search" title="Search ETFs, tools, actions (Ctrl+K)">
+                        <span class="sidebar-search-inner">
+                            <i data-lucide="search" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                            <span class="sidebar-search-label">Search...</span>
+                        </span>
+                        <kbd class="sidebar-search-kbd">Ctrl+K</kbd>
+                    </button>
+                    <button type="button" class="sidebar-alerts-btn" onclick="if(window.openAlertsModal)window.openAlertsModal();" title="View & Manage Alerts">
+                        <i data-lucide="bell" style="width: 13px; height: 13px;"></i>
+                        <span class="alert-count-badge" id="sidebar-alert-badge" style="display: none;">0</span>
+                    </button>
+                </div>
+
                 <!-- --- APP NAVIGATION --- -->
                 <nav class="app-nav" id="app-main-nav">
                     <!-- FLAGSHIP: COMMAND CENTRE (STICKY PINNED) -->
@@ -324,6 +339,16 @@
                                 <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
                             </span>
                         </div>
+                        <button type="button" id="header-search-btn" data-action="open-global-search" class="header-search-trigger" style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-muted); padding: 5px 12px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.2s ease;">
+                            <i data-lucide="search" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                            <span>Search ETFs, tools...</span>
+                            <kbd style="background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 3px; font-size: 9px; font-family: monospace;">Ctrl+K</kbd>
+                        </button>
+                        <button type="button" id="header-alerts-btn" onclick="if(window.openAlertsModal)window.openAlertsModal();" title="Market & Portfolio Alerts" class="header-alerts-btn" style="display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 5px 11px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.2s ease;">
+                            <i data-lucide="bell" style="width: 12px; height: 12px; color: #f59e0b;"></i>
+                            <span>Alerts</span>
+                            <span class="alert-count-badge" id="nav-alert-badge" style="display: none; background: #f59e0b; color: #000; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 10px; margin-left: 2px;">0</span>
+                        </button>
                     </div>
                     <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 5px;">
                         <div id="user-session-indicator" class="session-indicator-pill guest" title="Guest Sandbox session active. Build portfolios locally or sign in to save to your cloud vault.">
@@ -1620,21 +1645,21 @@
                         <div class="portfolio-identity">
                             <div class="portfolio-badge" id="portfolio-risk-badge">High Risk</div>
                             <h3 id="portfolio-name">Aggressive Portfolio</h3>
-                            <span class="portfolio-tagline" id="portfolio-tagline">Capital Maximiser</span>
+                            <span class="portfolio-tagline" id="portfolio-tagline">High-Alpha Growth & Disruptors</span>
                         </div>
                         
                         <div class="portfolio-metrics-row">
                             <div class="portfolio-metric-bubble">
                                 <span class="p-metric-label">Weighted TER</span>
-                                <span class="p-metric-val" id="portfolio-ter">0.34%</span>
+                                <span class="p-metric-val" id="portfolio-ter">0.29%</span>
                             </div>
                             <div class="portfolio-metric-bubble">
                                 <span class="p-metric-label">Dividend Yield</span>
-                                <span class="p-metric-val" id="portfolio-yield">1.82%</span>
+                                <span class="p-metric-val" id="portfolio-yield">0.96%</span>
                             </div>
                             <div class="portfolio-metric-bubble">
                                 <span class="p-metric-label">1-Year Return</span>
-                                <span class="p-metric-val pos-change" id="portfolio-1y-ret">+15.8%</span>
+                                <span class="p-metric-val pos-change" id="portfolio-1y-ret">+23.9%</span>
                             </div>
                         </div>
                     </div>

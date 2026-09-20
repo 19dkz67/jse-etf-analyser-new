@@ -127,7 +127,7 @@ function bindKeyboardShortcuts() {
 
   // Also bind any element with data-action="open-global-search"
   document.addEventListener("click", (e) => {
-    const trigger = e.target.closest("[data-action='open-global-search'], #header-search-btn");
+    const trigger = e.target.closest("[data-action='open-global-search'], #header-search-btn, .header-search-trigger, .sidebar-search-btn");
     if (trigger) {
       e.preventDefault();
       openPalette();

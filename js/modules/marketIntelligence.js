@@ -50,8 +50,10 @@ export function getMarketOverviewData() {
             ? window.etfs
             : (window.JSE_DATA?.etfs || []);
 
-    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.4972;
-    const eurZar = Number((usdZar * 1.085).toFixed(4)); // Euro equivalent spot
+    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.1319;
+    const eurZar = (typeof state !== "undefined" && typeof state.eurZarRate === "number" && !isNaN(state.eurZarRate))
+        ? state.eurZarRate
+        : (window.state?.eurZarRate || 18.7195);
 
     // Helpers to extract price series from ETF
     const getEtfMetric = (ticker, fallbackPrice, scaleFactor = 1) => {
@@ -120,14 +122,18 @@ export function getMarketOverviewData() {
     };
 
     // 7. USD/ZAR Spot
-    const usdChange = -0.04;
-    const usdChangePct = Number(((usdChange / (usdZar - usdChange)) * 100).toFixed(2));
-    const usdHistory = [usdZar + 0.25, usdZar + 0.18, usdZar + 0.05, usdZar - 0.02, usdZar];
+    const usdChange = (typeof state !== "undefined" && typeof state.usdZarDailyChange === "number") ? state.usdZarDailyChange : -0.0483;
+    const usdChangePct = (typeof state !== "undefined" && typeof state.usdZarDailyChangePct === "number") ? state.usdZarDailyChangePct : Number(((usdChange / (usdZar - usdChange)) * 100).toFixed(2));
+    const usdHistory = (typeof state !== "undefined" && Array.isArray(state.usdZarHistory) && state.usdZarHistory.length > 0)
+        ? state.usdZarHistory
+        : [usdZar + 0.15, usdZar + 0.12, usdZar + 0.05, usdZar + 0.02, usdZar];
 
     // 8. EUR/ZAR Spot
-    const eurChange = -0.06;
-    const eurChangePct = Number(((eurChange / (eurZar - eurChange)) * 100).toFixed(2));
-    const eurHistory = [eurZar + 0.30, eurZar + 0.22, eurZar + 0.10, eurZar];
+    const eurChange = (typeof state !== "undefined" && typeof state.eurZarDailyChange === "number") ? state.eurZarDailyChange : -0.0965;
+    const eurChangePct = (typeof state !== "undefined" && typeof state.eurZarDailyChangePct === "number") ? state.eurZarDailyChangePct : Number(((eurChange / (eurZar - eurChange)) * 100).toFixed(2));
+    const eurHistory = (typeof state !== "undefined" && Array.isArray(state.eurZarHistory) && state.eurZarHistory.length > 0)
+        ? state.eurZarHistory
+        : [eurZar + 0.18, eurZar + 0.14, eurZar + 0.08, eurZar + 0.03, eurZar];
 
     // 9. Global Equity (SYG500 / STXWDM in ZAR)
     const globalEqData = getEtfMetric("SYG500", 108.40);
@@ -281,8 +287,10 @@ export function getIndexHistorySeries(indexId, len = 250) {
             ? window.etfs
             : (window.JSE_DATA?.etfs || []);
 
-    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.4972;
-    const eurZar = Number((usdZar * 1.085).toFixed(4));
+    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.1319;
+    const eurZar = (typeof state !== "undefined" && typeof state.eurZarRate === "number" && !isNaN(state.eurZarRate))
+        ? state.eurZarRate
+        : (window.state?.eurZarRate || 18.7195);
 
     const getEtfSeries = (ticker, fallbackPrice, scaleFactor = 1) => {
         const etf = allEtfs.find(e => (e.ticker || '').toUpperCase() === ticker.toUpperCase());

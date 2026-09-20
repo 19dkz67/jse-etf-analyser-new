@@ -25,9 +25,9 @@ import { calculateEtfDna } from "./etfDna.js";
 
 export const RADAR_PRESETS = [
     { id: "growth", label: "Growth Radar", tickers: ["SYG4IR", "STXNDQ", "SYG500", "STX40"], desc: "High capital appreciation tilt" },
-    { id: "income", label: "Income Radar", tickers: ["STXDIV", "STXPRO", "STXILB", "NFGOVI"], desc: "High historical distribution yield" },
-    { id: "low_risk", label: "Low Risk Radar", tickers: ["STXTRA", "NFGOVI", "STXGVI", "GLD"], desc: "Capital preservation & low volatility" },
-    { id: "global", label: "Global Radar", tickers: ["SYG500", "STXWDM", "SYGEMG", "GLD"], desc: "Offshore international equity & hedge" },
+    { id: "income", label: "Income Radar", tickers: ["STXDIV", "STXPRO", "STXILB", "STXGOV"], desc: "High historical distribution yield" },
+    { id: "low_risk", label: "Low Risk Radar", tickers: ["STXTRA", "CSGOVI", "STXGVI", "GLD"], desc: "Capital preservation & low volatility" },
+    { id: "global", label: "Global Radar", tickers: ["SYG500", "STXWDM", "STXEMG", "GLD"], desc: "Offshore international equity & hedge" },
     { id: "sa_core", label: "SA Radar", tickers: ["STX40", "STXDIV", "STXRES", "STXIND"], desc: "Domestic South African market leaders" },
     { id: "value", label: "Value Radar", tickers: ["STXDIV", "STX40", "STXPRO", "STXRES"], desc: "Attractive fundamentals & cash generation" }
 ];
@@ -43,8 +43,8 @@ export const RADAR_AXES = [
 
 export const RADAR_COLORS = ["#00f2fe", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#3b82f6"];
 
-let activeRadarPresetId = "growth";
-let activeRadarTickers = ["SYG4IR", "SYG500", "STX40"];
+let activeRadarPresetId = "compare";
+let activeRadarTickers = ["STX40", "SYG500", "GLD"];
 
 /**
  * Calculates radar vector values (0-100) for a given ETF
@@ -80,9 +80,16 @@ export function getRadarPolygonPoints(values, cx = 150, cy = 150, radius = 100) 
  * @param {string[]} tickers - Array of ETF tickers to plot
  * @returns {string} HTML markup
  */
-export function renderEtfRadarHtml(tickers = activeRadarTickers) {
+export function renderEtfRadarHtml(tickers = null) {
     const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (window.etfs || []);
-    const validTickers = tickers.slice(0, 4); // Max 4 overlaid on radar for visual clarity
+
+    if (tickers && Array.isArray(tickers) && tickers.length > 0) {
+        activeRadarTickers = tickers;
+    } else if (!activeRadarTickers || activeRadarTickers.length === 0) {
+        activeRadarTickers = ["STX40", "SYG500", "GLD"];
+    }
+
+    const validTickers = activeRadarTickers.slice(0, 4); // Max 4 overlaid on radar for visual clarity
 
     const cx = 160;
     const cy = 160;
@@ -150,21 +157,32 @@ export function renderEtfRadarHtml(tickers = activeRadarTickers) {
         `;
     }).join("");
 
+    // Available presets list with dynamic Compared Funds
+    const allPresets = [
+        { id: "compare", label: "Compared Funds", desc: "Active ETF comparison selection" },
+        ...RADAR_PRESETS
+    ];
+
+    const activePreset = allPresets.find(p => p.id === activeRadarPresetId) || allPresets[0];
+
     // Preset buttons
-    const presetButtons = RADAR_PRESETS.map(p => `
-        <button type="button" 
-                onclick="window.selectRadarPreset('${p.id}')"
-                class="action-btn"
-                style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:${p.id === activeRadarPresetId ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.04)'}; border:1px solid ${p.id === activeRadarPresetId ? 'rgba(0,242,254,0.4)' : 'rgba(255,255,255,0.08)'}; color:${p.id === activeRadarPresetId ? 'var(--accent, #00f2fe)' : 'var(--text-secondary, #cbd5e1)'}; cursor:pointer;">
-            ${p.label}
-        </button>
-    `).join("");
+    const presetButtons = allPresets.map(p => {
+        const isActive = p.id === activeRadarPresetId;
+        return `
+            <button type="button" 
+                    onclick="window.selectRadarPreset('${p.id}')"
+                    class="action-btn"
+                    style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:${isActive ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.04)'}; border:1px solid ${isActive ? 'rgba(0,242,254,0.4)' : 'rgba(255,255,255,0.08)'}; color:${isActive ? 'var(--accent, #00f2fe)' : 'var(--text-secondary, #cbd5e1)'}; cursor:pointer; transition:all 0.2s ease;">
+                ${p.label}
+            </button>
+        `;
+    }).join("");
 
     return `
         <div class="etf-radar-card" style="background:var(--bg-surface, #0f172a); border:1px solid var(--border-color, rgba(255,255,255,0.1)); border-radius:14px; padding:18px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                 <div>
-                    <div style="font-size:10px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.5px;">Multi-Dimensional Analysis</div>
+                    <div style="font-size:10px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.5px;">Multi-Dimensional Analysis &bull; ${activePreset.desc}</div>
                     <h4 style="margin:2px 0 0 0; font-size:16px; font-weight:800;">ETF Multi-Factor Radar</h4>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -189,15 +207,27 @@ export function renderEtfRadarHtml(tickers = activeRadarTickers) {
 }
 
 export function selectRadarPreset(presetId) {
-    const preset = RADAR_PRESETS.find(p => p.id === presetId);
-    if (!preset) return;
-    activeRadarPresetId = presetId;
-    activeRadarTickers = preset.tickers;
+    const container = document.getElementById("etf-radar-container") 
+        || document.getElementById("compare-radar-wrapper")
+        || document.querySelector(".etf-radar-card")?.parentElement;
+    if (!container) return;
 
-    const container = document.getElementById("etf-radar-container");
-    if (container) {
-        container.innerHTML = renderEtfRadarHtml(activeRadarTickers);
-        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons({ root: container });
+    activeRadarPresetId = presetId;
+
+    if (presetId === "compare") {
+        const compTickers = (window.selectedEtfs && window.selectedEtfs.length > 0)
+            ? window.selectedEtfs
+            : (window.getCompareList ? window.getCompareList() : (state && state.selectedEtfs && state.selectedEtfs.length > 0 ? state.selectedEtfs : ["STX40", "SYG500", "GLD"]));
+        activeRadarTickers = compTickers;
+    } else {
+        const preset = RADAR_PRESETS.find(p => p.id === presetId);
+        if (!preset) return;
+        activeRadarTickers = preset.tickers;
+    }
+
+    container.innerHTML = renderEtfRadarHtml(activeRadarTickers);
+    if (window.lucide && window.lucide.createIcons) {
+        window.lucide.createIcons({ root: container });
     }
 }
 

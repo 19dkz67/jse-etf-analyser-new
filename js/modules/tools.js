@@ -13,7 +13,7 @@ import {
 } from "../core/calcEngine.js";
 
 // Active states
-let activeBacktestAllocations = { "STX40": 30, "STX500": 30, "STXWDM": 20, "GLD": 20 };
+let activeBacktestAllocations = null;
 let activeBacktestSourceId = "custom";
 let activeBacktestInitial = 500000;
 let activeBacktestMonthly = 5000;
@@ -26,6 +26,80 @@ let activeFrontierMaxWeight = 35;
 let frontierSelectedPoint = null;
 
 let activeQuantSubTool = "landing"; // "landing" | "mpt" | "black-litterman" | "correlation" | "covariance" | "monte-carlo"
+let activeQuantCategory = "all"; // category tab filter
+
+// ─── Quantitative Model Catalog ─────────────────────────────────────────────
+// Single source of truth mirroring js/quant/index.js — kept in sync here so
+// no extra ES-module import is needed inside this file.
+const QUANT_MODEL_CATALOG = [
+    // ── Performance ──────────────────────────────────────────────────────────
+    { modelId: "perf.total_return",   name: "Total Return & Price Return",          category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Calculates discrete price return, cumulative wealth index, and cash distribution yield add-back.",           requiredInputs: ["prices"],                                       optionalInputs: ["distributions"],              outputMetrics: ["priceReturn", "totalReturn", "distributionYield", "returns"],                        methodology: "R_t = (P_t − P_{t-1}) / P_{t-1} with cash distribution add-back.",                                              dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "perf.cagr",           name: "Compound Annual Growth Rate",          category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Calculates annualized geometric growth rate over configurable multi-year horizons.",                         requiredInputs: ["startPrice", "endPrice", "years"],              optionalInputs: [],                             outputMetrics: ["cagr", "totalReturn"],                                                             methodology: "CAGR = (V_T / V_0)^(1/n) − 1.",                                                                               dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "perf.capture_ratios", name: "Upside & Downside Capture Ratios",     category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Measures benchmark participation asymmetry during benchmark up and down cycles.",                             requiredInputs: ["assetReturns", "benchmarkReturns"],             optionalInputs: [],                             outputMetrics: ["upsideCapture", "downsideCapture", "captureRatio"],                                 methodology: "Upside = ΣR_asset(R_bench>0) / ΣR_bench(R_bench>0).",                                                         dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "perf.rolling_return", name: "Rolling Period Returns & Consistency", category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Analyzes return distribution, persistence, and positive periods over rolling trading windows.",                requiredInputs: ["prices"],                                       optionalInputs: ["window"],                     outputMetrics: ["average", "median", "best", "worst", "pctPositive"],                                 methodology: "Overlapping window holding-period returns.",                                                                    dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "perf.excess_return",  name: "Excess Return & Tracking Difference",  category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Calculates active return over benchmark, cumulative tracking difference, and tracking error.",                 requiredInputs: ["assetReturns", "benchmarkReturns"],             optionalInputs: [],                             outputMetrics: ["trackingDifference", "annualizedExcessReturn", "trackingError"],                    methodology: "R_excess = R_asset − R_benchmark; TE = AnnStdDev(R_excess).",                                                  dependencies: [],                            hasRunner: true,  action: null },
+    // ── Risk ─────────────────────────────────────────────────────────────────
+    { modelId: "risk.volatility",     name: "Annualized Volatility & Semi-Deviation", category: "risk",        tier: "MVP",     status: "PRODUCTION",    description: "Sample std-dev scaled by 250 JSE trading days and downside semi-deviation below threshold.",                  requiredInputs: ["returns"],                                      optionalInputs: ["targetReturn", "tradingDays"], outputMetrics: ["annualizedVolatility", "dailyVolatility", "downsideDeviation", "skewness", "excessKurtosis"], methodology: "σ_annual = StdDev(daily returns) × √250.",                                                                     dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "risk.max_drawdown",   name: "Maximum Drawdown & Underwater Profile", category: "risk",        tier: "MVP",     status: "PRODUCTION",    description: "Peak-to-trough drop, duration, underwater curve, and recovery analysis.",                                    requiredInputs: ["prices"],                                       optionalInputs: [],                             outputMetrics: ["maxDrawdown", "currentDrawdown", "pctTimeUnderwater", "underwaterSeries"],           methodology: "MDD = min_t (V_t / max_{s≤t} V_s) − 1.",                                                                      dependencies: [],                            hasRunner: true,  action: "monte-carlo" },
+    { modelId: "risk.ulcer_index",    name: "Ulcer Index Downside Stress",          category: "risk",        tier: "PHASE 2", status: "PRODUCTION",    description: "Quadratic underwater duration weighting measuring downside persistence and stress.",                          requiredInputs: ["prices"],                                       optionalInputs: ["cagr", "riskFreeRate"],       outputMetrics: ["ulcerIndex", "ulcerIndexPercent", "martinRatio"],                                   methodology: "UI = √(1/N × Σ DD_t²). Martin = (CAGR − R_f) / UI.",                                                         dependencies: ["perf.cagr"],                 hasRunner: true,  action: null },
+    { modelId: "risk.var",            name: "Value-at-Risk (Historical & Parametric)", category: "risk",     tier: "MVP",     status: "PRODUCTION",    description: "Percentile loss threshold at 95% and 99% confidence levels across configurable horizons.",                   requiredInputs: ["returns"],                                      optionalInputs: ["confidence", "horizonDays"],  outputMetrics: ["historicalVaR", "parametricVaR"],                                                   methodology: "Empirical percentile & Gaussian Z_α × σ.",                                                                     dependencies: ["risk.volatility"],           hasRunner: true,  action: null },
+    { modelId: "risk.cvar",           name: "Conditional VaR (Expected Shortfall)", category: "risk",        tier: "MVP",     status: "PRODUCTION",    description: "Expected tail loss beyond the VaR threshold — a coherent risk measure.",                                     requiredInputs: ["returns"],                                      optionalInputs: ["confidence", "horizonDays"],  outputMetrics: ["cvar", "varThreshold", "tailMeanReturn"],                                           methodology: "CVaR = E[−R | R ≤ −VaR_α].",                                                                                  dependencies: ["risk.var"],                  hasRunner: true,  action: null },
+    // ── Ratios ───────────────────────────────────────────────────────────────
+    { modelId: "ratio.sharpe",        name: "Sharpe Ratio",                         category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "Excess return per unit of total risk calibrated against SARB 7.50% Rf.",                                     requiredInputs: ["annualReturn", "annualVolatility"],             optionalInputs: ["riskFreeRate"],               outputMetrics: ["sharpe", "excessReturn"],                                                           methodology: "Sharpe = (R_p − R_f) / σ_p.",                                                                                 dependencies: ["perf.cagr", "risk.volatility"], hasRunner: true, action: null },
+    { modelId: "ratio.sortino",       name: "Sortino Ratio",                        category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "Excess return per unit of downside semi-deviation.",                                                          requiredInputs: ["annualReturn", "downsideDeviation"],            optionalInputs: ["riskFreeRate"],               outputMetrics: ["sortino", "excessReturn"],                                                          methodology: "Sortino = (R_p − R_f) / σ_downside.",                                                                         dependencies: ["risk.volatility"],           hasRunner: true,  action: null },
+    { modelId: "ratio.calmar",        name: "Calmar Ratio",                         category: "ratios",       tier: "PHASE 2", status: "PRODUCTION",    description: "CAGR relative to Maximum Drawdown severity.",                                                                 requiredInputs: ["cagr", "maxDrawdown"],                          optionalInputs: [],                             outputMetrics: ["calmar"],                                                                           methodology: "Calmar = CAGR / |MDD|.",                                                                                       dependencies: ["perf.cagr", "risk.max_drawdown"], hasRunner: true, action: null },
+    { modelId: "ratio.treynor",       name: "Treynor Ratio",                        category: "ratios",       tier: "PHASE 2", status: "PRODUCTION",    description: "Excess return per unit of systematic risk (Beta).",                                                           requiredInputs: ["annualReturn", "beta"],                         optionalInputs: ["riskFreeRate"],               outputMetrics: ["treynor"],                                                                          methodology: "Treynor = (R_p − R_f) / β.",                                                                                   dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "ratio.info_ratio",    name: "Information Ratio",                    category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "Active return generated per unit of benchmark tracking error.",                                              requiredInputs: ["excessReturn", "trackingError"],                optionalInputs: [],                             outputMetrics: ["informationRatio"],                                                                 methodology: "IR = (R_p − R_b) / TE.",                                                                                      dependencies: ["perf.excess_return"],        hasRunner: true,  action: null },
+    { modelId: "ratio.omega",         name: "Omega Ratio",                          category: "ratios",       tier: "PHASE 2", status: "PRODUCTION",    description: "Probability-weighted gains versus losses above a target threshold.",                                          requiredInputs: ["returns"],                                      optionalInputs: ["threshold"],                  outputMetrics: ["omega", "gainsSum", "lossesSum"],                                                   methodology: "Ω = Σmax(0, R−τ) / Σmax(0, τ−R).",                                                                           dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "ratio.jensen_alpha",  name: "Jensen's Alpha",                       category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "CAPM risk-adjusted excess performance over benchmark.",                                                      requiredInputs: ["portfolioReturn", "benchmarkReturn", "beta"],   optionalInputs: ["riskFreeRate"],               outputMetrics: ["alpha", "expectedReturn"],                                                          methodology: "α = R_p − [R_f + β(R_b − R_f)].",                                                                             dependencies: [],                            hasRunner: true,  action: null },
+    // ── Portfolio ────────────────────────────────────────────────────────────
+    { modelId: "port.concentration",  name: "Portfolio Concentration & HHI",        category: "portfolio",    tier: "MVP",     status: "PRODUCTION",    description: "HHI, Effective Number of Assets (N_eff), and Top-N weight concentration.",                                   requiredInputs: ["weights"],                                      optionalInputs: ["tickers"],                    outputMetrics: ["hhi", "effectiveAssets", "top1Weight", "top3Weight"],                               methodology: "HHI = Σw_i²; N_eff = 1/HHI.",                                                                                 dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "port.risk_contrib",   name: "Risk Decomposition & Euler Waterfall", category: "portfolio",    tier: "MVP",     status: "PRODUCTION",    description: "MCR and CTR with Euler decomposition identity.",                                                             requiredInputs: ["weights", "covMatrix"],                         optionalInputs: ["tickers"],                    outputMetrics: ["portfolioVolatility", "marginalRisk", "componentRisk", "percentageRisk", "waterfall"], methodology: "MCR_i = (Σ·w)_i / σ_p; CTR_i = w_i × MCR_i.",                                                                dependencies: ["cov.sample"],                hasRunner: true,  action: null },
+    // ── Covariance ───────────────────────────────────────────────────────────
+    { modelId: "cov.sample",          name: "Sample Covariance & Correlation Matrix", category: "covariance",  tier: "MVP",     status: "PRODUCTION",    description: "Annualized sample covariance matrix and Pearson correlation matrix with PSD verification.",                   requiredInputs: ["returnSeries"],                                 optionalInputs: ["tickers", "tradingDays"],     outputMetrics: ["covMatrix", "corrMatrix", "volatilities"],                                          methodology: "S = 1/(T-1)·(R−μ)ᵀ(R−μ)·250; ρ_ij = S_ij/(σ_i·σ_j).",                                                       dependencies: [],                            hasRunner: true,  action: "correlation" },
+    { modelId: "cov.shrinkage",       name: "Ledoit-Wolf Shrinkage Covariance",     category: "covariance",   tier: "PHASE 2", status: "PRODUCTION",    description: "Shrinks empirical covariance toward constant-correlation target to ensure invertibility.",                    requiredInputs: ["covMatrix", "corrMatrix"],                      optionalInputs: ["shrinkageIntensity"],         outputMetrics: ["shrunkCovMatrix", "shrinkageIntensity"],                                            methodology: "Σ_shrunk = δ·F + (1−δ)·S.",                                                                                   dependencies: ["cov.sample"],                hasRunner: true,  action: null },
+    // ── Optimization ─────────────────────────────────────────────────────────
+    { modelId: "opt.min_variance",    name: "Global Minimum Variance Optimizer",    category: "optimization", tier: "MVP",     status: "PRODUCTION",    description: "Solves for weights minimizing portfolio variance under long-only regulatory constraints.",                     requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility"],                                                   methodology: "argmin wᵀΣw s.t. Σw=1, w≥0.",                                                                                 dependencies: ["cov.sample"],                hasRunner: true,  action: "mpt" },
+    { modelId: "opt.max_sharpe",      name: "Tangency Portfolio (Max Sharpe)",      category: "optimization", tier: "MVP",     status: "PRODUCTION",    description: "Solves for the tangency portfolio maximizing Sharpe ratio at SARB 7.50% Rf.",                                 requiredInputs: ["expectedReturns", "covMatrix"],                 optionalInputs: ["riskFreeRate", "constraints", "tickers"], outputMetrics: ["weights", "portfolioReturn", "portfolioVolatility", "sharpeRatio"],                   methodology: "argmax (wᵀμ − R_f) / √(wᵀΣw).",                                                                               dependencies: ["cov.sample", "ratio.sharpe"], hasRunner: true,  action: "mpt" },
+    { modelId: "opt.risk_parity",     name: "Equal Risk Contribution (Risk Parity)", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Solves for allocations where each asset contributes identically to portfolio volatility.",                    requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "pctRiskContributions"],                           methodology: "Equal Risk Contribution: CTR_i = CTR_j ∀i,j.",                                                                 dependencies: ["cov.sample", "port.risk_contrib"], hasRunner: true, action: null },
+    { modelId: "opt.max_diversification", name: "Maximum Diversification Optimizer", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",   description: "Maximizes the Choueifaty Diversification Ratio (weighted vol / portfolio vol).",                              requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "diversificationRatio"],                           methodology: "argmax (wᵀσ) / √(wᵀΣw).",                                                                                      dependencies: ["cov.sample"],                hasRunner: true,  action: null },
+    // ── Experimental ─────────────────────────────────────────────────────────
+    { modelId: "opt.black_litterman", name: "Black-Litterman Asset Allocation",     category: "optimization", tier: "PHASE 3", status: "EXPERIMENTAL",  description: "Bayesian combination of market equilibrium expected returns with investor views and confidence intervals.",   requiredInputs: ["marketEquilibriumReturns", "covMatrix", "views", "viewConfidences"], optionalInputs: [], outputMetrics: ["posteriorReturns", "posteriorWeights"],               methodology: "μ_BL = [(τΣ)⁻¹ + PᵀΩ⁻¹P]⁻¹[(τΣ)⁻¹Π + PᵀΩ⁻¹Q].",                                                            dependencies: ["cov.sample"],                hasRunner: true,  action: "black-litterman" },
+    { modelId: "opt.hrp",             name: "Hierarchical Risk Parity (HRP)",       category: "optimization", tier: "PHASE 3", status: "EXPERIMENTAL",  description: "Tree-clustering covariance allocation bypassing matrix inversion using quasi-diagonalization.",               requiredInputs: ["covMatrix"],                                    optionalInputs: [],                             outputMetrics: [],                                                                                   methodology: "Hierarchical clustering + bisection-based weight allocation from correlation structure.",                         dependencies: ["cov.sample"],                hasRunner: false, action: null },
+    // ── Research ─────────────────────────────────────────────────────────────
+    { modelId: "research.garch",      name: "GARCH(1,1) Volatility Forecasting",    category: "research",     tier: "ADVANCED", status: "RESEARCH",     description: "Generalized autoregressive conditional heteroskedasticity modeling time-varying volatility clustering.",       requiredInputs: ["returns"],                                      optionalInputs: [],                             outputMetrics: [],                                                                                   methodology: "σ²_t = ω + α·ε²_{t-1} + β·σ²_{t-1}.",                                                                        dependencies: ["risk.volatility"],           hasRunner: false, action: null },
+    { modelId: "research.hmm",        name: "Hidden Markov Model Regime Detection", category: "research",     tier: "ADVANCED", status: "RESEARCH",     description: "Latent state market regime identification (Bull/Bear/Crisis/High-Vol) with transition matrix.",              requiredInputs: ["returns", "volatility"],                        optionalInputs: [],                             outputMetrics: [],                                                                                   methodology: "EM algorithm estimating emission & transition probabilities over latent market states.",                          dependencies: ["risk.volatility"],           hasRunner: false, action: null },
+];
+
+const QUANT_CATEGORY_META = {
+    all:          { label: "All Models",  icon: "layout-grid",   color: "#00f2fe",  count: () => QUANT_MODEL_CATALOG.length },
+    performance:  { label: "Performance", icon: "trending-up",   color: "#00f2fe" },
+    risk:         { label: "Risk",         icon: "shield-alert",  color: "#ef4444" },
+    ratios:       { label: "Ratios",       icon: "bar-chart-2",   color: "#f59e0b" },
+    portfolio:    { label: "Portfolio",    icon: "pie-chart",     color: "#a855f7" },
+    covariance:   { label: "Covariance",  icon: "grid",          color: "#34d399" },
+    optimization: { label: "Optimization", icon: "sliders",      color: "#3b82f6" },
+    research:     { label: "R&D / Exp.",   icon: "flask-conical", color: "#64748b" },
+};
+
+function _quantCategoryColor(cat) {
+    const m = QUANT_CATEGORY_META[cat];
+    return m ? m.color : "#00f2fe";
+}
+
+function _quantTierBadgeStyle(tier) {
+    if (tier === "MVP") return "background:rgba(0,242,254,0.12);color:#00f2fe;border:1px solid rgba(0,242,254,0.3);";
+    if (tier === "PHASE 2") return "background:rgba(245,158,11,0.12);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);";
+    if (tier === "PHASE 3") return "background:rgba(168,85,247,0.12);color:#c084fc;border:1px solid rgba(168,85,247,0.3);";
+    if (tier === "ADVANCED") return "background:rgba(168,85,247,0.12);color:#c084fc;border:1px solid rgba(168,85,247,0.3);";
+    return "background:rgba(100,116,139,0.12);color:#94a3b8;border:1px solid rgba(100,116,139,0.3);";
+}
+
+function _quantStatusStyle(status) {
+    if (status === "PRODUCTION")  return "background:rgba(16,185,129,0.12);color:#34d399;border:1px solid rgba(16,185,129,0.3);";
+    if (status === "EXPERIMENTAL") return "background:rgba(245,158,11,0.12);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);";
+    return "background:rgba(100,116,139,0.12);color:#94a3b8;border:1px solid rgba(100,116,139,0.3);";
+}
 
 /**
  * Initialize all TOOLS views
@@ -48,10 +122,21 @@ export function renderBacktesterView() {
     
     // Check if user has active custom allocations and activeBacktestAllocations is empty
     if (!activeBacktestAllocations || Object.keys(activeBacktestAllocations).length === 0) {
-        if (state.customAllocations && Object.keys(state.customAllocations).length > 0) {
+        if (state.customAllocations && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0) {
             activeBacktestAllocations = { ...state.customAllocations };
         } else {
-            activeBacktestAllocations = { "STX40": 30, "STX500": 30, "STXWDM": 20, "GLD": 20 };
+            try {
+                const sess = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("jse_etf_session_custom_allocations") : null;
+                if (sess) {
+                    const parsed = JSON.parse(sess);
+                    if (parsed && typeof parsed === "object" && Object.keys(parsed).filter(t => (parsed[t] || 0) > 0).length > 0) {
+                        activeBacktestAllocations = parsed;
+                    }
+                }
+            } catch (e) {}
+            if (!activeBacktestAllocations) {
+                activeBacktestAllocations = { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+            }
         }
     }
 
@@ -1289,88 +1374,334 @@ export function renderAdvancedQuantView() {
         return renderSubMonteCarlo(container);
     }
 
-    // Default: Master Landing Hub
+    // Default: Full Model Catalog Hub
+    _renderQuantCatalogHub(container);
+}
+
+function _renderQuantCatalogHub(container) {
+    // ── Stats ──────────────────────────────────────────────────────────────
+    const total        = QUANT_MODEL_CATALOG.length;
+    const production   = QUANT_MODEL_CATALOG.filter(m => m.status === "PRODUCTION").length;
+    const experimental = QUANT_MODEL_CATALOG.filter(m => m.status === "EXPERIMENTAL").length;
+    const research     = QUANT_MODEL_CATALOG.filter(m => m.status === "RESEARCH").length;
+
+    // ── Filtered models ───────────────────────────────────────────────────
+    const visibleModels = activeQuantCategory === "all"
+        ? QUANT_MODEL_CATALOG
+        : activeQuantCategory === "research"
+            ? QUANT_MODEL_CATALOG.filter(m => m.status === "EXPERIMENTAL" || m.status === "RESEARCH")
+            : QUANT_MODEL_CATALOG.filter(m => m.category === activeQuantCategory);
+
+    // ── Category tabs html ────────────────────────────────────────────────
+    const catCounts = {};
+    QUANT_MODEL_CATALOG.forEach(m => {
+        const key = (m.status === "EXPERIMENTAL" || m.status === "RESEARCH") ? "research" : m.category;
+        catCounts[key] = (catCounts[key] || 0) + 1;
+    });
+    catCounts["all"] = total;
+
+    const tabsHtml = Object.entries(QUANT_CATEGORY_META).map(([key, meta]) => {
+        const isActive = activeQuantCategory === key;
+        const col = meta.color;
+        const cnt = catCounts[key] || 0;
+        const activeStyle = isActive
+            ? `background:${col}18;border:1px solid ${col}55;color:${col};box-shadow:0 0 12px ${col}22;`
+            : `background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);color:var(--text-muted);`;
+        return `<button type="button" class="qcat-tab" data-cat="${key}" style="padding:7px 14px;font-size:11px;font-weight:700;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.18s;white-space:nowrap;font-family:inherit;${activeStyle}">
+            <i data-lucide="${meta.icon}" style="width:13px;height:13px;flex-shrink:0;"></i>
+            ${meta.label}
+            <span style="font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:10px;background:rgba(255,255,255,0.08);color:var(--text-muted);">${cnt}</span>
+        </button>`;
+    }).join("");
+
+    // ── Model cards html ──────────────────────────────────────────────────
+    const cardsHtml = visibleModels.map(m => {
+        const col        = _quantCategoryColor(m.status === "EXPERIMENTAL" || m.status === "RESEARCH" ? "research" : m.category);
+        const tierStyle  = _quantTierBadgeStyle(m.tier);
+        const statStyle  = _quantStatusStyle(m.status);
+        const isLive     = m.status === "PRODUCTION" && m.hasRunner;
+        const isExp      = m.status === "EXPERIMENTAL";
+        const isResearch = m.status === "RESEARCH";
+
+        const inputsHtml = m.requiredInputs.slice(0, 3).map(i =>
+            `<span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.06);color:var(--text-muted);font-family:monospace;">${i}</span>`
+        ).join("") + (m.requiredInputs.length > 3 ? `<span style="font-size:9px;color:var(--text-muted);">+${m.requiredInputs.length - 3} more</span>` : "");
+
+        const outputsHtml = (m.outputMetrics || []).slice(0, 3).map(o =>
+            `<span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:${col}18;color:${col};font-family:monospace;">${o}</span>`
+        ).join("") + ((m.outputMetrics || []).length > 3 ? `<span style="font-size:9px;color:var(--text-muted);">+${(m.outputMetrics||[]).length - 3} more</span>` : "");
+
+        const depsHtml = m.dependencies.length
+            ? m.dependencies.map(d => `<span style="font-size:8.5px;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,0.05);color:var(--text-muted);font-family:monospace;">${d}</span>`).join("")
+            : `<span style="font-size:8.5px;color:var(--text-muted);">None</span>`;
+
+        // Action button
+        let actionBtn = "";
+        if (isResearch) {
+            actionBtn = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#64748b;padding:6px 12px;border:1px dashed rgba(100,116,139,0.35);border-radius:6px;">
+                <i data-lucide="flask-conical" style="width:11px;height:11px;"></i> Research Roadmap
+            </span>`;
+        } else if (isExp && !m.action) {
+            actionBtn = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#f59e0b;padding:6px 12px;border:1px dashed rgba(245,158,11,0.35);border-radius:6px;">
+                <i data-lucide="construction" style="width:11px;height:11px;"></i> Coming Soon
+            </span>`;
+        } else if (m.action) {
+            const btnCol = isExp ? "#c084fc" : col;
+            actionBtn = `<button type="button" class="qmodel-open-btn" data-action="${m.action}" style="padding:6px 13px;background:${btnCol}18;border:1px solid ${btnCol}44;color:${btnCol};border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;font-family:inherit;">
+                <i data-lucide="zap" style="width:11px;height:11px;"></i> Open Model
+            </button>`;
+        } else {
+            actionBtn = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#34d399;padding:6px 12px;border:1px solid rgba(52,211,153,0.2);border-radius:6px;background:rgba(52,211,153,0.06);">
+                <i data-lucide="cpu" style="width:11px;height:11px;"></i> API Ready
+            </span>`;
+        }
+
+        return `<div class="qmodel-card glass-box" data-model-id="${m.modelId}" style="padding:0;border-radius:10px;transition:all 0.2s;border:1px solid var(--border-color);overflow:hidden;display:flex;flex-direction:column;">
+            <!-- Colour strip -->
+            <div style="height:3px;background:linear-gradient(90deg,${col},${col}44);"></div>
+            <div style="padding:16px;flex:1;display:flex;flex-direction:column;gap:10px;">
+                <!-- Header row -->
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-size:8.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:${col};margin-bottom:3px;font-family:monospace;">${m.modelId}</div>
+                        <div style="font-size:13px;font-weight:800;color:var(--text-primary);line-height:1.25;">${m.name}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex-shrink:0;">
+                        <span style="font-size:8.5px;font-weight:800;padding:2px 7px;border-radius:10px;white-space:nowrap;${tierStyle}">${m.tier}</span>
+                        <span style="font-size:8px;font-weight:700;padding:1px 6px;border-radius:10px;white-space:nowrap;${statStyle}">${m.status}</span>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <p style="margin:0;font-size:11px;color:var(--text-secondary);line-height:1.5;flex:1;">${m.description}</p>
+
+                <!-- Formula -->
+                <div style="padding:7px 10px;background:rgba(0,0,0,0.25);border-radius:6px;border:1px solid rgba(255,255,255,0.06);">
+                    <div style="font-size:8px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:3px;letter-spacing:0.5px;">Formula</div>
+                    <div style="font-size:10.5px;font-family:monospace;color:${col};line-height:1.4;word-break:break-all;">${m.methodology}</div>
+                </div>
+
+                <!-- Inputs / Outputs -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div>
+                        <div style="font-size:8px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;letter-spacing:0.5px;">Required Inputs</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:3px;">${inputsHtml || '<span style="font-size:9px;color:var(--text-muted);">—</span>'}</div>
+                    </div>
+                    <div>
+                        <div style="font-size:8px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;letter-spacing:0.5px;">Output Metrics</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:3px;">${outputsHtml || '<span style="font-size:9px;color:var(--text-muted);">TBD</span>'}</div>
+                    </div>
+                </div>
+
+                <!-- Dependencies -->
+                ${m.dependencies.length ? `<div>
+                    <div style="font-size:8px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:3px;letter-spacing:0.5px;">Depends On</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:3px;">${depsHtml}</div>
+                </div>` : ""}
+
+                <!-- Actions -->
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05);">
+                    ${actionBtn}
+                    <button type="button" class="qmodel-detail-btn" data-model-id="${m.modelId}" style="padding:5px 10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:var(--text-muted);border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all 0.2s;font-family:inherit;">
+                        <i data-lucide="info" style="width:10px;height:10px;"></i> Details
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    }).join("");
+
+    // ── Render ────────────────────────────────────────────────────────────
     container.innerHTML = `
-        <!-- Header -->
-        <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
-            <div class="panel-title-group">
-                <i data-lucide="cpu" class="panel-title-icon" style="color: var(--accent);"></i>
-                <div>
-                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Advanced Quantitative Models</h2>
-                    <span style="font-size: 11px; color: var(--text-secondary);">Expert quantitative workspace housing Modern Portfolio Theory, Bayesian Black-Litterman, and correlation engines</span>
+        <style>
+            .qcat-tab:hover { opacity:0.85; transform:translateY(-1px); }
+            .qmodel-card:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(0,0,0,0.35); border-color:rgba(255,255,255,0.12) !important; }
+            .qmodel-open-btn:hover { opacity:0.85; transform:translateY(-1px); }
+            .qmodel-detail-btn:hover { background:rgba(255,255,255,0.08); color:var(--text-primary); }
+        </style>
+
+        <!-- Page Header -->
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;">
+            <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+                    <i data-lucide="cpu" style="width:22px;height:22px;color:var(--accent);"></i>
+                    <h2 style="margin:0;font-size:17px;font-weight:800;color:var(--text-primary);">Advanced Quantitative Models</h2>
+                </div>
+                <p style="margin:0;font-size:11.5px;color:var(--text-secondary);max-width:540px;">Institutional-grade deterministic calculation engine — 29 registered models across performance, risk, ratios, portfolio, covariance, and optimization.</p>
+            </div>
+            <!-- Stats strip -->
+            <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;flex-wrap:wrap;">
+                <div style="text-align:center;padding:8px 14px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);border-radius:8px;">
+                    <div style="font-size:18px;font-weight:900;color:#34d399;line-height:1;">${production}</div>
+                    <div style="font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:2px;">Production</div>
+                </div>
+                <div style="text-align:center;padding:8px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:8px;">
+                    <div style="font-size:18px;font-weight:900;color:#f59e0b;line-height:1;">${experimental}</div>
+                    <div style="font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:2px;">Experimental</div>
+                </div>
+                <div style="text-align:center;padding:8px 14px;background:rgba(100,116,139,0.08);border:1px solid rgba(100,116,139,0.2);border-radius:8px;">
+                    <div style="font-size:18px;font-weight:900;color:#94a3b8;line-height:1;">${research}</div>
+                    <div style="font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:2px;">Research</div>
+                </div>
+                <div style="text-align:center;padding:8px 14px;background:rgba(0,242,254,0.08);border:1px solid rgba(0,242,254,0.2);border-radius:8px;">
+                    <div style="font-size:18px;font-weight:900;color:var(--accent);line-height:1;">${total}</div>
+                    <div style="font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:2px;">Total</div>
                 </div>
             </div>
         </div>
 
-        <!-- 5 Master Model Cards Grid -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-            
-            <!-- Card 1: Modern Portfolio Theory -->
-            <div class="glass-box quant-model-card" data-model="mpt" style="padding: 20px; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <i data-lucide="activity" style="width: 22px; height: 22px; color: #00f2fe;"></i>
-                    <span class="badge" style="background: rgba(0,242,254,0.1); color: #00f2fe; font-size: 10px; font-weight: 800;">Markowitz Engine</span>
-                </div>
-                <h3 style="margin: 0 0 6px 0; font-size: 14px; font-weight: 800; color: #fff;">Modern Portfolio Theory (MPT)</h3>
-                <p style="margin: 0 0 14px 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
-                    Mean-variance asset optimization solving for the tangency portfolio and capital allocation line (CAL).
-                </p>
-                <button type="button" style="padding: 6px 12px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
-                    Open MPT Engine &rarr;
-                </button>
-            </div>
+        <!-- Category Tabs -->
+        <div id="qcat-tab-bar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border-color);">
+            ${tabsHtml}
+        </div>
 
-            <!-- Card 2: Black-Litterman -->
-            <div class="glass-box quant-model-card" data-model="black-litterman" style="padding: 20px; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <i data-lucide="sparkles" style="width: 22px; height: 22px; color: #a855f7;"></i>
-                    <span class="badge" style="background: rgba(168,85,247,0.1); color: #d8b4fe; font-size: 10px; font-weight: 800;">Bayesian Updating</span>
-                </div>
-                <h3 style="margin: 0 0 6px 0; font-size: 14px; font-weight: 800; color: #fff;">Black-Litterman Bayesian Model</h3>
-                <p style="margin: 0 0 14px 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
-                    Blends reverse-engineered market equilibrium priors with custom investor subjective views and confidence matrices.
-                </p>
-                <button type="button" style="padding: 6px 12px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
-                    Open Black-Litterman &rarr;
-                </button>
+        <!-- Category heading -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                ${activeQuantCategory === "all" ? "All Models" : QUANT_CATEGORY_META[activeQuantCategory]?.label || activeQuantCategory}
+                <span style="color:var(--accent);margin-left:6px;">(${visibleModels.length})</span>
             </div>
+        </div>
 
-            <!-- Card 3: Correlation Matrix -->
-            <div class="glass-box quant-model-card" data-model="correlation" style="padding: 20px; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <i data-lucide="grid" style="width: 22px; height: 22px; color: #34d399;"></i>
-                    <span class="badge" style="background: rgba(16,185,129,0.1); color: #34d399; font-size: 10px; font-weight: 800;">Pearson Heatmap</span>
-                </div>
-                <h3 style="margin: 0 0 6px 0; font-size: 14px; font-weight: 800; color: #fff;">Cross-Asset Correlation Matrix</h3>
-                <p style="margin: 0 0 14px 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
-                    Evaluates co-movement coefficients (r) between ETF price series to identify low-correlation hedging pairs.
-                </p>
-                <button type="button" style="padding: 6px 12px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #34d399; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
-                    Open Correlation Matrix &rarr;
-                </button>
-            </div>
+        <!-- Model Card Grid -->
+        <div id="qmodel-card-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+            ${cardsHtml}
+        </div>
 
-            <!-- Card 4: Monte Carlo -->
-            <div class="glass-box quant-model-card" data-model="monte-carlo" style="padding: 20px; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <i data-lucide="shuffle" style="width: 22px; height: 22px; color: #f59e0b;"></i>
-                    <span class="badge" style="background: rgba(245,158,11,0.1); color: #f59e0b; font-size: 10px; font-weight: 800;">1,000 Scenarios</span>
-                </div>
-                <h3 style="margin: 0 0 6px 0; font-size: 14px; font-weight: 800; color: #fff;">Monte Carlo Simulation</h3>
-                <p style="margin: 0 0 14px 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
-                    Simulates 1,000 stochastic future paths and plots 10th, 50th, and 90th percentile wealth distribution outcomes.
-                </p>
-                <button type="button" style="padding: 6px 12px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
-                    Open Monte Carlo &rarr;
-                </button>
-            </div>
-
+        <!-- Engine Info Footer -->
+        <div style="margin-top:20px;padding:12px 16px;background:rgba(0,242,254,0.03);border:1px solid rgba(0,242,254,0.1);border-radius:8px;display:flex;align-items:center;gap:10px;">
+            <i data-lucide="info" style="width:14px;height:14px;color:var(--accent);flex-shrink:0;"></i>
+            <span style="font-size:10.5px;color:var(--text-muted);line-height:1.5;">
+                <strong style="color:var(--text-secondary);">Quant Engine v1.0</strong> — All production models are deterministic, institutional-grade calculation routines. Models marked <em>API Ready</em> are invoked programmatically by the Optimizer, Backtester, Analytics, and X-Ray tools. Experimental and Research entries are registered in the model catalog but do not yet have runner functions.
+            </span>
         </div>
     `;
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-    attachQuantLandingListeners();
+    // ── Category tab listeners ────────────────────────────────────────────
+    container.querySelectorAll(".qcat-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeQuantCategory = btn.dataset.cat;
+            _renderQuantCatalogHub(container);
+        });
+    });
+
+    // ── Open model action buttons ─────────────────────────────────────────
+    container.querySelectorAll(".qmodel-open-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const action = btn.dataset.action;
+            if (action === "mpt") {
+                // Navigate to Efficient Frontier tab
+                const frontierTab = document.querySelector('.nav-tab[data-tab="frontier"]');
+                if (frontierTab) frontierTab.click();
+            } else if (action === "black-litterman" || action === "correlation" || action === "monte-carlo") {
+                activeQuantSubTool = action;
+                renderAdvancedQuantView();
+            }
+        });
+    });
+
+    // ── Detail drawer buttons ─────────────────────────────────────────────
+    container.querySelectorAll(".qmodel-detail-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const modelId = btn.dataset.modelId;
+            _openQuantModelDetailDrawer(modelId);
+        });
+    });
+}
+
+function _openQuantModelDetailDrawer(modelId) {
+    const model = QUANT_MODEL_CATALOG.find(m => m.modelId === modelId);
+    if (!model) return;
+
+    const col       = _quantCategoryColor(model.status === "EXPERIMENTAL" || model.status === "RESEARCH" ? "research" : model.category);
+    const tierStyle = _quantTierBadgeStyle(model.tier);
+    const statStyle = _quantStatusStyle(model.status);
+
+    const inputsHtml = model.requiredInputs.map(i =>
+        `<li><code style="background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:3px;font-size:11px;">${i}</code> <span style="font-size:10px;color:var(--text-muted);">required</span></li>`
+    ).join("") + (model.optionalInputs || []).map(i =>
+        `<li><code style="background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:3px;font-size:11px;">${i}</code> <span style="font-size:10px;color:var(--text-muted);">optional</span></li>`
+    ).join("");
+
+    const outputsHtml = (model.outputMetrics || []).map(o =>
+        `<li><code style="background:${col}14;color:${col};padding:1px 5px;border-radius:3px;font-size:11px;">${o}</code></li>`
+    ).join("") || "<li style='color:var(--text-muted);font-size:11px;'>To be determined</li>";
+
+    const depsHtml = model.dependencies.length
+        ? model.dependencies.map(d => `<code style="background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:3px;font-size:11px;">${d}</code>`).join("  ")
+        : `<span style="font-size:11px;color:var(--text-muted);">None</span>`;
+
+    const drawerContent = document.getElementById("help-drawer-content");
+    if (drawerContent) {
+        drawerContent.innerHTML = `
+            <div style="border-left:3px solid ${col};padding-left:14px;margin-bottom:18px;">
+                <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:${col};margin-bottom:4px;font-family:monospace;">${model.modelId}</div>
+                <h3 style="margin:0 0 6px 0;font-size:17px;font-weight:800;color:var(--text-primary);">${model.name}</h3>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                    <span style="font-size:9px;font-weight:800;padding:2px 8px;border-radius:10px;${tierStyle}">${model.tier}</span>
+                    <span style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;${statStyle}">${model.status}</span>
+                    <span style="font-size:10px;color:var(--text-muted);">${model.category.toUpperCase()}</span>
+                </div>
+            </div>
+
+            <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.6;margin-bottom:20px;">${model.description}</p>
+
+            <div style="padding:12px 14px;background:rgba(0,0,0,0.3);border-radius:8px;border:1px solid rgba(255,255,255,0.07);margin-bottom:20px;">
+                <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:${col};margin-bottom:6px;">Methodology / Formula</div>
+                <div style="font-size:12px;font-family:monospace;color:${col};line-height:1.6;">${model.methodology}</div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+                <div>
+                    <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px;">Inputs</div>
+                    <ul style="margin:0;padding-left:16px;list-style:disc;display:flex;flex-direction:column;gap:5px;">${inputsHtml}</ul>
+                </div>
+                <div>
+                    <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px;">Output Metrics</div>
+                    <ul style="margin:0;padding-left:16px;list-style:disc;display:flex;flex-direction:column;gap:5px;">${outputsHtml}</ul>
+                </div>
+            </div>
+
+            <div style="margin-bottom:20px;">
+                <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px;">Model Dependencies</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">${depsHtml}</div>
+            </div>
+
+            <div style="padding:10px 14px;background:rgba(0,242,254,0.04);border:1px solid rgba(0,242,254,0.12);border-radius:6px;font-size:10.5px;color:var(--text-muted);line-height:1.5;">
+                <strong style="color:var(--text-secondary);">Runner Status:</strong>
+                ${model.hasRunner
+                    ? `<span style="color:#34d399;font-weight:700;">✓ Runner instantiated</span> — callable via <code style="font-size:10px;">QuantRegistry.executeModel("${model.modelId}", inputs)</code>`
+                    : `<span style="color:#f59e0b;font-weight:700;">⏳ No runner yet</span> — catalog entry only. Runner will be implemented in a future release.`
+                }
+            </div>
+        `;
+    }
+
+    const drawer = document.getElementById("help-drawer");
+    const backdrop = document.getElementById("help-drawer-backdrop");
+    if (drawer) drawer.classList.remove("hide");
+    if (backdrop) backdrop.classList.remove("hide");
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+    // Wire close button
+    const closeBtn = document.getElementById("btn-close-help-drawer");
+    if (closeBtn) {
+        const closeHandler = () => {
+            if (drawer) drawer.classList.add("hide");
+            if (backdrop) backdrop.classList.add("hide");
+            closeBtn.removeEventListener("click", closeHandler);
+        };
+        closeBtn.addEventListener("click", closeHandler);
+    }
+    if (backdrop) {
+        const backdropHandler = () => {
+            if (drawer) drawer.classList.add("hide");
+            backdrop.classList.add("hide");
+            backdrop.removeEventListener("click", backdropHandler);
+        };
+        backdrop.addEventListener("click", backdropHandler);
+    }
 }
 
 function renderSubBlackLitterman(container) {
@@ -2178,6 +2509,130 @@ export const GLOSSARY_TERMS = [
         example: 'The analyzer calculates thousands of portfolio weight permutations to trace the parabolic frontier curve, identifying the Maximum Sharpe (tangency) and Minimum Variance portfolios.',
         relatedTerms: ['Modern Portfolio Theory', 'Sharpe Ratio', 'Covariance'],
         difficulty: 'advanced'
+    },
+    {
+        id: 'black-litterman',
+        term: 'Black-Litterman Model',
+        category: 'quant',
+        shortDesc: 'An institutional asset allocation framework combining market equilibrium with investor subjective views and confidence levels.',
+        definition: 'Devised by Fischer Black and Robert Litterman at Goldman Sachs, this model reverses Mean-Variance Optimization to calculate implied equilibrium market returns, then uses Bayesian mathematics to blend investor specific views with explicit uncertainty confidence levels.',
+        whyItMatters: 'Overcomes the severe instability of traditional Markowitz MPT, which often produces extreme or counter-intuitive portfolio weights due to small input estimation errors.',
+        example: 'An investor holding a neutral JSE Top 40 view specifies that Global Tech (SYG500/SYG4IR) will outperform SA Equities by 4.5% with 70% confidence. The Black-Litterman solver blends these views to produce balanced, diversified target weights.',
+        formula: 'E[R] = [ (τΣ)⁻¹ + P^T Ω⁻¹ P ]⁻¹ [ (τΣ)⁻¹ Π + P^T Ω⁻¹ Q ]',
+        relatedTerms: ['Modern Portfolio Theory', 'Efficient Frontier', 'Covariance'],
+        difficulty: 'advanced'
+    },
+    {
+        id: 'hrp',
+        term: 'Hierarchical Risk Parity (HRP)',
+        category: 'quant',
+        shortDesc: 'A machine-learning graph clustering technique that allocates risk without requiring covariance matrix inversion.',
+        definition: 'Introduced by Marcos López de Prado, HRP organizes the correlation matrix of assets into a hierarchical tree (dendrogram) using machine learning hierarchical clustering. It allocates weights using recursive bisection based purely on cluster variances.',
+        whyItMatters: 'Standard MPT requires inverting a covariance matrix, which produces erratic weights when matrices are ill-conditioned or collinear. HRP never inverts a matrix and is mathematically robust out-of-sample.',
+        example: 'When optimizing a basket of 10 correlated equity and commodity ETFs, HRP clusters similar assets (e.g. STX40 and STXCAP) together first, ensuring they do not crowd out diversifying bond assets.',
+        relatedTerms: ['Modern Portfolio Theory', 'Covariance', 'Correlation Matrix'],
+        difficulty: 'advanced'
+    },
+    {
+        id: 'open-vs-api-models',
+        term: 'Open Solvers vs. API Quant Engines',
+        category: 'quant',
+        shortDesc: 'The architectural distinction between 100% in-browser client-side JS algorithms and server-side quantitative models.',
+        definition: 'In JSE ETF Analyzer, "Open Models" run entirely in your local browser JavaScript engine (solving MPT, HRP, Resampled Frontiers, and Monte Carlo paths in milliseconds with zero server latency or data leakage). "API Models" interface with specialized server-side quantitative backends for heavy computations or external data feeds.',
+        whyItMatters: 'Enables institutional-grade quantitative modeling with zero subscription paywalls, complete client-side data privacy, and instant interactive recalculations when adjusting inputs.',
+        relatedTerms: ['Modern Portfolio Theory', 'Guest Sandbox', 'Black-Litterman Model'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'quant-radar',
+        term: 'Multi-Factor Quant Radars',
+        category: 'quant',
+        shortDesc: 'Multi-dimensional radar visualizations comparing ETF baskets across Risk, Return, Fee Efficiency, Liquidity, and Yield.',
+        definition: 'Quant Radars plot multi-factor scores normalized between 0 and 100 on a polar radar graph. Preset radars allow instant one-click switching between Growth, Income, Defensive, and Global Hedge profiles.',
+        whyItMatters: 'Provides an immediate geometric fingerprint of an ETF or portfolio across 5 essential dimensions rather than relying on a single isolated metric.',
+        relatedTerms: ['Sharpe Ratio', 'TER', 'Dividend / Distribution Yield'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'thematic-baskets',
+        term: 'Thematic Baskets & Sector Tilts',
+        category: 'portfolio',
+        shortDesc: 'Curated ETF collections grouped around macroeconomic megatrends, dividend income, gold hedges, or defensive stability.',
+        definition: 'Thematic baskets enable investors to express structural investment views without picking individual stocks. On JSE ETF Analyzer, themes include JSE Market Leaders, Global Tech & Growth, High Dividend Yield, Defensive & Fixed Income, Gold & Rand Hedges, and ESG Factor Baskets.',
+        whyItMatters: 'Allows macro-driven portfolio construction with balanced diversification across underlying asset drivers.',
+        relatedTerms: ['Asset Allocation', 'Diversification', 'ETF Basics'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'portfolio-xray',
+        term: 'Portfolio X-Ray (Look-Through)',
+        category: 'portfolio',
+        shortDesc: 'Deep constituent look-through analysis revealing actual underlying company holdings across multiple ETFs.',
+        definition: 'Portfolio X-Ray breaks down the opaque shell of ETFs to calculate your aggregated exposure to underlying companies (e.g. Naspers, Prosus, FirstRand, Gold Fields) and sectors.',
+        whyItMatters: 'Prevents unintentional mega-cap concentration where holding 3 different ETFs results in 40%+ of your money concentrated in just 2 underlying companies.',
+        relatedTerms: ['Diversification', 'Asset Allocation', 'Correlation Matrix'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'eod-settlement',
+        term: 'JSE Daily Close (EOD) Settlement',
+        category: 'performance',
+        shortDesc: 'Official End-Of-Day market closing prices determined during the JSE closing auction at 17:00 SAST.',
+        definition: 'JSE ETF Analyzer market data and tickers reflect official End-Of-Day (EOD) daily close settlement prices rather than tick-by-tick real-time streaming prices. Daily settlement prices are verified against official exchange closing runs.',
+        whyItMatters: 'EOD settlement feeds eliminate intra-day bid-ask noise and quote flicker, providing the cleanest, most reliable data foundation for multi-year historical backtesting and MPT optimization.',
+        relatedTerms: ['CAGR', 'Total Return', 'Backtesting'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'drip',
+        term: 'DRIP (Dividend Reinvestment Plan)',
+        category: 'performance',
+        shortDesc: 'The automated reinvestment of cash dividends to purchase additional ETF units, compounding wealth over time.',
+        definition: 'A strategy where cash distributions from ETFs are immediately used to acquire fractional or whole units of the paying ETF rather than paid out as cash.',
+        whyItMatters: 'DRIP harnesses exponential compounding. Over a 20-year horizon, reinvested dividends can contribute over 40% of total portfolio returns.',
+        relatedTerms: ['Total Return', 'Compounding', 'Dividend / Distribution Yield'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'top10-report',
+        term: 'Top 10 Performing ETFs Report',
+        category: 'performance',
+        shortDesc: 'A multi-horizon rankings leaderboard in the Command Centre comparing top JSE funds across 1Y, 3Y, and 5Y periods.',
+        definition: 'The Top 10 Performing ETFs Report ranks funds across the entire JSE universe based on verified End-Of-Day data. It includes toggles for Net vs. Gross TER returns, ZAR vs. USD currency adjustments, and asset class filtering.',
+        whyItMatters: 'Provides instant clarity on market leadership and momentum over short-term (1Y) and long-term (3Y/5Y) market cycles.',
+        relatedTerms: ['CAGR', 'Total Return', 'TER'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'performance-pulse-grid',
+        term: 'ETF Performance Pulse Grid',
+        category: 'performance',
+        shortDesc: 'An interactive 12-month return heatmap and momentum matrix embedded in the ETF Explorer.',
+        definition: 'The Performance Pulse Grid visualizes month-by-month return color-coded tiles (red to green) for every JSE ETF, highlighting continuous green/red momentum streaks and top gainers/losers with 12M, 6M, and 3M period filters.',
+        whyItMatters: 'Enables quick visual pattern recognition of market rotations and sector momentum without scanning raw tabular figures.',
+        relatedTerms: ['ETF Explorer', 'Volatility', 'Total Return'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'currency-score-report',
+        term: 'ETF Intelligence & Currency Score Report',
+        category: 'portfolio',
+        shortDesc: 'A specialized intelligence table in Currencies & Indexes mapping ETF currency exposure and 9-pillar Universal Quality Scores.',
+        definition: 'Categorizes JSE ETFs into explicit currency risk classifications (ZAR Domestic, USD Hard Currency, EUR, and Gold Bullion Hedge) and scores each fund from 0 to 100 on multi-factor investment quality.',
+        whyItMatters: 'Vital for South African investors managing Rand depreciation risk and understanding how currency hedging impacts offshore returns.',
+        relatedTerms: ['Universal Quality Score', 'Asset Allocation', 'Diversification'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'universal-quality-score',
+        term: 'Universal Quality Score (0–100)',
+        category: 'quant',
+        shortDesc: 'A composite 9-pillar quantitative rating evaluating an ETF\'s returns, risk efficiency, cost, liquidity, and asset size.',
+        definition: 'A 0–100 percentile-ranked rating that synthesizes 1Y/3Y returns, Sharpe ratio, volatility, maximum drawdown, Total Expense Ratio (TER), tracking error, daily trading volume, and assets under management (AUM).',
+        whyItMatters: 'Provides a single standardized quality benchmark to evaluate whether an ETF justifies its fee drag and risk profile.',
+        formula: 'Score = Σ (w_i × Pillar_i), Score ∈ [0, 100]',
+        relatedTerms: ['ETF Intelligence & Currency Score Report', 'Sharpe Ratio', 'TER'],
+        difficulty: 'advanced'
     }
 ];
 
@@ -2270,18 +2725,98 @@ export const CORE_BASICS = [
             <h4>The Efficient Frontier</h4>
             <p>The Efficient Frontier represents the set of all portfolios that offer the maximum possible expected return for a given level of risk. Any portfolio that lies below the frontier curve is inefficient because a different weighting combination could achieve higher returns with the exact same risk.</p>
         `
+    },
+    {
+        id: 'basics-quant-hub',
+        title: 'Advanced Quant Models & Solvers',
+        subtitle: 'Understanding Black-Litterman, HRP, and In-Browser Solvers',
+        icon: 'binary',
+        color: '#38bdf8',
+        summary: 'Discover how institutional algorithms solve portfolio allocation using client-side JavaScript solvers with zero latency.',
+        readTime: '6 min read',
+        level: 'advanced',
+        content: `
+            <h3>Beyond Traditional Mean-Variance Optimization</h3>
+            <p>Traditional Markowitz optimization relies heavily on historical sample means and covariances, which often causes extreme, concentrated portfolios due to small input errors ("error maximizers").</p>
+            <h4>Modern Quantitative Breakthroughs</h4>
+            <ul>
+                <li><strong>Black-Litterman:</strong> Blends market equilibrium returns with investor subjective views and confidence levels, producing stable and intuitive asset weights.</li>
+                <li><strong>Hierarchical Risk Parity (HRP):</strong> Uses machine-learning tree clustering to allocate risk without inverting a covariance matrix, remaining robust even with highly correlated assets.</li>
+                <li><strong>Resampled Frontier:</strong> Simulates thousands of plausible return histories to create an averaged frontier that accounts for real-world estimation noise.</li>
+                <li><strong>Monte Carlo with Fat Tails:</strong> Incorporates Student-t distributions to simulate severe market drawdowns and kurtosis spikes that normal bell curves ignore.</li>
+            </ul>
+            <div class="help-highlight-box" style="background:rgba(56,189,248,0.06); border-left:3px solid #38bdf8; padding:10px 14px; border-radius:4px; margin:12px 0;">
+                <strong style="color:#38bdf8;">Open vs API Solvers:</strong> All open models in JSE ETF Analyzer run directly in your browser JavaScript thread. Your allocation data never leaves your computer, and recalculations occur instantaneously.
+            </div>
+        `
+    },
+    {
+        id: 'basics-eod-data',
+        title: 'JSE Market Data & EOD Settlement',
+        subtitle: 'How End-Of-Day closing prices power portfolio analytics',
+        icon: 'clock',
+        color: '#f59e0b',
+        summary: 'Learn why institutional backtesting relies on verified JSE End-Of-Day settlement feeds rather than tick-by-tick streaming.',
+        readTime: '4 min read',
+        level: 'beginner',
+        content: `
+            <h3>End-of-Day (EOD) vs. Real-Time Streaming</h3>
+            <p>All pricing and performance analytics across JSE ETF Analyzer are powered by official <strong>JSE End-Of-Day (EOD)</strong> daily close settlement feeds. Tickers and figures reflect official daily closing prices and are not real-time tick-by-tick streaming feeds.</p>
+            <h4>The 17:00 Closing Auction</h4>
+            <p>Every trading day between 16:50 and 17:00 SAST, the Johannesburg Stock Exchange conducts an uncrossing closing auction to establish the single authoritative closing price for every listed ETF and equity.</p>
+            <h4>Why EOD Feeds are Standard for Quant Modeling</h4>
+            <ul>
+                <li><strong>Zero Bid-Ask Bounce:</strong> Eliminates artificial volatility spikes caused by momentary bid-ask spreads during illiquid intra-day moments.</li>
+                <li><strong>Institutional Comparability:</strong> Ensures identical, synchronized evaluation timestamps across all 143+ funds.</li>
+                <li><strong>Accurate Long-Term Backtesting:</strong> Provides the definitive basis for computing multi-year CAGR, Sharpe ratios, and drawdown curves.</li>
+            </ul>
+        `
     }
 ];
 
 export const FEATURE_GUIDES = [
     {
+        id: 'guide-command',
+        title: 'Command Centre & Top 10 Leaderboard',
+        targetTab: 'dashboard',
+        icon: 'layout-dashboard',
+        videoSrc: 'assets/videos/help_command.webp',
+        audioSrc: 'assets/videos/help_command.mp3',
+        videoDuration: '0:15 Demo',
+        videoTitle: 'Command Centre Executive Briefing & Leaderboard',
+        voice: 'Studio British Male (Ryan • Financial Analyst)',
+        summary: 'Executive market workstation featuring daily morning briefing, macroeconomic regime model, sequential Top 10 Performing ETFs Report (1Y/3Y/5Y), and portfolio health analytics.',
+        screens: [
+            { time: '0:00 - 0:05', startSec: 0, endSec: 5, screen: 'Executive Morning Briefing', transcript: 'Welcome to the JSE ETF Analyzer Command Centre. Here you get an instant executive overview of macroeconomic regimes, market volatility, and live portfolio health.' },
+            { time: '0:05 - 0:11', startSec: 5, endSec: 11, screen: 'Top 10 Leaderboard', transcript: "The Top 10 Leaderboard ranks South Africa's leading ETFs across one-year, three-year, and five-year compounding horizons." },
+            { time: '0:11 - 0:16', startSec: 11, endSec: 16, screen: 'TER Fee & Currency Toggles', transcript: 'You can toggle between Gross and Net returns to evaluate the real impact of total expense ratios, or switch from South African Rand to US Dollars to track currency-adjusted performance.' }
+        ],
+        steps: [
+            'Review the executive Morning Briefing and Macro Regime model for live economic indicators and market sentiment.',
+            'Inspect the sequential Top 10 Performing ETFs Report across 1-Year, 3-Year, and 5-Year time horizons.',
+            'Toggle Net vs Gross returns (deducting TER fee drag) and evaluate ZAR vs USD currency-adjusted performance.',
+            'Filter the Top 10 leaderboard by asset class (Equities, Bonds, Commodities, Cash) and export rankings to CSV.',
+            'Track portfolio vitals: Blended TER fee drag, aggregate dividend yields, Sharpe ratios, and active health alerts.'
+        ]
+    },
+    {
         id: 'guide-guest-portfolio',
         title: 'Guest Portfolio & Cloud Migration',
         targetTab: 'portfolios',
         icon: 'layers',
+        videoSrc: 'assets/videos/help_builder.webp',
+        audioSrc: 'assets/videos/help_builder.mp3',
+        videoDuration: '0:30 Demo',
+        videoTitle: 'Sandbox Portfolio Builder & Zero-Loss Cloud Sync',
+        voice: 'Studio British Male (Ryan • Financial Analyst)',
         summary: 'Build custom ETF portfolios in your browser sandbox without an account, then migrate seamlessly to cloud sync with zero data loss.',
         isInteractiveTutorial: true,
         keywords: ['guest', 'sandbox', 'offline', 'migration', 'save your work', 'without account', 'portfolio builder', 'zero loss', 'convert'],
+        screens: [
+            { time: '0:00 - 0:07', startSec: 0, endSec: 7, screen: 'Browser Sandbox & Sliders', transcript: 'In the Portfolio Builder, build and test custom multi-asset strategies in your local browser sandbox with zero account required.' },
+            { time: '0:07 - 0:16', startSec: 7, endSec: 16, screen: 'Institutional Presets & Math', transcript: 'Select institutional model presets like Aggressive Growth or Global Balanced, or adjust weight sliders to immediately see blended fee drag and projected annual distributions.' },
+            { time: '0:16 - 0:26', startSec: 16, endSec: 26, screen: 'Cloud Vault Migration', transcript: 'When you are ready, use the Cloud Vault sync to save your allocations and backtest results to your private account with zero data loss.' }
+        ],
         steps: [
             'Launch into the Local Sandbox: build and test portfolios directly in browser memory without credentials.',
             'Research and star leading JSE ETFs (e.g., STX40, SYG500, GLD) to your persistent browser watchlist.',
@@ -2292,15 +2827,16 @@ export const FEATURE_GUIDES = [
     },
     {
         id: 'guide-explorer',
-        title: 'ETF Explorer',
+        title: 'ETF Explorer & Performance Pulse',
         targetTab: 'registry',
         icon: 'search',
-        summary: 'Search, filter, and inspect over 142 JSE-listed ETFs across asset classes, issuers, and expense ratios.',
+        summary: 'Search, filter, and inspect over 143 JSE-listed ETFs across three synchronized views: Table View, Visual Grid (Performance Pulse heatmap), and DNA Deep Dive.',
         steps: [
-            'Use the search bar to find any ETF by ticker or fund name (e.g., STX40, SYG500, 10XWORLD).',
-            'Filter by asset class: Domestic Equities, Offshore, Bonds, Commodities, or High Yield.',
-            'Sort columns by TER (Cost), 1-Year Return, 3-Year CAGR, or Dividend Yield to identify leading funds.',
-            'Click any row to open the in-depth ETF details modal showing full historical performance and risk statistics.'
+            'Use the search bar to find any ETF by ticker or fund name (e.g., STX40, SYG500, 10XWORLD), or filter by asset class and issuer.',
+            'Switch seamlessly between three synchronized view modes: Table View (classic metrics), Visual Grid (Pulse heatmap), and DNA Deep Dive (10-factor spider radar).',
+            'In the Visual Grid, analyze monthly return heatmaps across 12M, 6M, and 3M windows with momentum streak counters.',
+            'Review top gainers, bottom laggards, and export custom daily/monthly return datasets directly to CSV.',
+            'Click any ETF card or table row to open the in-depth ETF details modal showing complete historical performance, risk statistics, and constituent holdings.'
         ]
     },
     {
@@ -2308,7 +2844,17 @@ export const FEATURE_GUIDES = [
         title: 'Compare ETFs',
         targetTab: 'compare',
         icon: 'arrow-left-right',
+        videoSrc: 'assets/videos/help_compare.webp',
+        audioSrc: 'assets/videos/help_compare.mp3',
+        videoDuration: '0:25 Demo',
+        videoTitle: 'Head-to-Head Comparative Return Analytics',
+        voice: 'Studio British Male (Ryan • Financial Analyst)',
         summary: 'Compare up to 5 ETFs side-by-side on performance, volatility, expense ratios, and asset overlap.',
+        screens: [
+            { time: '0:00 - 0:07', startSec: 0, endSec: 7, screen: 'Fund Selection & Tickers', transcript: 'The ETF Compare tool lets you benchmark up to five funds side-by-side to understand what actually drives performance differences.' },
+            { time: '0:07 - 0:15', startSec: 7, endSec: 15, screen: 'Normalized Overlay Chart', transcript: 'Inspect normalized performance trajectories across custom date ranges to see how equity, bond, and commodity funds decoupled during market rallies and corrections.' },
+            { time: '0:15 - 0:24', startSec: 15, endSec: 24, screen: 'Fee Drag & Metric Scorecard', transcript: 'Review the comprehensive metric scorecard to evaluate fee drag, historical dividend yields, and maximum drawdowns before committing capital.' }
+        ],
         steps: [
             'Add 2 to 5 ETFs using the ticker selector or directly from the ETF Explorer.',
             'Review side-by-side comparisons of 1M, 3M, 1Y, and 3Y cumulative returns.',
@@ -2321,7 +2867,17 @@ export const FEATURE_GUIDES = [
         title: 'Historical Backtesting',
         targetTab: 'backtester',
         icon: 'history',
+        videoSrc: 'assets/videos/help_backtester.webp',
+        audioSrc: 'assets/videos/help_backtester.mp3',
+        videoDuration: '0:20 Demo',
+        videoTitle: 'Historical Portfolio Backtest & Growth Curve',
+        voice: 'Studio British Male (Ryan • Financial Analyst)',
         summary: 'Simulate how any custom ETF combination would have performed over historical market cycles.',
+        screens: [
+            { time: '0:00 - 0:06', startSec: 0, endSec: 6, screen: 'ETF Selection & Sliders', transcript: 'In the Backtesting Laboratory, configure your custom ETF basket and set target weights using interactive allocation sliders, automatically normalized to one hundred percent.' },
+            { time: '0:06 - 0:12', startSec: 6, endSec: 12, screen: 'Horizon Selection', transcript: 'Choose your simulation horizon, from one year to maximum history. Click any time horizon to immediately calculate compounded capital growth, annual distributions, and maximum drawdowns.' },
+            { time: '0:12 - 0:20', startSec: 12, endSec: 20, screen: 'Equity Growth & Drawdowns', transcript: 'The equity curve and drawdown chart reveal how your strategy weathered past market cycles, reporting your annualized CAGR, volatility, and risk-adjusted Sharpe ratio.' }
+        ],
         steps: [
             'Configure your ETF basket and set allocation weights to equal 100%.',
             'Select your backtest period: 1 Year, 3 Years, 5 Years, or Max Available History.',
@@ -2334,7 +2890,17 @@ export const FEATURE_GUIDES = [
         title: 'Portfolio Builder',
         targetTab: 'portfolios',
         icon: 'briefcase',
+        videoSrc: 'assets/videos/help_builder.webp',
+        audioSrc: 'assets/videos/help_builder.mp3',
+        videoDuration: '0:30 Demo',
+        videoTitle: 'Portfolio Builder & Dynamic Weight Sliders',
+        voice: 'Studio British Male (Ryan • Financial Analyst)',
         summary: 'Create custom portfolios, explore pre-built institutional models, and adjust live allocation weights.',
+        screens: [
+            { time: '0:00 - 0:07', startSec: 0, endSec: 7, screen: 'Browser Sandbox & Sliders', transcript: 'In the Portfolio Builder, build and test custom multi-asset strategies in your local browser sandbox with zero account required.' },
+            { time: '0:07 - 0:16', startSec: 7, endSec: 16, screen: 'Institutional Presets & Math', transcript: 'Select institutional model presets like Aggressive Growth or Global Balanced, or adjust weight sliders to immediately see blended fee drag and projected annual distributions.' },
+            { time: '0:16 - 0:26', startSec: 16, endSec: 26, screen: 'Cloud Vault Migration', transcript: 'When you are ready, use the Cloud Vault sync to save your allocations and backtest results to your private account with zero data loss.' }
+        ],
         steps: [
             'Choose from pre-built models (Aggressive Growth, Balanced Core, Global Income, Capital Preserver) or start from scratch.',
             'Use interactive allocation sliders to adjust percentages in real-time with automatic 100% normalization.',
@@ -2409,15 +2975,143 @@ export const FEATURE_GUIDES = [
     },
     {
         id: 'guide-sens',
-        title: 'SENS & ETF Pulse Grid',
+        title: 'SENS Live Wire & AI Summarizer',
         targetTab: 'sens-feed',
         icon: 'bell',
-        summary: 'Real-time JSE Stock Exchange News Service alerts, corporate actions, and interactive ETF momentum heatmap.',
+        summary: 'Real-time JSE Stock Exchange News Service regulatory disclosures, distribution declarations, and Gemini AI notice summarization.',
         steps: [
-            'Browse official regulatory SENS announcements: dividend declarations, distribution rate announcements, and TER updates.',
-            'Explore the interactive ETF Pulse Grid: visual heatmap showing monthly returns and momentum streaks.',
-            'Switch period views between 3-Month, 6-Month, and 12-Month performance matrices.',
-            'Filter announcements by issuer (Satrix, Sygnia, 10X, CoreShares, 1nvest) or urgency level.'
+            'Monitor the live regulatory wire for official JSE announcements: dividend declarations, distribution payment timetables, and TER updates.',
+            'Filter disclosures by issuer (Satrix, Sygnia, 10X, 1nvest), announcement urgency level, or portfolio-specific holdings.',
+            'Select any announcement card to read the full regulatory notice text directly inside the wire interface.',
+            'Leverage the Gemini AI Notice Summarizer to distill lengthy complex regulatory filings into concise bulleted insights.',
+            'Securely store your own Gemini API key in local browser storage for client-side privacy.'
+        ]
+    },
+    {
+        id: 'guide-quant',
+        title: 'Advanced Quant Hub',
+        targetTab: 'quant',
+        icon: 'cpu',
+        summary: 'Institutional quantitative suite featuring 8 mathematical models: Black-Litterman, HRP, Resampled Frontier, Monte Carlo, GARCH, and factor attribution.',
+        steps: [
+            'Select your model category: Mean-Variance / MPT, Bayesian (Black-Litterman), Machine Learning (HRP), or Volatility Forecasting (GARCH).',
+            'Explore Open Models: run 100% client-side solvers in your browser with zero latency and complete data privacy.',
+            'Toggle between Quant Radars (Income, Growth, Defensive, Global Hedge) to visualize multi-factor strengths.',
+            'Inject custom investor views and confidence intervals into the Black-Litterman engine to compute calibrated implied returns.',
+            'Inspect historical factor loadings (Fama-French Market, Size, Value, Momentum) and Kelly Criterion capital compounding recommendations.'
+        ]
+    },
+    {
+        id: 'guide-xray',
+        title: 'Portfolio X-Ray',
+        targetTab: 'xray',
+        icon: 'scan',
+        summary: 'Look through the ETF wrapper to see the actual underlying company holdings, sector weights, and geographic exposures you own.',
+        steps: [
+            'Load your custom portfolio or select an institutional model to initiate look-through analysis.',
+            'Inspect aggregated Top 10 company exposures (e.g. Naspers, Prosus, Anglo American, FirstRand) across all constituent ETFs.',
+            'Detect hidden sector concentration (e.g. heavy Financials or Mining biases) across seemingly different funds.',
+            'Analyze international look-through exposure to see your true percentage in US, European, and South African equities.'
+        ]
+    },
+    {
+        id: 'guide-overlap',
+        title: 'Overlap & Exposure',
+        targetTab: 'overlap',
+        icon: 'layers',
+        videoSrc: 'assets/videos/help_overlap.webp',
+        audioSrc: 'assets/videos/help_overlap.mp3',
+        videoDuration: '0:20 Demo',
+        videoTitle: 'Look-Through Overlap Matrix & Concentration Diagnostics',
+        voice: 'Studio British Male (Ryan • Financial Analyst)',
+        summary: 'Identify duplicated stocks and common holdings between 2 to 5 JSE ETFs to eliminate unnecessary management fee drag.',
+        screens: [
+            { time: '0:00 - 0:06', startSec: 0, endSec: 6, screen: 'Selecting Candidate ETFs', transcript: 'Many investors unknowingly hold overlapping funds. With the Overlap Matrix, select two or more ETFs to detect duplicated underlying company holdings.' },
+            { time: '0:06 - 0:13', startSec: 6, endSec: 13, screen: 'Overlap Matrix & Score', transcript: 'The engine computes the weighted constituent overlap percentage, warning you if you are paying multiple management fees for identical market exposure.' },
+            { time: '0:13 - 0:21', startSec: 13, endSec: 21, screen: 'Top Duplicated Shares', transcript: 'Drill into the common holdings breakdown to inspect aggregate company concentrations in blue-chip shares like Naspers, Prosus, and Anglo American.' }
+        ],
+        steps: [
+            'Select two or more candidate ETFs you are considering holding simultaneously (e.g. STX40 and STXSWX).',
+            'Review the percentage overlap matrix and common constituent weightings.',
+            'Identify duplicate stock holdings to ensure you are not paying multiple expense ratios for identical market exposure.',
+            'Optimize your fund selection to maximize unique constituent coverage while minimizing redundancy.'
+        ]
+    },
+    {
+        id: 'guide-search-alerts',
+        title: 'Universal Search & Live Alerts',
+        targetTab: 'dashboard',
+        icon: 'search',
+        videoSrc: 'assets/videos/help_search_alerts.webp',
+        audioSrc: 'assets/videos/help_search_alerts.mp3',
+        videoDuration: '0:25 Demo',
+        videoTitle: 'Universal Search & Real-Time Alerts in Action',
+        voice: 'Studio British Male (Ryan • Financial Analyst)',
+        summary: 'Find any ETF, calculation tool, or portfolio action instantly with Ctrl+K, and set real-time price and drift threshold alerts across all menu items.',
+        screens: [
+            { time: '0:00 - 0:06', startSec: 0, endSec: 6, screen: 'Ctrl+K Command Palette', transcript: 'Press Control-K or click the search bar anywhere in the workstation to open the universal Command Palette.' },
+            { time: '0:06 - 0:13', startSec: 6, endSec: 13, screen: 'Instant Search & Navigation', transcript: 'Quickly search across all one hundred and forty-two JSE ETFs, quantitative calculators, and quick action shortcuts.' },
+            { time: '0:13 - 0:22', startSec: 13, endSec: 22, screen: 'Live Price & Drift Alerts', transcript: 'Click the bell icon to configure price breach alerts and portfolio allocation drift warnings, with real-time notification badges updated across the workstation.' }
+        ],
+        steps: [
+            'Press Ctrl+K (or ⌘K) or click the Search bar anywhere in the workstation header or sidebar.',
+            'Type any ETF ticker (e.g. STX40, 10XWORLD), preset strategy, or tool name to navigate instantly.',
+            'Click the Alerts bell icon in the top header or sidebar to open your active alerts console.',
+            'Create custom Price Alerts (e.g. alert when STX40 dips below R70) or Portfolio Drift warnings.',
+            'Monitor real-time alert badges synchronized across the header and sidebar.'
+        ]
+    },
+    {
+        id: 'guide-dividends',
+        title: 'Dividends & DRIP Simulator',
+        targetTab: 'dividends',
+        icon: 'coins',
+        summary: 'Track historical dividend distributions, forecast upcoming payout schedules, and simulate DRIP reinvestment compounding.',
+        steps: [
+            'Browse trailing 12-month distribution rates and payment dates across all dividend-paying JSE ETFs.',
+            'Simulate the DRIP (Dividend Reinvestment Plan) effect on portfolio wealth over 5, 10, and 20 years.',
+            'Filter for high-yielding domestic funds (STXDIV, DIVTRX) vs. offshore growth ETFs.',
+            'View estimated quarterly and annual cash flow projections based on your active portfolio size.'
+        ]
+    },
+    {
+        id: 'guide-thematic',
+        title: 'Thematic Baskets & Intelligence',
+        targetTab: 'dashboard',
+        icon: 'compass',
+        summary: 'Discover curated institutional ETF themes: JSE Leaders, Global Tech, High Dividend Yield, Defensive, Gold Hedges, and ESG.',
+        steps: [
+            'Navigate to the Thematic Basket Explorer on the index landing page or dashboard.',
+            'Switch between dynamic thematic tabs: JSE Market Leaders, Global Tech & Growth, High Dividend, Defensive, Gold Hedges, and ESG.',
+            'Compare real-time snapshot metrics: current JSE Daily Close price, 1-Year return, TER cost, and distribution yield.',
+            'One-click launch any thematic ETF directly into the Explorer or Portfolio Builder for deep quantitative analysis.'
+        ]
+    },
+    {
+        id: 'guide-eod-data',
+        title: 'JSE Daily Close (EOD) Data',
+        targetTab: 'help',
+        icon: 'shield-check',
+        summary: 'Understand exchange closing auctions, official End-Of-Day settlement prices, and why data is not tick-by-tick streaming.',
+        steps: [
+            'Recognize that market prices and tickers reflect official JSE End-Of-Day (EOD) daily close settlement feeds.',
+            'Daily closing prices are established during the official JSE closing auction at 17:00 SAST each trading day.',
+            'EOD pricing eliminates intra-day bid-ask bounce, ensuring mathematical stability for multi-year backtesting and MPT covariance calculation.',
+            'Look for the amber settlement badge indicating verified exchange closing data.'
+        ]
+    },
+    {
+        id: 'guide-currencies',
+        title: 'Currencies, Indexes & ETF Intelligence Report',
+        targetTab: 'currencies-indexes',
+        icon: 'globe',
+        summary: 'Track USD/ZAR and global benchmark indexes alongside the comprehensive ETF Intelligence & Currency Score Report with 9-pillar Universal Quality Scores.',
+        steps: [
+            'Track rolling FX trends (USD/ZAR, GBP/ZAR, EUR/ZAR) and see how Rand movements amplify or dampen offshore ETF returns.',
+            'Compare local JSE Top 40 performance against global benchmarks (S&P 500, MSCI World) in both ZAR and USD.',
+            'Access the ETF Intelligence & Currency Score Report to categorize all funds by currency exposure: ZAR Domestic, USD Hard Currency, EUR, and Gold Bullion Hedge.',
+            'Evaluate each ETF\'s quantitative Universal Quality Score (0–100) combining performance, cost, tracking error, and liquidity.',
+            'Click any quality score badge to open the interactive 9-Pillar Score Attribution modal breaking down individual component scores.'
         ]
     }
 ];
@@ -2474,7 +3168,9 @@ export const LEARNING_PATHS = [
             { id: 'l15', title: 'Covariance Matrices and Joint Variance', refTerm: 'covariance' },
             { id: 'l16', title: 'Modern Portfolio Theory (MPT) Core Principles', refTerm: 'mpt' },
             { id: 'l17', title: 'Tracing the Efficient Frontier Curve', refTerm: 'efficient-frontier' },
-            { id: 'l18', title: 'Using Mathematical Optimizers & Model Limitations', refGuide: 'guide-optimizer' }
+            { id: 'l18', title: 'Using Mathematical Optimizers & Model Limitations', refGuide: 'guide-optimizer' },
+            { id: 'l19', title: 'Black-Litterman, HRP & In-Browser Solvers', refGuide: 'guide-quant' },
+            { id: 'l20', title: 'Portfolio X-Ray: De-Masking Duplicated Holdings', refGuide: 'guide-xray' }
         ]
     }
 ];
@@ -2531,6 +3227,73 @@ export const CALCULATION_METHODOLOGIES = {
             { name: 'σ_X, σ_Y', desc: 'Standard deviations of daily returns of asset X and asset Y.' }
         ],
         notes: 'Values range from -1.0 (perfect inverse co-movement) to +1.0 (perfect synchrony). Low correlation (< 0.3) unlocks diversification benefits.'
+    },
+    black_litterman: {
+        title: 'Black-Litterman Implied Equilibrium Returns',
+        summary: 'Combines market capitalization equilibrium returns with investor subjective views and uncertainty matrices.',
+        formula: 'E[R] = [ (τΣ)⁻¹ + P^T Ω⁻¹ P ]⁻¹ [ (τΣ)⁻¹ Π + P^T Ω⁻¹ Q ]',
+        variables: [
+            { name: 'Π', desc: 'Implied equilibrium excess return vector derived from market capitalization weights: Π = λ Σ w_mkt' },
+            { name: 'P, Q', desc: 'Pick matrix P mapping assets to views, and vector Q containing the expected excess returns of the views.' },
+            { name: 'Ω', desc: 'Diagonal uncertainty covariance matrix representing confidence in each specific view.' },
+            { name: 'τ', desc: 'Scalar tracking uncertainty in the prior estimate of the mean returns (typically 0.025 to 0.05).' }
+        ],
+        notes: 'The Black-Litterman model eliminates extreme corner solutions common in classic Markowitz mean-variance optimization.'
+    },
+    hrp: {
+        title: 'Hierarchical Risk Parity (HRP)',
+        summary: 'Allocates risk based on hierarchical tree clustering of the correlation matrix without inverting the covariance matrix.',
+        formula: 'd_{i,j} = √[ 0.5 × (1 - ρ_{i,j}) ], w_{cluster} ∝ 1 / σ_{cluster}²',
+        variables: [
+            { name: 'd_{i,j}', desc: 'Correlation-distance metric between assets i and j.' },
+            { name: 'ρ_{i,j}', desc: 'Pearson correlation coefficient between asset returns.' },
+            { name: 'Recursive Bisection', desc: 'Top-down inverse-variance splitting across dendrogram clusters.' }
+        ],
+        notes: 'HRP is mathematically immune to ill-conditioned covariance matrices and singularity issues, making it ideal for large ETF universes.'
+    },
+    garch: {
+        title: 'GARCH(1,1) Volatility Forecasting',
+        summary: 'Models time-varying conditional volatility and volatility clustering across market regimes.',
+        formula: 'σ_t² = ω + α × ε_{t-1}² + β × σ_{t-1}²',
+        variables: [
+            { name: 'σ_t²', desc: 'Conditional variance forecast for day t.' },
+            { name: 'ω', desc: 'Long-term baseline variance weight (constant): ω = γ × V_L.' },
+            { name: 'ε_{t-1}²', desc: 'Most recent squared daily return residual (shock or innovation).' },
+            { name: 'σ_{t-1}²', desc: 'Previous day fitted conditional variance.' }
+        ],
+        notes: 'Requires α + β < 1 for mean reversion. Captures the empirical fact that calm days follow calm days, and volatile days cluster together.'
+    },
+    kelly: {
+        title: 'Kelly Criterion Growth-Optimal Fraction',
+        summary: 'Calculates the optimal leverage fraction to maximize long-term geometric compounding rate while preventing ruin.',
+        formula: 'f* = (μ - r) / σ²',
+        variables: [
+            { name: 'f*', desc: 'Optimal capital allocation fraction.' },
+            { name: 'μ', desc: 'Expected annualized return.' },
+            { name: 'r', desc: 'Risk-free cash hurdle rate.' },
+            { name: 'σ²', desc: 'Annualized return variance.' }
+        ],
+        notes: 'In real-world investment practice, "Half-Kelly" (f* / 2) or "Quarter-Kelly" is recommended to protect against model parameter uncertainty.'
+    },
+    universal_quality_score: {
+        title: 'Universal Quality Score (9-Pillar Framework)',
+        summary: 'A multi-factor quantitative composite score (0–100) evaluating an ETF across 9 fundamental pillars: Returns, Sharpe, Volatility, Max Drawdown, Expense Ratio (TER), Tracking Error, Liquidity, Asset Scale, and Yield.',
+        formula: 'Score = Σ (w_i × Pillar_i), Score ∈ [0, 100]',
+        variables: [
+            { name: 'Pillar_i', desc: 'Normalized percentile rank (0–100) for each quantitative dimension relative to the JSE ETF universe.' },
+            { name: 'w_i', desc: 'Category weights balancing risk-adjusted return (35%), cost & tracking (30%), and liquidity & scale (35%).' }
+        ],
+        notes: 'Clicking any Quality Score badge in the ETF Intelligence & Currency Score Report launches the 9-Pillar Attribution modal detailing exact component contributions.'
+    },
+    net_vs_gross: {
+        title: 'Net vs. Gross Return Calculation',
+        summary: 'Adjusts nominal ETF returns by subtracting the fund\'s Total Expense Ratio (TER) to simulate actual net investor cash compounding.',
+        formula: 'R_net = R_gross - TER',
+        variables: [
+            { name: 'R_gross', desc: 'Nominal index tracking return before management and statutory operating costs.' },
+            { name: 'TER', desc: 'Total Expense Ratio annualized drag deducted continuously from fund NAV.' }
+        ],
+        notes: 'The Top 10 Performing ETFs Report in the Command Centre allows instant toggling between Net and Gross performance.'
     }
 };
 
@@ -2668,6 +3431,60 @@ export function renderHelpCenter(contextHint = null) {
 
             <!-- SEARCH RESULTS CONTAINER (Injected if active search) -->
             <div id="help-search-results" class="hide" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+            <!-- SECTION: VIDEO MASTERCLASSES & QUICK WALKTHROUGHS -->
+            <div id="help-videos-section">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid #f59e0b; padding-left:8px;">
+                            Video Masterclasses &amp; Quick Walkthroughs
+                        </h3>
+                        <span style="font-size:9.5px; font-weight:800; color:#f59e0b; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); padding:2px 8px; border-radius:50px;">INTERACTIVE DEMOS</span>
+                    </div>
+                    <span style="font-size:11px; color:var(--text-muted);">Watch complete feature demonstrations in under 30 seconds</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
+                    ${FEATURE_GUIDES.filter(g => g.videoSrc).map(guide => `
+                        <div class="glass-box help-video-card" style="padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px; border:1px solid rgba(255,255,255,0.08); transition:all 0.2s ease;">
+                            <div class="help-video-card-top" onclick="window.openHelpVideoModal('${guide.id}')" style="cursor:pointer;">
+                                <div style="position:relative; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); background:#000; margin-bottom:10px; aspect-ratio:16/10;">
+                                    <img src="${guide.videoSrc}" alt="${guide.title}" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">
+                                    <div style="position:absolute; top:8px; right:8px; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); padding:2px 7px; border-radius:4px; font-size:9.5px; font-weight:700; color:#fff; border:1px solid rgba(255,255,255,0.15);">
+                                        ${guide.videoDuration}
+                                    </div>
+                                    <div style="position:absolute; bottom:8px; left:8px; display:flex; gap:4px; z-index:2;">
+                                        ${guide.audioSrc ? `
+                                            <span style="background:rgba(14,165,233,0.85); backdrop-filter:blur(4px); padding:2px 6px; border-radius:4px; font-size:8.5px; font-weight:800; color:#fff; display:flex; align-items:center; gap:3px;">
+                                                <i data-lucide="mic" style="width:9px; height:9px;"></i> Male Voice
+                                            </span>
+                                        ` : ''}
+                                        ${guide.screens && guide.screens.length ? `
+                                            <span style="background:rgba(34,197,94,0.85); backdrop-filter:blur(4px); padding:2px 6px; border-radius:4px; font-size:8.5px; font-weight:800; color:#fff; display:flex; align-items:center; gap:3px;">
+                                                <i data-lucide="layers" style="width:9px; height:9px;"></i> ${guide.screens.length} Screens
+                                            </span>
+                                        ` : ''}
+                                    </div>
+                                    <div style="position:absolute; inset:0; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; transition:background 0.2s;">
+                                        <div style="width:38px; height:38px; border-radius:50%; background:rgba(0,242,254,0.95); display:flex; align-items:center; justify-content:center; box-shadow:0 0 18px rgba(0,242,254,0.55); color:#000;">
+                                            <i data-lucide="play" style="width:16px; height:16px; fill:#000; margin-left:2px;"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h4 style="font-size:13px; font-weight:800; color:var(--text-primary); margin:0 0 4px 0;">${guide.videoTitle || guide.title}</h4>
+                                <p style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin:0;">${guide.summary}</p>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.05); padding-top:8px; margin-top:4px;">
+                                <button type="button" onclick="window.openHelpVideoModal('${guide.id}')" style="background:transparent; border:none; color:var(--accent); font-size:11px; font-weight:700; cursor:pointer; padding:0; display:flex; align-items:center; gap:4px; font-family:inherit;">
+                                    <i data-lucide="play-circle" style="width:13px; height:13px;"></i> Watch &amp; Listen
+                                </button>
+                                <button type="button" onclick="window.openHelpDrawer('${guide.id}', 'feature')" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); color:var(--text-muted); font-size:10.5px; padding:3px 8px; border-radius:4px; cursor:pointer; font-family:inherit;">
+                                    Read Guide &rarr;
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
 
             <!-- SECTION 1: LEARN THE BASICS (4 Core Concept Cards) -->
             <div>
@@ -3138,6 +3955,37 @@ export function openHelpDrawer(itemId, type = 'glossary') {
             </div>
             <div style="display:flex; flex-direction:column; gap:16px; line-height:1.5;">
                 <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">${guide.summary}</p>
+                ${guide.videoSrc ? `
+                    <div class="help-video-preview-card" style="padding: 12px; border: 1px solid rgba(0, 242, 254, 0.3); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.45); box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span style="font-size: 10px; font-weight: 800; color: var(--accent); display:flex; align-items:center; gap: 4px; text-transform: uppercase;">
+                                    <i data-lucide="video" style="width: 12px; height: 12px;"></i> Video Walkthrough
+                                </span>
+                                ${guide.audioSrc ? `
+                                    <span style="font-size: 8.5px; font-weight: 800; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.3); padding: 1px 5px; border-radius: 4px; display: inline-flex; align-items: center; gap: 2px;">
+                                        <i data-lucide="mic" style="width: 9px; height: 9px;"></i> Voiceover
+                                    </span>
+                                ` : ''}
+                            </div>
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); background: rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 4px;">${guide.videoDuration || 'Demo'}</span>
+                        </div>
+                        <div class="help-video-media-wrap" onclick="window.openHelpVideoModal('${guide.id}')" style="position:relative; cursor:pointer; border-radius: 6px; overflow:hidden; border: 1px solid rgba(255,255,255,0.1); background: #000;" title="Click to view full screen video walkthrough with audio">
+                            <img src="${guide.videoSrc}" alt="${guide.title} Walkthrough" style="width:100%; height:auto; display:block; object-fit:cover; border-radius: 6px;">
+                            <div class="help-video-overlay-badge" style="position:absolute; inset:0; background:rgba(0,0,0,0.25); display:flex; align-items:center; justify-content:center; transition: background 0.2s;">
+                                <div style="width:40px; height:40px; border-radius:50%; background:rgba(0, 242, 254, 0.95); display:flex; align-items:center; justify-content:center; box-shadow: 0 0 20px rgba(0, 242, 254, 0.6); color:#000;">
+                                    <i data-lucide="play" style="width:16px; height:16px; fill:#000; margin-left: 2px;"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 8px;">
+                            <span style="font-size: 10.5px; color: var(--text-secondary); font-weight: 600;">${guide.videoTitle || 'Interactive demonstration'}</span>
+                            <button type="button" onclick="window.openHelpVideoModal('${guide.id}')" style="background:transparent; border:none; color:var(--accent); font-size:11px; font-weight:700; cursor:pointer; padding:0; display:flex; align-items:center; gap:4px; font-family:inherit;">
+                                Play with Audio <i data-lucide="maximize-2" style="width:10px; height:10px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                ` : ''}
                 <div>
                     <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 8px 0;">How to use this tool:</h4>
                     <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px; font-size:12px; color:var(--text-primary);">
@@ -3220,6 +4068,331 @@ export function closeHelpDrawer() {
     document.body.style.overflow = "";
 }
 
+/**
+ * Open Video Lightbox Walkthrough Modal with Audio Narration & Screen Transcripts
+ */
+export function openHelpVideoModal(guideId) {
+    const guide = FEATURE_GUIDES.find(g => g.id === guideId) || FEATURE_GUIDES[0];
+    const existing = document.getElementById("modal-help-video");
+    if (existing) {
+        const oldAudio = existing.querySelector("audio");
+        if (oldAudio) { oldAudio.pause(); oldAudio.currentTime = 0; }
+        existing.remove();
+    }
+
+    const modal = document.createElement("div");
+    modal.id = "modal-help-video";
+    modal.className = "modal-backdrop custom-analysis-modal";
+    modal.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+        background: rgba(4, 8, 16, 0.90); backdrop-filter: blur(14px);
+        display: flex; align-items: center; justify-content: center;
+        z-index: 10002; padding: 20px; box-sizing: border-box;
+    `;
+
+    const hasAudio = !!guide.audioSrc;
+    const screens = guide.screens || [];
+
+    modal.innerHTML = `
+        <div class="glass-box" style="width: 100%; max-width: 860px; max-height: 92vh; overflow-y: auto; background: var(--card-bg, #0d1527); border: 1px solid rgba(0, 242, 254, 0.4); border-radius: var(--radius-md); box-shadow: 0 25px 70px rgba(0,0,0,0.85); padding: 24px; position: relative; animation: modalFadeIn 0.2s ease;">
+            <button type="button" id="btn-close-video-modal" style="position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all 0.2s ease; z-index: 10;" title="Close Walkthrough">&times;</button>
+            
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                <span style="font-size: 9.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); padding: 2px 8px; border-radius: 50px;">
+                    Video Walkthrough &bull; ${guide.videoDuration || 'Demo'}
+                </span>
+                ${hasAudio ? `
+                    <span style="font-size: 9.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); padding: 2px 8px; border-radius: 50px; display: inline-flex; align-items: center; gap: 4px;">
+                        <i data-lucide="mic" style="width: 11px; height: 11px;"></i> Natural Male Voiceover (Ryan)
+                    </span>
+                    <span style="font-size: 9.5px; font-weight: 800; color: #4ade80; text-transform: uppercase; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3); padding: 2px 8px; border-radius: 50px; display: inline-flex; align-items: center; gap: 4px;">
+                        <i data-lucide="subtitles" style="width: 11px; height: 11px;"></i> Screen Transcripts
+                    </span>
+                ` : ''}
+            </div>
+            
+            <h2 style="font-size: 20px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0;">${guide.videoTitle || guide.title}</h2>
+            <p style="font-size: 12px; color: var(--text-secondary); margin: 0 0 14px 0; line-height: 1.4;">${guide.summary}</p>
+
+            <!-- VIDEO CONTAINER -->
+            <div style="position: relative; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,0.12); margin-bottom: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);">
+                <img id="help-modal-media-img" src="${guide.videoSrc || 'assets/videos/help_backtester.webp'}" alt="${guide.title} Walkthrough" style="width: 100%; height: auto; max-height: 440px; object-fit: contain; display: block; margin: 0 auto;">
+                
+                ${hasAudio ? `
+                    <audio id="help-voice-audio" src="${guide.audioSrc}" preload="auto"></audio>
+                ` : ''}
+            </div>
+
+            ${hasAudio ? `
+                <!-- AUDIO NARRATION CONSOLE & CONTROLS -->
+                <div style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <button type="button" id="btn-audio-toggle" style="background: var(--accent-gradient); color: var(--bg-main); font-weight: 800; font-size: 11.5px; padding: 7px 15px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 12px rgba(0,242,254,0.3); font-family: inherit;">
+                                <i data-lucide="play" id="audio-play-icon" style="width: 13px; height: 13px; fill: currentColor;"></i>
+                                <span id="audio-play-label">Play Voiceover</span>
+                            </button>
+                            <span id="audio-time-display" style="font-size: 11px; font-family: var(--font-mono, monospace); color: var(--text-secondary); min-width: 75px;">
+                                0:00 / --:--
+                            </span>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <button type="button" id="btn-audio-speed" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 10.5px; font-weight: 700; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-family: inherit;" title="Change Playback Speed">
+                                1.0x Speed
+                            </button>
+                            <button type="button" id="btn-audio-mute" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;" title="Mute/Unmute Voiceover">
+                                <i data-lucide="volume-2" id="audio-mute-icon" style="width: 16px; height: 16px;"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Audio Progress Scrubber -->
+                    <div id="audio-scrub-container" style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; position: relative; cursor: pointer;">
+                        <div id="audio-scrub-fill" style="width: 0%; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.08s linear;"></div>
+                    </div>
+
+                    <!-- Dynamic Live Closed Caption Subtitle -->
+                    <div id="audio-cc-banner" style="display: flex; align-items: flex-start; gap: 8px; background: rgba(0, 242, 254, 0.06); border: 1px solid rgba(0, 242, 254, 0.18); border-radius: 4px; padding: 7px 10px; font-size: 11.5px; line-height: 1.45; color: var(--text-primary);">
+                        <span style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 800; text-transform: uppercase; font-size: 10px; white-space: nowrap; margin-top: 1px;">
+                            <span id="cc-pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #4ade80; display: inline-block;"></span>
+                            <span id="cc-screen-label">Screen 1</span>:
+                        </span>
+                        <span id="cc-transcript-text" style="color: var(--text-secondary); font-style: italic;">
+                            ${screens.length > 0 ? screens[0].transcript : 'Click Play Voiceover to listen to natural audio walkthrough.'}
+                        </span>
+                    </div>
+                </div>
+            ` : ''}
+
+            <!-- SCREEN-BY-SCREEN TIMED TRANSCRIPTS -->
+            ${screens.length > 0 ? `
+                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+                        <h4 style="font-size: 11.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; margin: 0; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="layers" style="width: 13px; height: 13px;"></i> Generated Screen-by-Screen Audio Transcripts
+                        </h4>
+                        <span style="font-size: 10px; color: var(--text-muted);">Click any screen timestamp to jump audio</span>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${screens.map((sc, idx) => `
+                            <div class="screen-transcript-item" id="screen-transcript-${idx}" data-start="${sc.startSec}" style="display: flex; align-items: flex-start; gap: 10px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease;">
+                                <button type="button" class="btn-jump-screen" data-start="${sc.startSec}" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-family: inherit; display: flex; align-items: center; gap: 3px; margin-top: 1px;" title="Play this screen">
+                                    <i data-lucide="play" style="width: 9px; height: 9px; fill: currentColor;"></i> ${sc.time}
+                                </button>
+                                <div style="flex: 1;">
+                                    <div style="font-size: 11px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">
+                                        Screen ${idx + 1}: ${sc.screen}
+                                    </div>
+                                    <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.45;">
+                                        ${sc.transcript}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : ''}
+
+            <!-- KEY STEPS DEMONSTRATED -->
+            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 18px;">
+                <h4 style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 0 0 10px 0; letter-spacing: 0.5px;">Key Steps Demonstrated</h4>
+                <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-primary); line-height: 1.45;">
+                    ${guide.steps.map(s => `<li>${s}</li>`).join('')}
+                </ol>
+            </div>
+
+            <!-- FOOTER ACTIONS -->
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="btn-video-modal-back" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 12px; font-weight: 600; padding: 9px 18px; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
+                    Close Walkthrough
+                </button>
+                <button type="button" id="btn-video-modal-launch" style="background: var(--accent-gradient); color: var(--bg-main); font-size: 12px; font-weight: 800; padding: 9px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0,242,254,0.3); font-family: inherit;">
+                    Launch ${guide.title} &rarr;
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+    // Audio Controller Logic
+    const audio = modal.querySelector("#help-voice-audio");
+    const toggleBtn = modal.querySelector("#btn-audio-toggle");
+    const playIcon = modal.querySelector("#audio-play-icon");
+    const playLabel = modal.querySelector("#audio-play-label");
+    const timeDisplay = modal.querySelector("#audio-time-display");
+    const scrubBar = modal.querySelector("#audio-scrub-container");
+    const scrubFill = modal.querySelector("#audio-scrub-fill");
+    const muteBtn = modal.querySelector("#btn-audio-mute");
+    const muteIcon = modal.querySelector("#audio-mute-icon");
+    const speedBtn = modal.querySelector("#btn-audio-speed");
+    const ccScreenLabel = modal.querySelector("#cc-screen-label");
+    const ccTranscriptText = modal.querySelector("#cc-transcript-text");
+    const ccPulseDot = modal.querySelector("#cc-pulse-dot");
+
+    const formatTime = (secs) => {
+        if (isNaN(secs)) return "0:00";
+        const m = Math.floor(secs / 60);
+        const s = Math.floor(secs % 60);
+        return `${m}:${s.toString().padStart(2, '0')}`;
+    };
+
+    const highlightActiveScreen = (currentTime) => {
+        if (!screens.length) return;
+        let activeIdx = 0;
+        for (let i = 0; i < screens.length; i++) {
+            if (currentTime >= screens[i].startSec && currentTime < (screens[i].endSec || Infinity)) {
+                activeIdx = i;
+                break;
+            }
+            if (currentTime >= screens[i].startSec) {
+                activeIdx = i;
+            }
+        }
+        
+        screens.forEach((_, idx) => {
+            const el = modal.querySelector(`#screen-transcript-${idx}`);
+            if (el) {
+                if (idx === activeIdx) {
+                    el.style.background = "rgba(0, 242, 254, 0.10)";
+                    el.style.borderColor = "rgba(0, 242, 254, 0.45)";
+                    el.style.boxShadow = "0 0 12px rgba(0, 242, 254, 0.15)";
+                } else {
+                    el.style.background = "rgba(0,0,0,0.25)";
+                    el.style.borderColor = "rgba(255,255,255,0.06)";
+                    el.style.boxShadow = "none";
+                }
+            }
+        });
+
+        if (ccScreenLabel && screens[activeIdx]) {
+            ccScreenLabel.textContent = `Screen ${activeIdx + 1} (${screens[activeIdx].screen})`;
+        }
+        if (ccTranscriptText && screens[activeIdx]) {
+            ccTranscriptText.textContent = `"${screens[activeIdx].transcript}"`;
+        }
+    };
+
+    if (audio) {
+        audio.addEventListener("loadedmetadata", () => {
+            if (timeDisplay) timeDisplay.textContent = `0:00 / ${formatTime(audio.duration)}`;
+        });
+
+        audio.addEventListener("timeupdate", () => {
+            if (audio.duration) {
+                const pct = (audio.currentTime / audio.duration) * 100;
+                if (scrubFill) scrubFill.style.width = `${pct}%`;
+                if (timeDisplay) timeDisplay.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+                highlightActiveScreen(audio.currentTime);
+            }
+        });
+
+        audio.addEventListener("play", () => {
+            if (playLabel) playLabel.textContent = "Pause Narration";
+            if (playIcon) playIcon.setAttribute("data-lucide", "pause");
+            if (ccPulseDot) ccPulseDot.style.background = "#22c55e";
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        });
+
+        audio.addEventListener("pause", () => {
+            if (playLabel) playLabel.textContent = "Play Voiceover";
+            if (playIcon) playIcon.setAttribute("data-lucide", "play");
+            if (ccPulseDot) ccPulseDot.style.background = "#94a3b8";
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        });
+
+        audio.addEventListener("ended", () => {
+            if (playLabel) playLabel.textContent = "Replay Voiceover";
+            if (playIcon) playIcon.setAttribute("data-lucide", "rotate-ccw");
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        });
+
+        toggleBtn?.addEventListener("click", () => {
+            if (audio.paused) {
+                audio.play().catch(e => console.warn("Audio playback prevented:", e));
+            } else {
+                audio.pause();
+            }
+        });
+
+        scrubBar?.addEventListener("click", (e) => {
+            if (!audio.duration) return;
+            const rect = scrubBar.getBoundingClientRect();
+            const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            audio.currentTime = pos * audio.duration;
+            if (audio.paused) audio.play().catch(e => console.warn("Play error:", e));
+        });
+
+        muteBtn?.addEventListener("click", () => {
+            audio.muted = !audio.muted;
+            if (muteIcon) {
+                muteIcon.setAttribute("data-lucide", audio.muted ? "volume-x" : "volume-2");
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            }
+        });
+
+        const speeds = [1.0, 1.25, 1.5];
+        let speedIdx = 0;
+        speedBtn?.addEventListener("click", () => {
+            speedIdx = (speedIdx + 1) % speeds.length;
+            const spd = speeds[speedIdx];
+            audio.playbackRate = spd;
+            speedBtn.textContent = `${spd.toFixed(2).replace(/\.00$/, '')}x Speed`;
+        });
+
+        // Jump to screen audio triggers
+        modal.querySelectorAll(".btn-jump-screen, .screen-transcript-item").forEach(item => {
+            item.addEventListener("click", (e) => {
+                const start = parseFloat(item.getAttribute("data-start") || 0);
+                audio.currentTime = start;
+                audio.play().catch(err => console.warn("Jump audio error:", err));
+            });
+        });
+
+        // Auto-play audio when modal opens (with polite catch)
+        setTimeout(() => {
+            audio.play().catch(() => {
+                // Autoplay blocked by browser policy until user gesture
+                console.log("Audio autoplay waiting for user click.");
+            });
+        }, 300);
+    }
+
+    const closeModal = () => {
+        if (audio) {
+            audio.pause();
+            audio.currentTime = 0;
+        }
+        modal.remove();
+    };
+
+    modal.querySelector("#btn-close-video-modal")?.addEventListener("click", closeModal);
+    modal.querySelector("#btn-video-modal-back")?.addEventListener("click", closeModal);
+    modal.querySelector("#btn-video-modal-launch")?.addEventListener("click", () => {
+        closeModal();
+        if (window.switchTabTo) window.switchTabTo(guide.targetTab);
+    });
+
+    modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    const onKeyDown = (e) => {
+        if (e.key === "Escape") {
+            closeModal();
+            document.removeEventListener("keydown", onKeyDown);
+        }
+    };
+    document.addEventListener("keydown", onKeyDown);
+}
+
+if (typeof window !== "undefined") {
+    window.openHelpVideoModal = openHelpVideoModal;
+}
+
 function attachGlobalHelpDrawerEvents() {
     const backdrop = document.getElementById("help-drawer-backdrop");
     const closeBtn = document.getElementById("btn-close-help-drawer");
@@ -3261,28 +4434,35 @@ const TOUR_STEPS = [
         target: ".app-header",
         tab: null,
         title: "Your Investment Workspace",
-        content: "Welcome to JSE ETF Analyzer. Use the dashboard to explore over 142 JSE-listed ETFs, simulate portfolio backtests, and run quantitative optimizations.",
+        content: "Welcome to JSE ETF Analyzer. Explore over 143+ JSE-listed ETFs, simulate multi-year portfolio backtests, and run quantitative optimizations using official JSE End-Of-Day data.",
+        disclaimer: "Market data reflects official JSE Daily Close (EOD) settlement feeds, not real-time tick streaming."
+    },
+    {
+        target: ".nav-tab[data-tab='dashboard']",
+        tab: "dashboard",
+        title: "Command Centre & Top 10 Report",
+        content: "Your executive market workstation featuring daily morning briefing, macro regime analysis, portfolio health vitals, and the sequential Top 10 Performing ETFs Report across 1Y, 3Y, and 5Y horizons.",
         disclaimer: null
     },
     {
         target: ".nav-tab[data-tab='registry']",
         tab: "registry",
-        title: "ETF Explorer",
-        content: "Browse, sort, and inspect all JSE-listed ETFs. Filter by asset class (Domestic, Offshore, Bonds, Commodities) and compare expense ratios (TER) and yields.",
+        title: "ETF Explorer & Performance Pulse",
+        content: "Browse, sort, and inspect 143+ JSE-listed ETFs. Seamlessly toggle between Table View, the Visual Performance Pulse heatmap grid (12M/6M/3M), and 10-factor DNA Deep Dive cards.",
         disclaimer: null
     },
     {
         target: ".nav-tab[data-tab='compare']",
         tab: "compare",
         title: "Compare ETFs",
-        content: "Compare up to 5 ETFs side-by-side on performance, drawdown, asset allocation, and holding overlap.",
+        content: "Compare up to 5 ETFs side-by-side on performance, drawdown, asset allocation, and holding overlap with interactive charts.",
         disclaimer: null
     },
     {
         target: ".nav-tab[data-tab='backtester']",
         tab: "backtester",
         title: "Historical Backtesting",
-        content: "Simulate how any custom ETF allocation would have compounded over historical market cycles with periodic rebalancing.",
+        content: "Simulate how any custom ETF allocation compounded over historical market cycles with periodic rebalancing and benchmark comparison.",
         disclaimer: "Past performance is not a guarantee of future results."
     },
     {
@@ -3307,17 +4487,45 @@ const TOUR_STEPS = [
         disclaimer: null
     },
     {
+        target: ".nav-tab[data-tab='quant']",
+        tab: "quant",
+        title: "Advanced Quant Hub",
+        content: "Access institutional quantitative models including Black-Litterman, Hierarchical Risk Parity (HRP), Resampled Efficient Frontier, Monte Carlo with Student-t fat-tail shocks, and GARCH volatility forecasting.",
+        disclaimer: "Quantitative models run directly in your browser with zero latency or external data leakage."
+    },
+    {
+        target: ".nav-tab[data-tab='xray']",
+        tab: "xray",
+        title: "Portfolio X-Ray & Overlap",
+        content: "Look through the ETF wrapper to see the underlying company shares you actually own, identifying hidden stock duplication and sector concentration.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='tracker']",
+        tab: "tracker",
+        title: "Portfolio Tracker & Dividends",
+        content: "Log personal investment transactions, track real-time profit and loss against cost basis, manage your cash ledger, and project dividend income.",
+        disclaimer: null
+    },
+    {
         target: ".nav-tab[data-tab='sens-feed']",
         tab: "sens-feed",
-        title: "SENS & ETF Pulse Grid",
-        content: "Track live JSE regulatory announcements, distribution declarations, and analyze monthly ETF performance momentum heatmaps.",
+        title: "SENS Live Regulatory Wire",
+        content: "Track official JSE regulatory announcements, distribution declarations, and portfolio-specific notices, with instant Gemini AI factsheet summarization.",
+        disclaimer: null
+    },
+    {
+        target: ".nav-tab[data-tab='currencies-indexes']",
+        tab: "currencies-indexes",
+        title: "Currencies & ETF Intelligence Report",
+        content: "Track USD/ZAR and global benchmark indexes, and explore the ETF Intelligence & Currency Score Report with currency exposure categories (ZAR, USD, EUR, Gold) and 9-pillar Universal Quality Scores.",
         disclaimer: null
     },
     {
         target: ".nav-tab[data-tab='help']",
         tab: "help",
         title: "Help & Learn Centre",
-        content: "Open Help & Learn at any time for step-by-step feature guides, mathematical calculation methodologies, and a searchable investment glossary.",
+        content: "Access step-by-step feature guides, mathematical calculation methodologies, interactive tutorials, and a searchable investment glossary at any time.",
         disclaimer: null
     }
 ];
@@ -3516,8 +4724,38 @@ function positionTourCard(targetEl, card) {
 
 // Window helper for tab switching from within Help guides
 window.switchTabTo = function(tabName) {
-    const tab = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
-    if (tab) tab.click();
+    if (typeof window.activateTabAndPanel === 'function') {
+        window.activateTabAndPanel(tabName);
+    }
+    const tab = document.querySelector(`.nav-tab[data-tab="${tabName}"]`) ||
+                (tabName === 'registry' && document.querySelector('.nav-tab[data-tab="explorer"]')) ||
+                (tabName === 'explorer' && document.querySelector('.nav-tab[data-tab="registry"]')) ||
+                (tabName === 'portfolios' && document.querySelector('.nav-tab[data-tab="builder"]')) ||
+                (tabName === 'builder' && document.querySelector('.nav-tab[data-tab="portfolios"]')) ||
+                (tabName === 'sens' && document.querySelector('.nav-tab[data-tab="sens-feed"]')) ||
+                (tabName === 'sens-feed' && document.querySelector('.nav-tab[data-tab="sens"]')) ||
+                (tabName === 'currencies' && document.querySelector('.nav-tab[data-tab="currencies-indexes"]')) ||
+                (tabName === 'currencies-indexes' && document.querySelector('.nav-tab[data-tab="currencies"]'));
+    if (tab) {
+        tab.click();
+    } else {
+        const pageMap = {
+            'dashboard': 'dashboard.html', 'command': 'dashboard.html',
+            'registry': 'explorer.html', 'explorer': 'explorer.html',
+            'compare': 'compare.html', 'screener': 'screener.html',
+            'analytics': 'analytics.html', 'xray': 'xray.html', 'overlap': 'overlap.html',
+            'portfolios': 'portfolios.html', 'builder': 'portfolios.html',
+            'optimizer': 'optimizer.html', 'tracker': 'tracker.html',
+            'dividends': 'dividends.html', 'sens-feed': 'sens.html', 'sens': 'sens.html',
+            'backtester': 'backtester.html', 'frontier': 'frontier.html',
+            'quant': 'quant.html', 'currencies': 'currencies.html',
+            'currencies-indexes': 'currencies.html', 'help': 'help.html'
+        };
+        const dest = pageMap[tabName];
+        if (dest && !window.location.pathname.endsWith(dest)) {
+            window.location.href = dest;
+        }
+    }
 };
 
 // Window helper to open Help with a context hint
@@ -3538,3 +4776,8 @@ window.stopGuidedTour = stopGuidedTour;
 window.initHelpModule = initHelpModule;
 window.startGuestPortfolioTutorial = startGuestPortfolioTutorial;
 window.closeGuestPortfolioTutorial = closeGuestPortfolioTutorial;
+window.setBacktestAllocations = function(alloc) {
+    if (alloc && typeof alloc === "object" && Object.keys(alloc).length > 0) {
+        activeBacktestAllocations = { ...alloc };
+    }
+};

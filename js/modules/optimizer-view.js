@@ -69,11 +69,63 @@ let activeCandidateTickers = ["STXWDM", "STX40", "SYG500", "STXDIV", "GLD"];
 
 let optimizationSolutions = null;
 let activeSolutionTab = "targeted"; // "targeted" | "max-sharpe" | "min-vol"
+let optimizerToastMessage = null;
+
+function saveOptimizerSessionState() {
+    try {
+        if (typeof sessionStorage !== "undefined") {
+            const optState = {
+                activeObjectiveKey,
+                activeRiskTolerance,
+                activeHorizon,
+                activeIncomeGrowth,
+                activeGeoTilt,
+                activeMaxSingleWeight,
+                activeCandidateTickers,
+                activeSolutionTab
+            };
+            sessionStorage.setItem("jse_optimizer_session_state", JSON.stringify(optState));
+        }
+    } catch (e) {
+        console.warn("[optimizer-view] Failed to persist session state:", e);
+    }
+}
+
+function restoreOptimizerSessionState() {
+    try {
+        if (typeof sessionStorage !== "undefined") {
+            const saved = sessionStorage.getItem("jse_optimizer_session_state");
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed.activeObjectiveKey) activeObjectiveKey = parsed.activeObjectiveKey;
+                if (parsed.activeRiskTolerance) activeRiskTolerance = parsed.activeRiskTolerance;
+                if (parsed.activeHorizon) activeHorizon = parsed.activeHorizon;
+                if (typeof parsed.activeIncomeGrowth === "number") activeIncomeGrowth = parsed.activeIncomeGrowth;
+                if (parsed.activeGeoTilt) activeGeoTilt = parsed.activeGeoTilt;
+                if (typeof parsed.activeMaxSingleWeight === "number") activeMaxSingleWeight = parsed.activeMaxSingleWeight;
+                if (Array.isArray(parsed.activeCandidateTickers) && parsed.activeCandidateTickers.length >= 2) {
+                    activeCandidateTickers = [...parsed.activeCandidateTickers];
+                }
+                if (parsed.activeSolutionTab) activeSolutionTab = parsed.activeSolutionTab;
+                return;
+            }
+        }
+        // Fallback: if user has custom portfolio allocations in session with >= 2 tickers, adopt them!
+        const sessionAllocs = state.customAllocations || (typeof window !== "undefined" && window.customAllocations) || {};
+        const tickers = Object.keys(sessionAllocs);
+        if (tickers.length >= 2) {
+            activeCandidateTickers = [...tickers];
+        }
+    } catch (e) {
+        console.warn("[optimizer-view] Error restoring session state:", e);
+    }
+}
 
 /**
  * Initializes the Portfolio Optimizer view module
  */
 export function initOptimizerViewModule() {
+    restoreOptimizerSessionState();
     runOptimizationEngine();
     renderOptimizerView();
 }
@@ -315,6 +367,18 @@ export function renderOptimizerView() {
                 </button>
             </div>
         </div>
+
+        ${optimizerToastMessage ? `
+        <div id="optimizer-feedback-banner" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; animation: fadeIn 0.3s ease;">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #34d399; font-weight: 700;">
+                <i data-lucide="check-circle" style="width: 16px; height: 16px; color: #34d399;"></i>
+                <span>${optimizerToastMessage}</span>
+            </div>
+            <a href="portfolios.html?tab=custom" style="padding: 5px 12px; background: rgba(52, 211, 153, 0.2); border: 1px solid rgba(52, 211, 153, 0.5); border-radius: 5px; color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                Open in Portfolio Builder →
+            </a>
+        </div>
+        ` : ''}
 
         <!-- 2-Column Main Layout: Left (Inputs & Goal Selector) | Right (Optimized Results & Analytics) -->
         <div style="display: grid; grid-template-columns: 1fr 1.35fr; gap: 20px;">
@@ -558,6 +622,7 @@ function attachOptimizerEventListeners() {
                 activeGeoTilt = preset.geoTilt;
                 activeMaxSingleWeight = preset.maxWeight;
                 activeCandidateTickers = [...preset.candidates];
+                saveOptimizerSessionState();
                 runOptimizationEngine();
                 renderOptimizerView();
             }
@@ -568,6 +633,7 @@ function attachOptimizerEventListeners() {
     document.querySelectorAll(".opt-risk-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             activeRiskTolerance = btn.dataset.risk;
+            saveOptimizerSessionState();
             runOptimizationEngine();
             renderOptimizerView();
         });
@@ -577,6 +643,7 @@ function attachOptimizerEventListeners() {
     document.querySelectorAll(".opt-horizon-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             activeHorizon = btn.dataset.horizon;
+            saveOptimizerSessionState();
             runOptimizationEngine();
             renderOptimizerView();
         });
@@ -587,6 +654,7 @@ function attachOptimizerEventListeners() {
     if (igSlider) {
         igSlider.addEventListener("input", (e) => {
             activeIncomeGrowth = parseInt(e.target.value, 10);
+            saveOptimizerSessionState();
             runOptimizationEngine();
             renderOptimizerView();
         });
@@ -597,6 +665,7 @@ function attachOptimizerEventListeners() {
     if (geoSelect) {
         geoSelect.addEventListener("change", (e) => {
             activeGeoTilt = e.target.value;
+            saveOptimizerSessionState();
             runOptimizationEngine();
             renderOptimizerView();
         });
@@ -609,6 +678,7 @@ function attachOptimizerEventListeners() {
             activeMaxSingleWeight = parseInt(e.target.value, 10);
             const lbl = document.getElementById("opt-max-weight-label");
             if (lbl) lbl.textContent = `${activeMaxSingleWeight}%`;
+            saveOptimizerSessionState();
             runOptimizationEngine();
             renderOptimizerView();
         });
@@ -621,6 +691,7 @@ function attachOptimizerEventListeners() {
             const ticker = e.target.value;
             if (ticker && !activeCandidateTickers.includes(ticker)) {
                 activeCandidateTickers.push(ticker);
+                saveOptimizerSessionState();
                 runOptimizationEngine();
                 renderOptimizerView();
             }
@@ -634,6 +705,7 @@ function attachOptimizerEventListeners() {
             const ticker = btn.dataset.ticker;
             if (ticker && activeCandidateTickers.length > 2) {
                 activeCandidateTickers = activeCandidateTickers.filter(t => t !== ticker);
+                saveOptimizerSessionState();
                 runOptimizationEngine();
                 renderOptimizerView();
             } else {
@@ -646,6 +718,7 @@ function attachOptimizerEventListeners() {
     document.querySelectorAll(".opt-sol-tab").forEach(btn => {
         btn.addEventListener("click", () => {
             activeSolutionTab = btn.dataset.sol;
+            saveOptimizerSessionState();
             renderOptimizerView();
         });
     });
@@ -654,8 +727,19 @@ function attachOptimizerEventListeners() {
     const runActionBtn = document.getElementById("btn-run-optimizer-action");
     if (runActionBtn) {
         runActionBtn.addEventListener("click", () => {
-            runOptimizationEngine();
-            renderOptimizerView();
+            runActionBtn.disabled = true;
+            runActionBtn.innerHTML = `<span class="pulse-dot" style="display:inline-block; width:8px; height:8px; background:#fff; border-radius:50%; margin-right:6px; box-shadow:0 0 6px #fff;"></span> Calculating Optimal Weights...`;
+            
+            setTimeout(() => {
+                runOptimizationEngine();
+                const currentSol = optimizationSolutions[activeSolutionTab] || optimizationSolutions["targeted"];
+                if (currentSol && currentSol.allocations) {
+                    saveCustomAllocations({ ...currentSol.allocations });
+                    saveOptimizerSessionState();
+                }
+                optimizerToastMessage = "Optimal allocation calculated and saved to your session! You can also click 'Apply to Portfolio Builder' to backtest.";
+                renderOptimizerView();
+            }, 250);
         });
     }
 
@@ -666,10 +750,17 @@ function attachOptimizerEventListeners() {
             const currentSol = optimizationSolutions[activeSolutionTab] || optimizationSolutions["targeted"];
             if (!currentSol) return;
 
-            // Save to customAllocations
+            // Save to customAllocations in session
             saveCustomAllocations({ ...currentSol.allocations });
+            saveOptimizerSessionState();
 
-            // Switch to Portfolio Builder tab
+            // If standalone optimizer.html page, redirect to portfolios.html with custom tab selected
+            if (window.location.pathname.includes("optimizer.html")) {
+                window.location.href = "portfolios.html?tab=custom";
+                return;
+            }
+
+            // In SPA shell, switch tab
             const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
             if (builderTab) {
                 builderTab.click();
@@ -679,7 +770,7 @@ function attachOptimizerEventListeners() {
                     if (typeof window.recalculateCustomPortfolio === "function") {
                         window.recalculateCustomPortfolio();
                     }
-                }, 50);
+                }, 80);
             }
         });
     }

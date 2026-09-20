@@ -4,7 +4,7 @@
  * metric matrices, constituent overlap analysis, and workflow transitions.
  */
 
-import { state, saveCustomAllocations, isTickerInWatchlist } from "../core/state.js";
+import { state, saveCustomAllocations, isTickerInWatchlist, getCompareList, saveCompareList } from "../core/state.js";
 import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
 import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityScore.js";
 
@@ -215,7 +215,7 @@ function generateCompareSynthesis(activeEtfs) {
             </div>
 
             <!-- Embedded Multi-Factor Radar View -->
-            <div id="compare-radar-wrapper" style="margin-top:20px;">
+            <div id="etf-radar-container" class="compare-radar-wrapper" style="margin-top:20px;">
                 ${typeof window !== "undefined" && window.renderEtfRadarHtml ? window.renderEtfRadarHtml(activeEtfs.map(e => e.ticker)) : ''}
             </div>
         </div>
@@ -226,11 +226,40 @@ export function renderCompareView() {
     const container = document.getElementById("compare-panel");
     if (!container) return;
 
-    const allEtfs = window.etfs || [];
-    if (!window.selectedEtfs || window.selectedEtfs.length === 0) {
-        window.selectedEtfs = ["STX40", "SYG500", "GLD"];
+    // 1. Deep link query params take precedence if present
+    let urlTickers = null;
+    if (typeof window !== "undefined" && window.location) {
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const qTickers = urlParams.get("tickers");
+            const qTicker = urlParams.get("ticker");
+            if (qTickers) {
+                const parsed = qTickers.split(",").map(t => t.trim().toUpperCase()).filter(Boolean);
+                if (parsed.length > 0) {
+                    urlTickers = parsed.slice(0, 5);
+                }
+            } else if (qTicker) {
+                const single = qTicker.trim().toUpperCase();
+                if (single) {
+                    const current = getCompareList();
+                    urlTickers = current.includes(single) ? current : [single, ...current].slice(0, 5);
+                }
+            }
+        } catch (e) {
+            console.warn("[compare] URL param parsing error:", e);
+        }
     }
-    let selectedTickers = [...window.selectedEtfs];
+
+    if (urlTickers && urlTickers.length > 0) {
+        window.selectedEtfs = urlTickers;
+        saveCompareList(window.selectedEtfs);
+    } else {
+        // Hydrate from persisted compare list, preserving user changes across navigations
+        window.selectedEtfs = getCompareList();
+    }
+
+    const allEtfs = window.etfs || [];
+    let selectedTickers = [...(window.selectedEtfs || [])];
 
     // Ensure tickers exist in dataset
     const activeEtfs = selectedTickers.map(t => allEtfs.find(e => e.ticker === t)).filter(Boolean);
@@ -616,6 +645,7 @@ function attachCompareEventListeners(activeEtfs = []) {
             const preset = POPULAR_COMPARISON_PRESETS.find(p => p.id === pId);
             if (preset) {
                 window.selectedEtfs = [...preset.tickers];
+                saveCompareList(window.selectedEtfs);
                 if (window.updateComparisonChips) window.updateComparisonChips();
                 if (window.drawComparisonChart) window.drawComparisonChart();
                 renderCompareView();
@@ -636,6 +666,7 @@ function attachCompareEventListeners(activeEtfs = []) {
                         return;
                     }
                     window.selectedEtfs.push(ticker);
+                    saveCompareList(window.selectedEtfs);
                     if (window.updateComparisonChips) window.updateComparisonChips();
                     if (window.drawComparisonChart) window.drawComparisonChart();
                     renderCompareView();
@@ -651,6 +682,7 @@ function attachCompareEventListeners(activeEtfs = []) {
             const ticker = btn.dataset.ticker;
             if (ticker && window.selectedEtfs) {
                 window.selectedEtfs = window.selectedEtfs.filter(t => t !== ticker);
+                saveCompareList(window.selectedEtfs);
                 if (window.updateComparisonChips) window.updateComparisonChips();
                 if (window.drawComparisonChart) window.drawComparisonChart();
                 renderCompareView();
@@ -663,6 +695,7 @@ function attachCompareEventListeners(activeEtfs = []) {
     if (clearBtn) {
         clearBtn.addEventListener("click", () => {
             window.selectedEtfs = [];
+            saveCompareList(window.selectedEtfs);
             if (window.updateComparisonChips) window.updateComparisonChips();
             if (window.drawDefaultChart) window.drawDefaultChart();
             renderCompareView();
@@ -786,6 +819,7 @@ function attachCompareEventListeners(activeEtfs = []) {
                 showToast(`Loaded first 5 of ${watchedTickers.length} watchlisted funds into comparison.`, "info");
             }
             window.selectedEtfs = watchedTickers.slice(0, 5);
+            saveCompareList(window.selectedEtfs);
             if (window.updateComparisonChips) window.updateComparisonChips();
             if (window.drawComparisonChart) window.drawComparisonChart();
             renderCompareView();

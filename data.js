@@ -76,7 +76,7 @@ window.etfs = [
     },
     {
         ticker: "AAGEET",
-        name: "Anchor EasyETFs Aspirant Global Equity Actively Managed ETF ()",
+        name: "Anchor EasyETFs Aspirant Global Equity Actively Managed ETF",
         issuer: "Anchor",
         assetClass: "Global Equity",
         risk: "High",
@@ -84,11 +84,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Anchor EasyETFs Aspirant Global Equity Actively Managed ETF ()."
+        description: "Tracks the index performance of Anchor EasyETFs Aspirant Global Equity Actively Managed ETF."
     },
     {
         ticker: "AASAET",
-        name: "Anchor EasyETFs Aspirant SA Equity Actively Managed ETF ()",
+        name: "Anchor EasyETFs Aspirant SA Equity Actively Managed ETF",
         issuer: "Anchor",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -96,7 +96,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Anchor EasyETFs Aspirant SA Equity Actively Managed ETF ()."
+        description: "Tracks the index performance of Anchor EasyETFs Aspirant SA Equity Actively Managed ETF."
     },
     {
         ticker: "ADXWWE",
@@ -148,7 +148,7 @@ window.etfs = [
     },
     {
         ticker: "APACXJ",
-        name: "10X All Asia Actively Managed ETF ()",
+        name: "10X All Asia Actively Managed ETF",
         issuer: "10X",
         assetClass: "Global Equity",
         risk: "High",
@@ -156,11 +156,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of 10X All Asia Actively Managed ETF ()."
+        description: "Tracks the index performance of 10X All Asia Actively Managed ETF."
     },
     {
         ticker: "AQUA",
-        name: "Numoro AQUA Global Multi-Asset Actively Managed ETF ()",
+        name: "Numoro AQUA Global Multi-Asset Actively Managed ETF",
         issuer: "Numoro",
         assetClass: "Global Equity",
         risk: "High",
@@ -168,11 +168,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Numoro AQUA Global Multi-Asset Actively Managed ETF ()."
+        description: "Tracks the index performance of Numoro AQUA Global Multi-Asset Actively Managed ETF."
     },
     {
         ticker: "ASIETF",
-        name: "Arysteq Short Term Income Actively Managed ETF ()",
+        name: "Arysteq Short Term Income Actively Managed ETF",
         issuer: "Arysteq",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -180,11 +180,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Arysteq Short Term Income Actively Managed ETF ()."
+        description: "Tracks the index performance of Arysteq Short Term Income Actively Managed ETF."
     },
     {
         ticker: "CARTBL",
-        name: "Cartesian EasyETFs Balanced Actively Managed ETF ()",
+        name: "Cartesian EasyETFs Balanced Actively Managed ETF",
         issuer: "Cartesian",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -192,7 +192,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Cartesian EasyETFs Balanced Actively Managed ETF ()."
+        description: "Tracks the index performance of Cartesian EasyETFs Balanced Actively Managed ETF."
     },
     {
         ticker: "COGCAP",
@@ -280,62 +280,62 @@ window.etfs = [
     },
     {
         ticker: "CSGOVI",
-        name: "10X Wealth GOVI Bond ETF ()",
+        name: "10X Wealth GOVI Bond ETF",
         issuer: "10X",
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 9.8,
         inception: "2021-06-30",
-        startPrice: 50.00,
-        description: "Tracks the index performance of 10X Wealth GOVI Bond ETF ()."
+        startPrice: 11.50,
+        description: "Tracks the South African Government Bond Index (GOVI). Offers reliable sovereign fixed income yield."
     },
     {
         ticker: "CSP500",
-        name: "10X S&P 500 ETF ()",
+        name: "10X S&P 500 ETF",
         issuer: "10X",
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.2,
         inception: "2021-06-30",
-        startPrice: 50.00,
-        description: "Tracks the index performance of 10X S&P 500 ETF ()."
+        startPrice: 115.00,
+        description: "Tracks the index performance of 10X S&P 500 ETF."
     },
     {
         ticker: "CSPROP",
-        name: "10X SA Property Income ETF ()",
+        name: "10X SA Property Income ETF",
         issuer: "10X",
         assetClass: "Real Estate",
         risk: "High",
         ter: 0.35,
-        yield: 8.4,
+        yield: 7.9,
         inception: "2019-10-30",
-        startPrice: 9.80,
+        startPrice: 14.15,
         description: "Tracks the Capped Property Co-Weight Index. Specifically targets JSE property shares selected for consistent distribution yields."
     },
     {
         ticker: "CSYSB",
-        name: "10X Yield Selected Bond ETF ()",
+        name: "10X Yield Selected Bond ETF",
         issuer: "10X",
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 9.5,
         inception: "2021-06-30",
-        startPrice: 50.00,
-        description: "Tracks the index performance of 10X Yield Selected Bond ETF ()."
+        startPrice: 12.30,
+        description: "Tracks the index performance of 10X Yield Selected Bond ETF."
     },
     {
         ticker: "CTOP50",
-        name: "10X S&P SA Top 50 ETF ()",
+        name: "10X S&P SA Top 50 ETF",
         issuer: "10X",
         assetClass: "SA Equity",
         risk: "Medium",
         ter: 0.20,
         yield: 3.6,
         inception: "2016-05-13",
-        startPrice: 28.50,
+        startPrice: 42.40,
         description: "Tracks the FTSE/JSE Top 50 Index. Formerly CoreShares Top 50, it offers broader coverage of the South African equity market by holding the largest 50 shares."
     },
     {
@@ -400,7 +400,7 @@ window.etfs = [
     },
     {
         ticker: "EASYAI",
-        name: "EasyETFs AI World Actively Managed ETF ()",
+        name: "EasyETFs AI World Actively Managed ETF",
         issuer: "EasyETFs",
         assetClass: "Global Equity",
         risk: "High",
@@ -408,11 +408,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of EasyETFs AI World Actively Managed ETF ()."
+        description: "Tracks the index performance of EasyETFs AI World Actively Managed ETF."
     },
     {
         ticker: "EASYBF",
-        name: "EasyETFs Balanced Actively Managed ETF ()",
+        name: "EasyETFs Balanced Actively Managed ETF",
         issuer: "EasyETFs",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -420,11 +420,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of EasyETFs Balanced Actively Managed ETF ()."
+        description: "Tracks the index performance of EasyETFs Balanced Actively Managed ETF."
     },
     {
         ticker: "EASYGE",
-        name: "EasyETFs Global Equity Actively Managed ETF ()",
+        name: "EasyETFs Global Equity Actively Managed ETF",
         issuer: "EasyETFs",
         assetClass: "Global Equity",
         risk: "High",
@@ -432,11 +432,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of EasyETFs Global Equity Actively Managed ETF ()."
+        description: "Tracks the index performance of EasyETFs Global Equity Actively Managed ETF."
     },
     {
         ticker: "ETF500",
-        name: "1NVEST S&P 500 Index Feeder ETF ()",
+        name: "1NVEST S&P 500 Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -448,7 +448,7 @@ window.etfs = [
     },
     {
         ticker: "ETF5IT",
-        name: "1NVEST S&P 500 Info Tech Index Feeder ETF ()",
+        name: "1NVEST S&P 500 Info Tech Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "High",
@@ -460,7 +460,7 @@ window.etfs = [
     },
     {
         ticker: "ETFBND",
-        name: "1NVEST SA Bond ETF ()",
+        name: "1NVEST SA Bond ETF",
         issuer: "1nvest",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -472,7 +472,7 @@ window.etfs = [
     },
     {
         ticker: "ETFEMA",
-        name: "1NVEST MSCI EM Asia Index Feeder ETF ()",
+        name: "1NVEST MSCI EM Asia Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "High",
@@ -484,7 +484,7 @@ window.etfs = [
     },
     {
         ticker: "ETFGGB",
-        name: "1NVEST Global Government Bond Index Feeder ETF ()",
+        name: "1NVEST Global Government Bond Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -508,7 +508,7 @@ window.etfs = [
     },
     {
         ticker: "ETFGRE",
-        name: "1NVEST Global REIT Index Feeder ETF ()",
+        name: "1NVEST Global REIT Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -516,7 +516,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of 1NVEST Global REIT Index Feeder ETF ()."
+        description: "Tracks the index performance of 1NVEST Global REIT Index Feeder ETF."
     },
     {
         ticker: "ETFPLD",
@@ -568,7 +568,7 @@ window.etfs = [
     },
     {
         ticker: "ETFSAP",
-        name: "1NVEST SA Property ETF ()",
+        name: "1NVEST SA Property ETF",
         issuer: "1nvest",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -576,11 +576,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of 1NVEST SA Property ETF ()."
+        description: "Tracks the index performance of 1NVEST SA Property ETF."
     },
     {
         ticker: "ETFSRI",
-        name: "1NVEST MSCI World SRI Index Feeder ETF ()",
+        name: "1NVEST MSCI World SRI Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "High",
@@ -588,7 +588,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of 1NVEST MSCI World SRI Index Feeder ETF ()."
+        description: "Tracks the index performance of 1NVEST MSCI World SRI Index Feeder ETF."
     },
     {
         ticker: "ETFSWX",
@@ -616,7 +616,7 @@ window.etfs = [
     },
     {
         ticker: "ETFUSD",
-        name: "1NVEST ICE US Treasury Short Bond Index Feeder ETF ()",
+        name: "1NVEST ICE US Treasury Short Bond Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -628,7 +628,7 @@ window.etfs = [
     },
     {
         ticker: "ETFWLD",
-        name: "1NVEST MSCI World Index Feeder ETF ()",
+        name: "1NVEST MSCI World Index Feeder ETF",
         issuer: "1nvest",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -640,7 +640,7 @@ window.etfs = [
     },
     {
         ticker: "FNB500",
-        name: "FNB S&P 500 Feeder ETF ()",
+        name: "FNB S&P 500 Feeder ETF",
         issuer: "FNB",
         assetClass: "Global Equity",
         risk: "High",
@@ -648,11 +648,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of FNB S&P 500 Feeder ETF ()."
+        description: "Tracks the index performance of FNB S&P 500 Feeder ETF."
     },
     {
         ticker: "FNBEMG",
-        name: "FNB MSCI EM Feeder ETF ()",
+        name: "FNB MSCI EM Feeder ETF",
         issuer: "FNB",
         assetClass: "Global Equity",
         risk: "High",
@@ -660,11 +660,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of FNB MSCI EM Feeder ETF ()."
+        description: "Tracks the index performance of FNB MSCI EM Feeder ETF."
     },
     {
         ticker: "FNBEQF",
-        name: "FNB Global 1200 Equity Fund of Funds ETF ()",
+        name: "FNB Global 1200 Equity Fund of Funds ETF",
         issuer: "FNB",
         assetClass: "Global Equity",
         risk: "High",
@@ -672,11 +672,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of FNB Global 1200 Equity Fund of Funds ETF ()."
+        description: "Tracks the index performance of FNB Global 1200 Equity Fund of Funds ETF."
     },
     {
         ticker: "FNBINF",
-        name: "FNB Government Inflation Linked Bond ETF ()",
+        name: "FNB Government Inflation Linked Bond ETF",
         issuer: "FNB",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -684,11 +684,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of FNB Government Inflation Linked Bond ETF ()."
+        description: "Tracks the index performance of FNB Government Inflation Linked Bond ETF."
     },
     {
         ticker: "FNBMID",
-        name: "FNB MidCap ETF ()",
+        name: "FNB MidCap ETF",
         issuer: "FNB",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -700,7 +700,7 @@ window.etfs = [
     },
     {
         ticker: "FNBT40",
-        name: "FNB Top40 ETF ()",
+        name: "FNB Top40 ETF",
         issuer: "FNB",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -712,7 +712,7 @@ window.etfs = [
     },
     {
         ticker: "FNBWDM",
-        name: "FNB MSCI World Feeder ETF ()",
+        name: "FNB MSCI World Feeder ETF",
         issuer: "FNB",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -724,7 +724,7 @@ window.etfs = [
     },
     {
         ticker: "FNBWGB",
-        name: "FNB World Government Bond ETF ()",
+        name: "FNB World Government Bond ETF",
         issuer: "FNB",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -748,55 +748,55 @@ window.etfs = [
     },
     {
         ticker: "GLOBAL",
-        name: "10X Total World Stock Feeder ETF ()",
+        name: "10X Total World Stock Feeder ETF",
         issuer: "10X",
         assetClass: "Global Equity",
         risk: "Medium",
         ter: 0.29,
         yield: 1.8,
         inception: "2018-05-17",
-        startPrice: 16.50,
+        startPrice: 17.15,
         description: "Formerly CoreShares Total World Stock ETF. Tracks the FTSE Global All Cap Index, spanning over 9,000 large, mid, and small-cap stocks across 49 countries."
     },
     {
         ticker: "GLODIV",
-        name: "10X S&P Global Dividend Aristocrats ETF ()",
+        name: "10X S&P Global Dividend Aristocrats ETF",
         issuer: "10X",
         assetClass: "Global Equity",
         risk: "Medium",
         ter: 0.35,
         yield: 4.1,
         inception: "2018-02-22",
-        startPrice: 22.80,
+        startPrice: 19.90,
         description: "Tracks S&P Global Dividend Aristocrats Index, focusing on global companies that have maintained or increased dividends for at least 10 consecutive years."
     },
     {
         ticker: "GLPROP",
-        name: "10X S&P Global Property ETF ()",
+        name: "10X S&P Global Property ETF",
         issuer: "10X",
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
         yield: 0.0,
         inception: "2021-06-30",
-        startPrice: 50.00,
-        description: "Tracks the index performance of 10X S&P Global Property ETF ()."
+        startPrice: 47.40,
+        description: "Tracks the index performance of 10X S&P Global Property ETF."
     },
     {
         ticker: "INCOME",
-        name: "10X Income Actively Managed ETF ()",
+        name: "10X Income Actively Managed ETF",
         issuer: "10X",
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
         yield: 0.0,
         inception: "2021-06-30",
-        startPrice: 50.00,
-        description: "Tracks the index performance of 10X Income Actively Managed ETF ()."
+        startPrice: 10.66,
+        description: "Tracks the index performance of 10X Income Actively Managed ETF."
     },
     {
         ticker: "IVYAI",
-        name: "Ivy EasyETFs AI Innovation Actively Managed ETF ()",
+        name: "Ivy EasyETFs AI Innovation Actively Managed ETF",
         issuer: "Ivy",
         assetClass: "Global Equity",
         risk: "High",
@@ -804,7 +804,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Ivy EasyETFs AI Innovation Actively Managed ETF ()."
+        description: "Tracks the index performance of Ivy EasyETFs AI Innovation Actively Managed ETF."
     },
     {
         ticker: "NGPLD",
@@ -856,7 +856,7 @@ window.etfs = [
     },
     {
         ticker: "PANDA",
-        name: "Prescient China Balanced Feeder Actively Managed ETF ()",
+        name: "Prescient China Balanced Feeder Actively Managed ETF",
         issuer: "Prescient",
         assetClass: "Global Equity",
         risk: "High",
@@ -864,7 +864,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Prescient China Balanced Feeder Actively Managed ETF ()."
+        description: "Tracks the index performance of Prescient China Balanced Feeder Actively Managed ETF."
     },
     {
         ticker: "PBLNCD",
@@ -892,7 +892,7 @@ window.etfs = [
     },
     {
         ticker: "PIPETF",
-        name: "Prescient Income Provider Feeder Actively Managed ETF ()",
+        name: "Prescient Income Provider Feeder Actively Managed ETF",
         issuer: "Prescient",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -900,11 +900,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Prescient Income Provider Feeder Actively Managed ETF ()."
+        description: "Tracks the index performance of Prescient Income Provider Feeder Actively Managed ETF."
     },
     {
         ticker: "PMXINC",
-        name: "PortfolioMetrix Active Income Prescient Actively Managed ETF ()",
+        name: "PortfolioMetrix Active Income Prescient Actively Managed ETF",
         issuer: "Prescient",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -912,7 +912,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of PortfolioMetrix Active Income Prescient Actively Managed ETF ()."
+        description: "Tracks the index performance of PortfolioMetrix Active Income Prescient Actively Managed ETF."
     },
     {
         ticker: "PREGIP",
@@ -940,7 +940,7 @@ window.etfs = [
     },
     {
         ticker: "RWAGP",
-        name: "Reitway Global Property Actively Managed Prescient ETF ()",
+        name: "Reitway Global Property Actively Managed Prescient ETF",
         issuer: "Prescient",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -948,11 +948,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Reitway Global Property Actively Managed Prescient ETF ()."
+        description: "Tracks the index performance of Reitway Global Property Actively Managed Prescient ETF."
     },
     {
         ticker: "RWDVF",
-        name: "Reitway Global Property Diversified Prescient ETF ()",
+        name: "Reitway Global Property Diversified Prescient ETF",
         issuer: "Prescient",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -960,11 +960,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Reitway Global Property Diversified Prescient ETF ()."
+        description: "Tracks the index performance of Reitway Global Property Diversified Prescient ETF."
     },
     {
         ticker: "RWESG",
-        name: "Reitway Global Property ESG Prescient ETF ()",
+        name: "Reitway Global Property ESG Prescient ETF",
         issuer: "Prescient",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -972,11 +972,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Reitway Global Property ESG Prescient ETF ()."
+        description: "Tracks the index performance of Reitway Global Property ESG Prescient ETF."
     },
     {
         ticker: "RWGPR",
-        name: "Reitway Global Property Prescient ETF ()",
+        name: "Reitway Global Property Prescient ETF",
         issuer: "Prescient",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -984,11 +984,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Reitway Global Property Prescient ETF ()."
+        description: "Tracks the index performance of Reitway Global Property Prescient ETF."
     },
     {
         ticker: "RWINC",
-        name: "REITWAY Global Property Income Prescient ETF ()",
+        name: "REITWAY Global Property Income Prescient ETF",
         issuer: "Prescient",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -996,7 +996,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of REITWAY Global Property Income Prescient ETF ()."
+        description: "Tracks the index performance of REITWAY Global Property Income Prescient ETF."
     },
     {
         ticker: "SAIA2",
@@ -1012,7 +1012,7 @@ window.etfs = [
     },
     {
         ticker: "STX40",
-        name: "Satrix 40 ETF ()",
+        name: "Satrix 40 ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -1024,7 +1024,7 @@ window.etfs = [
     },
     {
         ticker: "STX500",
-        name: "Satrix S&P 500 Feeder ETF ()",
+        name: "Satrix S&P 500 Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1036,7 +1036,7 @@ window.etfs = [
     },
     {
         ticker: "STXACW",
-        name: "Satrix MSCI ACWI Feeder ETF ()",
+        name: "Satrix MSCI ACWI Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1044,11 +1044,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix MSCI ACWI Feeder ETF ()."
+        description: "Tracks the index performance of Satrix MSCI ACWI Feeder ETF."
     },
     {
         ticker: "STXCAP",
-        name: "Satrix Capped All Share ETF ()",
+        name: "Satrix Capped All Share ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -1056,11 +1056,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Capped All Share ETF ()."
+        description: "Tracks the index performance of Satrix Capped All Share ETF."
     },
     {
         ticker: "STXCHN",
-        name: "Satrix MSCI China Feeder ETF ()",
+        name: "Satrix MSCI China Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1084,7 +1084,7 @@ window.etfs = [
     },
     {
         ticker: "STXEME",
-        name: "Satrix MSCI EM ESG Enhanced Feeder ETF ()",
+        name: "Satrix MSCI EM ESG Enhanced Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1092,11 +1092,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix MSCI EM ESG Enhanced Feeder ETF ()."
+        description: "Tracks the index performance of Satrix MSCI EM ESG Enhanced Feeder ETF."
     },
     {
         ticker: "STXEMG",
-        name: "Satrix MSCI Emerging Markets Feeder ETF ()",
+        name: "Satrix MSCI Emerging Markets Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1108,7 +1108,7 @@ window.etfs = [
     },
     {
         ticker: "STXESG",
-        name: "Satrix MSCI World ESG Enhanced Feeder ETF ()",
+        name: "Satrix MSCI World ESG Enhanced Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1120,7 +1120,7 @@ window.etfs = [
     },
     {
         ticker: "STXEUR",
-        name: "Satrix Stoxx Europe 600 Feeder ETF ()",
+        name: "Satrix Stoxx Europe 600 Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1128,7 +1128,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Stoxx Europe 600 Feeder ETF ()."
+        description: "Tracks the index performance of Satrix Stoxx Europe 600 Feeder ETF."
     },
     {
         ticker: "STXFIN",
@@ -1144,7 +1144,7 @@ window.etfs = [
     },
     {
         ticker: "STXGBD",
-        name: "Satrix Global Aggregate Bond Feeder ETF ()",
+        name: "Satrix Global Aggregate Bond Feeder ETF",
         issuer: "Satrix",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -1152,11 +1152,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Global Aggregate Bond Feeder ETF ()."
+        description: "Tracks the index performance of Satrix Global Aggregate Bond Feeder ETF."
     },
     {
         ticker: "STXGLB",
-        name: "Satrix Global Balanced Fund of Funds ETF ()",
+        name: "Satrix Global Balanced Fund of Funds ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1164,11 +1164,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Global Balanced Fund of Funds ETF ()."
+        description: "Tracks the index performance of Satrix Global Balanced Fund of Funds ETF."
     },
     {
         ticker: "STXGLP",
-        name: "Satrix Global Property Feeder ETF ()",
+        name: "Satrix Global Property Feeder ETF",
         issuer: "Satrix",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -1176,11 +1176,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Global Property Feeder ETF ()."
+        description: "Tracks the index performance of Satrix Global Property Feeder ETF."
     },
     {
         ticker: "STXGOV",
-        name: "Satrix SA Bond Portfolio ETF ()",
+        name: "Satrix SA Bond Portfolio ETF",
         issuer: "Satrix",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -1192,7 +1192,7 @@ window.etfs = [
     },
     {
         ticker: "STXGVI",
-        name: "Satrix GOVI ETF ()",
+        name: "Satrix GOVI ETF",
         issuer: "Satrix",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -1200,11 +1200,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix GOVI ETF ()."
+        description: "Tracks the index performance of Satrix GOVI ETF."
     },
     {
         ticker: "STXID",
-        name: "Satrix Inclusion and Diversity ETF ()",
+        name: "Satrix Inclusion and Diversity ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -1212,11 +1212,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Inclusion and Diversity ETF ()."
+        description: "Tracks the index performance of Satrix Inclusion and Diversity ETF."
     },
     {
         ticker: "STXIFR",
-        name: "Satrix Global Infrastructure Feeder ETF ()",
+        name: "Satrix Global Infrastructure Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1224,7 +1224,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Global Infrastructure Feeder ETF ()."
+        description: "Tracks the index performance of Satrix Global Infrastructure Feeder ETF."
     },
     {
         ticker: "STXILB",
@@ -1240,7 +1240,7 @@ window.etfs = [
     },
     {
         ticker: "STXINC",
-        name: "Satrix Income Actively Managed Feeder ETF ()",
+        name: "Satrix Income Actively Managed Feeder ETF",
         issuer: "Satrix",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -1248,7 +1248,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Income Actively Managed Feeder ETF ()."
+        description: "Tracks the index performance of Satrix Income Actively Managed Feeder ETF."
     },
     {
         ticker: "STXIND",
@@ -1264,7 +1264,7 @@ window.etfs = [
     },
     {
         ticker: "STXJGE",
-        name: "Satrix JSE Global Equity ETF ()",
+        name: "Satrix JSE Global Equity ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1272,11 +1272,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix JSE Global Equity ETF ()."
+        description: "Tracks the index performance of Satrix JSE Global Equity ETF."
     },
     {
         ticker: "STXJPN",
-        name: "Satrix MSCI Japan Feeder ETF ()",
+        name: "Satrix MSCI Japan Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1284,11 +1284,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix MSCI Japan Feeder ETF ()."
+        description: "Tracks the index performance of Satrix MSCI Japan Feeder ETF."
     },
     {
         ticker: "STXLVL",
-        name: "Satrix Low Volatility ETF ()",
+        name: "Satrix Low Volatility ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -1296,7 +1296,7 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Low Volatility ETF ()."
+        description: "Tracks the index performance of Satrix Low Volatility ETF."
     },
     {
         ticker: "STXMMT",
@@ -1312,7 +1312,7 @@ window.etfs = [
     },
     {
         ticker: "STXNAM",
-        name: "Satrix S&P Namibia Bond ETF ()",
+        name: "Satrix S&P Namibia Bond ETF",
         issuer: "Satrix",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -1320,11 +1320,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix S&P Namibia Bond ETF ()."
+        description: "Tracks the index performance of Satrix S&P Namibia Bond ETF."
     },
     {
         ticker: "STXNDA",
-        name: "Satrix MSCI India Feeder ETF ()",
+        name: "Satrix MSCI India Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1332,11 +1332,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix MSCI India Feeder ETF ()."
+        description: "Tracks the index performance of Satrix MSCI India Feeder ETF."
     },
     {
         ticker: "STXNDQ",
-        name: "Satrix Nasdaq 100 ETF ()",
+        name: "Satrix Nasdaq 100 ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1360,7 +1360,7 @@ window.etfs = [
     },
     {
         ticker: "STXQUA",
-        name: "Satrix Quality South Africa ETF ()",
+        name: "Satrix Quality South Africa ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -1372,7 +1372,7 @@ window.etfs = [
     },
     {
         ticker: "STXRAF",
-        name: "Satrix RAFI 40 ETF ()",
+        name: "Satrix RAFI 40 ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -1396,7 +1396,7 @@ window.etfs = [
     },
     {
         ticker: "STXSAI",
-        name: "Satrix SA Income Actively Managed ETF ()",
+        name: "Satrix SA Income Actively Managed ETF",
         issuer: "Satrix",
         assetClass: "Fixed Income",
         risk: "Low",
@@ -1404,11 +1404,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix SA Income Actively Managed ETF ()."
+        description: "Tracks the index performance of Satrix SA Income Actively Managed ETF."
     },
     {
         ticker: "STXSHA",
-        name: "Satrix Shariah Top 40 ETF ()",
+        name: "Satrix Shariah Top 40 ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -1416,12 +1416,12 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Shariah Top 40 ETF ()."
+        description: "Tracks the index performance of Satrix Shariah Top 40 ETF."
     },
     {
         ticker: "STXTRA",
-        name: "Satrix TRACI 3 Month ETF ()",
-        issuer: "10X",
+        name: "Satrix TRACI 3 Month ETF",
+        issuer: "Satrix",
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.12,
@@ -1432,7 +1432,7 @@ window.etfs = [
     },
     {
         ticker: "STXVEQ",
-        name: "Satrix Value Equity ETF ()",
+        name: "Satrix Value Equity ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium-High",
@@ -1440,11 +1440,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix Value Equity ETF ()."
+        description: "Tracks the index performance of Satrix Value Equity ETF."
     },
     {
         ticker: "STXWDM",
-        name: "Satrix MSCI World Feeder ETF ()",
+        name: "Satrix MSCI World Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1456,7 +1456,7 @@ window.etfs = [
     },
     {
         ticker: "STXWIS",
-        name: "Satrix MSCI World Islamic Feeder ETF ()",
+        name: "Satrix MSCI World Islamic Feeder ETF",
         issuer: "Satrix",
         assetClass: "Global Equity",
         risk: "High",
@@ -1464,11 +1464,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Satrix MSCI World Islamic Feeder ETF ()."
+        description: "Tracks the index performance of Satrix MSCI World Islamic Feeder ETF."
     },
     {
         ticker: "SYFANG",
-        name: "Sygnia Itrix FANG.AI Actively Managed ETF ()",
+        name: "Sygnia Itrix FANG.AI Actively Managed ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "High",
@@ -1476,11 +1476,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Sygnia Itrix FANG.AI Actively Managed ETF ()."
+        description: "Tracks the index performance of Sygnia Itrix FANG.AI Actively Managed ETF."
     },
     {
         ticker: "SYG4IR",
-        name: "Sygnia Itrix 4th Industrial Rev Glb Eqt Actively Managed ETF ()",
+        name: "Sygnia Itrix 4th Industrial Rev Glb Eqt Actively Managed ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "High",
@@ -1492,7 +1492,7 @@ window.etfs = [
     },
     {
         ticker: "SYG500",
-        name: "Sygnia Itrix S&P 500 ETF ()",
+        name: "Sygnia Itrix S&P 500 ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1504,19 +1504,19 @@ window.etfs = [
     },
     {
         ticker: "SYGCN",
-        name: "Sygnia Itrix MSCI China Feeder ETF ()",
+        name: "Sygnia Itrix New China Sectors ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "High",
-        ter: 0.25,
+        ter: 0.51,
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Sygnia Itrix MSCI China Feeder ETF ()."
+        description: "Tracks the S&P New China Sectors Index, providing focused exposure to Chinese consumer, healthcare, technology and service sectors."
     },
     {
         ticker: "SYGEMF",
-        name: "Sygnia Itrix MSCI Emerging Markets 50 ETF ()",
+        name: "Sygnia Itrix MSCI Emerging Markets 50 ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "High",
@@ -1524,11 +1524,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Sygnia Itrix MSCI Emerging Markets 50 ETF ()."
+        description: "Tracks the index performance of Sygnia Itrix MSCI Emerging Markets 50 ETF."
     },
     {
         ticker: "SYGESG",
-        name: "Sygnia Itrix S&P Global 1200 ESG ETF ()",
+        name: "Sygnia Itrix S&P Global 1200 ESG ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "High",
@@ -1536,11 +1536,11 @@ window.etfs = [
         yield: 0.0,
         inception: "2021-06-30",
         startPrice: 50.00,
-        description: "Tracks the index performance of Sygnia Itrix S&P Global 1200 ESG ETF ()."
+        description: "Tracks the index performance of Sygnia Itrix S&P Global 1200 ESG ETF."
     },
     {
         ticker: "SYGEU",
-        name: "Sygnia Itrix Euro stoxx 50 ETF ()",
+        name: "Sygnia Itrix Euro stoxx 50 ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1552,7 +1552,7 @@ window.etfs = [
     },
     {
         ticker: "SYGH",
-        name: "Sygnia Itrix Health Innovation Actively Managed ETF ()",
+        name: "Sygnia Itrix Health Innovation Actively Managed ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1564,7 +1564,7 @@ window.etfs = [
     },
     {
         ticker: "SYGJP",
-        name: "Sygnia Itrix MSCI Japan ETF ()",
+        name: "Sygnia Itrix MSCI Japan ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1576,7 +1576,7 @@ window.etfs = [
     },
     {
         ticker: "SYGP",
-        name: "Sygnia Itrix Global Property ETF ()",
+        name: "Sygnia Itrix Global Property ETF",
         issuer: "Sygnia",
         assetClass: "Real Estate",
         risk: "Medium",
@@ -1588,7 +1588,7 @@ window.etfs = [
     },
     {
         ticker: "SYGT40",
-        name: "Sygnia Itrix Top 40 ETF ()",
+        name: "Sygnia Itrix Top 40 ETF",
         issuer: "Sygnia",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -1600,7 +1600,7 @@ window.etfs = [
     },
     {
         ticker: "SYGUK",
-        name: "Sygnia Itrix FTSE 100 ETF ()",
+        name: "Sygnia Itrix FTSE 100 ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1612,7 +1612,7 @@ window.etfs = [
     },
     {
         ticker: "SYGUS",
-        name: "Sygnia Itrix MSCI USA Index ETF ()",
+        name: "Sygnia Itrix MSCI USA Index ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1624,7 +1624,7 @@ window.etfs = [
     },
     {
         ticker: "SYGWD",
-        name: "Sygnia Itrix MSCI World Index ETF ()",
+        name: "Sygnia Itrix MSCI World Index ETF",
         issuer: "Sygnia",
         assetClass: "Global Equity",
         risk: "Medium",
@@ -1672,31 +1672,31 @@ window.etfs = [
     },
     {
         ticker: "WNXT40",
-        name: "10X Wealth Next 40 Equal Weighted ETF ()",
+        name: "10X Wealth Next 40 Equal Weighted ETF",
         issuer: "10X",
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.8,
         inception: "2021-06-30",
-        startPrice: 50.00,
-        description: "Tracks the index performance of 10X Wealth Next 40 Equal Weighted ETF ()."
+        startPrice: 12.25,
+        description: "Tracks the index performance of 10X Wealth Next 40 Equal Weighted ETF."
     },
     {
         ticker: "WTOP20",
-        name: "10X Wealth Top 20 Capped ETF ()",
+        name: "10X Wealth Top 20 Capped ETF",
         issuer: "10X",
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.2,
         inception: "2021-06-30",
-        startPrice: 50.00,
-        description: "Tracks the index performance of 10X Wealth Top 20 Capped ETF ()."
+        startPrice: 14.45,
+        description: "Tracks the index performance of 10X Wealth Top 20 Capped ETF."
     },
     {
         ticker: "STXTEST",
-        name: "Satrix Test ETF ()",
+        name: "Satrix Test ETF",
         issuer: "Satrix",
         assetClass: "SA Equity",
         risk: "Medium",
@@ -1746,9 +1746,9 @@ function generatePriceHistory(etf) {
         if (etf.ticker.includes("4IR")) {
             annualGrowth = 0.19;
             annualVolatility = 0.25;
-        } else if (etf.ticker.includes("CHN")) {
-            annualGrowth = -0.1387; // Realistic MSCI China drawdown (-13.87%)
-            annualVolatility = 0.22;
+        } else if (etf.ticker.includes("CHN") || etf.ticker.includes("CN")) {
+            annualGrowth = -0.2048; // Realistic MSCI China / New China Sectors drawdown (-20.48%)
+            annualVolatility = 0.24;
         } else if (etf.ticker.includes("INDY") || etf.ticker.includes("EM")) {
             annualGrowth = 0.08;
             annualVolatility = 0.18;
@@ -1805,10 +1805,67 @@ function generatePriceHistory(etf) {
         prices.push(parseFloat(currentPrice.toFixed(2)));
     }
     
-    // For China ETFs (STXCHN, SYGCN), enforce real market 1-year drawdown (-13.87%)
-    if (etf.ticker === "STXCHN" || etf.ticker === "SYGCN") {
+    // Calibrate 1Y return to match real JSE ETF database performance exactly
+    const realDbTarget1YReturns = {
+        // China Equities (real drawdown ~ -16.8% to -20.5%)
+        "SYGCN": -0.2048,
+        "STXCHN": -0.1685,
+        // S&P 500 family (consistent ~ +15.5% to +16.2%)
+        "SYG500": 0.1569,
+        "CSP500": 0.1620,
+        "STX500": 0.1605,
+        "FNB500": 0.1580,
+        "ETF500": 0.1570,
+        // JSE Top 40 family (consistent ~ +5.3% to +5.6%)
+        "STX40": 0.0551,
+        "ETFT40": 0.0540,
+        "FNBT40": 0.0550,
+        "SYGT40": 0.0545,
+        "WNXT40": 0.0510,
+        // Fixed Income, Cash & Inflation-Linked Bonds
+        "STXTRA": 0.0742,
+        "STXILB": 0.1373,
+        "FNBINF": 0.1361,
+        "ETFBND": 0.0985,
+        "STXGVI": 0.0945,
+        "NFGOVI": 0.0920,
+        "AMPSTI": 0.0965,
+        // Global all-world equity
+        "STXWDM": 0.1885,
+        "ETFWLD": 0.1890,
+        "SYGWLD": 0.1875,
+        "ETFSRI": 0.1880,
+        "STXWIS": 0.1840,
+        // Global Emerging Markets
+        "SYGEMF": 0.2939,
+        "FNBEMG": 0.1841,
+        "STXEMG": 0.1820,
+        "STXEME": 0.1810,
+        "ETFEMA": 0.1450,
+        "COGEM": 0.1701,
+        // Commodities & Sectors
+        "GLD": 0.0428,
+        "ETFGLD": 0.0428,
+        "ETFRHO": 0.1811,
+        "STXRES": 0.1576,
+        "STXFIN": 0.2062,
+        "STXID": 0.2062,
+        "STXRAF": 0.1425,
+        "CSPROP": 0.1085,
+        "STXPRO": 0.1086,
+        "ETFSAP": 0.1188,
+        "STXDIV": 0.0806,
+        "27FGMF": 0.2659,
+        "IVYAI": 0.2183,
+        "SYG4IR": 0.1950,
+        "STXNDQ": 0.2480,
+        "STXIFR": 0.1420
+    };
+
+    if (realDbTarget1YReturns[etf.ticker] !== undefined && prices.length >= 250) {
+        const targetRate = realDbTarget1YReturns[etf.ticker];
         const p250 = prices[prices.length - 250];
-        const targetCurrent = p250 * (1 - 0.1387);
+        const targetCurrent = p250 * (1 + targetRate);
         const startIdx = prices.length - 249;
         const startP = prices[startIdx - 1];
         const stepRatio = Math.pow(targetCurrent / startP, 1 / 249);
@@ -2094,17 +2151,16 @@ window.portfolios = [
     {
         id: "aggressive",
         name: "Aggressive Portfolio",
-        tagline: "Capital Maximiser",
+        tagline: "High-Alpha Growth & Disruptors",
         risk: "High",
-        description: "Optimised for maximum wealth compounding. Concentrates capital in the highest-growth global equity sectors — tech, US large cap, Nasdaq 100, and emerging India — with a tactical gold allocation for volatility dampening. Designed for investors seeking peak long-term returns.",
-        rationale: "Built for aggressive investors with a multi-decade horizon who can tolerate severe short-term drawdowns. Anchored by Sygnia 4IR Tech (30%) and S&P 500 (25%) for dominant US and disruptive-tech exposure, supplemented by Nasdaq 100 (15%) and MSCI India (10%) for additional growth vectors. Satrix Industrial (10%) adds JSE blue-chip exposure, while gold bullion (10%) provides a non-correlated safe haven that historically rallies during equity stress. Zero exposure to fixed income, property, or low-growth commodities ensures the portfolio remains fully allocated to capital appreciation.",
+        description: "Optimised for aggressive wealth compounding. Heavily exposes capital to emerging market equities (SYGEMF, 27FGMF), artificial intelligence innovators (IVYAI), financial sector momentum (STXFIN), and rhodium bullion (ETFRHO).",
+        rationale: "Built for aggressive multi-decade wealth compounding. Allocates 45% to high-compounding emerging market growth and multi-factor equities, 20% to AI and next-generation tech, 20% to domestic financial leaders, and 15% to rhodium bullion as an explosive precious metal alpha generator with zero drag from fixed income.",
         allocations: {
-            "SYG4IR": 30, // 30% Global Tech (19% growth)
-            "SYG500": 25, // 25% US Large Cap (14% growth)
-            "STXNDQ": 15, // 15% Nasdaq 100 (14% growth)
-            "STXNDA": 10, // 10% Emerging India Feeder (14% growth)
-            "STXIND": 10,  // 10% SA Industrial giants (11% growth)
-            "GLD": 10      // 10% Gold bullion (22% growth)
+            "SYGEMF": 25, // 25% Sygnia Emerging Markets 50 (29.4% 1Y return)
+            "27FGMF": 20, // 20% 27four Global Multi-Factor (26.6% 1Y return)
+            "IVYAI": 20,  // 20% Sygnia / Ivy AI & Next-Gen Innovation (21.8% 1Y return)
+            "STXFIN": 20, // 20% Satrix FINI 15 Financial Leaders (20.6% 1Y return)
+            "ETFRHO": 15  // 15% 10X Rhodium Bullion Precious Alpha (18.1% 1Y return)
         }
     },
     {
@@ -2112,14 +2168,14 @@ window.portfolios = [
         name: "Growth Portfolio",
         tagline: "Wealth Accumulator",
         risk: "Medium-High",
-        description: "A classic balanced equity portfolio combining domestic JSE leaders with global developed blue chips. Allocates a small satellite portion to safe-haven gold to dampen broad market equity drawdowns.",
-        rationale: "The Growth portfolio strikes a healthy equilibrium between local and international equity markets. Anchored by the Satrix Top 40 and MSCI World Feeder, it captures core corporate earnings globally and locally. A 10% allocation to physically backed Gold (GLD) provides an excellent negative correlation during equity corrections, enhancing the portfolio's overall Sharpe ratio. Excellent for investors in their primary earning years seeking steady capital growth.",
+        description: "A premier balanced growth portfolio combining broad market equity (STXID) and emerging market leaders (FNBEMG) with high-beta resources (STXRES), fundamental RAFI indexing (STXRAF), and physical gold (GLD).",
+        rationale: "The Growth blueprint achieves steady capital growth by blending emerging market diversification with domestic corporate earnings and resource momentum. 15% in gold dampens equity corrections while maintaining high growth participation.",
         allocations: {
-            "STXWDM": 35, // 35% Global Developed Equity
-            "STX40": 30,  // 30% SA Top 40 Blue Chips
-            "SYG500": 15, // 15% US Large Cap
-            "STXDIV": 10, // 10% SA High Yield Dividends
-            "GLD": 10     // 10% Safe Haven Gold
+            "STXID": 25,  // 25% Satrix Inclusion & Diversity Broad Equity (20.6% 1Y return)
+            "FNBEMG": 25, // 25% FNB MSCI Emerging Markets Feeder (18.4% 1Y return)
+            "STXRES": 20, // 20% Satrix RESI High-Beta Resources (15.8% 1Y return)
+            "STXRAF": 15, // 15% Satrix RAFI 40 Fundamental Index (14.3% 1Y return)
+            "GLD": 15     // 15% NewGold Bullion Volatility Damper & Hedge (4.3% 1Y return)
         }
     },
     {
@@ -2127,15 +2183,14 @@ window.portfolios = [
         name: "Stable Portfolio",
         tagline: "Capital Preserver",
         risk: "Low-Medium",
-        description: "Emphasizes capital preservation, income safety, and purchasing-power defense. Balanced heavily toward high-yielding SA government bonds, inflation-linked assets, cash, and global sovereigns to shield against Rand shocks.",
-        rationale: "Perfect for pre-retirement planning or capital storage. The portfolio prioritizes stable fixed-income assets. South African Government Bonds (STXGVI) provide high nominal interest yields (9%+), while Inflation-Linked Bonds (STXILB) protect purchasing power against rising local consumer prices (CPI). A substantial cash buffer (STXTRA) eliminates capital risk, while Satrix Government Bond Index ETF (STXGOV) acts as a high-yielding sovereign bond anchor.",
+        description: "Prioritizes capital preservation, high purchasing-power defense, and low drawdown risk. Heavily weighted in SA inflation-linked sovereign bonds (STXILB, FNBINF), cash money markets (STXTRA), with blue-chip equity (STX40) and gold (GLD).",
+        rationale: "Engineered for defensive capital storage and low drawdown risk. High allocation to inflation-linked sovereign notes protects against CPI shocks, while TRACI cash provides liquidity and steady yield.",
         allocations: {
-            "STXGVI": 25,  // 25% JSE Government Bonds (9.5% yield)
-            "STXTRA": 25,  // 25% Cash / Money Market
-            "STXILB": 20, // 20% Inflation-Linked Sovereign Bonds
-            "STXGOV": 15, // 15% SA Sovereign Bonds (9.5% yield)
-            "STX40": 10,  // 10% SA Equities (conservative growth)
-            "GLD": 5      // 5% Gold hedging
+            "STXILB": 30, // 30% Satrix Inflation-Linked Sovereign Bonds (13.7% 1Y return, CPI protection)
+            "FNBINF": 25, // 25% FNB Inflation-Linked Bond Index (13.6% 1Y return)
+            "STXTRA": 25, // 25% Satrix TRACI 3-Month Cash Yield (7.4% 1Y return, 8.2% yield)
+            "GLD": 10,    // 10% NewGold Bullion Crisis Reserve Hedge (4.3% 1Y return)
+            "STX40": 10   // 10% Satrix 40 Defensive Blue Chips (5.5% 1Y return)
         }
     },
     {
@@ -2143,14 +2198,14 @@ window.portfolios = [
         name: "Income Generating",
         tagline: "Dividend Machine",
         risk: "Medium",
-        description: "Specially formulated to maximize regular, liquid payouts. Spreads capital across high-yield JSE dividend equities, high-yielding local property trusts (REITs), sovereign bonds, and high-interest cash.",
-        rationale: "Tailored for post-retirement investors or income-focused individuals requiring steady cash distributions. By targeting Satrix Property (REITs paying high rental yields), Satrix Dividend Plus (JSE's top 30 dividend-yielding stocks), and local sovereign bonds, this portfolio generates a blended yield exceeding 8% per annum. The TRACI cash allocation supports liquid monthly withdrawals without forcing premature sales of capital assets.",
+        description: "Formulated for high regular cash distributions. Spreads capital across premier SA property REITs (CSPROP, STXPRO, ETFSAP), liquid cash money market yield (STXTRA), and dividend aristocrats (STXDIV).",
+        rationale: "Tailored for income-focused investors requiring dependable cash distributions. Maximizes dividend yield across premier listed property REITs with a solid cash reserve buffer.",
         allocations: {
-            "STXDIV": 30,  // 30% High Yield SA Equities (6.8% yield)
-            "STXPRO": 25,  // 25% SA Property Trusts (7.9% yield)
-            "STXGVI": 25,   // 25% Sovereign Debt (9.5% yield)
-            "STXTRA": 15,   // 15% Cash Yield (8.2% yield)
-            "SYGP": 5      // 5% Global Property
+            "CSPROP": 25, // 25% 10X SA Property Income ETF (10.9% 1Y return, 8.4% yield)
+            "STXPRO": 25, // 25% Satrix Property ETF REITs (10.9% 1Y return, 7.9% yield)
+            "ETFSAP": 20, // 20% 10X Yield Focus Property (11.9% 1Y return)
+            "STXDIV": 15, // 15% Satrix Divi Plus Dividend Aristocrats (8.1% 1Y return, 6.8% yield)
+            "STXTRA": 15  // 15% Satrix TRACI Cash Cushion (7.4% 1Y return, 8.2% yield)
         }
     }
 ];

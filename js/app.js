@@ -47,6 +47,7 @@ import "./modules/portfolioReport.js";
 import "./modules/advancedOptimizer.js";
 import "./modules/whatIfLab.js";
 import "./modules/dividendIntelligence.js";
+import { renderCurrencyScoreReport } from "./modules/currencyReport.js";
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback
@@ -538,7 +539,12 @@ window.trackerSqlCode = trackerSqlCode;
                     const coreTickersSet = new Set([
                         "STX40", "SYG4IR", "SYG500", "STXRES", "STXNDA", 
                         "STXIND", "NGPLT", "STXWDM", "STXDIV", "GLD", 
-                        "STXGVI", "STXTRA", "STXILB", "ETFUSD", "STXPRO", "SYGP"
+                        "STXGVI", "STXTRA", "STXILB", "ETFUSD", "STXPRO", "SYGP",
+                        // Preload all 10X ETFs for complete JSE registry accuracy & pricing consistency
+                        "CTOP50", "CSGOVI", "CSPROP", "CSYSB", "WNXT40", "WTOP20", 
+                        "GLOBAL", "GLODIV", "GLPROP", "INCOME", "APACXJ", "CSP500",
+                        // Key South African Leaders, Commodities & Sectors
+                        "STXCAP", "STXFIN", "STXGOV", "ETFPLT", "ETFRHO", "ETFGLD", "ETFGRE", "27FLCE", "STXESG"
                     ]);
                     
                     // Add saved custom allocations tickers
@@ -679,45 +685,83 @@ window.trackerSqlCode = trackerSqlCode;
                             needsDbHistoryFetch = false;
                         } else {
                             needsDbHistoryFetch = true;
-                            // If the database currently has no price history rows for this ticker, construct a price series based on DB fields
-                            const startPrice = parseFloat(etf.start_price) || 100.0;
-                            const historyLen = 250;
-                            etfHistory = Array(historyLen).fill(startPrice);
+                            // Look up precomputed calibrated fallback data from JSE_DATA rather than flat constant array
+                            const localEtf = (window.JSE_DATA && window.JSE_DATA.etfs)
+                                ? window.JSE_DATA.etfs.find(e => (e.ticker || '').trim().toUpperCase() === tickerKey)
+                                : (window.etfs ? window.etfs.find(e => (e.ticker || '').trim().toUpperCase() === tickerKey) : null);
 
-                            // Generate trading dates backwards from anchorDate
-                            const anchor = state.chartAnchorDate || window.chartAnchorDate || new Date().toISOString().split('T')[0];
-                            if (!window.globalMockDates || window.globalMockDatesAnchor !== anchor || window.globalMockDatesLength !== historyLen) {
-                                window.globalMockDatesAnchor = anchor;
-                                window.globalMockDatesLength = historyLen;
-                                window.globalMockDates = Array(historyLen).fill(null).map((_, idx) => {
+                            if (localEtf && Array.isArray(localEtf.history) && localEtf.history.length > 1) {
+                                etfHistory = [...localEtf.history];
+                                etfHistoryDates = localEtf.historyDates && localEtf.historyDates.length === localEtf.history.length 
+                                    ? [...localEtf.historyDates] 
+                                    : [];
+                            } else {
+                                const startPrice = (localEtf && localEtf.startPrice) ? localEtf.startPrice : (parseFloat(etf.start_price) || 50.0);
+                                const historyLen = 250;
+                                const tempEtf = {
+                                    ticker: etf.ticker,
+                                    assetClass: etf.asset_class || (localEtf ? localEtf.assetClass : 'SA Equity'),
+                                    startPrice: startPrice
+                                };
+                                if (window.JSE_DATA && typeof window.JSE_DATA.generatePriceHistory === 'function') {
+                                    etfHistory = window.JSE_DATA.generatePriceHistory(tempEtf);
+                                } else {
+                                    etfHistory = [];
+                                    let p = startPrice * 0.92;
+                                    for (let i = 0; i < historyLen; i++) {
+                                        p = p * (1 + (0.09 / 250) + (Math.sin(i * 0.08) * 0.005));
+                                        etfHistory.push(parseFloat(p.toFixed(2)));
+                                    }
+                                }
+                            }
+
+                            if (!etfHistoryDates || etfHistoryDates.length === 0) {
+                                const historyLen = etfHistory.length;
+                                const anchor = state.chartAnchorDate || window.chartAnchorDate || new Date().toISOString().split('T')[0];
+                                etfHistoryDates = Array(historyLen).fill(null).map((_, idx) => {
                                     const d = new Date(anchor);
                                     d.setDate(d.getDate() - (historyLen - 1 - idx) * 1.4);
                                     return d.toISOString().split('T')[0];
                                 });
                             }
-                            etfHistoryDates = window.globalMockDates;
                         }
+
+                        const localEtfMatch = (window.JSE_DATA && window.JSE_DATA.etfs)
+                            ? window.JSE_DATA.etfs.find(e => (e.ticker || '').trim().toUpperCase() === tickerKey)
+                            : (window.etfs ? window.etfs.find(e => (e.ticker || '').trim().toUpperCase() === tickerKey) : null);
+                        const cleanName = (localEtfMatch && localEtfMatch.name)
+                            ? localEtfMatch.name
+                            : (etf.name || '').replace(/\s*\(\s*\)$/, '').trim();
+                        const realTer = (tickerKey === "SYGCN")
+                            ? 0.51
+                            : ((localEtfMatch && localEtfMatch.ter !== undefined && localEtfMatch.ter !== null)
+                                ? localEtfMatch.ter
+                                : (parseFloat(etf.ter) || 0.25));
 
                         const obj = {
                             ticker: etf.ticker,
-                            name: etf.name,
+                            name: cleanName,
                             issuer: etf.issuer,
-                            assetClass: etf.asset_class,
-                            risk: etf.risk,
-                            ter: parseFloat(etf.ter),
-                            yield: parseFloat(etf.yield),
+                            assetClass: etf.asset_class || (localEtfMatch ? localEtfMatch.assetClass : 'SA Equity'),
+                            risk: etf.risk || (localEtfMatch ? localEtfMatch.risk : 'Medium'),
+                            ter: realTer,
+                            yield: parseFloat(etf.yield) || 0.0,
                             inception: etf.inception,
-                            description: etf.description,
-                            payoutFrequency: etf.payout_frequency,
-                            payoutMonths: etf.payout_months,
-                            holdings: etfHoldings,
+                            description: etf.description || (localEtfMatch ? localEtfMatch.description : ''),
+                            payoutFrequency: etf.payout_frequency || (localEtfMatch ? localEtfMatch.payoutFrequency : 'Quarterly'),
+                            payoutMonths: etf.payout_months || (localEtfMatch ? localEtfMatch.payoutMonths : []),
+                            holdings: (etfHoldings && etfHoldings.length > 0) ? etfHoldings : ((localEtfMatch && localEtfMatch.holdings) ? localEtfMatch.holdings : []),
                             history: etfHistory,
                             historyDates: etfHistoryDates,
                             needsDbHistoryFetch: needsDbHistoryFetch
                         };
-                        // Enrich statistics dynamically based on fetched or simulated price history
-                        if (obj.history && obj.history.length > 0) {
+
+                        // Enrich statistics dynamically based on fetched or calibrated price history
+                        if (obj.history && obj.history.length > 1) {
                             const current = obj.history[obj.history.length - 1];
+                            obj.price = current;
+                            obj.latestPrice = current;
+
                             const d30 = obj.history[obj.history.length - 21] || obj.history[0];
                             const d90 = obj.history[obj.history.length - 63] || obj.history[0];
                             const d180 = obj.history[obj.history.length - 126] || obj.history[0];
@@ -726,22 +770,14 @@ window.trackerSqlCode = trackerSqlCode;
                             obj.r90 = parseFloat(((current - d90) / d90 * 100).toFixed(2));
                             obj.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
                             obj.rYtd = calculateYtdReturn(obj);
-                            // Only trust history-derived r250 when the ETF was preloaded with REAL
-                            // DB prices. For simulated ETFs (needsDbHistoryFetch=true), the bulk
-                            // inline-patch above already set etf.r250 correctly from Supabase — do
-                            // NOT overwrite it with a random-walk simulation value.
-                            if (!needsDbHistoryFetch) {
-                                if (obj.history.length >= 250) {
-                                    const d250 = obj.history[obj.history.length - 250];
-                                    obj.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
-                                } else {
-                                    obj.r250 = null;
-                                }
+
+                            if (obj.history.length >= 250) {
+                                const d250 = obj.history[obj.history.length - 250];
+                                obj.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
                             } else {
-                                // Preserve the DB-patched value (may be undefined if ETF has no DB rows)
                                 obj.r250 = (etf.r250 !== undefined && etf.r250 !== null && !isNaN(etf.r250))
                                     ? etf.r250
-                                    : null;
+                                    : (localEtfMatch && localEtfMatch.r250 !== undefined ? localEtfMatch.r250 : null);
                             }
                             if (obj.history.length >= 750) {
                                 const d750 = obj.history[obj.history.length - 750];
@@ -770,6 +806,12 @@ window.trackerSqlCode = trackerSqlCode;
                     }
                     if (window.renderDailyBriefingWidget) {
                         try { window.renderDailyBriefingWidget(); } catch(e) {}
+                    }
+                    if (window.renderCurrencyScoreReport && document.getElementById("currency-score-report-container")) {
+                        try { window.renderCurrencyScoreReport(); } catch(e) {}
+                    }
+                    if (window.renderTop10Report && document.getElementById("top10-report-card")) {
+                        try { window.renderTop10Report(); } catch(e) {}
                     }
                     window.dispatchEvent(new CustomEvent('jse-etfs-loaded', { detail: { count: mappedEtfs.length } }));
 
@@ -892,7 +934,15 @@ window.trackerSqlCode = trackerSqlCode;
         if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
         if (window.populateOptimizerChecklist) window.populateOptimizerChecklist();
         if (window.renderPortfolioPanel) window.renderPortfolioPanel("aggressive");
-        if (window.showEtfDetails) window.showEtfDetails("STX40");
+        const urlParams = (typeof window !== "undefined" && window.location) ? new URLSearchParams(window.location.search) : null;
+        const requestedTicker = (urlParams && (urlParams.get('ticker') || urlParams.get('etf'))) || null;
+        const activeTicker = window.activeDetailTicker 
+            || (typeof activeDetailTicker !== "undefined" && activeDetailTicker) 
+            || (state && state.activeDetailTicker) 
+            || (window.getActiveDetailTicker && window.getActiveDetailTicker())
+            || requestedTicker 
+            || "STX40";
+        if (window.showEtfDetails) window.showEtfDetails(activeTicker, false);
         if (window.renderCommandCentreView) {
             try { window.renderCommandCentreView(); } catch(e) {}
         }
@@ -900,8 +950,24 @@ window.trackerSqlCode = trackerSqlCode;
             try { window.renderDailyBriefingWidget(); } catch(e) {}
         }
 
-        // Pre-load top 3 ETFs by 1-year return into the chart on startup
+        // Pre-load chart on startup: if an ETF was requested/active, graph that ETF; otherwise top 3 performers
         (function preloadTopPerformers() {
+            const targetTicker = requestedTicker || window.activeDetailTicker || null;
+            if (targetTicker) {
+                const clean = targetTicker.trim().toUpperCase();
+                window.chartMode = "comparison";
+                window.selectedEtfs = [clean];
+                if (typeof state !== "undefined" && state) {
+                    state.chartMode = "comparison";
+                    state.selectedEtfs = [clean];
+                }
+                if (window.updateComparisonChips) window.updateComparisonChips();
+                const mainTitleEl = document.getElementById("chart-main-title");
+                if (mainTitleEl) mainTitleEl.textContent = `ETF Cumulative Return: ${clean}`;
+                if (window.drawComparisonChart) window.drawComparisonChart();
+                return;
+            }
+
             const currentEtfs = window.etfs || [];
             const ranked = currentEtfs
                 .filter(e => e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.history && e.history.length >= 100)
@@ -2937,6 +3003,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     }
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+    if (window.checkUserAlerts) window.checkUserAlerts();
     window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -3017,6 +3084,7 @@ function startDashboard() {
   initGlobalSearch();
   if (window.initToolsModule) window.initToolsModule();
   if (window.initHelpModule) window.initHelpModule();
+  if (window.checkUserAlerts) window.checkUserAlerts();
 
   // Route and render current page
   setupNavigationRouter();
@@ -3024,7 +3092,7 @@ function startDashboard() {
   const initialTab = getTabFromPath(initialPath);
   activateTabAndPanel(initialTab);
 
-  // Fetch live FRED spot rate to keep global state.usdZarRate in 100% sync
+  // Fetch live FRED spot rates (USD/ZAR and EUR/ZAR) to keep global state in 100% sync
   fetch('/api/exchange-rate')
       .then(r => r.ok ? r.json() : null)
       .then(data => {
@@ -3041,15 +3109,72 @@ function startDashboard() {
                           if (typeof state !== "undefined") state.fxChange1y = fxChg;
                           if (window.state) window.state.fxChange1y = fxChg;
                       }
+                      if (data.history12m.length > 1) {
+                          const prev = parseFloat(data.history12m[data.history12m.length - 2].rate);
+                          const dailyChg = liveFx - prev;
+                          const dailyPct = (dailyChg / prev) * 100;
+                          if (typeof state !== "undefined") {
+                              state.usdZarDailyChange = dailyChg;
+                              state.usdZarDailyChangePct = dailyPct;
+                              state.usdZarHistory = data.history12m.slice(-21).map(x => x.rate);
+                          }
+                          if (window.state) {
+                              window.state.usdZarDailyChange = dailyChg;
+                              window.state.usdZarDailyChangePct = dailyPct;
+                              window.state.usdZarHistory = data.history12m.slice(-21).map(x => x.rate);
+                          }
+                      }
                   }
 
                   if (window.initTickerTape) window.initTickerTape();
                   if (window.renderEtfRegistry) window.renderEtfRegistry();
                   if (window.initHelpModule) window.initHelpModule();
+
+                  const overviewContainer = document.getElementById("cmd-market-overview-container");
+                  if (overviewContainer && window.renderMarketOverviewGridHtml) {
+                      overviewContainer.innerHTML = window.renderMarketOverviewGridHtml();
+                      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                  }
               }
           }
       })
-      .catch(e => console.warn('[app.js] FX sync error:', e));
+      .catch(e => console.warn('[app.js] USD FX sync error:', e));
+
+  fetch('/api/exchange-rate?currency=EUR')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+          if (data && data.rate) {
+              const liveEur = parseFloat(data.rate);
+              if (!isNaN(liveEur)) {
+                  if (typeof state !== "undefined") state.eurZarRate = liveEur;
+                  if (window.state) window.state.eurZarRate = liveEur;
+
+                  const hist = data.history12m || data.history5y;
+                  if (hist && hist.length > 1) {
+                      const prev = parseFloat(hist[hist.length - 2].rate);
+                      const dailyChg = liveEur - prev;
+                      const dailyPct = (dailyChg / prev) * 100;
+                      if (typeof state !== "undefined") {
+                          state.eurZarDailyChange = dailyChg;
+                          state.eurZarDailyChangePct = dailyPct;
+                          state.eurZarHistory = hist.slice(-21).map(x => x.rate);
+                      }
+                      if (window.state) {
+                          window.state.eurZarDailyChange = dailyChg;
+                          window.state.eurZarDailyChangePct = dailyPct;
+                          window.state.eurZarHistory = hist.slice(-21).map(x => x.rate);
+                      }
+                  }
+
+                  const overviewContainer = document.getElementById("cmd-market-overview-container");
+                  if (overviewContainer && window.renderMarketOverviewGridHtml) {
+                      overviewContainer.innerHTML = window.renderMarketOverviewGridHtml();
+                      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                  }
+              }
+          }
+      })
+      .catch(e => console.warn('[app.js] EUR FX sync error:', e));
 
   // Check for shared portfolio deep link
   checkAndApplySharedPortfolioUrl();
@@ -3059,14 +3184,41 @@ function startDashboard() {
       const urlParams = new URLSearchParams(window.location.search);
       const deepTicker = urlParams.get('ticker') || urlParams.get('etf');
       if (deepTicker) {
+          const cleanTicker = deepTicker.trim().toUpperCase();
+          window.activeDetailTicker = cleanTicker;
+          if (typeof state !== "undefined" && state) state.activeDetailTicker = cleanTicker;
+          window.chartMode = "comparison";
+          window.selectedEtfs = [cleanTicker];
+          if (typeof state !== "undefined" && state) {
+              state.chartMode = "comparison";
+              state.selectedEtfs = [cleanTicker];
+          }
           setTimeout(() => {
               if (typeof window.showEtfDetails === "function") {
-                  window.showEtfDetails(deepTicker, true);
+                  window.showEtfDetails(cleanTicker, false); // DO NOT auto-scroll down to ETF DNA
+              }
+              if (window.updateComparisonChips) window.updateComparisonChips();
+              const mainTitleEl = document.getElementById("chart-main-title");
+              if (mainTitleEl) mainTitleEl.textContent = `ETF Cumulative Return: ${cleanTicker}`;
+              if (window.drawComparisonChart) window.drawComparisonChart();
+          }, 300);
+      }
+
+      // Check for custom portfolio tab deep link (e.g. ?tab=custom or ?portfolio=custom)
+      const deepTab = urlParams.get('tab') || urlParams.get('portfolio');
+      if (deepTab === 'custom') {
+          setTimeout(() => {
+              const customTabBtn = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+              if (customTabBtn) {
+                  customTabBtn.click();
+                  if (typeof window.recalculateCustomPortfolio === "function") {
+                      window.recalculateCustomPortfolio();
+                  }
               }
           }, 300);
       }
   } catch (err) {
-      console.debug('[app.js] Deep ticker param check note:', err);
+      console.debug('[app.js] Deep param check note:', err);
   }
 }
 

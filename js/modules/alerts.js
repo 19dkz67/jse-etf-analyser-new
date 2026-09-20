@@ -124,7 +124,7 @@ export function checkUserAlerts(etfsList = null, allocations = null, actualAlloc
  */
 export function updateAlertBadge(count = 0) {
     if (typeof document === "undefined") return;
-    const badges = document.querySelectorAll(".alert-count-badge, #nav-alert-badge");
+    const badges = document.querySelectorAll(".alert-count-badge, #nav-alert-badge, #sens-alerts-badge, #sidebar-alert-badge");
     badges.forEach(badge => {
         if (count > 0) {
             badge.textContent = count > 9 ? "9+" : count;

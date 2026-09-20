@@ -467,7 +467,9 @@ function attachAnalyticsEventListeners(etf) {
     const compBtn = document.getElementById("btn-analytics-add-compare");
     if (compBtn) {
         compBtn.addEventListener("click", () => {
-            if (!window.selectedEtfs) window.selectedEtfs = [];
+            if (!window.selectedEtfs || window.selectedEtfs.length === 0) {
+                window.selectedEtfs = window.getCompareList ? window.getCompareList() : ["STX40", "SYG500", "GLD"];
+            }
             if (!window.selectedEtfs.includes(etf.ticker)) {
                 if (window.selectedEtfs.length >= 5) {
                     alert("You can compare up to 5 ETFs simultaneously. Remove one to add another.");
@@ -475,6 +477,7 @@ function attachAnalyticsEventListeners(etf) {
                 }
                 window.selectedEtfs.push(etf.ticker);
             }
+            if (window.saveCompareList) window.saveCompareList(window.selectedEtfs);
             if (window.updateComparisonChips) window.updateComparisonChips();
             if (window.drawComparisonChart) window.drawComparisonChart();
             

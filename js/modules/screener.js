@@ -64,6 +64,16 @@ export function initScreenerModule() {
     renderScreenerView();
 }
 
+let activeScreenerSubTab = "factors"; // "factors" | "intelligence"
+
+export function setScreenerSubTab(tab) {
+    if (tab === "factors" || tab === "intelligence") {
+        activeScreenerSubTab = tab;
+        renderScreenerView();
+    }
+}
+if (typeof window !== "undefined") window.setScreenerSubTab = setScreenerSubTab;
+
 /**
  * Renders the full ETF Screener workspace
  */
@@ -205,8 +215,8 @@ export function renderScreenerView() {
             <div class="panel-title-group">
                 <i data-lucide="sliders-horizontal" class="panel-title-icon" style="color: var(--accent);"></i>
                 <div>
-                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">ETF Multi-Factor Screener</h2>
-                    <span style="font-size: 11px; color: var(--text-secondary);">Filter and isolate JSE ETFs by expense ratios, trailing returns, risk, and dividend yields</span>
+                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">ETF Institutional Screener &amp; Intelligence</h2>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Multi-factor ETF filtering, Universal Quality Scores (0–100), and currency sensitivity analytics</span>
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -219,21 +229,34 @@ export function renderScreenerView() {
             </div>
         </div>
 
-        <!-- Smart Presets Row -->
-        <div style="padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 10px;">
-            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Smart Screener Presets:</span>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                ${presetsHtml}
-            </div>
+        <!-- Screener Sub-Navigation Switcher -->
+        <div class="screener-nav-tabs" style="display: flex; gap: 10px; margin: 14px 0 16px 0; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap;">
+            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === 'factors' ? 'active' : ''}" id="btn-subnav-factors" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === 'factors' ? 'rgba(0,242,254,0.4)' : 'var(--border-color)'}; background: ${activeScreenerSubTab === 'factors' ? 'var(--accent)' : 'rgba(255,255,255,0.04)'}; color: ${activeScreenerSubTab === 'factors' ? '#000' : 'var(--text-secondary)'}; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;">
+                <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px;"></i> Multi-Factor Screener
+            </button>
+            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === 'intelligence' ? 'active' : ''}" id="btn-subnav-intelligence" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === 'intelligence' ? 'rgba(0,242,254,0.4)' : 'var(--border-color)'}; background: ${activeScreenerSubTab === 'intelligence' ? 'var(--accent)' : 'rgba(255,255,255,0.04)'}; color: ${activeScreenerSubTab === 'intelligence' ? '#000' : 'var(--text-secondary)'}; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;">
+                <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i> ETF Intelligence &amp; Currency Scores
+                <span class="badge" style="background: ${activeScreenerSubTab === 'intelligence' ? 'rgba(0,0,0,0.2)' : 'rgba(0,242,254,0.15)'}; color: ${activeScreenerSubTab === 'intelligence' ? '#000' : 'var(--accent)'}; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 800;">0–100 Scores</span>
+            </button>
         </div>
 
-        <!-- Multi-Factor Filter Controls Grid -->
-        <div style="padding: 16px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--border-color); margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
-            <!-- Search -->
-            <div>
-                <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Search Term</label>
-                <input type="text" id="screener-search-input" value="${screenerFilters.search}" placeholder="Ticker, name or issuer..." style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
+        <!-- SECTION 1: MULTI-FACTOR SCREENER SECTION -->
+        <div id="screener-factors-section" style="display: ${activeScreenerSubTab === 'factors' ? 'block' : 'none'};">
+            <!-- Smart Presets Row -->
+            <div style="padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 10px;">
+                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Smart Screener Presets:</span>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    ${presetsHtml}
+                </div>
             </div>
+
+            <!-- Multi-Factor Filter Controls Grid -->
+            <div style="padding: 16px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--border-color); margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                <!-- Search -->
+                <div>
+                    <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Search Term</label>
+                    <input type="text" id="screener-search-input" value="${screenerFilters.search}" placeholder="Ticker, name or issuer..." style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
+                </div>
 
             <!-- Asset Class -->
             <div>
@@ -304,7 +327,16 @@ export function renderScreenerView() {
                 </tbody>
             </table>
         </div>
+        </div>
+        <!-- /#screener-factors-section -->
+
+        <!-- SECTION 2: ETF INTELLIGENCE & CURRENCY SCORE REPORT -->
+        <div id="currency-score-report-container" style="display: ${activeScreenerSubTab === 'intelligence' ? 'block' : 'none'}; margin-top: 10px;"></div>
     `;
+
+    if (activeScreenerSubTab === "intelligence" && window.renderCurrencyScoreReport) {
+        window.renderCurrencyScoreReport();
+    }
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     if (window.updateWatchlistStarButtons) window.updateWatchlistStarButtons();
@@ -313,6 +345,45 @@ export function renderScreenerView() {
 }
 
 function attachScreenerEventListeners() {
+    // Sub-Navigation Tab Switcher
+    const btnFactors = document.getElementById("btn-subnav-factors");
+    const btnIntel = document.getElementById("btn-subnav-intelligence");
+    const factorsSec = document.getElementById("screener-factors-section");
+    const intelSec = document.getElementById("currency-score-report-container");
+
+    if (btnFactors && btnIntel) {
+        btnFactors.onclick = () => {
+            activeScreenerSubTab = "factors";
+            btnFactors.classList.add("active");
+            btnFactors.style.background = "var(--accent)";
+            btnFactors.style.color = "#000";
+            btnFactors.style.borderColor = "rgba(0,242,254,0.4)";
+            btnIntel.classList.remove("active");
+            btnIntel.style.background = "rgba(255,255,255,0.04)";
+            btnIntel.style.color = "var(--text-secondary)";
+            btnIntel.style.borderColor = "var(--border-color)";
+            if (factorsSec) factorsSec.style.display = "block";
+            if (intelSec) intelSec.style.display = "none";
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        };
+
+        btnIntel.onclick = () => {
+            activeScreenerSubTab = "intelligence";
+            btnIntel.classList.add("active");
+            btnIntel.style.background = "var(--accent)";
+            btnIntel.style.color = "#000";
+            btnIntel.style.borderColor = "rgba(0,242,254,0.4)";
+            btnFactors.classList.remove("active");
+            btnFactors.style.background = "rgba(255,255,255,0.04)";
+            btnFactors.style.color = "var(--text-secondary)";
+            btnFactors.style.borderColor = "var(--border-color)";
+            if (factorsSec) factorsSec.style.display = "none";
+            if (intelSec) intelSec.style.display = "block";
+            if (window.renderCurrencyScoreReport) window.renderCurrencyScoreReport();
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        };
+    }
+
     // Preset buttons
     document.querySelectorAll(".screener-preset-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -405,7 +476,9 @@ function attachScreenerEventListeners() {
             e.stopPropagation();
             const ticker = btn.dataset.ticker;
             if (ticker) {
-                if (!window.selectedEtfs) window.selectedEtfs = [];
+                if (!window.selectedEtfs || window.selectedEtfs.length === 0) {
+                    window.selectedEtfs = window.getCompareList ? window.getCompareList() : ["STX40", "SYG500", "GLD"];
+                }
                 if (window.selectedEtfs.includes(ticker)) {
                     window.selectedEtfs = window.selectedEtfs.filter(t => t !== ticker);
                 } else {
@@ -415,6 +488,7 @@ function attachScreenerEventListeners() {
                     }
                     window.selectedEtfs.push(ticker);
                 }
+                if (window.saveCompareList) window.saveCompareList(window.selectedEtfs);
                 if (window.updateComparisonChips) window.updateComparisonChips();
                 if (window.drawComparisonChart) window.drawComparisonChart();
                 renderScreenerView();

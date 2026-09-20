@@ -6688,4 +6688,48 @@ th.compare-th-watching {
     }
 }
 
+/* --- ETF INTELLIGENCE & CURRENCY SCORE REPORT STYLES --- */
+.currency-score-report-card {
+    transition: all 0.3s ease;
+}
+
+.currency-filter-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.currency-filter-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.currency-filter-btn.active {
+    background: rgba(0, 242, 254, 0.15);
+    color: var(--accent);
+    border-color: rgba(0, 242, 254, 0.4);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.15);
+}
+
+.currency-score-row:hover td {
+    background: rgba(0, 242, 254, 0.03);
+}
+
+.currency-score-table th {
+    user-select: none;
+}
+
+.currency-score-table th:hover {
+    color: var(--text-primary);
+}
+
+
 

@@ -152,6 +152,21 @@
                     </div>
                 </div>
 
+                <!-- Quick Search & Alerts Action Bar -->
+                <div class="sidebar-quick-actions">
+                    <button type="button" class="sidebar-search-btn" data-action="open-global-search" title="Search ETFs, tools, actions (Ctrl+K)">
+                        <span class="sidebar-search-inner">
+                            <i data-lucide="search" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                            <span class="sidebar-search-label">Search...</span>
+                        </span>
+                        <kbd class="sidebar-search-kbd">Ctrl+K</kbd>
+                    </button>
+                    <button type="button" class="sidebar-alerts-btn" onclick="if(window.openAlertsModal)window.openAlertsModal();" title="View & Manage Alerts">
+                        <i data-lucide="bell" style="width: 13px; height: 13px;"></i>
+                        <span class="alert-count-badge" id="sidebar-alert-badge" style="display: none;">0</span>
+                    </button>
+                </div>
+
                 <!-- --- APP NAVIGATION --- -->
                 <nav class="app-nav" id="app-main-nav">
                     <!-- FLAGSHIP: COMMAND CENTRE (STICKY PINNED) -->
@@ -324,6 +339,16 @@
                                 <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
                             </span>
                         </div>
+                        <button type="button" id="header-search-btn" data-action="open-global-search" class="header-search-trigger" style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-muted); padding: 5px 12px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.2s ease;">
+                            <i data-lucide="search" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                            <span>Search ETFs, tools...</span>
+                            <kbd style="background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 3px; font-size: 9px; font-family: monospace;">Ctrl+K</kbd>
+                        </button>
+                        <button type="button" id="header-alerts-btn" onclick="if(window.openAlertsModal)window.openAlertsModal();" title="Market & Portfolio Alerts" class="header-alerts-btn" style="display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 5px 11px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.2s ease;">
+                            <i data-lucide="bell" style="width: 12px; height: 12px; color: #f59e0b;"></i>
+                            <span>Alerts</span>
+                            <span class="alert-count-badge" id="nav-alert-badge" style="display: none; background: #f59e0b; color: #000; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 10px; margin-left: 2px;">0</span>
+                        </button>
                     </div>
                     <div class="header-auth-container" id="header-auth-container" style="margin-left: auto; display: flex; align-items: center; gap: 5px;">
                         <div id="user-session-indicator" class="session-indicator-pill guest" title="Guest Sandbox session active. Build portfolios locally or sign in to save to your cloud vault.">
@@ -3017,124 +3042,6 @@
                             <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">Select any JSE SENS notice from the wire to generate an instant bulleted AI summary.</p>
                             <div id="sens-ai-summarizer-box" style="font-size: 12px; color: var(--text-secondary); line-height: 1.6; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px; min-height: 100px; display: flex; align-items: center; justify-content: center; text-align: center;">
                                 <span style="color: var(--text-muted);">No notice selected.</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ETF PERFORMANCE PULSE GRID (New Filtered Monthly Returns Visualization) -->
-                <div class="glass-box" id="registry-returns-panel" style="margin: 0 20px 20px 20px; padding: 0; overflow: hidden; border: 1px solid rgba(0,242,254,0.1);">
-                    
-                    <!-- Panel Header -->
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px 20px; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.25);">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <div style="width: 28px; height: 28px; background: linear-gradient(135deg, rgba(0,242,254,0.2), rgba(168,85,247,0.15)); border-radius: 6px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(0,242,254,0.2);">
-                                <i data-lucide="grid-3x3" style="width: 14px; height: 14px; color: var(--accent);"></i>
-                            </div>
-                            <div>
-                                <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">ETF Performance Pulse Grid</h4>
-                                <p style="margin: 0; font-size: 10px; color: var(--text-muted);">Interactive 12-month heatmap · Filtered by asset class</p>
-                            </div>
-                            <span class="badge" id="returns-filtered-badge" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); font-size: 9.5px;">All Asset Classes</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <!-- Period Selector -->
-                            <div id="pulse-period-group" style="display: flex; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden;">
-                                <button class="pulse-period-btn active" data-period="12" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; background: var(--accent); color: #000; letter-spacing: 0.3px;">12M</button>
-                                <button class="pulse-period-btn" data-period="6" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-muted); letter-spacing: 0.3px;">6M</button>
-                                <button class="pulse-period-btn" data-period="3" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-muted); letter-spacing: 0.3px;">3M</button>
-                            </div>
-                            <!-- Sort Selector -->
-                            <select id="pulse-sort-select" style="font-size: 10px; padding: 4px 8px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); font-family: inherit; cursor: pointer; outline: none;">
-                                <option value="1y">Sort: Best 1Y Return</option>
-                                <option value="worst">Sort: Worst 1Y Return</option>
-                                <option value="streak">Sort: Green Streak</option>
-                                <option value="name">Sort: A–Z Ticker</option>
-                            </select>
-                            <!-- Export Actions -->
-                            <button id="download-matrix-btn" class="register-trigger-btn download-btn-integrated" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); color: #34d399; font-size: 10px; padding: 4px 10px;" title="Export matrix CSV">
-                                <i data-lucide="table" style="width: 11px; height: 11px;"></i> Export
-                            </button>
-                            <button id="download-daily-btn" class="register-trigger-btn download-btn-integrated" title="Daily Prices CSV" style="font-size: 10px; padding: 4px 10px;">
-                                <i data-lucide="calendar" style="width: 11px; height: 11px;"></i> Daily
-                            </button>
-                            <button id="download-monthly-btn" class="register-trigger-btn download-btn-integrated" title="Monthly Prices CSV" style="font-size: 10px; padding: 4px 10px;">
-                                <i data-lucide="calendar-days" style="width: 11px; height: 11px;"></i> Monthly
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Dual-Column Body -->
-                    <div style="display: grid; grid-template-columns: 1fr 220px; gap: 0;">
-                        
-                        <!-- LEFT: Heatmap Grid -->
-                        <div style="padding: 16px; overflow-x: auto; border-right: 1px solid var(--border-color);">
-                            <!-- Color Legend -->
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                                <span style="font-size: 9.5px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; white-space: nowrap;">Return Scale</span>
-                                <div style="display: flex; align-items: center; gap: 0; flex: 1; max-width: 220px; height: 8px; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08);">
-                                    <div style="flex: 1; background: rgba(239,68,68,0.7);"></div>
-                                    <div style="flex: 1; background: rgba(239,68,68,0.35);"></div>
-                                    <div style="flex: 0.5; background: rgba(255,255,255,0.06);"></div>
-                                    <div style="flex: 1; background: rgba(16,185,129,0.35);"></div>
-                                    <div style="flex: 1; background: rgba(16,185,129,0.7);"></div>
-                                </div>
-                                <div style="display: flex; gap: 14px;">
-                                    <span style="font-size: 9px; color: #f87171; font-weight: 700;">≤ -5%</span>
-                                    <span style="font-size: 9px; color: var(--text-muted);">0%</span>
-                                    <span style="font-size: 9px; color: #34d399; font-weight: 700;">≥ +5%</span>
-                                </div>
-                            </div>
-                            <!-- Heatmap Table (replaces old returns-matrix-table) -->
-                            <div id="pulse-heatmap-container" style="min-width: 600px;">
-                                <table id="returns-matrix-table" style="width: 100%; border-collapse: separate; border-spacing: 0 3px; table-layout: auto;">
-                                    <!-- Injected dynamically by renderMonthlyReturnsMatrix() -->
-                                </table>
-                            </div>
-                        </div>
-
-                        <!-- RIGHT: Winners & Losers Snapshot -->
-                        <div style="padding: 14px; display: flex; flex-direction: column; gap: 16px; background: rgba(0,0,0,0.15);">
-                            
-                            <!-- Winners -->
-                            <div>
-                                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                                    <i data-lucide="trending-up" style="width: 13px; height: 13px; color: #34d399;"></i>
-                                    <span style="font-size: 10px; font-weight: 700; color: #34d399; text-transform: uppercase; letter-spacing: 0.5px;">Top Gainers</span>
-                                </div>
-                                <div id="pulse-winners-list" style="display: flex; flex-direction: column; gap: 7px;">
-                                    <!-- Injected by JS -->
-                                    <div style="height: 120px; display: flex; align-items: center; justify-content: center;"><span style="font-size: 10px; color: var(--text-muted);">Loading...</span></div>
-                                </div>
-                            </div>
-
-                            <!-- Divider -->
-                            <div style="border-top: 1px solid var(--border-color); margin: 0;"></div>
-
-                            <!-- Losers -->
-                            <div>
-                                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                                    <i data-lucide="trending-down" style="width: 13px; height: 13px; color: #f87171;"></i>
-                                    <span style="font-size: 10px; font-weight: 700; color: #f87171; text-transform: uppercase; letter-spacing: 0.5px;">Bottom Laggards</span>
-                                </div>
-                                <div id="pulse-losers-list" style="display: flex; flex-direction: column; gap: 7px;">
-                                    <!-- Injected by JS -->
-                                    <div style="height: 120px; display: flex; align-items: center; justify-content: center;"><span style="font-size: 10px; color: var(--text-muted);">Loading...</span></div>
-                                </div>
-                            </div>
-
-                            <!-- Divider -->
-                            <div style="border-top: 1px solid var(--border-color); margin: 0;"></div>
-
-                            <!-- Momentum Streaks -->
-                            <div>
-                                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                                    <i data-lucide="zap" style="width: 13px; height: 13px; color: #f59e0b;"></i>
-                                    <span style="font-size: 10px; font-weight: 700; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px;">Momentum</span>
-                                </div>
-                                <div id="pulse-streaks-list" style="display: flex; flex-direction: column; gap: 6px;">
-                                    <div style="height: 80px; display: flex; align-items: center; justify-content: center;"><span style="font-size: 10px; color: var(--text-muted);">Loading...</span></div>
-                                </div>
                             </div>
                         </div>
                     </div>

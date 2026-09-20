@@ -168,8 +168,30 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
             return tickA.localeCompare(tickB);
         });
 
-        // Set of default selected tickers
-        const defaultSelected = ["STX40", "SYGP", "CSEOM", "NFEMOM", "STXIND"];
+        // Determine initial selected tickers from active portfolio or explicit selection
+        let initialTickers = [];
+        if (state && Array.isArray(state.optimizerSelectedTickers) && state.optimizerSelectedTickers.length > 0) {
+            initialTickers = [...state.optimizerSelectedTickers];
+        } else if (state && state.customAllocations && typeof state.customAllocations === "object" && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0) {
+            initialTickers = Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0);
+        } else {
+            try {
+                const sess = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("jse_etf_session_custom_allocations") : null;
+                if (sess) {
+                    const parsed = JSON.parse(sess);
+                    if (parsed && typeof parsed === "object") {
+                        const keys = Object.keys(parsed).filter(t => (parsed[t] || 0) > 0);
+                        if (keys.length > 0) initialTickers = keys;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        if (initialTickers.length < 2) {
+            initialTickers = ["STX40", "SYGP", "CSEOM", "NFEMOM", "STXIND"];
+        }
+
+        const defaultSelected = initialTickers;
         optimizerSelectedTickers = [...defaultSelected];
         optimizerResultsTickers = [...defaultSelected];
 
@@ -760,7 +782,7 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
             }
         });
         window.customAllocations = newAllocations;
-        saveCustomAllocations();
+        saveCustomAllocations(newAllocations);
 
         if (window.populateBuilderSelectOptions) window.populateBuilderSelectOptions();
         if (window.renderCustomSliders) window.renderCustomSliders();
@@ -920,7 +942,7 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
             }
         });
         window.customAllocations = newAllocations;
-        saveCustomAllocations();
+        saveCustomAllocations(newAllocations);
 
         // Trigger custom backtest if weights sum to 100%
         let total = 0;

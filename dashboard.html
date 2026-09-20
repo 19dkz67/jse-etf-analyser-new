@@ -152,6 +152,21 @@
                     </div>
                 </div>
 
+                <!-- Quick Search & Alerts Action Bar -->
+                <div class="sidebar-quick-actions">
+                    <button type="button" class="sidebar-search-btn" data-action="open-global-search" title="Search ETFs, tools, actions (Ctrl+K)">
+                        <span class="sidebar-search-inner">
+                            <i data-lucide="search" style="width: 12px; height: 12px; color: var(--accent);"></i>
+                            <span class="sidebar-search-label">Search...</span>
+                        </span>
+                        <kbd class="sidebar-search-kbd">Ctrl+K</kbd>
+                    </button>
+                    <button type="button" class="sidebar-alerts-btn" onclick="if(window.openAlertsModal)window.openAlertsModal();" title="View & Manage Alerts">
+                        <i data-lucide="bell" style="width: 13px; height: 13px;"></i>
+                        <span class="alert-count-badge" id="sidebar-alert-badge" style="display: none;">0</span>
+                    </button>
+                </div>
+
                 <!-- --- APP NAVIGATION --- -->
                 <nav class="app-nav" id="app-main-nav">
                     <!-- FLAGSHIP: COMMAND CENTRE (STICKY PINNED) -->
@@ -288,7 +303,7 @@
                     <a href="currencies.html" class="nav-tab nav-tab-secondary" data-tab="currencies-indexes" data-tooltip="Currencies & Indexes — JSE, global indices and FX rates">
                         <i data-lucide="globe"></i>
                         <span class="nav-tab-text-group">
-                            <span class="nav-tab-label">Currencies &amp; Macro</span>
+                            <span class="nav-tab-label">Currencies &amp; Indexes</span>
                             <span class="nav-tab-sub">JSE, global indices and FX rates</span>
                         </span>
                     </a>
@@ -2899,103 +2914,7 @@
                     </div>
                 </div>
 
-                <!-- MACRO HUB MOVED TO TOOLS → CURRENCIES & INDEXES PANEL -->
-
-                <!-- TOP 10 PERFORMING ETFS REPORT CARD (1Y, 3Y, 5Y SEQUENTIAL RANKINGS) -->
-                <div class="glass-box" id="top10-report-card" style="margin: 20px 20px 0 20px; padding: 18px; display: flex; flex-direction: column; gap: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 12px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <i data-lucide="trophy" style="color: #f59e0b; width: 22px; height: 22px;"></i>
-                            <div>
-                                <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;">
-                                    Top 10 Performing ETFs Report
-                                    <span class="badge" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 10px;">1Y • 3Y • 5Y Rankings</span>
-                                </h3>
-                                <span style="font-size: 11px; color: var(--text-secondary);">Sequential performance leaderboards adjusted for TER management fees and ZAR/USD currency fluctuations</span>
-                            </div>
-                        </div>
-
-                        <!-- Top 10 Control Toolbar -->
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                            <!-- Time Horizon Button Group -->
-                            <div class="currency-toggle-wrapper" style="display: flex; background: rgba(0,0,0,0.3); padding: 3px; border-radius: 6px; border: 1px solid var(--border-color);" id="top10-timeframe-group">
-                                <button type="button" class="top10-time-btn active" data-period="1Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">1Y</button>
-                                <button type="button" class="top10-time-btn" data-period="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">3Y</button>
-                                <button type="button" class="top10-time-btn" data-period="5Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">5Y</button>
-                            </div>
-
-                            <!-- TER Fee Toggle -->
-                            <div class="ter-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(168,85,247,0.3); border-radius: 6px; padding: 2px;" id="top10-ter-group">
-                                <button type="button" class="top10-ter-btn active" data-ter="NET" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: #a855f7; color: #fff; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Net TER</button>
-                                <button type="button" class="top10-ter-btn" data-ter="GROSS" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Gross</button>
-                            </div>
-
-                            <!-- Currency Base Toggle -->
-                            <div class="currency-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(0,242,254,0.3); border-radius: 6px; padding: 2px;" id="top10-currency-group">
-                                <button type="button" class="top10-curr-btn active" data-curr="ZAR" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">ZAR (R)</button>
-                                <button type="button" class="top10-curr-btn" data-curr="USD" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">USD ($)</button>
-                            </div>
-
-                            <!-- Asset Class Filter -->
-                            <select id="top10-asset-class-select" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 10px; font-size: 10.5px; color: var(--text-primary); font-weight: 600; outline: none; height: 27px; cursor: pointer;">
-                                <option value="all">All Asset Classes</option>
-                                <option value="SA Equity">SA Equity</option>
-                                <option value="Global Equity">Global Equity</option>
-                                <option value="Real Estate">Property</option>
-                                <option value="Fixed Income">Bonds/Cash</option>
-                                <option value="Commodities">Commodities</option>
-                            </select>
-
-                            <!-- CSV Export Button -->
-                            <button type="button" id="top10-export-btn" class="register-trigger-btn download-btn-integrated" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #34d399; font-size: 10.5px; padding: 4px 10px;" title="Export Top 10 Report to CSV">
-                                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Report
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Summary KPI Stat Cards Grid -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" id="top10-kpi-grid">
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top #1 Outperformer</span>
-                            <div id="top10-kpi-leader" style="font-size: 11.5px; font-weight: 700; color: #f59e0b; white-space: nowrap;">--</div>
-                        </div>
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top 10 Average Return</span>
-                            <div id="top10-kpi-avg" style="font-size: 11.5px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
-                        </div>
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">ZAR/USD FX Adjustment Impact</span>
-                            <div id="top10-kpi-fx" style="font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap;">--</div>
-                        </div>
-                        <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                            <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Average TER Fee</span>
-                            <div id="top10-kpi-ter" style="font-size: 11.5px; font-weight: 700; color: #a855f7; white-space: nowrap;">--</div>
-                        </div>
-                    </div>
-
-                    <!-- Top 10 Leaderboard Table -->
-                    <div style="overflow-x: auto; margin-top: 4px;">
-                        <table class="returns-matrix-table" id="top10-report-table" style="width: 100%; border-collapse: collapse;">
-                            <thead>
-                                <tr style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color); font-size: 10.5px; text-transform: uppercase; color: var(--text-secondary);">
-                                    <th style="padding: 10px; text-align: center; width: 50px;">Rank</th>
-                                    <th style="padding: 10px; text-align: left;">ETF Ticker &amp; Fund Name</th>
-                                    <th style="padding: 10px; text-align: left;">Issuer</th>
-                                    <th style="padding: 10px; text-align: left;">Asset Class</th>
-                                    <th style="padding: 10px; text-align: right;">TER Fee</th>
-                                    <th style="padding: 10px; text-align: right;">Div Yield</th>
-                                    <th style="padding: 10px; text-align: right;" id="th-top10-1y">1Y Return</th>
-                                    <th style="padding: 10px; text-align: right;" id="th-top10-3y">3Y Return</th>
-                                    <th style="padding: 10px; text-align: right;" id="th-top10-5y">5Y Return</th>
-                                    <th style="padding: 10px; text-align: center;">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="top10-report-tbody">
-                                <!-- Dynamically injected ranking rows -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <!-- SENS FEED CONTENT -->
                 
                 <div class="sens-feed-container" style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; padding: 20px;">
                     <!-- LEFT COLUMN: SENS NEWS WIRE -->

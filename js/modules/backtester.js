@@ -58,182 +58,46 @@ import {
             {
                 id: "aggressive",
                 name: "Aggressive Portfolio",
-                tagline: "Capital Maximiser",
+                tagline: "High-Alpha Growth & Disruptors",
                 risk: "High",
-                description: "Optimised for aggressive wealth compounding. Heavily exposes capital to global disruptive tech indices, high-growth emerging markets, and volatile JSE commodity assets.",
-                rationale: "Designed for investors with long-term horizons who seek high-beta growth assets.",
-                allocations: { "SYG4IR": 30, "SYG500": 20, "STXRES": 15, "STXNDA": 15, "STXIND": 10, "NGPLT": 10 }
+                description: "Optimised for aggressive wealth compounding. Heavily exposes capital to emerging market equities (SYGEMF, 27FGMF), artificial intelligence innovators (IVYAI), financial sector momentum (STXFIN), and rhodium bullion (ETFRHO).",
+                rationale: "Built for aggressive multi-decade wealth compounding. Allocates 45% to high-compounding emerging market growth and multi-factor equities, 20% to AI and next-generation tech, 20% to domestic financial leaders, and 15% to rhodium bullion as an explosive precious metal alpha generator with zero drag from fixed income.",
+                allocations: { "SYGEMF": 25, "27FGMF": 20, "IVYAI": 20, "STXFIN": 20, "ETFRHO": 15 }
             },
             {
                 id: "growth",
                 name: "Growth Portfolio",
                 tagline: "Wealth Accumulator",
                 risk: "Medium-High",
-                description: "A classic balanced equity portfolio combining domestic JSE leaders with global developed blue chips.",
-                rationale: "The Growth portfolio strikes a healthy equilibrium between local and international equity markets.",
-                allocations: { "STXWDM": 35, "STX40": 30, "SYG500": 15, "STXDIV": 10, "GLD": 10 }
+                description: "A premier balanced growth portfolio combining broad market equity (STXID) and emerging market leaders (FNBEMG) with high-beta resources (STXRES), fundamental RAFI indexing (STXRAF), and physical gold (GLD).",
+                rationale: "The Growth blueprint achieves steady capital growth by blending emerging market diversification with domestic corporate earnings and resource momentum. 15% in gold dampens equity corrections while maintaining high growth participation.",
+                allocations: { "STXID": 25, "FNBEMG": 25, "STXRES": 20, "STXRAF": 15, "GLD": 15 }
             },
             {
                 id: "stable",
                 name: "Stable Portfolio",
                 tagline: "Capital Preserver",
                 risk: "Low-Medium",
-                description: "Emphasizes capital preservation, income safety, and purchasing-power defense. Balanced heavily toward high-yielding SA government bonds, cash, and global sovereigns.",
-                rationale: "Perfect for pre-retirement planning or capital storage, prioritizing stable fixed-income assets.",
-                allocations: { "STXGVI": 25, "STXTRA": 25, "STXILB": 20, "ETFUSD": 15, "STX40": 10, "GLD": 5 }
+                description: "Prioritizes capital preservation, high purchasing-power defense, and low drawdown risk. Heavily weighted in SA inflation-linked sovereign bonds (STXILB, FNBINF), cash money markets (STXTRA), with blue-chip equity (STX40) and gold (GLD).",
+                rationale: "Engineered for defensive capital storage and low drawdown risk. High allocation to inflation-linked sovereign notes protects against CPI shocks, while TRACI cash provides liquidity and steady yield.",
+                allocations: { "STXILB": 30, "FNBINF": 25, "STXTRA": 25, "GLD": 10, "STX40": 10 }
             },
             {
                 id: "income",
                 name: "Income Generating",
                 tagline: "Dividend Machine",
                 risk: "Medium",
-                description: "Specially formulated to maximize regular, liquid payouts. Spreads capital across high-yield JSE dividend equities, local property trusts, sovereign bonds, and cash.",
-                rationale: "Tailored for income-focused individuals requiring steady cash distributions.",
-                allocations: { "STXDIV": 30, "STXPRO": 25, "STXGVI": 25, "STXTRA": 15, "SYGP": 5 }
+                description: "Formulated for high regular cash distributions. Spreads capital across premier SA property REITs (CSPROP, STXPRO, ETFSAP), liquid cash money market yield (STXTRA), and dividend aristocrats (STXDIV).",
+                rationale: "Tailored for income-focused investors requiring dependable cash distributions. Maximizes dividend yield across premier listed property REITs with a solid cash reserve buffer.",
+                allocations: { "CSPROP": 25, "STXPRO": 25, "ETFSAP": 20, "STXDIV": 15, "STXTRA": 15 }
             }
         ];
 
-        if (!etfs || etfs.length < 4) {
-            console.warn("[warning] ETF universe too small for dynamic portfolio compilation. Using static fallbacks.");
-            window.portfolios = fallbackPortfolios;
-            return;
-        }
-
-        // Only ETFs with positive returns qualify for aggressive/growth pools (r250 was patched from DB on startup)
-        const positivePool = [...etfs]
-            .filter(e => e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.r250 > 0)
-            .sort((a, b) => b.r250 - a.r250);
-        const generalPool = [...etfs]
-            .filter(e => e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.r250 > 0)
-            .sort((a, b) => b.r250 - a.r250);
-
-        // 1. COMPILING AGGRESSIVE PORTFOLIO
-        // Hard rule: r250 > 0 and uses multi-factor composite rank (returns, Sharpe, TER)
-        const aggGlobal = selectEtf(e => e.assetClass === "Global Equity" && (e.risk === "High" || e.risk === "Medium-High") && e.r250 > 0, "r250", 3, positivePool, computeEtfCompositeRank);
-        const aggSa     = selectEtf(e => e.assetClass === "SA Equity" && (e.risk === "High" || e.risk === "Medium-High") && e.r250 > 0, "r250", 1, positivePool, computeEtfCompositeRank);
-        const aggGold   = selectEtf(e => e.assetClass === "Commodities" && (e.ticker.includes("GLD") || e.name.toLowerCase().includes("gold")), "r250", 1, generalPool, computeEtfCompositeRank);
-
-        const aggAllocations = {};
-        aggAllocations[aggGlobal[0].ticker] = 30;
-        aggAllocations[aggGlobal[1].ticker] = 25;
-        aggAllocations[aggGlobal[2].ticker] = 15;
-        aggAllocations[aggSa[0].ticker] = 15;
-        aggAllocations[aggGold[0].ticker] = 15;
-
-        const aggressivePortfolio = {
-            id: "aggressive",
-            name: "Aggressive Portfolio",
-            tagline: "Capital Maximiser",
-            risk: "High",
-            description: `Dynamically compiled for maximum growth. Concentrates 70% in top global equity performers (${aggGlobal[0].ticker}, ${aggGlobal[1].ticker}, ${aggGlobal[2].ticker}) with tactical SA equity exposure and a gold hedge.`,
-            rationale: `Built for aggressive multi-decade compounding. 70% allocated to the JSE's best-performing global feeder funds for maximum growth, 15% to leading SA equity (${aggSa[0].ticker}) for local exposure, and 15% to gold (${aggGold[0].ticker}) as a non-correlated volatility dampener and Rand hedge. No fixed income, property, or low-growth commodities.`,
-            allocations: aggAllocations
-        };
-
-        // 2. COMPILING GROWTH PORTFOLIO — all selections use r250 (patched from DB)
-        const growthGlobal = selectEtf(e => e.assetClass === "Global Equity" && e.r250 > 0, "r250", 2, positivePool);
-        const growthSa40   = selectEtf(e => e.ticker === "STX40" || e.ticker === "CTOP50" || (e.assetClass === "SA Equity" && e.name.toLowerCase().includes("top")), "r250", 1, generalPool);
-        const growthDiv    = selectEtf(e => e.assetClass === "SA Equity" && e.ticker.includes("DIV"), "r250", 1, generalPool);
-        const growthGold   = selectEtf(e => e.ticker === "GLD" || (e.assetClass === "Commodities" && e.name.toLowerCase().includes("gold")), "r250", 1, generalPool);
-
-        const growthSet = new Set([growthGlobal[0].ticker, growthGlobal[1].ticker, growthSa40[0].ticker, growthDiv[0].ticker, growthGold[0].ticker]);
-        const growthRemainingCount = 5 - growthSet.size;
-        if (growthRemainingCount > 0) {
-            const growthFiller = selectEtf(e => !growthSet.has(e.ticker) && e.r250 > 0, "r250", growthRemainingCount, positivePool);
-            growthFiller.forEach(e => growthSet.add(e.ticker));
-        }
-        const growthTickers = Array.from(growthSet);
-
-        const growthAllocations = {};
-        growthAllocations[growthTickers[0]] = 35;
-        growthAllocations[growthTickers[1]] = 30;
-        growthAllocations[growthTickers[2]] = 15;
-        growthAllocations[growthTickers[3]] = 10;
-        growthAllocations[growthTickers[4]] = 10;
-
-        const growthPortfolio = {
-            id: "growth",
-            name: "Growth Portfolio",
-            tagline: "Wealth Accumulator",
-            risk: "Medium-High",
-            description: `Balanced growth blend combining core global developed markets with domestic blue chips. Uses physical gold and high-yield dividend shares to smooth drawdowns.`,
-            rationale: `The growth blueprint combines global Developed Markets (${growthTickers[0]} - 35%) with JSE Top 40 blue chips (${growthTickers[1]} - 30%) for corporate earnings growth. Sub-allocations are placed into ${growthTickers[2]} (15%), ${growthTickers[3]} (10%) for dividend compounding, and gold (${growthTickers[4]} - 10%) as a volatility dampener.`,
-            allocations: growthAllocations
-        };
-
-        // 3. COMPILING STABLE PORTFOLIO
-        const stableBonds = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("STG") || e.name.toLowerCase().includes("gov")), "yield", 1, generalPool);
-        const stableCash = selectEtf(e => e.ticker === "STXTRA" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
-        const stableIlb = selectEtf(e => e.assetClass === "Fixed Income" && e.ticker.includes("ILB"), "yield", 1, generalPool);
-        const stableGlobalDebt = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("USD") || e.ticker.includes("WGB")), "r250", 1, generalPool);
-        const stableDefEquities = selectEtf(e => e.ticker === "STX40" || e.ticker === "CTOP50" || (e.assetClass === "SA Equity" && e.risk !== "High"), "r250", 1, generalPool);
-        const stableGold = selectEtf(e => e.ticker === "GLD" || (e.assetClass === "Commodities" && e.name.toLowerCase().includes("gold")), "r250", 1, generalPool);
-
-        const stableSet = new Set([stableBonds[0].ticker, stableCash[0].ticker, stableIlb[0].ticker, stableGlobalDebt[0].ticker, stableDefEquities[0].ticker, stableGold[0].ticker]);
-        const stableRemainingCount = 6 - stableSet.size;
-        if (stableRemainingCount > 0) {
-            const stableFiller = selectEtf(e => !stableSet.has(e.ticker), "r250", stableRemainingCount, generalPool);
-            stableFiller.forEach(e => stableSet.add(e.ticker));
-        }
-        const stableTickers = Array.from(stableSet);
-
-        const stableAllocations = {};
-        stableAllocations[stableTickers[0]] = 25;
-        stableAllocations[stableTickers[1]] = 25;
-        stableAllocations[stableTickers[2]] = 20;
-        stableAllocations[stableTickers[3]] = 15;
-        stableAllocations[stableTickers[4]] = 10;
-        stableAllocations[stableTickers[5]] = 5;
-
-        const stablePortfolio = {
-            id: "stable",
-            name: "Stable Portfolio",
-            tagline: "Capital Preserver",
-            risk: "Low-Medium",
-            description: "Prioritizes high-yielding sovereign bonds, cash money markets, and inflation protection. Shields capital against currency depreciation and CPI inflation shocks.",
-            rationale: `Defensive portfolio targeting low volatility. Blends SA sovereign debt (${stableTickers[0]} - 25%) and cash (${stableTickers[1]} - 25%) to secure steady nominal yields. Includes inflation-linked notes (${stableTickers[2]} - 20%), USD treasuries (${stableTickers[3]} - 15%) as a currency hedge, defensive equity (${stableTickers[4]} - 10%), and gold (${stableTickers[5]} - 5%) to reduce volatility.`,
-            allocations: stableAllocations
-        };
-
-        // 4. COMPILING INCOME PORTFOLIO
-        const incomeDiv = selectEtf(e => e.assetClass === "SA Equity" && e.ticker.includes("DIV"), "yield", 1, generalPool);
-        const incomeProp = selectEtf(e => e.assetClass === "Real Estate", "yield", 2, generalPool);
-        const incomeBonds = selectEtf(e => e.assetClass === "Fixed Income" && (e.ticker.includes("STG") || e.name.toLowerCase().includes("gov")), "yield", 1, generalPool);
-        const incomeCash = selectEtf(e => e.ticker === "STXTRA" || (e.assetClass === "Fixed Income" && e.name.toLowerCase().includes("cash")), "yield", 1, generalPool);
-
-        const incomeSet = new Set([incomeDiv[0].ticker, incomeProp[0].ticker, incomeProp[1].ticker, incomeBonds[0].ticker, incomeCash[0].ticker]);
-        const incomeRemainingCount = 5 - incomeSet.size;
-        if (incomeRemainingCount > 0) {
-            const yieldPool = [...etfs].sort((a, b) => (b.yield || 0) - (a.yield || 0));
-            const incomeFiller = selectEtf(e => !incomeSet.has(e.ticker), "yield", incomeRemainingCount, yieldPool);
-            incomeFiller.forEach(e => incomeSet.add(e.ticker));
-        }
-        const incomeTickers = Array.from(incomeSet);
-
-        const incomeAllocations = {};
-        incomeAllocations[incomeTickers[0]] = 30;
-        incomeAllocations[incomeTickers[1]] = 25;
-        incomeAllocations[incomeTickers[2]] = 25;
-        incomeAllocations[incomeTickers[3]] = 15;
-        incomeAllocations[incomeTickers[4]] = 5;
-
-        const incomePortfolio = {
-            id: "income",
-            name: "Income Generating",
-            tagline: "Dividend Machine",
-            risk: "Medium",
-            description: "Designed for monthly or quarterly payouts. Maximizes portfolio yield by combining dividend equities, local property REITs, and high-interest cash reserves.",
-            rationale: `Yield-focused blend delivering strong cash distribution. Allocates to high-yield SA shares (${incomeTickers[0]} - 30%), liquid real estate REITs (${incomeTickers[1]} - 25%), sovereign debt yield (${incomeTickers[2]} - 25%), compound cash reserves (${incomeTickers[3]} - 15%), and global yield feeders (${incomeTickers[4]} - 5%).`,
-            allocations: incomeAllocations
-        };
-
-        window.portfolios = [
-            aggressivePortfolio,
-            growthPortfolio,
-            stablePortfolio,
-            incomePortfolio
-        ];
-        window.predefinedPortfoliosSource = "Heuristics";
+        window.portfolios = fallbackPortfolios.map(p => ({
+            ...p,
+            allocations: { ...p.allocations }
+        }));
+        window.predefinedPortfoliosSource = "Curated Institutional";
     }
 
     async function compilePredefinedPortfoliosWithGemini(apiKey) {
@@ -481,6 +345,25 @@ Schema:
             }
         }
         compilePredefinedPortfoliosHeuristics();
+
+        // Proactively preload real price histories for all institutional portfolio constituents
+        const constituentTickers = new Set();
+        (window.portfolios || []).forEach(p => {
+            if (p.allocations) {
+                Object.keys(p.allocations).forEach(t => constituentTickers.add(t));
+            }
+        });
+        const pending = Array.from(constituentTickers).filter(t => {
+            const e = (window.etfs || etfs || []).find(x => x.ticker === t);
+            return e && e.needsDbHistoryFetch;
+        });
+        if (pending.length > 0) {
+            try {
+                await Promise.all(pending.map(t => ensureEtfHistoryLoaded(t)));
+            } catch (loadErr) {
+                console.warn("[backtester] Preload portfolio constituents notice:", loadErr);
+            }
+        }
     }
 
 
@@ -1324,21 +1207,26 @@ Schema:
             rowMap[ticker] = row;
         });
 
-        // Set aggregate financials (returns may update after lazy load)
-        pTer.textContent = `${totalTer.toFixed(2)}%`;
-        pYield.textContent = `${totalYield.toFixed(2)}%`;
-
         function refreshAggregateReturn() {
             let total1yRet = 0;
+            let currentTer = 0;
+            let currentYield = 0;
             Object.entries(portfolio.allocations).forEach(([ticker, weight]) => {
                 const etf = etfs.find(e => e.ticker === ticker);
                 if (!etf) return;
+                const allocWeightDecimal = weight / 100;
+                currentTer += (etf.ter || 0) * allocWeightDecimal;
+                currentYield += (etf.yield || 0) * allocWeightDecimal;
                 const r = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
-                total1yRet += r * (weight / 100);
+                total1yRet += r * allocWeightDecimal;
             });
+            if (pTer) pTer.textContent = `${currentTer.toFixed(2)}%`;
+            if (pYield) pYield.textContent = `${currentYield.toFixed(2)}%`;
             const sign = total1yRet >= 0 ? "+" : "";
-            p1yRet.textContent = `${sign}${total1yRet.toFixed(1)}%`;
-            p1yRet.className = `p-metric-val ${total1yRet >= 0 ? 'pos-change' : 'neg-change'}`;
+            if (p1yRet) {
+                p1yRet.textContent = `${sign}${total1yRet.toFixed(1)}%`;
+                p1yRet.className = `p-metric-val ${total1yRet >= 0 ? 'pos-change' : 'neg-change'}`;
+            }
         }
         refreshAggregateReturn();
 
@@ -1932,10 +1820,10 @@ Schema:
 
         // 2. Predefined Strategy Templates
         const portfoliosList = (window.portfolios && window.portfolios.length > 0) ? window.portfolios : [
-            { id: "aggressive", name: "Aggressive Portfolio", tagline: "Capital Maximiser", description: "Optimised for maximum wealth compounding.", allocations: { "SYG4IR": 30, "SYG500": 25, "STXNDQ": 15, "STXNDA": 10, "STXIND": 10, "GLD": 10 } },
-            { id: "growth", name: "Growth Portfolio", tagline: "Wealth Accumulator", description: "A classic balanced equity portfolio combining domestic JSE leaders with global developed blue chips.", allocations: { "STXWDM": 35, "STX40": 30, "SYG500": 15, "STXDIV": 10, "GLD": 10 } },
-            { id: "stable", name: "Stable Portfolio", tagline: "Capital Preserver", description: "Emphasizes capital preservation, income safety, and purchasing-power defense.", allocations: { "STXGVI": 25, "STXTRA": 25, "STXILB": 20, "STXGOV": 15, "STX40": 10, "GLD": 5 } },
-            { id: "income", name: "Income Generating", tagline: "Dividend Machine", description: "Specially formulated to maximize regular, liquid payouts.", allocations: { "STXDIV": 30, "STXPRO": 25, "STXGVI": 25, "STXTRA": 15, "SYGP": 5 } }
+            { id: "aggressive", name: "Aggressive Portfolio", tagline: "High-Alpha Growth & Disruptors", description: "Optimised for aggressive wealth compounding.", allocations: { "SYGEMF": 25, "27FGMF": 20, "IVYAI": 20, "STXFIN": 20, "ETFRHO": 15 } },
+            { id: "growth", name: "Growth Portfolio", tagline: "Wealth Accumulator", description: "A premier balanced growth portfolio combining broad market equity and emerging market leaders.", allocations: { "STXID": 25, "FNBEMG": 25, "STXRES": 20, "STXRAF": 15, "GLD": 15 } },
+            { id: "stable", name: "Stable Portfolio", tagline: "Capital Preserver", description: "Prioritizes capital preservation, high purchasing-power defense, and low drawdown risk.", allocations: { "STXILB": 30, "FNBINF": 25, "STXTRA": 25, "GLD": 10, "STX40": 10 } },
+            { id: "income", name: "Income Generating", tagline: "Dividend Machine", description: "Formulated for high regular cash distributions across premier SA property REITs, debt notes, and dividend aristocrats.", allocations: { "CSPROP": 25, "STXPRO": 25, "ETFSAP": 20, "STXDIV": 15, "STXTRA": 15 } }
         ];
 
         html += `<optgroup label="📊 Strategy Templates">`;
@@ -2521,20 +2409,10 @@ Schema:
         const n = universe.length;
         if (n < 2) return;
 
-        // Button action feedback: change color and icon then revert
+        // Button action feedback: indicate solving calculation in progress
         const optBtn = document.getElementById("optimize-custom-weights-btn");
         if (optBtn) {
-            optBtn.classList.add("btn-action-success");
-            const originalHtml = optBtn.innerHTML;
-            optBtn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #34d399;"></i> Weights Optimized!`;
-            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
-            setTimeout(() => {
-                if (optBtn) {
-                    optBtn.classList.remove("btn-action-success");
-                    optBtn.innerHTML = originalHtml;
-                    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
-                }
-            }, 1600);
+            optBtn.innerHTML = `<span class="pulse-dot" style="display:inline-block; width:8px; height:8px; background:#00f2fe; border-radius:50%; margin-right:6px; box-shadow:0 0 6px #00f2fe;"></span> Solving MPT...`;
         }
 
         if (showOverlay && optimizerLoadingOverlay) {
@@ -2666,6 +2544,66 @@ Schema:
                     window.optimizerSimulations = simList;
                     window.optimizerResultsTickers = universe.map(u => u.ticker);
                     window.optimizerOptimalWeights = bestWeights;
+
+                    // Automatically apply calculated optimal weights to customAllocations and persist to session!
+                    if (bestWeights && bestWeights.length === universe.length) {
+                        const optimizedAllocs = {};
+                        let totalPct = 0;
+                        universe.forEach((etf, idx) => {
+                            const raw = (bestWeights[idx] !== undefined && !isNaN(bestWeights[idx])) ? bestWeights[idx] * 100 : (100 / n);
+                            const rounded = Math.max(1, Math.round(raw));
+                            optimizedAllocs[etf.ticker] = rounded;
+                            totalPct += rounded;
+                        });
+
+                        // Adjust rounding difference to guarantee exactly 100%
+                        if (universe.length > 0 && totalPct !== 100) {
+                            const diff = 100 - totalPct;
+                            let maxTicker = universe[0].ticker;
+                            let maxVal = -1;
+                            universe.forEach(u => {
+                                if ((optimizedAllocs[u.ticker] || 0) > maxVal) {
+                                    maxVal = optimizedAllocs[u.ticker] || 0;
+                                    maxTicker = u.ticker;
+                                }
+                            });
+                            optimizedAllocs[maxTicker] = Math.max(0, (optimizedAllocs[maxTicker] || 0) + diff);
+                        }
+
+                        // Apply to customAllocations object
+                        if (typeof customAllocations !== 'undefined' && customAllocations) {
+                            Object.keys(customAllocations).forEach(k => delete customAllocations[k]);
+                            Object.assign(customAllocations, optimizedAllocs);
+                        }
+                        if (typeof window !== 'undefined') {
+                            window.customAllocations = { ...optimizedAllocs };
+                        }
+                        state.customAllocations = { ...optimizedAllocs };
+
+                        // Save changes to session storage and local storage
+                        saveCustomAllocations(optimizedAllocs);
+
+                        // Re-render sliders, recalculate portfolio statistics, and run backtest
+                        if (typeof renderCustomSliders === "function") renderCustomSliders();
+                        if (typeof recalculateCustomPortfolio === "function") recalculateCustomPortfolio();
+                        if (typeof backtestCustomPortfolio === "function") backtestCustomPortfolio();
+
+                        // Visual feedback on the Optimize Weights button
+                        const optBtn = document.getElementById("optimize-custom-weights-btn");
+                        if (optBtn) {
+                            optBtn.classList.add("btn-action-success");
+                            const originalHtml = `<i data-lucide="cpu"></i> Optimize Weights`;
+                            optBtn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #34d399;"></i> Weights Optimized & Applied!`;
+                            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                            setTimeout(() => {
+                                if (optBtn) {
+                                    optBtn.classList.remove("btn-action-success");
+                                    optBtn.innerHTML = originalHtml;
+                                    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                                }
+                            }, 2200);
+                        }
+                    }
 
                     if (window.setupRiskSlider) {
                         window.setupRiskSlider(minVol, maxVol, simList, universe.map(u => u.ticker));

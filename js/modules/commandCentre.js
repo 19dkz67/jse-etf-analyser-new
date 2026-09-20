@@ -10,10 +10,11 @@
  * 5. Quick Actions Dock
  */
 
-import { state } from "../core/state.js";
+import { state, saveCustomAllocations } from "../core/state.js";
 import { calculatePortfolioHealth, renderHealthScoreDetailModalHtml } from "./healthScore.js";
 import { renderMarketOverviewGridHtml, renderMarketRegimePanelHtml, openDataQualityModal, getMarketOverviewData, getIndexHistorySeries } from "./marketIntelligence.js";
 import { runScenarioSimulation, MACRO_SCENARIOS, HISTORICAL_CRISES } from "./scenarios.js";
+import { openWhatIfLabModal } from "./whatIfLab.js";
 import { renderDailyBriefingWidget } from "./dailyBriefing.js";
 import { openCostAnalyserModal } from "./costAnalyser.js";
 import { openMonteCarloModal } from "./monteCarlo.js";
@@ -21,6 +22,7 @@ import { renderScenarioBuilderModal } from "./scenarioBuilder.js";
 import { openResearchCopilotModal } from "./researchCopilot.js";
 import { renderResearchWorkspaceModal } from "./researchWorkspace.js";
 import { calculateYtdReturn } from "../core/utils.js";
+import { renderTop10ReportHtml, initTop10Report, renderTop10Report } from "./top10Report.js";
 
 let commandChartInstance = null;
 let activeTimeframeDays = 250;
@@ -28,6 +30,29 @@ let activeBenchmarks = ["STX40", "SYG500", "CPI"];
 let showAllConstituentEtfs = true;
 let activeCommandIndexId = null;
 window.activeCommandIndexId = null;
+
+/**
+ * Helper to get active command centre portfolio allocations
+ */
+export function getActiveCommandAllocations() {
+    if (state && state.customAllocations && typeof state.customAllocations === "object") {
+        const activeKeys = Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0);
+        if (activeKeys.length > 0) {
+            return { ...state.customAllocations };
+        }
+    }
+    try {
+        const sess = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("jse_etf_session_custom_allocations") : null;
+        if (sess) {
+            const parsed = JSON.parse(sess);
+            if (parsed && typeof parsed === "object") {
+                const keys = Object.keys(parsed).filter(t => (parsed[t] || 0) > 0);
+                if (keys.length > 0) return parsed;
+            }
+        }
+    } catch (e) {}
+    return { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+}
 
 /**
  * Initializes and renders the Command Centre view inside #command-centre-panel
@@ -38,10 +63,7 @@ export function renderCommandCentreView() {
 
     try {
         // Determine current portfolio values - check for real positive holdings
-        const hasCustomAllocations = state.customAllocations && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0;
-        const allocations = hasCustomAllocations 
-            ? state.customAllocations 
-            : { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+        const allocations = getActiveCommandAllocations();
         const allEtfs = window.etfs || state.etfs || [];
         
         // Calculate portfolio financials from tracker or fallback baseline
@@ -141,6 +163,9 @@ export function renderCommandCentreView() {
 
             <!-- ── ANALYTICAL MARKET REGIME MODEL ──────────────── -->
             ${renderMarketRegimePanelHtml()}
+
+            <!-- ── TOP 10 PERFORMING ETFS REPORT (LEADERBOARD) ─── -->
+            ${renderTop10ReportHtml()}
 
             <!-- ── 1. PORTFOLIO KPI SUMMARY CARDS (Top Strip) ────────────────── -->
             <section class="command-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; width: 100%; box-sizing: border-box;">
@@ -382,10 +407,10 @@ export function renderCommandCentreView() {
                                     ${rec.desc}
                                 </div>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button type="button" onclick="window.switchTabTo('${rec.actionTab || 'portfolios'}')" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
+                                    <button type="button" onclick="window.handleImprovePortfolioAction('${rec.actionText || 'Action'}', '${rec.actionTab || 'portfolios'}')" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
                                         ${rec.actionText || 'Action'}
                                     </button>
-                                    <button type="button" onclick="window.switchTabTo('optimizer')" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 10px; font-weight: 600; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
+                                    <button type="button" onclick="window.handleImproveSimulateChange()" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 10px; font-weight: 600; padding: 4px 9px; border-radius: 4px; cursor: pointer;">
                                         Simulate Change
                                     </button>
                                 </div>
@@ -445,6 +470,14 @@ export function renderCommandCentreView() {
     `;
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+    // Initialize Top 10 Leaderboard in Command Centre
+    try {
+        initTop10Report();
+        renderTop10Report();
+    } catch (e) {
+        console.warn("[commandCentre] Top 10 report init:", e);
+    }
 
     // Attach timeframe button listeners
     const tfBtns = container.querySelectorAll("#command-timeframe-buttons .time-btn");
@@ -897,13 +930,17 @@ window.openHealthScoreModal = function() {
 };
 
 // Global modal trigger for Stress Test
-window.openStressTestModal = function() {
-    const sim = runScenarioSimulation("market_drop_20", state.customAllocations, 500000);
+window.openStressTestModal = function(customAlloc = null) {
+    const allocations = (customAlloc && typeof customAlloc === "object" && Object.keys(customAlloc).filter(t => (customAlloc[t] || 0) > 0).length > 0)
+        ? customAlloc
+        : getActiveCommandAllocations();
+    window.activeStressAllocations = allocations;
+    const sim = runScenarioSimulation("market_drop_20", allocations, 500000);
     const content = `
         <div style="padding: 10px;">
             <div style="margin-bottom: 14px;">
                 <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #ef4444;">Portfolio Stress Test Simulation</h3>
-                <p style="margin: 3px 0 0 0; font-size: 11px; color: var(--text-muted);">Simulate extreme macroeconomic shocks and historical financial crises.</p>
+                <p style="margin: 3px 0 0 0; font-size: 11px; color: var(--text-muted);">Simulate extreme macroeconomic shocks and historical financial crises with your active portfolio.</p>
             </div>
 
             <!-- Scenario Selection Dropdown -->
@@ -930,11 +967,58 @@ window.openStressTestModal = function() {
 };
 
 window.updateStressTestModal = function(scenarioId) {
-    const sim = runScenarioSimulation(scenarioId, state.customAllocations, 500000);
+    const allocations = window.activeStressAllocations || getActiveCommandAllocations();
+    const sim = runScenarioSimulation(scenarioId, allocations, 500000);
     const body = document.getElementById("stress-test-results-body");
     if (body) {
         body.innerHTML = renderStressTestResults(sim);
         if (window.lucide) window.lucide.createIcons();
+    }
+};
+
+window.launchBacktesterWithAllocations = function(alloc) {
+    const targetAlloc = alloc || window.activeStressAllocations || getActiveCommandAllocations();
+    if (targetAlloc) {
+        saveCustomAllocations(targetAlloc);
+        if (typeof window.setBacktestAllocations === "function") {
+            window.setBacktestAllocations(targetAlloc);
+        }
+    }
+    if (typeof window.closeHelpDrawer === "function") {
+        window.closeHelpDrawer();
+    }
+    if (typeof window.switchTabTo === "function") {
+        window.switchTabTo("backtester");
+    }
+};
+
+window.handleImprovePortfolioAction = function(actionText, actionTab) {
+    const allocations = getActiveCommandAllocations();
+    saveCustomAllocations(allocations);
+    if (typeof window.setBacktestAllocations === "function") {
+        window.setBacktestAllocations(allocations);
+    }
+
+    const lower = (actionText || "").toLowerCase();
+    if (lower.includes("stress test")) {
+        window.openStressTestModal(allocations);
+    } else {
+        if (typeof window.switchTabTo === "function") {
+            window.switchTabTo(actionTab || "portfolios");
+        }
+    }
+};
+
+window.handleImproveSimulateChange = function() {
+    const allocations = getActiveCommandAllocations();
+    saveCustomAllocations(allocations);
+    if (state) {
+        state.optimizerSelectedTickers = Object.keys(allocations);
+    }
+    if (typeof window.openWhatIfLabModal === "function") {
+        window.openWhatIfLabModal(allocations);
+    } else if (typeof window.switchTabTo === "function") {
+        window.switchTabTo("optimizer");
     }
 };
 
@@ -982,6 +1066,15 @@ function renderStressTestResults(sim) {
                     </div>
                 </div>
             `).join('')}
+        </div>
+
+        <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; color: var(--text-muted);">
+                Testing ${sim.constituentImpacts.length} constituent ETFs
+            </span>
+            <button type="button" onclick="window.launchBacktesterWithAllocations()" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 4px; cursor: pointer;">
+                Full Historical Backtest →
+            </button>
         </div>
     `;
 }
@@ -1112,3 +1205,13 @@ export function refreshCommandCentreYtd() {
 }
 
 window.refreshCommandCentreYtd = refreshCommandCentreYtd;
+window.getActiveCommandAllocations = getActiveCommandAllocations;
+
+if (typeof window !== "undefined") {
+    window.addEventListener("portfolioUpdated", () => {
+        const cmdPanel = document.getElementById("command-centre-panel");
+        if (cmdPanel && !cmdPanel.classList.contains("hide")) {
+            renderCommandCentreView();
+        }
+    });
+}

@@ -333,6 +333,8 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 document.querySelectorAll(".etf-registry-table tbody tr.detail-active").forEach(r => r.classList.remove("detail-active"));
                 row.classList.add("detail-active");
                 activeDetailTicker = etf.ticker;
+                window.activeDetailTicker = etf.ticker;
+                if (typeof state !== "undefined" && state) state.activeDetailTicker = etf.ticker;
 
                 // Render details immediately with available data (zero delay)
                 if (typeof detailsPlaceholder !== "undefined" && detailsPlaceholder) detailsPlaceholder.classList.add("hide");
@@ -340,14 +342,16 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 if (typeof detailsContent !== "undefined" && detailsContent) detailsContent.classList.remove("hide");
 
                 toggleEtfSelection(etf.ticker);
-                showEtfDetails(etf.ticker);
+                showEtfDetails(etf.ticker, false);
 
                 // Fetch latest price history from Supabase in background
                 if (etf.needsDbHistoryFetch) {
                     try {
                         await ensureEtfHistoryLoaded(etf.ticker);
                         updateTableRowReturns(row, etf);
-                        showEtfDetails(etf.ticker);
+                        if (activeDetailTicker === etf.ticker) {
+                            showEtfDetails(etf.ticker, false);
+                        }
                     } catch (err) {
                         console.warn('[registry] Background history fetch notice:', err);
                     }
@@ -372,10 +376,50 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
     // --- ETF PERFORMANCE PULSE GRID ENGINE ---
     let pulseState = { period: 12, sort: "1y", lastFilteredEtfs: [] };
 
+    export function initExplorerViewSwitcher() {
+        const btnDir = document.getElementById("btn-view-directory");
+        const btnPulse = document.getElementById("btn-view-pulse");
+        const workspaceGrid = document.getElementById("explorer-workspace-grid");
+        const pulsePanel = document.getElementById("registry-returns-panel");
+        const viewHint = document.getElementById("explorer-view-mode-hint");
+        if (!btnDir || !btnPulse) return;
+
+        btnDir.onclick = () => {
+            btnDir.classList.add("active");
+            btnDir.style.background = "var(--accent)";
+            btnDir.style.color = "#000";
+            btnPulse.classList.remove("active");
+            btnPulse.style.background = "transparent";
+            btnPulse.style.color = "var(--text-muted)";
+            if (workspaceGrid) workspaceGrid.style.display = "";
+            if (pulsePanel) pulsePanel.style.display = "none";
+            if (viewHint) viewHint.textContent = "Showing constituent ETF registry & fundamentals table";
+        };
+
+        btnPulse.onclick = () => {
+            btnPulse.classList.add("active");
+            btnPulse.style.background = "var(--accent)";
+            btnPulse.style.color = "#000";
+            btnDir.classList.remove("active");
+            btnDir.style.background = "transparent";
+            btnDir.style.color = "var(--text-muted)";
+            if (workspaceGrid) workspaceGrid.style.display = "none";
+            if (pulsePanel) pulsePanel.style.display = "block";
+            if (viewHint) viewHint.textContent = "Interactive return heatmap & momentum matrix (filtered by asset class)";
+            if (typeof renderMonthlyReturnsMatrix === "function") {
+                renderMonthlyReturnsMatrix(pulseState.lastFilteredEtfs);
+            }
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        };
+    }
+    if (typeof window !== "undefined") window.initExplorerViewSwitcher = initExplorerViewSwitcher;
+
     function renderMonthlyReturnsMatrix(filteredEtfs) {
         const matrixTable = document.getElementById("returns-matrix-table");
         const badge = document.getElementById("returns-filtered-badge");
         if (!matrixTable) return;
+
+        initExplorerViewSwitcher();
 
         pulseState.lastFilteredEtfs = filteredEtfs || [];
 
@@ -699,7 +743,7 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
     }
 
     // --- DETAILED SELECTED ETF PRICE ACTION LOG CARD ---
-    async function showEtfDetails(ticker, shouldScroll = true) {
+    async function showEtfDetails(ticker, shouldScroll = false) {
         if (!ticker) return;
         const cleanTicker = String(ticker).trim().toUpperCase();
 
@@ -731,6 +775,19 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         activeDetailTicker = etf.ticker;
         if (typeof state !== "undefined" && state) state.activeDetailTicker = etf.ticker;
         window.activeDetailTicker = etf.ticker;
+
+        // Keep URL in sync without triggering page reload or disrupting scroll
+        try {
+            if (typeof window !== "undefined" && window.location && window.history && typeof window.history.replaceState === "function") {
+                const curUrl = new URL(window.location.href);
+                if (curUrl.searchParams.get("ticker") !== etf.ticker) {
+                    curUrl.searchParams.set("ticker", etf.ticker);
+                    window.history.replaceState(window.history.state, "", curUrl.toString());
+                }
+            }
+        } catch (urlSyncErr) {
+            console.debug('[registry] URL sync notice:', urlSyncErr);
+        }
 
         // Highlight matching row in the ETF table
         const tableRows = document.querySelectorAll("#etf-table-body tr");
@@ -878,7 +935,8 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                         </div>
                         <div class="detail-price-change-row">
                             <span class="detail-price" style="font-size: 20px; font-weight: 800; color: var(--text-primary); line-height: 1;">R${todayPrice.toFixed(2)}</span>
-                            <span class="detail-change ${changeClass}" style="font-size: 12px; font-weight: 700; margin-top: 2px;">
+                            <span class="detail-change ${changeClass}" style="font-size: 12px; font-weight: 700; margin-top: 2px;" title="1-Day (Today vs Yesterday) Price Movement">
+                                <span style="font-size: 10px; color: var(--text-muted); font-weight: 600; margin-right: 2px;">1D:</span>
                                 <i data-lucide="${isPositive ? 'trending-up' : 'trending-down'}" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:2px;"></i>
                                 ${changeSign}R${changeZar.toFixed(2)} (${changeSign}${changePct.toFixed(2)}%)
                             </span>
@@ -1162,8 +1220,10 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         // Background price history fetch from DB if needed
         if (etf.needsDbHistoryFetch) {
             ensureEtfHistoryLoaded(etf.ticker).then(() => {
-                // Re-render chart and returns once real DB history lands without jumping viewport
-                showEtfDetails(etf.ticker, false);
+                // Re-render chart and returns once real DB history lands without jumping viewport or overwriting newer selection
+                if (activeDetailTicker === etf.ticker) {
+                    showEtfDetails(etf.ticker, false);
+                }
             }).catch(err => console.debug('[registry] Background history fetch note:', err));
         }
     }
@@ -3655,16 +3715,19 @@ FORMATTING RULES:
         window.initCurrencyToggle = initCurrencyToggle;
         window.initTerToggle = initTerToggle;
         window.initSensOverlapReport = initSensOverlapReport;
+        window.initExplorerViewSwitcher = initExplorerViewSwitcher;
         if (document.readyState === "loading") {
             document.addEventListener("DOMContentLoaded", () => {
                 setTimeout(initCurrencyToggle, 100);
                 setTimeout(initTerToggle, 100);
                 setTimeout(initSensOverlapReport, 100);
+                setTimeout(initExplorerViewSwitcher, 100);
             });
         } else {
             setTimeout(initCurrencyToggle, 100);
             setTimeout(initTerToggle, 100);
             setTimeout(initSensOverlapReport, 100);
+            setTimeout(initExplorerViewSwitcher, 100);
         }
     }
 
@@ -3676,6 +3739,7 @@ window.loadLocalHistoricalHoldings = loadLocalHistoricalHoldings;
 window.cleanHoldingName = cleanHoldingName;
 window.getFactsheetUrlForTicker = getFactsheetUrlForTicker;
 window.showEtfDetails = showEtfDetails;
+window.getActiveDetailTicker = () => activeDetailTicker;
 window.generateLocalHeuristicEtfReport = generateLocalHeuristicEtfReport;
 window.generateGeminiEtfHoldingsReport = generateGeminiEtfHoldingsReport;
 window.setupRegistryAiAnalyst = setupRegistryAiAnalyst;

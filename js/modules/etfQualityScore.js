@@ -101,34 +101,43 @@ export function calculateEtfQualityScore(etf) {
 
     // ── PILLAR 1: Performance (20 pts scale) ──────────────────────────────────
     let perfRaw = 50; // out of 100
-    if (sharpe >= 1.5) perfRaw += 35;
-    else if (sharpe >= 1.0) perfRaw += 25;
-    else if (sharpe >= 0.5) perfRaw += 15;
-    else if (sharpe >= 0) perfRaw += 5;
-    else perfRaw -= 20;
+    if (sharpe >= 1.5) perfRaw += 25;
+    else if (sharpe >= 1.0) perfRaw += 18;
+    else if (sharpe >= 0.5) perfRaw += 10;
+    else if (sharpe >= 0) perfRaw += 3;
+    else if (sharpe < -0.5) perfRaw -= 25;
+    else perfRaw -= 15;
 
-    if (r250 >= 0.20) perfRaw += 15;
-    else if (r250 >= 0.10) perfRaw += 10;
-    else if (r250 < 0) perfRaw -= 15;
+    if (r250 >= 0.25) perfRaw += 25;
+    else if (r250 >= 0.15) perfRaw += 18;
+    else if (r250 >= 0.08) perfRaw += 10;
+    else if (r250 >= 0.02) perfRaw += 3;
+    else if (r250 < -0.15) perfRaw -= 38; // Severe penalty for double-digit negative return (e.g. China drawdown)
+    else if (r250 < -0.05) perfRaw -= 22;
+    else if (r250 < 0) perfRaw -= 12;
     const perfScore100 = Math.min(100, Math.max(10, perfRaw));
 
     // ── PILLAR 2: Risk Profile (20 pts scale) ─────────────────────────────────
     let riskRaw = 50;
-    if (vol <= 0.08) riskRaw = 95;
-    else if (vol <= 0.12) riskRaw = 85;
-    else if (vol <= 0.16) riskRaw = 72;
-    else if (vol <= 0.22) riskRaw = 55;
-    else if (vol <= 0.30) riskRaw = 38;
-    else riskRaw = 20;
-    const riskScore100 = riskRaw;
+    if (vol <= 0.06) riskRaw = 95;
+    else if (vol <= 0.10) riskRaw = 88;
+    else if (vol <= 0.14) riskRaw = 78;
+    else if (vol <= 0.18) riskRaw = 62;
+    else if (vol <= 0.24) riskRaw = 45;
+    else riskRaw = 25;
+
+    // Severe downside risk penalty if the ETF experienced substantial 1Y capital destruction
+    if (r250 < -0.15) riskRaw = Math.min(riskRaw, 25);
+    else if (r250 < -0.05) riskRaw = Math.min(riskRaw, 40);
+    const riskScore100 = Math.min(100, Math.max(10, riskRaw));
 
     // ── PILLAR 3: Cost Efficiency (15 pts scale) ──────────────────────────────
     let costRaw = 60;
     if (ter <= 0.0015) costRaw = 100;
     else if (ter <= 0.0025) costRaw = 92;
     else if (ter <= 0.0035) costRaw = 82;
-    else if (ter <= 0.0050) costRaw = 70;
-    else if (ter <= 0.0075) costRaw = 50;
+    else if (ter <= 0.0055) costRaw = 65;
+    else if (ter <= 0.0075) costRaw = 48;
     else costRaw = Math.max(15, Math.round(100 - (ter * 7000)));
     const costScore100 = costRaw;
 
@@ -150,14 +159,34 @@ export function calculateEtfQualityScore(etf) {
     let divRaw = 65;
     const assetClass = (etf.assetClass || "").toLowerCase();
     const name = (etf.name || "").toLowerCase();
-    if (assetClass.includes("global") || name.includes("world") || name.includes("all country")) {
-        divRaw = 95;
-    } else if (name.includes("s&p 500") || name.includes("top 40") || name.includes("all share")) {
-        divRaw = 82;
+
+    const isSingleCountry = name.includes("china") || ticker.includes("CHN") || ticker === "SYGCN" ||
+                            name.includes("japan") || ticker.includes("JPN") || ticker === "SYGJP" ||
+                            name.includes("india") || ticker.includes("INDY") ||
+                            name.includes("us ") || ticker === "SYGUS";
+
+    const isConcentratedSector = name.includes("4th industrial") || ticker.includes("4IR") ||
+                                 name.includes("resource") || ticker.includes("RES") ||
+                                 name.includes("financial") || ticker.includes("FIN") ||
+                                 name.includes("industrial") || ticker.includes("IND") ||
+                                 name.includes("property") || ticker.includes("PROP") || assetClass.includes("property") || assetClass.includes("real estate");
+
+    const isCommodity = assetClass.includes("commodity") || name.includes("rhodium") || name.includes("palladium") || name.includes("gold") || ticker === "GLD";
+
+    if (isCommodity) {
+        divRaw = 28; // Zero constituent diversification
+    } else if (isSingleCountry) {
+        divRaw = 42; // Single-country emerging/offshore concentration
+    } else if (isConcentratedSector) {
+        divRaw = 55; // Concentrated single sector
+    } else if (name.includes("world") || name.includes("all country") || name.includes("all world") || ticker === "STXWDM" || ticker === "ETFWLD" || ticker === "SYGWLD") {
+        divRaw = 98; // Broad global all-world
+    } else if (name.includes("s&p 500") || name.includes("top 40") || name.includes("all share") || ticker === "SYG500" || ticker === "STX40") {
+        divRaw = 84; // Major broad market equity index
     } else if (assetClass.includes("bond") || assetClass.includes("fixed income")) {
         divRaw = 80;
-    } else if (assetClass.includes("commodity") || name.includes("rhodium") || name.includes("palladium")) {
-        divRaw = 35;
+    } else if (assetClass.includes("global")) {
+        divRaw = 78;
     }
     const divScore100 = divRaw;
 
@@ -183,6 +212,7 @@ export function calculateEtfQualityScore(etf) {
     let valRaw = 70;
     if (ticker.includes("DIV") || ticker.includes("VALUE")) valRaw = 88;
     else if (ticker.includes("4IR") || ticker.includes("GROWTH")) valRaw = 62;
+    else if (isSingleCountry && r250 < 0) valRaw = 40; // Macro headwinds
     const valuationScore100 = valRaw;
 
     // ── PILLAR 9: Portfolio Fit (5 pts scale) ─────────────────────────────────
@@ -211,16 +241,20 @@ export function calculateEtfQualityScore(etf) {
     let rating = "MODERATE";
     let ratingColor = "#f59e0b";
     let ratingBadge = "🟡";
-    if (total >= 80) {
-        rating = "STRONG";
+    if (total >= 85) {
+        rating = "ELITE";
         ratingColor = "#10b981";
         ratingBadge = "🟢";
-    } else if (total >= 65) {
-        rating = "SOUND";
+    } else if (total >= 70) {
+        rating = "STRONG";
         ratingColor = "#00f2fe";
         ratingBadge = "🔵";
-    } else if (total < 50) {
-        rating = "UNDERWEIGHT";
+    } else if (total >= 55) {
+        rating = "MODERATE";
+        ratingColor = "#f59e0b";
+        ratingBadge = "🟡";
+    } else {
+        rating = "CAUTION";
         ratingColor = "#ef4444";
         ratingBadge = "🔴";
     }

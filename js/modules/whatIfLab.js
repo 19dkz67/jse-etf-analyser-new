@@ -163,7 +163,7 @@ export function compareWhatIfScenarios(baselineAlloc, scenarioAlloc, allEtfs = [
 /**
  * Opens the Interactive What-If Lab Sandbox Modal
  */
-export function openWhatIfLabModal() {
+export function openWhatIfLabModal(customAlloc = null) {
     const modalId = "what-if-lab-modal";
     let modal = document.getElementById(modalId);
     if (!modal) {
@@ -178,9 +178,25 @@ export function openWhatIfLabModal() {
     allEtfs.forEach(e => { if (e.history) priceHistoryMap[e.ticker] = e.history; });
 
     // Default baseline allocations
-    let baselineAlloc = (state && state.customAllocations && Object.keys(state.customAllocations).length > 0)
-        ? { ...state.customAllocations }
-        : { "STX40": 40, "SYG500": 35, "STXGVI": 25 };
+    let baselineAlloc = null;
+    if (customAlloc && typeof customAlloc === "object" && Object.keys(customAlloc).filter(t => (customAlloc[t] || 0) > 0).length > 0) {
+        baselineAlloc = { ...customAlloc };
+    } else if (state && state.customAllocations && typeof state.customAllocations === "object" && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0) {
+        baselineAlloc = { ...state.customAllocations };
+    } else {
+        try {
+            const sess = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("jse_etf_session_custom_allocations") : null;
+            if (sess) {
+                const parsed = JSON.parse(sess);
+                if (parsed && Object.keys(parsed).filter(t => (parsed[t] || 0) > 0).length > 0) {
+                    baselineAlloc = parsed;
+                }
+            }
+        } catch (e) {}
+    }
+    if (!baselineAlloc) {
+        baselineAlloc = { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+    }
 
     // Working copy for scenario
     let scenarioAlloc = { ...baselineAlloc };
@@ -335,9 +351,12 @@ export function openWhatIfLabModal() {
                     <div style="font-size:11px; color:var(--text-muted, #9ca3af);">
                         Allocated Total: <b style="color:${Object.values(scenarioAlloc).reduce((a,b)=>a+b, 0) === 100 ? '#10b981' : '#f59e0b'};">${Object.values(scenarioAlloc).reduce((a,b)=>a+b, 0)}%</b>
                     </div>
-                    <div style="display:flex; gap:10px;">
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         <button id="btn-whatif-normalize" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:12px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">
                             Auto-Normalize 100%
+                        </button>
+                        <button id="btn-whatif-optimizer" style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.35); color:#c084fc; font-size:12px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">
+                            Optimize in Optimizer →
                         </button>
                         <button id="btn-whatif-apply" style="background:var(--accent-gradient, linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)); border:none; color:#000; font-size:12px; font-weight:800; padding:8px 18px; border-radius:6px; cursor:pointer;">
                             Apply Scenario to Active Portfolio
@@ -439,6 +458,20 @@ export function openWhatIfLabModal() {
 
                 // Dispatch global update event
                 window.dispatchEvent(new CustomEvent("portfolioUpdated", { detail: scenarioAlloc }));
+            };
+        }
+
+        const optBtn = document.getElementById("btn-whatif-optimizer");
+        if (optBtn) {
+            optBtn.onclick = () => {
+                saveCustomAllocations(scenarioAlloc);
+                if (state) {
+                    state.optimizerSelectedTickers = Object.keys(scenarioAlloc);
+                }
+                modal.classList.add("hide");
+                if (typeof window.switchTabTo === "function") {
+                    window.switchTabTo("optimizer");
+                }
             };
         }
 

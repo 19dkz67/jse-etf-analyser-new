@@ -161,7 +161,28 @@ export const HISTORICAL_CRISES = [
  */
 export function runScenarioSimulation(scenarioId, customAllocations, portfolioBaseValue = 500000) {
     const scenario = [...MACRO_SCENARIOS, ...HISTORICAL_CRISES].find(s => s.id === scenarioId) || MACRO_SCENARIOS[0];
-    const allocations = customAllocations || state.customAllocations || { "STX40": 50, "SYG500": 50 };
+    const hasCustom = customAllocations && typeof customAllocations === "object" && Object.keys(customAllocations).filter(t => (customAllocations[t] || 0) > 0).length > 0;
+    const hasState = state && state.customAllocations && typeof state.customAllocations === "object" && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0;
+    
+    let allocations;
+    if (hasCustom) {
+        allocations = customAllocations;
+    } else if (hasState) {
+        allocations = state.customAllocations;
+    } else {
+        try {
+            const sess = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("jse_etf_session_custom_allocations") : null;
+            if (sess) {
+                const parsed = JSON.parse(sess);
+                if (parsed && Object.keys(parsed).filter(t => (parsed[t] || 0) > 0).length > 0) {
+                    allocations = parsed;
+                }
+            }
+        } catch (e) {}
+    }
+    if (!allocations || Object.keys(allocations).length === 0) {
+        allocations = { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
+    }
     const allEtfs = window.etfs || state.etfs || [];
 
     const totalAllocWeight = Object.values(allocations).reduce((sum, w) => sum + (Number(w) || 0), 0) || 100;

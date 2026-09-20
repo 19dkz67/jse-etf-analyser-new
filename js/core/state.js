@@ -9,12 +9,20 @@ export const state = {
     etfs: [],
     portfolios: [],
     selectedEtfs: [],
+    compareList: ["STX40", "SYG500", "GLD"],
     historicalHoldings: [],
 
     // Active selections
     activePortfolioId: "aggressive",
     currencyMode: "ZAR",
-    usdZarRate: 16.4972,
+    usdZarRate: 16.1319,
+    usdZarDailyChange: -0.0483,
+    usdZarDailyChangePct: -0.30,
+    usdZarHistory: [],
+    eurZarRate: 18.7195,
+    eurZarDailyChange: -0.0965,
+    eurZarDailyChangePct: -0.51,
+    eurZarHistory: [],
     fxChange1y: -0.0819,
     terMode: "NET",
     timeframeDays: 250,
@@ -84,12 +92,25 @@ export const state = {
     workspaceSyncStatus: 'guest', // 'guest', 'syncing', 'synced', 'error'
 };
 
-// Hydrate customAllocations & userAlerts from localStorage on module load
+// Hydrate customAllocations & userAlerts from sessionStorage / localStorage on module load
 try {
+    let savedAllocations = null;
+    if (typeof sessionStorage !== "undefined") {
+        savedAllocations = sessionStorage.getItem("jse_etf_session_custom_allocations");
+    }
+    if (!savedAllocations && typeof localStorage !== "undefined") {
+        savedAllocations = localStorage.getItem("jse_etf_custom_allocations");
+    }
+    if (savedAllocations) {
+        state.customAllocations = JSON.parse(savedAllocations);
+        if (typeof window !== "undefined") {
+            window.customAllocations = state.customAllocations;
+        }
+    } else if (typeof window !== "undefined" && !window.customAllocations) {
+        window.customAllocations = state.customAllocations;
+    }
+
     if (typeof localStorage !== "undefined") {
-        const saved = localStorage.getItem("jse_etf_custom_allocations");
-        if (saved) state.customAllocations = JSON.parse(saved);
-        
         const savedAlerts = localStorage.getItem("jse_etf_user_alerts");
         if (savedAlerts) state.userAlerts = JSON.parse(savedAlerts);
 
@@ -102,6 +123,19 @@ try {
             if (Array.isArray(state.userPortfolios) && state.userPortfolios.length > 0 && !state.activeUserPortfolio) {
                 state.activeUserPortfolio = state.userPortfolios[0];
                 state.activePortfolioId = state.userPortfolios[0].portfolio_id || state.userPortfolios[0].id;
+            }
+        }
+
+        const savedCompare = localStorage.getItem("jse_etf_compare_list");
+        if (savedCompare) {
+            try {
+                const parsed = JSON.parse(savedCompare);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    state.compareList = parsed.filter(t => typeof t === "string" && t.trim().length > 0);
+                    state.selectedEtfs = [...state.compareList];
+                }
+            } catch (err) {
+                console.warn("[state] Error parsing saved compare list:", err);
             }
         }
     }
@@ -123,12 +157,30 @@ export function notify(key) {
 }
 
 export function saveCustomAllocations(allocations) {
-    if (allocations && typeof allocations === "object") {
-        state.customAllocations = { ...allocations };
+    const target = (allocations && typeof allocations === "object")
+        ? allocations
+        : ((typeof window !== "undefined" && window.customAllocations) || state.customAllocations || {});
+
+    state.customAllocations = { ...target };
+    if (typeof window !== "undefined") {
         window.customAllocations = state.customAllocations;
     }
-    localStorage.setItem("jse_etf_custom_allocations", JSON.stringify(state.customAllocations));
+
+    try {
+        const json = JSON.stringify(state.customAllocations);
+        if (typeof sessionStorage !== "undefined") {
+            sessionStorage.setItem("jse_etf_session_custom_allocations", json);
+            sessionStorage.setItem("jse_etf_portfolio_changed", "true");
+        }
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem("jse_etf_custom_allocations", json);
+        }
+    } catch (e) {
+        console.warn("[state] Failed to persist custom allocations:", e);
+    }
+
     state.hasUnsavedGuestPortfolio = Object.keys(state.customAllocations || {}).length > 0 && state.isGuest;
+    notify('customAllocations');
 }
 
 export function getGuestPortfolioSnapshot() {
@@ -298,6 +350,50 @@ export function saveNamedPortfolio(name, allocations, description = "") {
     return newPortfolio;
 }
 
+export function getCompareList() {
+    if (typeof localStorage !== "undefined") {
+        try {
+            const saved = localStorage.getItem("jse_etf_compare_list");
+            if (saved !== null) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) {
+                    state.compareList = parsed.filter(t => typeof t === "string" && t.trim().length > 0);
+                    state.selectedEtfs = [...state.compareList];
+                    return [...state.compareList];
+                }
+            }
+        } catch (e) {
+            console.warn("[state] Error reading jse_etf_compare_list:", e);
+        }
+    }
+    if (Array.isArray(state.compareList) && state.compareList.length > 0) {
+        return [...state.compareList];
+    }
+    return ["STX40", "SYG500", "GLD"];
+}
+
+export function saveCompareList(list) {
+    if (!Array.isArray(list)) return;
+    const clean = list.filter(t => typeof t === "string" && t.trim().length > 0);
+    state.compareList = [...clean];
+    state.selectedEtfs = [...clean];
+    if (typeof window !== "undefined") {
+        window.selectedEtfs = [...clean];
+        try {
+            localStorage.setItem("jse_etf_compare_list", JSON.stringify(clean));
+        } catch (e) {
+            console.warn("[state] Error saving jse_etf_compare_list:", e);
+        }
+    }
+    notify("compareList");
+    notify("selectedEtfs");
+}
+
+if (typeof window !== "undefined") {
+    window.getCompareList = getCompareList;
+    window.saveCompareList = saveCompareList;
+}
+
 // Bind all state properties to window for global access across modules (when running in browser)
 if (typeof window !== "undefined") {
     Object.keys(state).forEach(key => {
@@ -312,17 +408,26 @@ if (typeof window !== "undefined") {
             }
         }
 
-        Object.defineProperty(window, key, {
-            get() { return state[key]; },
-            set(v) {
-                const oldVal = state[key];
-                state[key] = v;
-                if (oldVal !== v) {
-                    notify(key);
-                }
-            },
-            configurable: true
-        });
+        try {
+            const desc = Object.getOwnPropertyDescriptor(window, key);
+            if (!desc || desc.configurable) {
+                Object.defineProperty(window, key, {
+                    get() { return state[key]; },
+                    set(v) {
+                        const oldVal = state[key];
+                        state[key] = v;
+                        if (oldVal !== v) {
+                            notify(key);
+                        }
+                    },
+                    configurable: true
+                });
+            } else {
+                window[key] = state[key];
+            }
+        } catch (e) {
+            console.warn(`[state] Could not bind state.${key} to window:`, e);
+        }
     });
 }
 
@@ -427,5 +532,7 @@ if (typeof window !== "undefined") {
     window.removeUserAlert = removeUserAlert;
     window.toggleUserAlert = toggleUserAlert;
     window.saveNamedPortfolio = saveNamedPortfolio;
+    window.getCompareList = getCompareList;
+    window.saveCompareList = saveCompareList;
 }
 

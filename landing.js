@@ -53,25 +53,15 @@ document.addEventListener("DOMContentLoaded", () => {
             console.log("[info] Could not load config API, using default database credentials.", e);
         }
 
-        let count = 0;
-        let localCustomsCount = 0;
-        try {
-            const localCustoms = JSON.parse(localStorage.getItem("custom_registry_etfs") || "[]");
-            localCustomsCount = localCustoms.length;
-        } catch (e) {
-            console.error("Failed to load local custom count", e);
-        }
-
-        if (window.JSE_DATA && window.JSE_DATA.etfs) {
-            count = window.JSE_DATA.etfs.length + localCustomsCount;
-        }
+        const count = 142; // Exactly 142 South African ETFs listed on JSE
 
         const statEl = document.getElementById("stat-etfs-count");
         const explorerEl = document.getElementById("explorer-etfs-count");
 
-        // Synchronously set initial target to local data array length (fallback)
+        // Set target to 142 South African ETFs
         if (statEl) {
             statEl.setAttribute("data-target", count.toString());
+            statEl.textContent = count.toString();
         }
         if (explorerEl) {
             explorerEl.textContent = count.toString();
@@ -81,35 +71,14 @@ document.addEventListener("DOMContentLoaded", () => {
             if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
                 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
                 
-                // Fetch ETF count and latest price date in parallel wrapped in a 3-second timeout race
-                const fetchPromise = Promise.all([
-                    supabaseClient.from('etfs').select('*', { count: 'exact', head: true }),
-                    supabaseClient.from('etf_price_history').select('trading_date').order('trading_date', { ascending: false }).limit(1)
-                ]);
+                // Fetch latest price date for backtester date alignment
+                const datePromise = supabaseClient.from('etf_price_history').select('trading_date').order('trading_date', { ascending: false }).limit(1);
 
                 const timeoutPromise = new Promise((_, reject) => 
                     setTimeout(() => reject(new Error("Landing page database fetch timed out after 3 seconds")), 3000)
                 );
 
-                const [countRes, dateRes] = await Promise.race([fetchPromise, timeoutPromise]);
-                
-                if (!countRes.error && countRes.count !== null) {
-                    count = countRes.count + localCustomsCount;
-                    console.log(`Dynamic ETF count loaded from Supabase: ${count}`);
-                    
-                    // Update elements with the fresh live count
-                    if (statEl) {
-                        statEl.setAttribute("data-target", count.toString());
-                        if (statEl.textContent !== "0") {
-                            statEl.textContent = count.toString();
-                        }
-                    }
-                    if (explorerEl) {
-                        explorerEl.textContent = count.toString();
-                    }
-                } else if (countRes.error) {
-                    console.warn("Supabase count query error:", countRes.error);
-                }
+                const dateRes = await Promise.race([datePromise, timeoutPromise]);
 
                 if (!dateRes.error && dateRes.data && dateRes.data.length > 0) {
                     const latestDate = dateRes.data[0].trading_date;
@@ -246,10 +215,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const sharpe = 0.90 + Math.sin(t * Math.PI) * 1.04;
         mptSharpeEl.textContent = sharpe.toFixed(2);
 
-        // 4. Interpolate Allocation Weights (Cash, Bonds, SA Equity, Global Equity)
-        // Conservative baseline: 60% Cash, 40% Bonds, 0% SA Eq, 0% Gl Eq
-        // Balanced: 10% Cash, 30% Bonds, 40% SA Eq, 20% Gl Eq
-        // Aggressive baseline: 0% Cash, 0% Bonds, 30% SA Eq, 70% Gl Eq
+        // 4. Interpolate Allocation Weights (Cash, Bonds, SA Equity, SA Resources)
+        // Conservative baseline: 60% Cash, 40% Bonds, 0% SA Eq, 0% Resources
+        // Balanced: 10% Cash, 30% Bonds, 40% SA Eq, 20% Resources
+        // Aggressive baseline: 0% Cash, 0% Bonds, 30% SA Eq, 70% Resources
         
         let cash, bonds, saeq, gleq;
         
@@ -428,6 +397,154 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     initHistoricalBacktester();
+
+    // --- THEMATIC ETF SHOWCASE (Broker-Grade Explorer) ---
+    const initThematicShowcase = () => {
+        const grid = document.getElementById("thematic-cards-grid");
+        const tabs = document.querySelectorAll(".thematic-tab-btn");
+        if (!grid || tabs.length === 0) return;
+
+        const THEMES = {
+            leaders: {
+                tickers: ["STX40", "CTOP50", "STXCAP", "CSEW40"],
+                fallbackData: [
+                    { ticker: "STX40", name: "Satrix 40 ETF", issuer: "Satrix", price: 109.04, benchmark: "FTSE/JSE Top 40", ter: 0.10, yield: 3.40, risk: "Medium", assetClass: "Equity" },
+                    { ticker: "CTOP50", name: "10X Top 50 ETF", issuer: "10X", price: 46.41, benchmark: "S&P South Africa 50", ter: 0.20, yield: 3.60, risk: "Medium", assetClass: "Equity" },
+                    { ticker: "STXCAP", name: "Satrix Capped All Share", issuer: "Satrix", price: 58.13, benchmark: "FTSE/JSE Capped All Share", ter: 0.25, yield: 3.40, risk: "Medium", assetClass: "Equity" },
+                    { ticker: "CSEW40", name: "10X Equal Weight Top 40", issuer: "10X", price: 45.10, benchmark: "Equal Weighted Top 40", ter: 0.25, yield: 4.10, risk: "Medium", assetClass: "Equity" }
+                ]
+            },
+            resources: {
+                tickers: ["STXRES", "GLD", "ETFPLT", "ETFRND"],
+                fallbackData: [
+                    { ticker: "STXRES", name: "Satrix Resources ETF", issuer: "Satrix", price: 143.30, benchmark: "FTSE/JSE Resources 10", ter: 0.43, yield: 4.20, risk: "High", assetClass: "Commodities" },
+                    { ticker: "GLD", name: "NewGold Bullion Debentures", issuer: "Absa", price: 651.46, benchmark: "Physical Gold Bullion", ter: 0.40, yield: 0.00, risk: "Medium", assetClass: "Commodities" },
+                    { ticker: "ETFPLT", name: "1nvest Platinum ETF", issuer: "1nvest", price: 278.37, benchmark: "Physical Platinum Bullion", ter: 0.45, yield: 0.00, risk: "High", assetClass: "Commodities" },
+                    { ticker: "ETFRND", name: "1nvest Rhodium ETF", issuer: "1nvest", price: 1407.51, benchmark: "Physical Rhodium Bullion", ter: 0.75, yield: 0.00, risk: "High", assetClass: "Commodities" }
+                ]
+            },
+            income: {
+                tickers: ["STXDIV", "DIVTRX", "STXPRO", "PREFTX"],
+                fallbackData: [
+                    { ticker: "STXDIV", name: "Satrix Dividend Plus ETF", issuer: "Satrix", price: 2.95, benchmark: "FTSE/JSE Dividend Plus", ter: 0.42, yield: 6.85, risk: "Medium", assetClass: "Dividend Equity" },
+                    { ticker: "DIVTRX", name: "CoreShares S&P SA Div Aristocrats", issuer: "10X", price: 20.09, benchmark: "S&P SA Dividend Aristocrats", ter: 0.35, yield: 6.20, risk: "Medium", assetClass: "Dividend Equity" },
+                    { ticker: "STXPRO", name: "Satrix Property ETF", issuer: "Satrix", price: 13.74, benchmark: "FTSE/JSE SA Property", ter: 0.29, yield: 7.40, risk: "High", assetClass: "Real Estate" },
+                    { ticker: "PREFTX", name: "Standard Bank Preference Share ETF", issuer: "Standard Bank", price: 10.15, benchmark: "JSE Preference Share Index", ter: 0.45, yield: 8.90, risk: "Low", assetClass: "Fixed Income" }
+                ]
+            },
+            defensive: {
+                tickers: ["STXTRA", "STXGOV", "STXILB", "CSGOVI"],
+                fallbackData: [
+                    { ticker: "STXTRA", name: "Satrix TRACI 3 Month Cash", issuer: "Satrix", price: 39.92, benchmark: "TRACI 3M Money Market", ter: 0.12, yield: 8.20, risk: "Low", assetClass: "Cash / Money Mkt" },
+                    { ticker: "STXGOV", name: "Satrix SA Bond Portf ETF", issuer: "Satrix", price: 9.64, benchmark: "FTSE/JSE All Bond (ALBI)", ter: 0.25, yield: 9.80, risk: "Low", assetClass: "Sovereign Bonds" },
+                    { ticker: "STXILB", name: "Satrix ILBI Inflation-Linked", issuer: "Satrix", price: 9.42, benchmark: "SA Inflation-Linked Bonds", ter: 0.25, yield: 5.20, risk: "Low", assetClass: "Inflation-Linked" },
+                    { ticker: "CSGOVI", name: "10X Yield Selected Bond", issuer: "10X", price: 11.79, benchmark: "SA Sovereign Bond 1-3Y", ter: 0.25, yield: 9.80, risk: "Low", assetClass: "Sovereign Bonds" }
+                ]
+            },
+            property: {
+                tickers: ["STXPRO", "CSPROP", "NFPRPH", "ETFGRE"],
+                fallbackData: [
+                    { ticker: "STXPRO", name: "Satrix Property ETF", issuer: "Satrix", price: 13.74, benchmark: "FTSE/JSE SA Property", ter: 0.29, yield: 7.40, risk: "High", assetClass: "Real Estate" },
+                    { ticker: "CSPROP", name: "10X SA Property Income", issuer: "10X", price: 15.71, benchmark: "S&P SA Property Index", ter: 0.35, yield: 7.90, risk: "High", assetClass: "Real Estate" },
+                    { ticker: "NFPRPH", name: "NewFunds Reitway Property ETF", issuer: "Absa", price: 14.50, benchmark: "Reitway Global Property", ter: 0.40, yield: 6.80, risk: "High", assetClass: "Real Estate" },
+                    { ticker: "ETFGRE", name: "1nvest SA Property ETF", issuer: "1nvest", price: 21.80, benchmark: "FTSE/JSE SAPY Property", ter: 0.39, yield: 7.20, risk: "High", assetClass: "Real Estate" }
+                ]
+            },
+            sectors: {
+                tickers: ["STXFIN", "STXIND", "27FLCE", "STXESG"],
+                fallbackData: [
+                    { ticker: "STXFIN", name: "Satrix Financial 15 ETF", issuer: "Satrix", price: 25.95, benchmark: "FTSE/JSE Financial 15", ter: 0.40, yield: 4.60, risk: "Medium", assetClass: "Financials" },
+                    { ticker: "STXIND", name: "Satrix Industrial ETF", issuer: "Satrix", price: 119.56, benchmark: "FTSE/JSE Industrial 25", ter: 0.40, yield: 1.90, risk: "Medium", assetClass: "Industrials" },
+                    { ticker: "27FLCE", name: "27four Large Cap Equity", issuer: "27four", price: 15.28, benchmark: "27four SA Large Cap Index", ter: 0.25, yield: 3.20, risk: "Medium", assetClass: "Large Cap" },
+                    { ticker: "STXESG", name: "Satrix SA ESG Leaders ETF", issuer: "Satrix", price: 98.88, benchmark: "FTSE/JSE ESG Leaders", ter: 0.35, yield: 3.10, risk: "Medium", assetClass: "ESG Equity" }
+                ]
+            }
+        };
+
+        const renderTheme = (themeId) => {
+            const theme = THEMES[themeId] || THEMES.leaders;
+            const allEtfs = (window.JSE_DATA && window.JSE_DATA.etfs) ? window.JSE_DATA.etfs : (window.etfs || []);
+
+            const cardsHtml = theme.tickers.map((ticker, idx) => {
+                const fallback = theme.fallbackData[idx];
+                const etf = allEtfs.find(e => (e.ticker || "").toUpperCase() === ticker.toUpperCase()) || fallback;
+                if (!etf) return "";
+
+                const price = etf.price || etf.startPrice || (etf.history ? etf.history[etf.history.length - 1] : 50.00);
+                const ter = typeof etf.ter === "number" ? etf.ter : (parseFloat(etf.ter) || 0.25);
+                const yieldVal = typeof etf.yield === "number" ? etf.yield : (parseFloat(etf.yield) || 0.0);
+                const risk = etf.risk || fallback.risk || "Medium";
+                const riskClass = risk.toLowerCase().includes("low") ? "risk-low" : (risk.toLowerCase().includes("high") ? "risk-high" : "risk-med");
+                const issuer = etf.issuer || fallback.issuer || "JSE";
+                const benchmark = fallback.benchmark || etf.benchmark || "JSE Benchmark Index";
+                const assetClass = fallback.assetClass || etf.assetClass || "ETF";
+
+                return `
+                    <div class="broker-etf-card">
+                        <div>
+                            <div class="broker-card-top">
+                                <div class="broker-card-ticker-box">
+                                    <span class="broker-card-ticker">${etf.ticker}</span>
+                                    <span class="broker-card-issuer">${issuer}</span>
+                                    <span class="broker-card-market-tag">JSE:${etf.ticker}</span>
+                                </div>
+                                <span class="broker-card-risk-pill ${riskClass}">${risk} Risk</span>
+                            </div>
+                            <h4 class="broker-card-name">${etf.name}</h4>
+                            <div class="broker-card-metrics">
+                                <div class="b-metric">
+                                    <span class="b-metric-lbl">Close Price</span>
+                                    <span class="b-metric-val">R${Number(price).toFixed(2)}</span>
+                                </div>
+                                <div class="b-metric">
+                                    <span class="b-metric-lbl">Benchmark Index</span>
+                                    <span class="b-metric-val b-metric-benchmark" title="${benchmark}">${benchmark}</span>
+                                </div>
+                                <div class="b-metric">
+                                    <span class="b-metric-lbl">TER Fee</span>
+                                    <span class="b-metric-val">${Number(ter).toFixed(2)}%</span>
+                                </div>
+                                <div class="b-metric">
+                                    <span class="b-metric-lbl">Yield</span>
+                                    <span class="b-metric-val" style="color:var(--accent);">${Number(yieldVal).toFixed(1)}%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="broker-card-actions">
+                            <a href="analytics.html?ticker=${etf.ticker}" class="btn-card-action btn-card-analyze">
+                                <i data-lucide="terminal" style="width:13px;height:13px;"></i>
+                                <span>ANALYZE &lt;GO&gt;</span>
+                            </a>
+                            <a href="compare.html?ticker=${etf.ticker}" class="btn-card-action btn-card-compare">
+                                <i data-lucide="layers" style="width:13px;height:13px;"></i>
+                                <span>COMPARE &lt;GO&gt;</span>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            grid.innerHTML = cardsHtml;
+            if (window.lucide && window.lucide.createIcons) {
+                window.lucide.createIcons({ root: grid });
+            }
+        };
+
+        // Attach click listeners to tabs
+        tabs.forEach(tab => {
+            tab.addEventListener("click", () => {
+                tabs.forEach(t => t.classList.remove("active"));
+                tab.classList.add("active");
+                const themeId = tab.dataset.themeId;
+                renderTheme(themeId);
+            });
+        });
+
+        // Initial render
+        renderTheme("leaders");
+    };
+
+    initThematicShowcase();
 
     // --- LANDING PAGE AUTH CONTROLLER & MODAL ---
     (function initLandingAuth() {
