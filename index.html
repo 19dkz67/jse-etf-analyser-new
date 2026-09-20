@@ -303,6 +303,147 @@
                 </div>
                 <span class="stat-label">Free &amp; Client-Side</span>
             </div>
+        <!-- ── EXECUTIVE AUDIO BRIEFING (NATURAL HUMAN MALE VOICE) ── -->
+        <div class="audio-briefing-card anim" style="animation-delay:0.32s;" id="audio-briefing-wrap">
+            <div class="audio-briefing-glow"></div>
+
+            <!-- Header Row -->
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:10px; font-weight:800; color:var(--accent); text-transform:uppercase; background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.3); padding:3px 10px; border-radius:50px; display:inline-flex; align-items:center; gap:5px;">
+                        <i data-lucide="headphones" style="width:12px;height:12px;"></i> Executive Audio Briefing
+                    </span>
+                    <span style="font-size:10px; font-weight:700; color:#38bdf8; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); padding:3px 10px; border-radius:50px; display:inline-flex; align-items:center; gap:4px;">
+                        <i data-lucide="mic" style="width:11px;height:11px;"></i> Human Male Voice (Ryan)
+                    </span>
+                    <span style="font-size:10px; font-weight:700; color:var(--text-muted); background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:50px;">
+                        2:06 Tour
+                    </span>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button type="button" id="btn-briefing-speed" style="background:rgba(255,255,255,0.06); border:1px solid var(--border-color); color:var(--text-secondary); font-size:11px; font-weight:700; padding:4px 9px; border-radius:6px; cursor:pointer; font-family:inherit;" title="Toggle Playback Speed">
+                        1.0x Speed
+                    </button>
+                    <button type="button" id="btn-toggle-transcript" style="background:transparent; border:none; color:var(--accent); font-size:11.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:4px; font-family:inherit; padding:0;">
+                        <span id="btn-transcript-label">Read Transcript</span>
+                        <i data-lucide="chevron-down" id="transcript-chevron" style="width:13px;height:13px; transition:transform 0.2s ease;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <h3 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:0 0 6px 0; letter-spacing:-0.3px;">
+                An In-Depth Tour of the JSE ETF Analyzer Workstation
+            </h3>
+            <p style="font-size:12.5px; color:var(--text-secondary); margin:0 0 16px 0; line-height:1.5;">
+                Listen to our institutional overview detailing how the platform eliminates fee drag, solves multi-period portfolio optimization, models look-through constituent overlap, and delivers sovereign-grade analytics client-side.
+            </p>
+
+            <!-- Audio Player Element -->
+            <audio id="hero-overview-audio" src="assets/audio/jse_etf_analyzer_overview.mp3" preload="metadata"></audio>
+
+            <!-- Player Control Bar -->
+            <div style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 16px; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <button type="button" id="btn-hero-audio-play" style="background:var(--accent-gradient); color:var(--bg-main); font-weight:800; font-size:12px; padding:8px 18px; border-radius:8px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:7px; box-shadow:0 4px 16px rgba(0,242,254,0.35); font-family:inherit; transition:transform 0.15s ease;">
+                            <i data-lucide="play" id="hero-play-icon" style="width:14px;height:14px; fill:currentColor;"></i>
+                            <span id="hero-play-label">Play Audio Briefing</span>
+                        </button>
+                        <div class="audio-equalizer paused" id="hero-audio-equalizer" title="Audio Waveform">
+                            <span class="eq-bar"></span>
+                            <span class="eq-bar"></span>
+                            <span class="eq-bar"></span>
+                            <span class="eq-bar"></span>
+                            <span class="eq-bar"></span>
+                        </div>
+                        <span id="hero-audio-timer" style="font-size:12px; font-family:monospace; color:var(--text-secondary); min-width:80px;">
+                            0:00 / 2:06
+                        </span>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <button type="button" id="btn-hero-audio-mute" style="background:transparent; border:none; color:var(--text-secondary); cursor:pointer; padding:6px; display:flex; align-items:center; justify-content:center;" title="Mute/Unmute Audio">
+                            <i data-lucide="volume-2" id="hero-mute-icon" style="width:17px;height:17px;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Progress Scrubber -->
+                <div class="audio-scrub-track" id="hero-scrub-track" title="Click to seek">
+                    <div class="audio-scrub-fill" id="hero-scrub-fill"></div>
+                </div>
+
+                <!-- Live Subtitle / Teleprompter Banner -->
+                <div id="hero-audio-cc-banner" style="background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.2); border-radius:6px; padding:8px 12px; display:flex; align-items:flex-start; gap:8px; font-size:12px; line-height:1.45;">
+                    <span style="display:inline-flex; align-items:center; gap:5px; color:var(--accent); font-weight:800; text-transform:uppercase; font-size:10px; white-space:nowrap; margin-top:2px;">
+                        <span id="hero-cc-dot" style="width:6px; height:6px; border-radius:50%; background:#22c55e; display:inline-block;"></span>
+                        <span id="hero-cc-section">Intro</span>:
+                    </span>
+                    <span id="hero-cc-text" style="color:var(--text-secondary); font-style:italic;">
+                        Click "Play Audio Briefing" to listen to the complete institutional walkthrough.
+                    </span>
+                </div>
+            </div>
+
+            <!-- Chapter Jump Buttons -->
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">
+                        Quick Chapter Navigation
+                    </span>
+                    <span style="font-size:10px; color:var(--text-muted);">Click any chapter to jump audio</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;" id="hero-audio-chapters">
+                    <button type="button" class="audio-chapter-chip active" data-start="0"><i data-lucide="play" style="width:10px;height:10px;"></i> [0:00] Overview &amp; Mission</button>
+                    <button type="button" class="audio-chapter-chip" data-start="25"><i data-lucide="play" style="width:10px;height:10px;"></i> [0:25] Command Centre &amp; Top 10</button>
+                    <button type="button" class="audio-chapter-chip" data-start="49"><i data-lucide="play" style="width:10px;height:10px;"></i> [0:49] Backtesting &amp; Sliders</button>
+                    <button type="button" class="audio-chapter-chip" data-start="76"><i data-lucide="play" style="width:10px;height:10px;"></i> [1:16] Quant Hub &amp; Frontier</button>
+                    <button type="button" class="audio-chapter-chip" data-start="98"><i data-lucide="play" style="width:10px;height:10px;"></i> [1:38] Overlap &amp; Look-Through X-Ray</button>
+                    <button type="button" class="audio-chapter-chip" data-start="115"><i data-lucide="play" style="width:10px;height:10px;"></i> [1:55] Privacy &amp; Free Sandbox</button>
+                </div>
+            </div>
+
+            <!-- Expandable Full Transcript Drawer -->
+            <div class="audio-transcript-drawer" id="hero-transcript-drawer">
+                <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px; padding:18px; margin-top:8px; display:flex; flex-direction:column; gap:14px; font-size:12.5px; line-height:1.6; color:var(--text-secondary);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
+                        <h4 style="font-size:12px; font-weight:800; text-transform:uppercase; color:var(--accent); margin:0;">
+                            Verbatim Audio Narration Transcript
+                        </h4>
+                        <span style="font-size:10.5px; color:var(--text-muted);">Voice: Ryan (en-GB-RyanNeural) &bull; Natural Speech</span>
+                    </div>
+
+                    <div>
+                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">1. Overview &amp; Mission [0:00]</strong>
+                        <p style="margin:0;">"Welcome to the JSE ETF Analyzer, South Africa's premier institutional-grade investment research, backtesting, and quantitative portfolio optimization suite, purpose-built for the Johannesburg Stock Exchange. Navigating the South African ETF universe of over one hundred and forty-two listed funds can be challenging. Investors frequently suffer from unintended constituent overlap, excessive management fee drag, and unhedged currency volatility. The JSE ETF Analyzer solves these challenges by providing institutional-caliber analytics directly in your browser, completely free, with zero account friction."</p>
+                    </div>
+
+                    <div>
+                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">2. Executive Command Centre &amp; Top 10 Report [0:25]</strong>
+                        <p style="margin:0;">"At the heart of the platform is the Executive Command Centre. Here, investors receive daily macroeconomic morning briefings, market regime tracking, and our sequential Top Ten Performing ETFs Report across one, three, and five-year compounding horizons. With a single click, you can toggle between Gross and Net returns to measure the real impact of total expense ratios, or convert returns from South African Rand to US Dollars to evaluate currency-adjusted performance."</p>
+                    </div>
+
+                    <div>
+                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">3. Backtesting Laboratory &amp; Equity Growth Curves [0:49]</strong>
+                        <p style="margin:0;">"For strategy design, the Backtesting Laboratory lets you assemble custom ETF baskets and fine-tune weightings with interactive allocation sliders, automatically normalized to one hundred percent. Our engine models historical compounding, dividend reinvestment, and maximum drawdown risk across past market cycles, generating annualized compound growth rates, volatility metrics, and Sharpe ratios calibrated to South African Reserve Bank risk-free rates."</p>
+                    </div>
+
+                    <div>
+                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">4. Advanced Quant Hub &amp; Efficient Frontier [1:16]</strong>
+                        <p style="margin:0;">"Beyond standard backtesting, the Advanced Quant Hub empowers you with institutional Modern Portfolio Theory. You can generate three thousand Monte Carlo portfolio permutations along the Efficient Frontier, solve for maximum Sharpe ratio or minimum volatility allocations, and test strategies against historical stress scenarios like the global financial crisis and emerging market currency shocks."</p>
+                    </div>
+
+                    <div>
+                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">5. Overlap Matrix &amp; Look-Through X-Ray [1:38]</strong>
+                        <p style="margin:0;">"To eliminate redundancy in your holdings, the Overlap Matrix and Look-Through Portfolio X-Ray reveal your true underlying company ownership. See your exact consolidated exposure to blue-chip shares like Naspers, Prosus, FirstRand, and Anglo American, ensuring you never pay multiple management fees for duplicate market exposures."</p>
+                    </div>
+
+                    <div>
+                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">6. Client-Side Privacy &amp; Free Sandbox [1:55]</strong>
+                        <p style="margin:0;">"Best of all, the entire platform runs client-side with zero latency and complete privacy. You can explore, backtest, and build portfolios in your local browser sandbox without registering, and seamlessly sync your work to your private Cloud Vault whenever you are ready. Experience the institutional edge with the JSE ETF Analyzer. Click Launch Free Sandbox to begin exploring today."</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 

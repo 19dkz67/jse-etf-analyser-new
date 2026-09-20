@@ -892,6 +892,157 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
 
+        // ── EXECUTIVE AUDIO BRIEFING PLAYER ──
+        const initLandingAudioBriefing = () => {
+            const audio = document.getElementById("hero-overview-audio");
+            const playBtn = document.getElementById("btn-hero-audio-play");
+            const playIcon = document.getElementById("hero-play-icon");
+            const playLabel = document.getElementById("hero-play-label");
+            const eq = document.getElementById("hero-audio-equalizer");
+            const timer = document.getElementById("hero-audio-timer");
+            const scrubTrack = document.getElementById("hero-scrub-track");
+            const scrubFill = document.getElementById("hero-scrub-fill");
+            const muteBtn = document.getElementById("btn-hero-audio-mute");
+            const muteIcon = document.getElementById("hero-mute-icon");
+            const speedBtn = document.getElementById("btn-briefing-speed");
+            const transcriptBtn = document.getElementById("btn-toggle-transcript");
+            const transcriptDrawer = document.getElementById("hero-transcript-drawer");
+            const transcriptChevron = document.getElementById("transcript-chevron");
+            const ccSection = document.getElementById("hero-cc-section");
+            const ccText = document.getElementById("hero-cc-text");
+            const ccDot = document.getElementById("hero-cc-dot");
+            const chapterChips = document.querySelectorAll("#hero-audio-chapters .audio-chapter-chip");
+
+            if (!audio || !playBtn) return;
+
+            const CHAPTERS = [
+                { start: 0, end: 25, label: "Overview & Mission", text: "Welcome to the JSE ETF Analyzer, South Africa's premier institutional-grade investment research, backtesting, and quantitative portfolio optimization suite, purpose-built for the Johannesburg Stock Exchange." },
+                { start: 25, end: 49, label: "Command Centre & Top 10", text: "At the heart of the platform is the Executive Command Centre with daily morning briefings, macro regimes, and our sequential Top 10 Performing ETFs Report." },
+                { start: 49, end: 76, label: "Backtesting & Sliders", text: "Configure custom ETF baskets with interactive allocation sliders, automatically normalized to 100%, calculating CAGR, drawdowns, and Sharpe ratios." },
+                { start: 76, end: 98, label: "Quant Hub & Frontier", text: "Empowered by Modern Portfolio Theory, run 3,000 Monte Carlo permutations along the Efficient Frontier with client-side solvers." },
+                { start: 98, end: 115, label: "Overlap & Look-Through X-Ray", text: "Detect unintended fund overlap and examine consolidated look-through equity holdings across blue-chips like Naspers, Prosus, and FirstRand." },
+                { start: 115, end: 126, label: "Privacy & Free Sandbox", text: "Run completely client-side with zero latency and full privacy in the browser sandbox, with optional Cloud Vault migration." }
+            ];
+
+            const formatTime = (secs) => {
+                if (isNaN(secs)) return "0:00";
+                const m = Math.floor(secs / 60);
+                const s = Math.floor(secs % 60);
+                return `${m}:${s.toString().padStart(2, '0')}`;
+            };
+
+            const updateActiveChapter = (time) => {
+                let active = CHAPTERS[0];
+                for (let i = 0; i < CHAPTERS.length; i++) {
+                    if (time >= CHAPTERS[i].start && time < CHAPTERS[i].end) {
+                        active = CHAPTERS[i];
+                        break;
+                    }
+                    if (time >= CHAPTERS[i].start) {
+                        active = CHAPTERS[i];
+                    }
+                }
+
+                if (ccSection) ccSection.textContent = active.label;
+                if (ccText) ccText.textContent = `"${active.text}"`;
+
+                chapterChips.forEach(chip => {
+                    const start = parseInt(chip.dataset.start, 10);
+                    chip.classList.toggle("active", start === active.start);
+                });
+            };
+
+            audio.addEventListener("loadedmetadata", () => {
+                if (timer) timer.textContent = `0:00 / ${formatTime(audio.duration)}`;
+            });
+
+            audio.addEventListener("timeupdate", () => {
+                const dur = audio.duration || 126;
+                const pct = (audio.currentTime / dur) * 100;
+                if (scrubFill) scrubFill.style.width = `${pct}%`;
+                if (timer) timer.textContent = `${formatTime(audio.currentTime)} / ${formatTime(dur)}`;
+                updateActiveChapter(audio.currentTime);
+            });
+
+            audio.addEventListener("play", () => {
+                if (playLabel) playLabel.textContent = "Pause Briefing";
+                if (playIcon) playIcon.setAttribute("data-lucide", "pause");
+                if (eq) eq.classList.remove("paused");
+                if (ccDot) ccDot.style.background = "#22c55e";
+                if (window.lucide) window.lucide.createIcons();
+            });
+
+            audio.addEventListener("pause", () => {
+                if (playLabel) playLabel.textContent = "Play Audio Briefing";
+                if (playIcon) playIcon.setAttribute("data-lucide", "play");
+                if (eq) eq.classList.add("paused");
+                if (ccDot) ccDot.style.background = "#94a3b8";
+                if (window.lucide) window.lucide.createIcons();
+            });
+
+            audio.addEventListener("ended", () => {
+                if (playLabel) playLabel.textContent = "Replay Briefing";
+                if (playIcon) playIcon.setAttribute("data-lucide", "rotate-ccw");
+                if (eq) eq.classList.add("paused");
+                if (window.lucide) window.lucide.createIcons();
+            });
+
+            playBtn.addEventListener("click", () => {
+                if (audio.paused) {
+                    audio.play().catch(e => console.warn("Audio play prevented:", e));
+                } else {
+                    audio.pause();
+                }
+            });
+
+            scrubTrack?.addEventListener("click", (e) => {
+                const dur = audio.duration || 126;
+                const rect = scrubTrack.getBoundingClientRect();
+                const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                audio.currentTime = pos * dur;
+                if (audio.paused) audio.play().catch(err => console.warn(err));
+            });
+
+            muteBtn?.addEventListener("click", () => {
+                audio.muted = !audio.muted;
+                if (muteIcon) {
+                    muteIcon.setAttribute("data-lucide", audio.muted ? "volume-x" : "volume-2");
+                    if (window.lucide) window.lucide.createIcons();
+                }
+            });
+
+            const speeds = [1.0, 1.25, 1.5];
+            let speedIdx = 0;
+            speedBtn?.addEventListener("click", () => {
+                speedIdx = (speedIdx + 1) % speeds.length;
+                const s = speeds[speedIdx];
+                audio.playbackRate = s;
+                speedBtn.textContent = `${s.toFixed(2).replace(/\.00$/, '')}x Speed`;
+            });
+
+            // Chapter jump buttons
+            chapterChips.forEach(chip => {
+                chip.addEventListener("click", () => {
+                    const start = parseFloat(chip.dataset.start || 0);
+                    audio.currentTime = start;
+                    audio.play().catch(err => console.warn(err));
+                });
+            });
+
+            // Transcript Drawer toggle
+            transcriptBtn?.addEventListener("click", () => {
+                const isOpen = transcriptDrawer.classList.toggle("open");
+                if (transcriptChevron) {
+                    transcriptChevron.style.transform = isOpen ? "rotate(180deg)" : "rotate(0deg)";
+                }
+                const label = document.getElementById("btn-transcript-label");
+                if (label) label.textContent = isOpen ? "Hide Transcript" : "Read Transcript";
+            });
+        };
+
+        // Initialize Audio Briefing
+        initLandingAudioBriefing();
+
         // Run session check
         checkExistingSession();
     })();
