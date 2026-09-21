@@ -46,7 +46,9 @@ export function calculatePortfolioHealth(customAllocations) {
     const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
     const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0)
         ? state.etfs
-        : (Array.isArray(window.etfs) && window.etfs.length > 0 ? window.etfs : []);
+        : ((typeof window !== "undefined" && Array.isArray(window.etfs) && window.etfs.length > 0)
+            ? window.etfs
+            : (typeof globalThis !== "undefined" && Array.isArray(globalThis.etfs) ? globalThis.etfs : []));
 
     // Fallback if no holdings
     if (tickers.length === 0) {
@@ -55,6 +57,7 @@ export function calculatePortfolioHealth(customAllocations) {
             statusText: "No Holdings",
             statusColor: "var(--text-muted)",
             letterGrade: "N/A",
+            riskFlags: [],
             components: {
                 diversification: {
                     name: "Diversification",
@@ -470,11 +473,91 @@ export function calculatePortfolioHealth(customAllocations) {
         });
     }
 
+    // Explicit, Rule-Based, Non-Prescriptive Factual Risk Flags (Master Section 12 & Acceptance J2)
+    const riskFlags = [];
+
+    // Flag 1: Single-Stock Concentration (> 10.0%)
+    if (topSingleStock > 10.0) {
+        riskFlags.push({
+            id: "concentration_single_stock",
+            name: "Single-Stock Concentration",
+            triggerCondition: "Top underlying holding > 10.0%",
+            currentValue: `${topSingleStock.toFixed(1)}% (${topStockName})`,
+            threshold: "10.0%",
+            explanation: `Portfolio has ${topSingleStock.toFixed(1)}% look-through exposure to ${topStockName}.`,
+            severity: topSingleStock > 15.0 ? "warning" : "caution"
+        });
+    }
+
+    // Flag 2: Top 10 Holdings Concentration (> 45.0%)
+    const top10Exposure = sortedStocks.slice(0, 10).reduce((s, st) => s + st.weight, 0);
+    if (top10Exposure > 45.0) {
+        riskFlags.push({
+            id: "concentration_top10",
+            name: "Top 10 Holdings Concentration",
+            triggerCondition: "Top 10 holdings > 45.0%",
+            currentValue: `${top10Exposure.toFixed(1)}%`,
+            threshold: "45.0%",
+            explanation: `Top 10 holdings represent ${top10Exposure.toFixed(1)}% of total look-through exposure.`,
+            severity: top10Exposure > 60.0 ? "warning" : "caution"
+        });
+    }
+
+    // Flag 3: Excessive Cost Drag (> 0.40% TER)
+    if (weightedTer > 0.40) {
+        riskFlags.push({
+            id: "high_cost",
+            name: "Above-Average Fee Drag",
+            triggerCondition: "Weighted TER > 0.40%",
+            currentValue: `${weightedTer.toFixed(2)}%`,
+            threshold: "0.40%",
+            explanation: `Portfolio has an estimated weighted TER of ${weightedTer.toFixed(2)}% p.a.`,
+            severity: "caution"
+        });
+    }
+
+    // Flag 4: High Price Volatility (> 18.0%)
+    if (weightedVol > 18.0) {
+        riskFlags.push({
+            id: "high_volatility",
+            name: "High Price Volatility",
+            triggerCondition: "Annualized Volatility > 18.0%",
+            currentValue: `${weightedVol.toFixed(1)}%`,
+            threshold: "18.0%",
+            explanation: `Portfolio annualized volatility is ${weightedVol.toFixed(1)}%.`,
+            severity: "caution"
+        });
+    }
+
+    // Flag 5: Large Domestic Currency Concentration (> 75.0% SA)
+    if (saExposure > 75.0) {
+        riskFlags.push({
+            id: "high_sa_exposure",
+            name: "High Domestic ZAR Exposure",
+            triggerCondition: "South Africa exposure > 75.0%",
+            currentValue: `${saExposure.toFixed(1)}%`,
+            threshold: "75.0%",
+            explanation: `Portfolio has ${saExposure.toFixed(1)}% exposure to domestic South African assets.`,
+            severity: "caution"
+        });
+    } else if (globalExposure > 80.0) {
+        riskFlags.push({
+            id: "high_offshore_exposure",
+            name: "High Offshore Currency Exposure",
+            triggerCondition: "Offshore exposure > 80.0%",
+            currentValue: `${globalExposure.toFixed(1)}%`,
+            threshold: "80.0%",
+            explanation: `Portfolio has ${globalExposure.toFixed(1)}% exposure to offshore hard currencies.`,
+            severity: "caution"
+        });
+    }
+
     return {
         overallScore,
         statusText,
         statusColor,
         letterGrade,
+        riskFlags,
         components: {
             diversification: {
                 name: "Diversification",

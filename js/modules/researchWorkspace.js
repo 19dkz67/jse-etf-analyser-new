@@ -153,8 +153,94 @@ export function renderResearchWorkspaceModal(activeTicker = "") {
   };
 }
 
-window.getResearchNotes = getResearchNotes;
-window.saveResearchNote = saveResearchNote;
-window.getSavedScreens = getSavedScreens;
-window.saveScreen = saveScreen;
-window.renderResearchWorkspaceModal = renderResearchWorkspaceModal;
+/**
+ * Serializes portfolio allocations and valuations into standard RFC 4180 CSV format
+ * @param {Object} allocations - Map of { TICKER: weightPct }
+ * @param {number} [portfolioValue=100000] - Total capital in ZAR
+ * @returns {string} Formatted CSV text
+ */
+export function exportPortfolioToCsv(allocations = {}, portfolioValue = 100000) {
+    const etfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (globalThis.etfs || []);
+    const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
+    const totalWeight = tickers.reduce((s, t) => s + Number(allocations[t]), 0) || 100;
+
+    const headers = ['"Ticker"', '"Fund Name"', '"Asset Class"', '"Issuer"', '"Weight (%)"', '"Allocation (ZAR)"', '"TER (%)"', '"Yield (%)"'];
+    const rows = tickers.map(t => {
+        const weight = Number(allocations[t]);
+        const normWeight = (weight / totalWeight) * 100;
+        const zarVal = (normWeight / 100) * portfolioValue;
+        const etf = etfs.find(e => (e.ticker || "").toUpperCase() === t.toUpperCase()) || {};
+        const name = (etf.name || t).replace(/"/g, '""');
+        const assetClass = etf.assetClass || "SA Equity";
+        const issuer = etf.issuer || "JSE Issuer";
+        const ter = (typeof etf.ter === "number" && etf.ter <= 0.05 ? etf.ter * 100 : Number(etf.ter || 0.25)).toFixed(2);
+        const divYield = (typeof etf.yield === "number" && etf.yield <= 0.15 ? etf.yield * 100 : Number(etf.yield || 0)).toFixed(2);
+
+        return `"${t}","${name}","${assetClass}","${issuer}",${normWeight.toFixed(2)},${zarVal.toFixed(2)},${ter},${divYield}`;
+    });
+
+    return [headers.join(","), ...rows].join("\r\n");
+}
+
+/**
+ * Serializes portfolio to JSON schema with metadata and verification checksum
+ */
+export function exportPortfolioToJson(allocations = {}, meta = {}) {
+    const payload = {
+        schema: "jse-etf-intelligence-portfolio/v1",
+        exportedAt: new Date().toISOString(),
+        portfolioName: meta.name || "JSE Strategy Portfolio",
+        portfolioValue: meta.value || 100000,
+        currency: "ZAR",
+        allocations: { ...allocations },
+        holdingsCount: Object.keys(allocations).filter(t => (allocations[t] || 0) > 0).length
+    };
+    return JSON.stringify(payload, null, 2);
+}
+
+/**
+ * Imports and validates portfolio JSON payload
+ */
+export function importPortfolioFromJson(jsonString) {
+    try {
+        const parsed = JSON.parse(jsonString);
+        if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON structure");
+        const allocs = parsed.allocations || parsed;
+        if (typeof allocs !== "object") throw new Error("Missing allocations payload");
+
+        const sanitized = {};
+        let total = 0;
+        Object.entries(allocs).forEach(([ticker, w]) => {
+            const num = parseFloat(w);
+            if (!isNaN(num) && num > 0) {
+                sanitized[ticker.toUpperCase().trim()] = num;
+                total += num;
+            }
+        });
+
+        if (Object.keys(sanitized).length === 0) throw new Error("No positive allocation weights found");
+
+        return {
+            success: true,
+            portfolioName: parsed.portfolioName || "Imported Portfolio",
+            allocations: sanitized,
+            totalWeight: Number(total.toFixed(2))
+        };
+    } catch (err) {
+        return {
+            success: false,
+            error: err.message
+        };
+    }
+}
+
+if (typeof window !== "undefined") {
+    window.getResearchNotes = getResearchNotes;
+    window.saveResearchNote = saveResearchNote;
+    window.getSavedScreens = getSavedScreens;
+    window.saveScreen = saveScreen;
+    window.renderResearchWorkspaceModal = renderResearchWorkspaceModal;
+    window.exportPortfolioToCsv = exportPortfolioToCsv;
+    window.exportPortfolioToJson = exportPortfolioToJson;
+    window.importPortfolioFromJson = importPortfolioFromJson;
+}

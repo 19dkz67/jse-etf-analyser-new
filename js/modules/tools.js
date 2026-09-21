@@ -63,6 +63,10 @@ const QUANT_MODEL_CATALOG = [
     { modelId: "opt.max_sharpe",      name: "Tangency Portfolio (Max Sharpe)",      category: "optimization", tier: "MVP",     status: "PRODUCTION",    description: "Solves for the tangency portfolio maximizing Sharpe ratio at SARB 7.50% Rf.",                                 requiredInputs: ["expectedReturns", "covMatrix"],                 optionalInputs: ["riskFreeRate", "constraints", "tickers"], outputMetrics: ["weights", "portfolioReturn", "portfolioVolatility", "sharpeRatio"],                   methodology: "argmax (wᵀμ − R_f) / √(wᵀΣw).",                                                                               dependencies: ["cov.sample", "ratio.sharpe"], hasRunner: true,  action: "mpt" },
     { modelId: "opt.risk_parity",     name: "Equal Risk Contribution (Risk Parity)", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Solves for allocations where each asset contributes identically to portfolio volatility.",                    requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "pctRiskContributions"],                           methodology: "Equal Risk Contribution: CTR_i = CTR_j ∀i,j.",                                                                 dependencies: ["cov.sample", "port.risk_contrib"], hasRunner: true, action: null },
     { modelId: "opt.max_diversification", name: "Maximum Diversification Optimizer", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",   description: "Maximizes the Choueifaty Diversification Ratio (weighted vol / portfolio vol).",                              requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "diversificationRatio"],                           methodology: "argmax (wᵀσ) / √(wᵀΣw).",                                                                                      dependencies: ["cov.sample"],                hasRunner: true,  action: null },
+    // ── Factors & Institutional Exposure ─────────────────────────────────────
+    { modelId: "factor.multi_factor", name: "Multi-Factor Institutional Exposure Model", category: "factors", tier: "PHASE 2", status: "PRODUCTION", description: "Standardised 6-factor exposure analysis across Value, Momentum, Quality, Size, Growth, and Low Volatility with cross-sectional Z-scores.", requiredInputs: ["allocations"], optionalInputs: ["tickers"], outputMetrics: ["portfolioFactors", "zScores", "constituentFactors"], methodology: "Fama-French & MSCI factor scoring normalized to Z-scores (-2.5 to +2.5) across JSE universe.", dependencies: [], hasRunner: true, action: "factor-modal" },
+    { modelId: "regime.analysis", name: "Historical Macro Regime Analysis", category: "regimes", tier: "PHASE 2", status: "PRODUCTION", description: "10-regime macroeconomic performance and risk simulation (Bull/Bear, Inflation, Rates, ZAR, Commodities).", requiredInputs: ["allocations"], optionalInputs: ["regimeKey"], outputMetrics: ["regimeReturns", "drawdowns", "sharpeByRegime"], methodology: "Historical macro scenario filtering with conditional return distributions.", dependencies: ["perf.total_return"], hasRunner: true, action: null },
+    { modelId: "attr.brinson", name: "Portfolio Return & Risk Attribution", category: "attribution", tier: "PHASE 2", status: "PRODUCTION", description: "Decomposes portfolio returns (asset, sector, ETF, currency) and Euler risk contribution.", requiredInputs: ["allocations"], optionalInputs: ["benchmark"], outputMetrics: ["allocationEffect", "selectionEffect", "interactionEffect", "totalActiveReturn"], methodology: "Brinson-Fachler active return attribution and Euler margin risk decomposition.", dependencies: ["perf.total_return", "risk.volatility"], hasRunner: true, action: null },
     // ── Experimental ─────────────────────────────────────────────────────────
     { modelId: "opt.black_litterman", name: "Black-Litterman Asset Allocation",     category: "optimization", tier: "PHASE 3", status: "EXPERIMENTAL",  description: "Bayesian combination of market equilibrium expected returns with investor views and confidence intervals.",   requiredInputs: ["marketEquilibriumReturns", "covMatrix", "views", "viewConfidences"], optionalInputs: [], outputMetrics: ["posteriorReturns", "posteriorWeights"],               methodology: "μ_BL = [(τΣ)⁻¹ + PᵀΩ⁻¹P]⁻¹[(τΣ)⁻¹Π + PᵀΩ⁻¹Q].",                                                            dependencies: ["cov.sample"],                hasRunner: true,  action: "black-litterman" },
     { modelId: "opt.hrp",             name: "Hierarchical Risk Parity (HRP)",       category: "optimization", tier: "PHASE 3", status: "EXPERIMENTAL",  description: "Tree-clustering covariance allocation bypassing matrix inversion using quasi-diagonalization.",               requiredInputs: ["covMatrix"],                                    optionalInputs: [],                             outputMetrics: [],                                                                                   methodology: "Hierarchical clustering + bisection-based weight allocation from correlation structure.",                         dependencies: ["cov.sample"],                hasRunner: false, action: null },
@@ -72,13 +76,16 @@ const QUANT_MODEL_CATALOG = [
 ];
 
 const QUANT_CATEGORY_META = {
-    all:          { label: "All Models",  icon: "layout-grid",   color: "#00f2fe",  count: () => QUANT_MODEL_CATALOG.length },
-    performance:  { label: "Performance", icon: "trending-up",   color: "#00f2fe" },
+    all:          { label: "All Models",   icon: "layout-grid",   color: "#00f2fe",  count: () => QUANT_MODEL_CATALOG.length },
+    factors:      { label: "Factors",      icon: "activity",      color: "#ec4899" },
+    regimes:      { label: "Regimes",      icon: "cloud-sun",     color: "#8b5cf6" },
+    attribution:  { label: "Attribution",  icon: "layers",        color: "#14b8a6" },
+    performance:  { label: "Performance",  icon: "trending-up",   color: "#00f2fe" },
     risk:         { label: "Risk",         icon: "shield-alert",  color: "#ef4444" },
     ratios:       { label: "Ratios",       icon: "bar-chart-2",   color: "#f59e0b" },
     portfolio:    { label: "Portfolio",    icon: "pie-chart",     color: "#a855f7" },
-    covariance:   { label: "Covariance",  icon: "grid",          color: "#34d399" },
-    optimization: { label: "Optimization", icon: "sliders",      color: "#3b82f6" },
+    covariance:   { label: "Covariance",   icon: "grid",          color: "#34d399" },
+    optimization: { label: "Optimization", icon: "sliders",       color: "#3b82f6" },
     research:     { label: "R&D / Exp.",   icon: "flask-conical", color: "#64748b" },
 };
 
@@ -1594,6 +1601,10 @@ function _renderQuantCatalogHub(container) {
                 // Navigate to Efficient Frontier tab
                 const frontierTab = document.querySelector('.nav-tab[data-tab="frontier"]');
                 if (frontierTab) frontierTab.click();
+            } else if (action === "factor-modal") {
+                if (window.openFactorAnalysisModal) {
+                    window.openFactorAnalysisModal();
+                }
             } else if (action === "black-litterman" || action === "correlation" || action === "monte-carlo") {
                 activeQuantSubTool = action;
                 renderAdvancedQuantView();

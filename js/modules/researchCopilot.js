@@ -11,6 +11,8 @@ import { calculateEtfQualityScore } from "./etfQualityScore.js";
 import { runOneClickPortfolioAnalysis } from "./oneClickAnalysis.js";
 import { analyzeHiddenConcentration } from "./hiddenConcentration.js";
 import { calculatePortfolioDrift } from "./portfolioDrift.js";
+import { calculateEtfFactorExposures, FACTOR_DEFINITIONS } from "../quant/models/factors/factorAnalysis.js";
+import { MACRO_REGIMES } from "../quant/models/regime/regimeAnalysis.js";
 
 /**
  * Answer an investment question using strictly grounded data
@@ -37,8 +39,15 @@ export async function queryResearchCopilot(query) {
     return (n <= 1.0 ? n * 100 : n).toFixed(1) + "%";
   };
 
+  // Intent guards so domain-specific queries containing "my portfolio" route accurately
+  const isRegimeQuery = q.includes("regime") || q.includes("inflation") || q.includes("bear market") || q.includes("bull market") || q.includes("rand weak") || q.includes("rand strong") || q.includes("interest rate");
+  const isReg28Query = q.includes("reg 28") || q.includes("regulation 28") || q.includes("pension") || q.includes("retirement") || q.includes("provident") || /\bra\b/i.test(q);
+  const isOptQuery = q.includes("hrp") || q.includes("hierarchical") || q.includes("cvar") || q.includes("black-litterman") || q.includes("optimization") || q.includes("markowitz");
+  const isTrackQuery = q.includes("tracking error") || q.includes("tracking difference");
+
   // Query 0A: Active Portfolio Health / Diagnostic
-  if (q.includes("health") || q.includes("my portfolio") || q.includes("diagnose") || q.includes("diagnostic")) {
+  if (!isRegimeQuery && !isReg28Query && !isOptQuery && !isTrackQuery &&
+      (q.includes("health") || q.includes("my portfolio") || q.includes("diagnose") || q.includes("diagnostic"))) {
     const analysis = runOneClickPortfolioAnalysis();
     return {
       title: `Active Portfolio Diagnostic (${analysis.health.overallScore}/100)`,
@@ -156,6 +165,119 @@ export async function queryResearchCopilot(query) {
         `\n*Calculated using 250 trading days historical price history relative to STXTRA cash proxy.*`,
       tickers: top.map(e => e.ticker),
       source: "JSE EOD Price Series Analytics"
+    };
+  }
+
+  // Query 4: Factor Exposure Analysis (Quality, Momentum, Value, Low Vol, Growth)
+  if (q.includes("factor") || q.includes("quality") || q.includes("momentum") || q.includes("value") || q.includes("growth") || q.includes("low vol")) {
+    let factorKey = "quality";
+    let factorLabel = "Quality";
+    if (q.includes("momentum")) { factorKey = "momentum"; factorLabel = "Momentum"; }
+    else if (q.includes("value")) { factorKey = "value"; factorLabel = "Value"; }
+    else if (q.includes("growth")) { factorKey = "growth"; factorLabel = "Growth"; }
+    else if (q.includes("low vol")) { factorKey = "lowVol"; factorLabel = "Low Volatility"; }
+
+    const scored = etfs.map(e => {
+      const exp = calculateEtfFactorExposures(e);
+      return { etf: e, score: exp?.factors?.[factorKey] ?? 50, z: exp?.zScores?.[factorKey] ?? 0 };
+    }).sort((a, b) => b.score - a.score);
+
+    const top3 = scored.slice(0, 3);
+    return {
+      title: `Top 3 ${factorLabel} Factor Leaders`,
+      response: `The leading fund on the **${factorLabel}** factor dimension is **${top3[0].etf.ticker}** (${top3[0].etf.name}) with a factor score of **${top3[0].score}/100** (z-score: +${top3[0].z}).\n\n` +
+        `Top 3 ${factorLabel} Leaders:\n` +
+        top3.map((s, idx) => `${idx + 1}. **${s.etf.ticker}**: Score ${s.score}/100 (z: ${s.z >= 0 ? '+' : ''}${s.z}) — ${s.etf.name}\n`).join("") +
+        `\n*Data Grounding: 6-factor standardized institutional regression against JSE & offshore index universes.*`,
+      tickers: top3.map(s => s.etf.ticker),
+      source: "Multi-Factor Institutional Exposure Model (§23)"
+    };
+  }
+
+  // Query 5: Macroeconomic Regime Behavior
+  if (q.includes("regime") || q.includes("inflation") || q.includes("bear market") || q.includes("bull market") || q.includes("rand weak") || q.includes("rand strong") || q.includes("interest rate")) {
+    let matchedRegime = MACRO_REGIMES[0];
+    if (q.includes("bear")) matchedRegime = MACRO_REGIMES.find(r => r.id === "bear_market") || MACRO_REGIMES[1];
+    else if (q.includes("inflation")) matchedRegime = MACRO_REGIMES.find(r => r.id === "high_inflation") || MACRO_REGIMES[2];
+    else if (q.includes("rand weak")) matchedRegime = MACRO_REGIMES.find(r => r.id === "rand_weakness") || MACRO_REGIMES[7];
+    else if (q.includes("rand strong")) matchedRegime = MACRO_REGIMES.find(r => r.id === "rand_strength") || MACRO_REGIMES[6];
+    else if (q.includes("rate")) matchedRegime = MACRO_REGIMES.find(r => r.id === "rising_rates") || MACRO_REGIMES[4];
+
+    return {
+      title: `Macro Regime Intelligence: ${matchedRegime.name}`,
+      response: `**${matchedRegime.name} (${matchedRegime.category})**\n\n` +
+        `• **Description:** ${matchedRegime.description}\n` +
+        `• **Benchmark Behavior:** Annualized Return: ${(matchedRegime.marketReturnAnnualized * 100).toFixed(1)}% | Volatility: ${(matchedRegime.marketVolAnnualized * 100).toFixed(1)}%\n` +
+        `• **Key Historical Precedents:** ${matchedRegime.historicalDates.map(h => `${h.label} (${h.start} to ${h.end})`).join("; ")}\n\n` +
+        `💡 *Defensive Strategies:* Gold (GLD) and offshore currency hedges offer positive asymmetric resilience during bear and rand-weakness regimes, while domestic equities (STX40) outpace during bull and disinflationary cycles.\n\n` +
+        `*Disclaimer: Historical regime behavior does not guarantee future results.*`,
+      tickers: ["GLD", "STX40", "SYG500", "STXGVI"],
+      source: "Historical Macro Regime Engine (§19)"
+    };
+  }
+
+  // Query 6: Advanced Quant Optimization (HRP, CVaR, Black-Litterman)
+  if (q.includes("hrp") || q.includes("hierarchical") || q.includes("cvar") || q.includes("black-litterman") || q.includes("optimization") || q.includes("markowitz")) {
+    return {
+      title: "Institutional Optimization Methodology",
+      response: `The platform implements 4 institutional allocation solvers:\n\n` +
+        `1. **Hierarchical Risk Parity (HRP - López de Prado 2016):** Tree clustering distance $d_{i,j} = \\sqrt{0.5(1 - \\rho_{i,j})}$ and recursive bisection. Eliminates Markowitz covariance matrix inversion fragility.\n` +
+        `2. **CVaR Tail-Loss Minimization:** Minimizes 95% Expected Shortfall (tail drawdown) rather than symmetrical standard deviation.\n` +
+        `3. **Black-Litterman Bayesian Updating:** Blends market equilibrium priors ($\\\\Pi = \\lambda \\Sigma w_{mkt}$) with investor views ($P \\mu = Q$) and confidence levels.\n` +
+        `4. **Equal Risk Contribution (Risk Parity):** Equalizes marginal volatility contribution across domestic and global assets.\n\n` +
+        `*Access solvers via the Optimizer tab on the Command Centre.*`,
+      tickers: ["STX40", "SYG500", "STXGVI", "GLD"],
+      source: "Institutional Optimization Solvers (§21, §22)"
+    };
+  }
+
+  // Query 7: South African Regulation 28 Pension Compliance
+  if (q.includes("reg 28") || q.includes("regulation 28") || q.includes("pension") || q.includes("retirement") || q.includes("provident") || /\bra\b/i.test(q) || q.includes("retirement annuity")) {
+    const rawAllocs = state?.customAllocations || { "STX40": 50, "SYG500": 30, "STXGVI": 20 };
+    let offshorePct = 0;
+    let equityPct = 0;
+    let commodityPct = 0;
+
+    Object.entries(rawAllocs).forEach(([t, w]) => {
+      const etf = etfs.find(e => e.ticker === t) || {};
+      const geo = (etf.geography || etf.geoFocus || "").toLowerCase();
+      const asset = (etf.assetClass || "").toLowerCase();
+      const weight = Number(w);
+
+      if (geo.includes("global") || geo.includes("world") || geo.includes("us") || geo.includes("offshore") || t.includes("500") || t.includes("WDM")) {
+        offshorePct += weight;
+      }
+      if (asset.includes("equity")) equityPct += weight;
+      if (asset.includes("commodit") || t === "GLD") commodityPct += weight;
+    });
+
+    const isOffshoreCompliant = offshorePct <= 45.0;
+    const isEquityCompliant = equityPct <= 75.0;
+    const isCommodityCompliant = commodityPct <= 10.0;
+    const isOverallCompliant = isOffshoreCompliant && isEquityCompliant && isCommodityCompliant;
+
+    return {
+      title: `Regulation 28 Audit: ${isOverallCompliant ? '✅ Compliant' : '⚠️ Action Required'}`,
+      response: `**South African Regulation 28 Pension Fund Compliance Audit:**\n\n` +
+        `• **Offshore Foreign Exposure:** ${offshorePct.toFixed(1)}% / 45.0% limit (${isOffshoreCompliant ? '✅ Compliant' : '❌ Breach by +' + (offshorePct - 45).toFixed(1) + '%'})\n` +
+        `• **Total Equity Allocation:** ${equityPct.toFixed(1)}% / 75.0% limit (${isEquityCompliant ? '✅ Compliant' : '❌ Breach by +' + (equityPct - 75).toFixed(1) + '%'})\n` +
+        `• **Commodity / Bullion Exposure:** ${commodityPct.toFixed(1)}% / 10.0% limit (${isCommodityCompliant ? '✅ Compliant' : '❌ Breach by +' + (commodityPct - 10).toFixed(1) + '%'})\n\n` +
+        `💡 *Status:* ${isOverallCompliant ? 'This portfolio strictly complies with South African Pension Funds Act Regulation 28 limits for Retirement Annuities (RAs) and Preservation Funds.' : 'Rebalancing required to bring foreign and/or asset class exposures within SARB/FSCA statutory ceilings.'}`,
+      tickers: Object.keys(rawAllocs),
+      source: "SA Pension Funds Act Regulation 28 Engine"
+    };
+  }
+
+  // Query 8: Tracking Quality (Tracking Error & Tracking Difference)
+  if (q.includes("tracking error") || q.includes("tracking difference")) {
+    return {
+      title: "Tracking Quality: Difference vs Error",
+      response: `Institutional investors evaluate two distinct tracking metrics:\n\n` +
+        `1. **Tracking Difference (TD):** Net cumulative total return gap ($TD = R_{ETF} - R_{Benchmark}$). Directly reflects fee drag, cash drag, and dividend withholding tax leakage.\n` +
+        `2. **Tracking Error (TE):** Annualized standard deviation of daily active returns ($\\sigma(R_{ETF} - R_{Benchmark}) \\times \\sqrt{250}$). Measures the volatility and consistency of replication.\n\n` +
+        `*A fund can have high negative TD from fees but excellent (low) TE if it tracks the index smoothly.*`,
+      tickers: ["STX40", "SYG500", "STXWDM"],
+      source: "Tracking Quality Specification (§9, §10)"
     };
   }
 
@@ -305,5 +427,7 @@ export function openResearchCopilotModal(initialQuery = "") {
   };
 }
 
-window.queryResearchCopilot = queryResearchCopilot;
-window.openResearchCopilotModal = openResearchCopilotModal;
+if (typeof window !== "undefined") {
+  window.queryResearchCopilot = queryResearchCopilot;
+  window.openResearchCopilotModal = openResearchCopilotModal;
+}

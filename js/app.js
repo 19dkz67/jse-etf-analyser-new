@@ -48,6 +48,10 @@ import "./modules/advancedOptimizer.js";
 import "./modules/whatIfLab.js";
 import "./modules/dividendIntelligence.js";
 import { renderCurrencyScoreReport } from "./modules/currencyReport.js";
+import { openFactorAnalysisModal } from "./quant/models/factors/factorAnalysis.js";
+if (typeof window !== "undefined") {
+  window.openFactorAnalysisModal = openFactorAnalysisModal;
+}
 document.addEventListener("DOMContentLoaded", () => {
 
   // Set up Lucide icons safety fallback

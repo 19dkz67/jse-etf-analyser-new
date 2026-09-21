@@ -11,6 +11,93 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="landing.css">
     <style>
+        /* ── SPLASH SCREEN ─────────────────────────────────────── */
+        #splash{
+            position:fixed;inset:0;z-index:99999;
+            background:#070a13;
+            display:flex;align-items:center;justify-content:center;
+            flex-direction:column;
+            transition:opacity .7s ease,visibility .7s ease;
+        }
+        #splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+        #splash .sp-bg{position:absolute;inset:0;background:radial-gradient(ellipse 130% 80% at 50% 110%,#071a2e 0%,#070a13 65%)}
+        #splash .sp-grid{position:absolute;inset:0;opacity:0;animation:spgfade 1s .3s forwards}
+        @keyframes spgfade{to{opacity:.13}}
+        #splash .sp-orb1,#splash .sp-orb2,#splash .sp-orb3{position:absolute;border-radius:50%;filter:blur(80px);opacity:0}
+        #splash .sp-orb1{width:520px;height:520px;background:#00f2fe;top:-150px;left:-120px;animation:spob 1.2s .1s ease forwards}
+        #splash .sp-orb2{width:320px;height:320px;background:#4facfe;bottom:-80px;right:-80px;animation:spob 1.2s .2s ease forwards}
+        #splash .sp-orb3{width:220px;height:220px;background:#00f2fe;top:38%;left:60%;animation:spob 1.4s .5s ease forwards}
+        @keyframes spob{to{opacity:.09}}
+        #splash canvas.sp-chart{position:absolute;bottom:0;left:0;width:100%;height:220px;opacity:0;animation:spcfade .6s 1.4s ease forwards}
+        @keyframes spcfade{to{opacity:1}}
+        #splash canvas.sp-parts{position:absolute;inset:0;pointer-events:none}
+        #splash .sp-stage{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center}
+        #splash .sp-icon-wrap{
+            width:76px;height:76px;border-radius:22px;
+            background:linear-gradient(135deg,#00f2fe,#4facfe);
+            display:flex;align-items:center;justify-content:center;
+            box-shadow:0 0 40px rgba(0,242,254,.45),0 0 90px rgba(79,172,254,.2);
+            transform:scale(0) rotate(-20deg);opacity:0;
+            animation:spicoIn .7s .6s cubic-bezier(.34,1.56,.64,1) forwards;
+            margin-bottom:22px;position:relative;
+        }
+        #splash .sp-ring{position:absolute;width:76px;height:76px;border-radius:22px;border:2px solid rgba(0,242,254,.5);top:0;left:0;animation:spring 2s 1.3s ease-out infinite;opacity:0}
+        @keyframes spring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.85);opacity:0}}
+        @keyframes spicoIn{to{transform:scale(1) rotate(0deg);opacity:1}}
+        #splash .sp-icon-wrap svg{width:40px;height:40px;color:#070a13}
+        #splash .sp-badge{
+            font-size:10px;font-weight:700;letter-spacing:.22em;color:#00f2fe;
+            text-transform:uppercase;opacity:0;transform:translateY(8px);
+            animation:spfadeUp .5s 1.15s ease forwards;margin-bottom:10px;
+        }
+        @keyframes spfadeUp{to{opacity:1;transform:translateY(0)}}
+        #splash .sp-title-wrap{overflow:hidden;margin-bottom:6px}
+        #splash .sp-title{
+            font-size:44px;font-weight:900;letter-spacing:-.02em;line-height:1;
+            font-family:'Outfit',sans-serif;
+            background:linear-gradient(135deg,#f8fafc 0%,#e0f7ff 30%,#00f2fe 65%,#4facfe 100%);
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+            transform:translateY(110%);animation:spslideUp .7s 1.0s cubic-bezier(.22,1,.36,1) forwards;
+        }
+        @keyframes spslideUp{to{transform:translateY(0)}}
+        #splash .sp-sub-wrap{overflow:hidden}
+        #splash .sp-sub{
+            font-size:15px;font-weight:300;letter-spacing:.2em;text-transform:uppercase;
+            color:#94a3b8;font-family:'Outfit',sans-serif;
+            transform:translateY(110%);animation:spslideUp .7s 1.15s cubic-bezier(.22,1,.36,1) forwards;
+        }
+        #splash .sp-divider{
+            width:0;height:1px;
+            background:linear-gradient(90deg,transparent,#00f2fe,#4facfe,transparent);
+            margin:16px 0;animation:spdiv .8s 1.6s ease forwards;
+        }
+        @keyframes spdiv{to{width:300px}}
+        #splash .sp-tagline{
+            font-size:12px;color:#64748b;letter-spacing:.06em;
+            font-family:'Outfit',sans-serif;
+            opacity:0;animation:spfadeUp .5s 1.85s ease forwards;
+        }
+        #splash .sp-tickers{
+            position:absolute;bottom:14px;left:0;right:0;
+            overflow:hidden;opacity:0;animation:spfadeUp .5s 2.2s ease forwards;
+        }
+        #splash .sp-ticker-track{
+            display:flex;gap:32px;animation:sptick 18s linear infinite;
+            white-space:nowrap;padding:0 40px;
+        }
+        @keyframes sptick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+        #splash .sp-tick{font-size:10px;font-family:'Outfit',sans-serif;font-weight:600;color:#1e293b;letter-spacing:.06em}
+        #splash .sp-tick span.up{color:#10b981}#splash .sp-tick span.dn{color:#ef4444}
+        #splash .sp-skip{
+            position:absolute;bottom:44px;right:28px;
+            font-size:10px;font-weight:600;color:#475569;
+            letter-spacing:.08em;cursor:pointer;z-index:20;
+            opacity:0;animation:spfadeUp .4s 1.5s ease forwards;
+            background:transparent;border:1px solid rgba(0,242,254,.15);border-radius:20px;
+            padding:5px 14px;font-family:'Outfit',sans-serif;
+            transition:color .2s,border-color .2s;
+        }
+        #splash .sp-skip:hover{color:#00f2fe;border-color:rgba(0,242,254,.5)}
         /* ========================================================
            STREAMLINED MODERN REDESIGN — NO BLOOMBERG, NO PILLARS
            Built on existing landing.css design tokens
@@ -209,6 +296,140 @@
     </script>
 </head>
 <body>
+
+    <!-- ══ SPLASH INTRO ══════════════════════════════════════════ -->
+    <div id="splash">
+      <div class="sp-bg"></div>
+      <div class="sp-grid"><svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="spg" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M 50 0 L 0 0 0 50" fill="none" stroke="#3b82f6" stroke-width=".5"/></pattern></defs><rect width="100%" height="100%" fill="url(#spg)"/></svg></div>
+      <div class="sp-orb1"></div><div class="sp-orb2"></div><div class="sp-orb3"></div>
+      <canvas class="sp-chart" id="spChart"></canvas>
+      <canvas class="sp-parts" id="spParts"></canvas>
+      <div class="sp-stage">
+        <div class="sp-icon-wrap">
+          <div class="sp-ring"></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+            <path d="M2 20 Q 6 13 10 9 Q 14 5 18 10 Q 20 13 22 8" stroke="white" stroke-width="1.5" fill="none"
+              stroke-dasharray="100" stroke-dashoffset="100"
+              style="animation:spdrawL 1.2s 1.4s ease forwards"/>
+          </svg>
+        </div>
+        <div class="sp-badge">South Africa&#8217;s Premier Investment Platform</div>
+        <div class="sp-title-wrap"><div class="sp-title">JSE ETF Analyzer</div></div>
+        <div class="sp-sub-wrap"><div class="sp-sub">Institutional &bull; Intelligent &bull; Insightful</div></div>
+        <div class="sp-divider"></div>
+        <div class="sp-tagline">143 ETFs &nbsp;&middot;&nbsp; Real-time Analytics &nbsp;&middot;&nbsp; Reg 28 Compliance &nbsp;&middot;&nbsp; Quant Lab</div>
+      </div>
+      <div class="sp-tickers"><div class="sp-ticker-track" id="spTickers"></div></div>
+      <button class="sp-skip" id="spSkip">SKIP INTRO</button>
+    </div>
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <style>@keyframes spdrawL{to{stroke-dashoffset:0}}</style>
+    <script>
+    (function(){
+      // Only show once per session
+      if(sessionStorage.getItem('jse_splash_shown')){
+        document.getElementById('splash').style.display='none';
+        return;
+      }
+      sessionStorage.setItem('jse_splash_shown','1');
+
+      // ── Ticker strip
+      var TICKS=[{t:'STX40',v:'+1.24%',u:1},{t:'SYG500',v:'+0.87%',u:1},{t:'STXGVI',v:'-0.12%',u:0},
+        {t:'GLD',v:'+2.41%',u:1},{t:'PTXTEN',v:'+0.56%',u:1},{t:'NFEMOM',v:'-0.33%',u:0},
+        {t:'ETF500',v:'+1.10%',u:1},{t:'STXDIV',v:'+0.72%',u:1},{t:'CTOP50',v:'-0.09%',u:0},
+        {t:'SATRIX',v:'+0.45%',u:1},{t:'ABSA40',v:'+0.91%',u:1},{t:'SYGP',v:'+1.33%',u:1}];
+      var allTicks=TICKS.concat(TICKS); // duplicate for seamless loop
+      var tr=document.getElementById('spTickers');
+      allTicks.forEach(function(tk){
+        var d=document.createElement('div');d.className='sp-tick';
+        d.innerHTML=tk.t+'<span class="'+(tk.u?'up':'dn')+'">'+tk.v+'</span>';
+        tr.appendChild(d);
+      });
+
+      // ── Canvas chart
+      var chartEl=document.getElementById('spChart');
+      var pEl=document.getElementById('spParts');
+      function resizeCanvases(){
+        chartEl.width=window.innerWidth;chartEl.height=220;
+        pEl.width=window.innerWidth;pEl.height=window.innerHeight;
+      }
+      resizeCanvases();
+
+      // Generate trending series
+      function genSeries(n,base,vol){
+        var a=[base];
+        for(var i=1;i<n;i++){a.push(Math.max(10,a[i-1]+0.3+(Math.random()-.48)*vol));}
+        return a;
+      }
+      var N=120,S=genSeries(N,60,8),S2=genSeries(N,42,5);
+      var mn=Math.min.apply(null,S),mx=Math.max.apply(null,S);
+      function my(v){return 210-((v-mn)/(mx-mn))*180;}
+      function mx_(i){return(i/(N-1))*chartEl.width;}
+
+      var chartStart=null;
+      var CDUR=2200;
+      function drawChart(ts){
+        if(!chartStart)chartStart=ts;
+        var p=Math.min((ts-chartStart)/CDUR,1);
+        var ep=p<.5?2*p*p:(1-(2-2*p)*(2-2*p)/2);
+        var ctx=chartEl.getContext('2d');
+        var W=chartEl.width,H=chartEl.height;
+        ctx.clearRect(0,0,W,H);
+        var pts=Math.floor(ep*N);if(pts<2){requestAnimationFrame(drawChart);return;}
+        // Fill
+        var grad=ctx.createLinearGradient(0,0,0,H);
+        grad.addColorStop(0,'rgba(0,242,254,.15)');grad.addColorStop(1,'rgba(0,242,254,0)');
+        ctx.beginPath();ctx.moveTo(mx_(0),H);ctx.lineTo(mx_(0),my(S[0]));
+        for(var i=1;i<pts;i++)ctx.lineTo(mx_(i),my(S[i]));
+        ctx.lineTo(mx_(pts-1),H);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+        // Line
+        ctx.beginPath();ctx.moveTo(mx_(0),my(S[0]));
+        for(var j=1;j<pts;j++)ctx.lineTo(mx_(j),my(S[j]));
+        var lg=ctx.createLinearGradient(0,0,W,0);
+        lg.addColorStop(0,'#00f2fe');lg.addColorStop(.6,'#4facfe');lg.addColorStop(1,'#00f2fe');
+        ctx.strokeStyle=lg;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
+        // Dot
+        var hx=mx_(pts-1),hy=my(S[pts-1]);
+        var rg=ctx.createRadialGradient(hx,hy,0,hx,hy,14);
+        rg.addColorStop(0,'rgba(0,242,254,.45)');rg.addColorStop(1,'rgba(0,242,254,0)');
+        ctx.beginPath();ctx.arc(hx,hy,14,0,Math.PI*2);ctx.fillStyle=rg;ctx.fill();
+        ctx.beginPath();ctx.arc(hx,hy,4,0,Math.PI*2);ctx.fillStyle='#00f2fe';ctx.fill();
+        // Secondary line
+        ctx.beginPath();ctx.moveTo(mx_(0),my(S2[0]));
+        for(var k=1;k<Math.floor(ep*.85*N);k++)ctx.lineTo(mx_(k),my(S2[k]));
+        ctx.strokeStyle='rgba(79,172,254,.22)';ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.stroke();
+        if(p<1)requestAnimationFrame(drawChart);
+      }
+      setTimeout(function(){requestAnimationFrame(drawChart);},1400);
+
+      // ── Floating particles
+      var dots=[];
+      for(var i=0;i<45;i++)dots.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.4,a:Math.random()*.25+.04,c:Math.random()>.5?'0,242,254':'79,172,254'});
+      function animDots(){
+        var pctx=pEl.getContext('2d');pctx.clearRect(0,0,pEl.width,pEl.height);
+        dots.forEach(function(d){
+          d.x+=d.vx;d.y+=d.vy;
+          if(d.x<0||d.x>pEl.width)d.vx*=-1;
+          if(d.y<0||d.y>pEl.height)d.vy*=-1;
+          pctx.beginPath();pctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+          pctx.fillStyle='rgba('+d.c+','+d.a+')';pctx.fill();
+        });
+        requestAnimationFrame(animDots);
+      }
+      animDots();
+
+      // ── Auto-dismiss after 4.3 s
+      function dismiss(){
+        var sp=document.getElementById('splash');
+        sp.classList.add('hide');
+        setTimeout(function(){sp.style.display='none';},750);
+      }
+      setTimeout(dismiss,4300);
+      document.getElementById('spSkip').addEventListener('click',dismiss);
+    })();
+    </script>
+
 
     <!-- Background Ambient Orbs -->
     <div class="glow-container">

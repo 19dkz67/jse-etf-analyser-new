@@ -46,6 +46,11 @@ import {
     runRiskParityOptimizer,
     runMaxDiversificationOptimizer
 } from "./models/optimization/optimizers.js";
+import { runHierarchicalRiskParityOptimizer, runCvarOptimizer } from "./models/optimization/hrp.js";
+import { evaluateRegimePerformance, evaluateAllRegimes } from "./models/regime/regimeAnalysis.js";
+import { calculatePortfolioFactorExposures, calculateEtfFactorExposures } from "./models/factors/factorAnalysis.js";
+import { calculatePortfolioAttribution } from "./models/attribution/portfolioAttribution.js";
+
 
 // ============================================================================
 // 1. REGISTER PERFORMANCE MODELS
@@ -427,12 +432,57 @@ quantRegistry.registerModel({
     modelId: "opt.hrp",
     name: "Hierarchical Risk Parity (HRP)",
     category: "optimization",
-    tier: MODEL_TIER.PHASE_3,
-    status: MODEL_LIFECYCLE.EXPERIMENTAL,
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
     description: "Tree-clustering covariance allocation bypassing matrix inversion using quasi-diagonalization and recursive bisection.",
     requiredInputs: ["covMatrix"],
     dependencies: ["cov.sample"]
-});
+}, runHierarchicalRiskParityOptimizer);
+
+quantRegistry.registerModel({
+    modelId: "opt.cvar",
+    name: "CVaR Tail-Risk Optimization",
+    category: "optimization",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Portfolio allocation minimizing 95% Expected Shortfall (tail loss).",
+    requiredInputs: ["assetReturns"],
+    dependencies: ["risk.cvar"]
+}, runCvarOptimizer);
+
+quantRegistry.registerModel({
+    modelId: "regime.analysis",
+    name: "Historical Macro Regime Analysis",
+    category: "regimes",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "10-regime macroeconomic performance and risk simulation (Bull/Bear, Inflation, Rates, ZAR, Commodities).",
+    requiredInputs: ["allocations"],
+    dependencies: []
+}, evaluateRegimePerformance);
+
+quantRegistry.registerModel({
+    modelId: "factor.multi_factor",
+    name: "Multi-Factor Exposure Analysis",
+    category: "factors",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Standardised factor exposures across Value, Momentum, Quality, Size, Growth, and Low Volatility.",
+    requiredInputs: ["allocations"],
+    dependencies: []
+}, calculatePortfolioFactorExposures);
+
+quantRegistry.registerModel({
+    modelId: "attr.brinson",
+    name: "Portfolio Return & Risk Attribution",
+    category: "attribution",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Decomposes portfolio returns (asset, sector, ETF, currency) and Euler risk contribution.",
+    requiredInputs: ["allocations"],
+    dependencies: ["perf.total_return", "risk.volatility"]
+}, calculatePortfolioAttribution);
+
 
 quantRegistry.registerModel({
     modelId: "research.garch",

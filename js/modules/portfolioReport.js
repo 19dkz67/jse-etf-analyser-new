@@ -22,6 +22,11 @@ import { auditHiddenConcentration } from "./hiddenConcentration.js";
 import { calculatePortfolioDrift } from "./portfolioDrift.js";
 import { calculateEtfQualityScore } from "./etfQualityScore.js";
 import { getDataFreshnessInfo } from "../core/dataProvenance.js";
+import { calculatePortfolioFactorExposures, calculateEtfFactorExposures } from "../quant/models/factors/factorAnalysis.js";
+import { evaluateAllRegimes } from "../quant/models/regime/regimeAnalysis.js";
+import { calculatePortfolioAttribution } from "../quant/models/attribution/portfolioAttribution.js";
+import { calculateEtfDna, DNA_BIPOLAR_AXES } from "./etfDna.js";
+import { calculateTrueCostOfOwnership } from "./costAnalyser.js";
 
 /**
  * Aggregates all portfolio metrics into an institutional report payload.
@@ -97,6 +102,36 @@ export function generatePortfolioReportData(customAllocations = null, customName
     // Freshness
     const freshness = getDataFreshnessInfo();
 
+    // Multi-factor exposures
+    const factorProfile = calculatePortfolioFactorExposures(rawAllocs, etfs);
+
+    // Historical macro regime evaluation
+    const regimeResilience = evaluateAllRegimes(rawAllocs, etfs);
+
+    // Portfolio return & Euler risk attribution
+    const attribution = calculatePortfolioAttribution({ allocations: rawAllocs, universeEtfs: etfs });
+
+    // Regulation 28 compliance audit
+    let offshorePct = 0;
+    let equityPct = 0;
+    let commodityPct = 0;
+    holdings.forEach(h => {
+        const geo = (h.assetClass || "").toLowerCase();
+        const asset = (h.assetClass || "").toLowerCase();
+        if (geo.includes("global") || geo.includes("world") || geo.includes("us") || h.ticker.includes("500") || h.ticker.includes("WDM")) {
+            offshorePct += h.normWeightPct;
+        }
+        if (asset.includes("equity")) equityPct += h.normWeightPct;
+        if (asset.includes("commodit") || h.ticker === "GLD") commodityPct += h.normWeightPct;
+    });
+
+    const reg28 = {
+        isCompliant: offshorePct <= 45.0 && equityPct <= 75.0 && commodityPct <= 10.0,
+        offshorePct: Number(offshorePct.toFixed(1)),
+        equityPct: Number(equityPct.toFixed(1)),
+        commodityPct: Number(commodityPct.toFixed(1))
+    };
+
     return {
         portfolioName: pName,
         generatedAt: new Date().toLocaleDateString("en-ZA", { 
@@ -121,6 +156,10 @@ export function generatePortfolioReportData(customAllocations = null, customName
         topUnderlyingStocks: topHoldings,
         driftReport,
         freshness,
+        factorProfile,
+        regimeResilience,
+        attribution,
+        reg28,
         hasOverlapAlerts: (concentrationAudit.overlaps || concentrationAudit.overlapPairs || []).length > 0
     };
 }
@@ -357,8 +396,182 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
     });
 }
 
+/**
+ * Generates an institutional Single-ETF Tear Sheet payload
+ * @param {string} ticker - ETF ticker symbol (e.g. "STX40")
+ * @param {Object} [customEtf=null] - Optional pre-loaded ETF record
+ * @returns {Object} Comprehensive Tear Sheet payload
+ */
+export function generateSingleEtfTearSheet(ticker, customEtf = null) {
+    const cleanTicker = (ticker || "").toUpperCase();
+    const etfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (globalThis.etfs || []);
+    const etf = customEtf || etfs.find(e => (e.ticker || "").toUpperCase() === cleanTicker) || {
+        ticker: cleanTicker,
+        name: cleanTicker,
+        assetClass: "Equity",
+        issuer: "JSE Issuer",
+        ter: 0.25,
+        yield: 2.5,
+        r250: 12.0,
+        volatility: 15.0,
+        currency: "ZAR"
+    };
+
+    const quality = calculateEtfQualityScore(etf);
+    const dna = calculateEtfDna(etf);
+    const factors = calculateEtfFactorExposures(etf);
+    const costProjection = calculateTrueCostOfOwnership({
+        initialInvestment: 100000,
+        monthlyContribution: 2500,
+        terPct: (etf.ter || 0.25) > 0.05 ? (etf.ter || 0.25) / 100 : (etf.ter || 0.0025),
+        expectedGrossReturn: ((etf.r250 ?? 12.0) > 1.0 ? (etf.r250 ?? 12.0) / 100 : (etf.r250 ?? 0.12))
+    });
+
+    const sharpeVal = etf.volatility ? (((etf.r250 ?? 12.0) - 7.5) / etf.volatility).toFixed(2) : "0.30";
+
+    const dnaAxesArray = Array.isArray(DNA_BIPOLAR_AXES) ? DNA_BIPOLAR_AXES.map(axisDef => {
+        const score = dna?.bipolarAxes?.[axisDef.key] ?? 50;
+        const dominantLabel = score < 45 ? axisDef.leftLabel : (score > 55 ? axisDef.rightLabel : "Balanced");
+        return {
+            key: axisDef.key,
+            leftLabel: axisDef.leftLabel,
+            rightLabel: axisDef.rightLabel,
+            score,
+            dominantLabel,
+            color: axisDef.color
+        };
+    }) : [];
+
+    return {
+        ticker: cleanTicker,
+        name: etf.name || cleanTicker,
+        issuer: etf.issuer || "JSE Issuer",
+        assetClass: etf.assetClass || "Equity",
+        currency: etf.currency || "ZAR",
+        benchmark: etf.benchmark || "FTSE/JSE Benchmark Index",
+        ter: etf.ter || 0.25,
+        yield: etf.yield || 0,
+        r250: etf.r250 ?? 12.0,
+        volatility: etf.volatility ?? 15.0,
+        sharpe: Number(sharpeVal),
+        qualityScore: quality.overallScore ?? quality.total ?? 75,
+        qualityGrade: quality.grade || "B+",
+        dnaBipolar: dnaAxesArray,
+        factors: factors?.factors || null,
+        costProjection: costProjection?.projections || costProjection?.horizons || null,
+        holdings: etf.holdings || [],
+        generatedAt: new Date().toISOString(),
+        disclaimer: "Institutional ETF Tear Sheet generated by JSE ETF Intelligence Platform. For informational and educational purposes only under SA FAIS regulations."
+    };
+}
+
+/**
+ * Opens an institutional Single-ETF Tear Sheet Printable Modal
+ */
+export function openSingleEtfTearSheetModal(ticker) {
+    const sheet = generateSingleEtfTearSheet(ticker);
+    ensurePrintStyles();
+
+    const modalId = "etf-tearsheet-modal";
+    let modal = document.getElementById(modalId);
+    if (modal) modal.remove();
+
+    modal = document.createElement("div");
+    modal.id = modalId;
+    modal.className = "command-palette-overlay";
+
+    const dnaRows = (sheet.dnaBipolar || []).map(axis => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 11px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+            <span style="color: var(--text-secondary);">${axis.leftLabel} ↔ ${axis.rightLabel}</span>
+            <strong style="color: var(--accent);">${axis.score}/100 (${axis.dominantLabel})</strong>
+        </div>
+    `).join("");
+
+    const holdingsRows = (sheet.holdings.slice(0, 6) || []).map((h, i) => `
+        <div style="display: flex; justify-content: space-between; padding: 3px 0; font-size: 10.5px;">
+            <span style="color: var(--text-primary);">${i + 1}. ${h.name}</span>
+            <strong style="font-family: monospace; color: var(--accent);">${(h.weight || 0).toFixed(1)}%</strong>
+        </div>
+    `).join("");
+
+    modal.innerHTML = `
+        <div class="command-palette-modal" style="max-width: 820px; width: 95vw; max-height: 92vh; overflow-y: auto; padding: 0; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border-color);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent);"></span>
+                    <strong style="font-size: 14px; color: var(--text-primary);">${sheet.ticker} Institutional Tear Sheet</strong>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button id="btn-print-tearsheet" style="background: var(--accent); color: #000; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                        Print / PDF Tear Sheet
+                    </button>
+                    <button id="btn-close-tearsheet" style="background: rgba(255,255,255,0.08); color: var(--text-secondary); border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div id="tearsheet-printable-area" style="padding: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 2px solid var(--accent);">
+                    <div>
+                        <h2 style="margin: 0 0 4px; font-size: 22px; font-weight: 800; color: var(--text-primary);">${sheet.name}</h2>
+                        <div style="font-size: 12px; color: var(--text-muted);">
+                            Ticker: <strong style="color: var(--accent);">${sheet.ticker}</strong> | Issuer: <strong>${sheet.issuer}</strong> | Asset Class: <strong>${sheet.assetClass}</strong> | Currency: <strong>${sheet.currency}</strong>
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 22px; font-weight: 900; color: #10b981;">${sheet.qualityScore}/100</div>
+                        <div style="font-size: 11px; color: var(--text-muted);">Quality Grade: <strong>${sheet.qualityGrade}</strong></div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;">
+                    <div style="padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+                        <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Total Expense (TER)</div>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--accent);">${typeof sheet.ter === 'number' && sheet.ter <= 0.05 ? (sheet.ter * 100).toFixed(2) : Number(sheet.ter).toFixed(2)}%</div>
+                    </div>
+                    <div style="padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+                        <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">1Y Trailing Return</div>
+                        <div style="font-size: 16px; font-weight: 800; color: #10b981;">+${Number(sheet.r250).toFixed(1)}%</div>
+                    </div>
+                    <div style="padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+                        <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Annual Volatility</div>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary);">${Number(sheet.volatility).toFixed(1)}%</div>
+                    </div>
+                    <div style="padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+                        <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Sharpe (SARB 7.5%)</div>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--accent);">${sheet.sharpe}</div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+                    <div style="padding: 14px; border-radius: 8px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+                        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--accent); margin-bottom: 8px;">7-Axis ETF DNA Profile</div>
+                        ${dnaRows || '<span style="font-size: 11px; color: var(--text-muted);">Calibrating DNA axes...</span>'}
+                    </div>
+                    <div style="padding: 14px; border-radius: 8px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+                        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #f59e0b; margin-bottom: 8px;">Top Constituent Holdings</div>
+                        ${holdingsRows || '<span style="font-size: 11px; color: var(--text-muted);">Holdings disclosures updating...</span>'}
+                    </div>
+                </div>
+
+                <div style="padding: 10px 14px; border-radius: 6px; background: rgba(255,255,255,0.02); border-left: 3px solid #64748b; font-size: 9.5px; color: var(--text-muted); line-height: 1.4;">
+                    <strong>FAIS South Africa Disclaimer:</strong> ${sheet.disclaimer}
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+    modal.querySelector("#btn-close-tearsheet")?.addEventListener("click", () => modal.remove());
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+    modal.querySelector("#btn-print-tearsheet")?.addEventListener("click", () => window.print());
+}
+
 // Bind globally
 if (typeof window !== "undefined") {
     window.openPortfolioReportModal = openPortfolioReportModal;
     window.generatePortfolioReportData = generatePortfolioReportData;
+    window.generateSingleEtfTearSheet = generateSingleEtfTearSheet;
+    window.openSingleEtfTearSheetModal = openSingleEtfTearSheetModal;
 }

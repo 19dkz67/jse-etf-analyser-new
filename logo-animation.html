@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSE ETF Analyzer — Logo Intro</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;800;900&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:800px;height:450px;overflow:hidden;background:#070a13}
+  body{display:flex;align-items:center;justify-content:center;position:relative;font-family:'Outfit',sans-serif}
+
+  /* Deep space gradient bg */
+  .bg{position:absolute;inset:0;background:radial-gradient(ellipse 120% 80% at 50% 100%,#071a2e 0%,#070a13 60%)}
+
+  /* Animated grid lines */
+  .grid{position:absolute;inset:0;opacity:0;animation:gfade 1s 0.3s forwards}
+  .grid svg{width:100%;height:100%}
+  @keyframes gfade{to{opacity:.18}}
+
+  /* Orbs */
+  .orb1,.orb2,.orb3{position:absolute;border-radius:50%;filter:blur(70px);opacity:0}
+  .orb1{width:380px;height:380px;background:#00f2fe;top:-100px;left:-80px;animation:ob1 1.2s 0.1s ease forwards}
+  .orb2{width:280px;height:280px;background:#4facfe;bottom:-80px;right:-60px;animation:ob2 1.2s 0.2s ease forwards}
+  .orb3{width:200px;height:200px;background:#00f2fe;top:30%;left:55%;animation:ob3 1.4s 0.5s ease forwards}
+  @keyframes ob1{to{opacity:.13}}
+  @keyframes ob2{to{opacity:.11}}
+  @keyframes ob3{to{opacity:.09}}
+
+  /* Canvas chart */
+  #chart{position:absolute;bottom:0;left:0;width:100%;height:230px;opacity:0;animation:cfade 0.6s 1.4s ease forwards}
+  @keyframes cfade{to{opacity:1}}
+
+  /* Center stage */
+  .stage{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;gap:0}
+
+  /* Icon */
+  .icon-wrap{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#00f2fe,#4facfe);display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px rgba(0,242,254,.45),0 0 80px rgba(79,172,254,.2);transform:scale(0) rotate(-20deg);opacity:0;animation:icoIn 0.7s 0.6s cubic-bezier(.34,1.56,.64,1) forwards;margin-bottom:20px}
+  .icon-wrap svg{width:38px;height:38px;color:#fff}
+  @keyframes icoIn{to{transform:scale(1) rotate(0deg);opacity:1}}
+
+  /* Badge */
+  .badge{font-size:10px;font-weight:700;letter-spacing:.22em;color:#00f2fe;text-transform:uppercase;opacity:0;transform:translateY(8px);animation:fadeUp 0.5s 1.2s ease forwards;margin-bottom:10px}
+  @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+  /* Main title */
+  .title-wrap{overflow:hidden;margin-bottom:6px}
+  .title{font-size:40px;font-weight:900;letter-spacing:-.02em;line-height:1;background:linear-gradient(135deg,#e0f2fe 0%,#7dd3fc 35%,#38bdf8 65%,#00f2fe 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;transform:translateY(100%);animation:slideUp 0.7s 1.0s cubic-bezier(.22,1,.36,1) forwards}
+  @keyframes slideUp{to{transform:translateY(0)}}
+
+  .subtitle-wrap{overflow:hidden}
+  .subtitle{font-size:16px;font-weight:300;letter-spacing:.18em;text-transform:uppercase;color:#94a3b8;transform:translateY(100%);animation:slideUp 0.7s 1.15s cubic-bezier(.22,1,.36,1) forwards}
+
+  /* Tagline */
+  .tagline{font-size:12px;color:#64748b;letter-spacing:.06em;margin-top:14px;opacity:0;animation:fadeUp 0.5s 1.8s ease forwards}
+
+  /* Animated divider */
+  .divider{width:0px;height:1px;background:linear-gradient(90deg,transparent,#00f2fe,#4facfe,transparent);margin:14px 0;animation:divGrow 0.8s 1.6s ease forwards}
+  @keyframes divGrow{to{width:280px}}
+
+  /* Ticker strip */
+  .tickers{position:absolute;bottom:14px;left:0;right:0;display:flex;gap:0;overflow:hidden;opacity:0;animation:fadeUp 0.5s 2.2s ease forwards}
+  .ticker-track{display:flex;gap:32px;animation:scroll 18s linear infinite;white-space:nowrap;padding:0 40px}
+  .tick{font-size:10px;font-family:'Outfit',sans-serif;font-weight:600;color:#334155;letter-spacing:.06em}
+  .tick span{color:#22d3ee;margin-left:4px}
+  .tick.up span{color:#10b981}
+  .tick.dn span{color:#ef4444}
+  @keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+  /* Pulse ring on icon */
+  .ring{position:absolute;width:72px;height:72px;border-radius:20px;border:2px solid rgba(0,242,254,.5);top:0;left:0;animation:ring 2s 1.3s ease-out infinite;opacity:0}
+  @keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.8);opacity:0}}
+
+  /* Particle dots */
+  .particles{position:absolute;inset:0;pointer-events:none;z-index:0}
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+
+<!-- Grid -->
+<div class="grid">
+  <svg xmlns="http://www.w3.org/2000/svg"><defs><pattern id="g" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M 50 0 L 0 0 0 50" fill="none" stroke="#00f2fe" stroke-width=".5"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>
+</div>
+
+<!-- Orbs -->
+<div class="orb1"></div>
+<div class="orb2"></div>
+<div class="orb3"></div>
+
+<!-- Animated chart -->
+<canvas id="chart" width="800" height="230"></canvas>
+
+<!-- Particles canvas -->
+<canvas class="particles" id="particles" width="800" height="450"></canvas>
+
+<!-- Center content -->
+<div class="stage">
+  <div style="position:relative">
+    <div class="ring"></div>
+    <div class="icon-wrap">
+      <!-- Chart bar icon -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="#070a13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6"  y1="20" x2="6"  y2="14"/>
+        <path d="M2 20 Q 6 13 10 9 Q 14 5 18 10 Q 20 13 22 8" stroke="white" stroke-width="1.5" fill="none" stroke-dasharray="100" stroke-dashoffset="100" style="animation:drawLine 1.2s 1.4s ease forwards"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="badge">South Africa's Premier Investment Tool</div>
+
+  <div class="title-wrap">
+    <div class="title">JSE ETF Analyzer</div>
+  </div>
+
+  <div class="subtitle-wrap">
+    <div class="subtitle">Institutional &bull; Intelligent &bull; Insightful</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="tagline">143 ETFs &nbsp;&middot;&nbsp; Real-time Analytics &nbsp;&middot;&nbsp; Reg 28 Compliance &nbsp;&middot;&nbsp; Quant Lab</div>
+</div>
+
+<!-- Ticker strip -->
+<div class="tickers">
+  <div class="ticker-track" id="ttrack"></div>
+</div>
+
+<style>
+@keyframes drawLine{to{stroke-dashoffset:0}}
+</style>
+
+<script>
+// ── Ticker strip ─────────────────────────────────────────────────
+const ticks=[
+  {t:'STX40',v:'+1.24%',cls:'up'},{t:'SYG500',v:'+0.87%',cls:'up'},
+  {t:'STXGVI',v:'-0.12%',cls:'dn'},{t:'GLD',v:'+2.41%',cls:'up'},
+  {t:'PTXTEN',v:'+0.56%',cls:'up'},{t:'NFEMOM',v:'-0.33%',cls:'dn'},
+  {t:'ETF500',v:'+1.10%',cls:'up'},{t:'STXDIV',v:'+0.72%',cls:'up'},
+  {t:'CTOP50',v:'-0.09%',cls:'dn'},{t:'SATRIX',v:'+0.45%',cls:'up'},
+  {t:'ABSA40',v:'+0.91%',cls:'up'},{t:'SYGP',v:'+1.33%',cls:'up'},
+  // duplicate for seamless scroll
+  {t:'STX40',v:'+1.24%',cls:'up'},{t:'SYG500',v:'+0.87%',cls:'up'},
+  {t:'STXGVI',v:'-0.12%',cls:'dn'},{t:'GLD',v:'+2.41%',cls:'up'},
+  {t:'PTXTEN',v:'+0.56%',cls:'up'},{t:'NFEMOM',v:'-0.33%',cls:'dn'},
+  {t:'ETF500',v:'+1.10%',cls:'up'},{t:'STXDIV',v:'+0.72%',cls:'up'},
+  {t:'CTOP50',v:'-0.09%',cls:'dn'},{t:'SATRIX',v:'+0.45%',cls:'up'},
+  {t:'ABSA40',v:'+0.91%',cls:'up'},{t:'SYGP',v:'+1.33%',cls:'up'},
+];
+const tr=document.getElementById('ttrack');
+ticks.forEach(({t,v,cls})=>{
+  const d=document.createElement('div');
+  d.className='tick '+cls;
+  d.innerHTML=t+'<span>'+v+'</span>';
+  tr.appendChild(d);
+});
+
+// ── Animated chart line ───────────────────────────────────────────
+const canvas=document.getElementById('chart');
+const ctx=canvas.getContext('2d');
+const W=800,H=230;
+
+// Generate a realistic-ish upward trending series
+function genSeries(n,base,vol){
+  const pts=[base];
+  for(let i=1;i<n;i++){
+    const drift=0.3;
+    const noise=(Math.random()-0.48)*vol;
+    pts.push(Math.max(10,pts[i-1]+drift+noise));
+  }
+  return pts;
+}
+const N=120;
+const series=genSeries(N,60,8);
+const mn=Math.min(...series),mx=Math.max(...series);
+
+function mapY(v){return H-10-((v-mn)/(mx-mn))*(H-40);}
+function mapX(i){return(i/(N-1))*W;}
+
+let progress=0;
+let started=false;
+
+function drawChart(p){
+  ctx.clearRect(0,0,W,H);
+  const pts=Math.floor(p*N);
+  if(pts<2)return;
+
+  // Gradient fill
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'rgba(0,242,254,.15)');
+  grad.addColorStop(1,'rgba(0,242,254,0)');
+
+  // Fill
+  ctx.beginPath();
+  ctx.moveTo(mapX(0),H);
+  ctx.lineTo(mapX(0),mapY(series[0]));
+  for(let i=1;i<pts;i++){ctx.lineTo(mapX(i),mapY(series[i]));}
+  ctx.lineTo(mapX(pts-1),H);
+  ctx.closePath();
+  ctx.fillStyle=grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(mapX(0),mapY(series[0]));
+  for(let i=1;i<pts;i++){ctx.lineTo(mapX(i),mapY(series[i]));}
+  const lineGrad=ctx.createLinearGradient(0,0,W,0);
+  lineGrad.addColorStop(0,'#00f2fe');
+  lineGrad.addColorStop(0.6,'#4facfe');
+  lineGrad.addColorStop(1,'#00f2fe');
+  ctx.strokeStyle=lineGrad;
+  ctx.lineWidth=2.5;
+  ctx.lineJoin='round';
+  ctx.stroke();
+
+  // Moving dot at head
+  if(pts>1){
+    const hx=mapX(pts-1),hy=mapY(series[pts-1]);
+    // Glow
+    const rg=ctx.createRadialGradient(hx,hy,0,hx,hy,14);
+    rg.addColorStop(0,'rgba(0,242,254,.45)');
+    rg.addColorStop(1,'rgba(0,242,254,0)');
+    ctx.beginPath();ctx.arc(hx,hy,14,0,Math.PI*2);ctx.fillStyle=rg;ctx.fill();
+    // Dot
+    ctx.beginPath();ctx.arc(hx,hy,4,0,Math.PI*2);ctx.fillStyle='#00f2fe';ctx.fill();
+  }
+}
+
+// Second area — secondary ETF line (lighter)
+const series2=genSeries(N,40,5);
+const mn2=mn,mx2=mx;
+function drawChart2(p){
+  const pts=Math.floor(p*N);
+  if(pts<2)return;
+  ctx.beginPath();
+  ctx.moveTo(mapX(0),mapY(series2[0]));
+  for(let i=1;i<pts;i++){ctx.lineTo(mapX(i),mapY(series2[i]));}
+  ctx.strokeStyle='rgba(79,172,254,.22)';
+  ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.stroke();
+}
+
+let startTime=null;
+const DURATION=2200; // ms to draw chart
+
+function animate(ts){
+  if(!startTime)startTime=ts;
+  const p=Math.min((ts-startTime)/DURATION,1);
+  // Eased
+  const ep=p<0.5?2*p*p:(1-(2-2*p)*(2-2*p)/2);
+  drawChart(ep);
+  drawChart2(ep*0.85);
+  if(p<1)requestAnimationFrame(animate);
+}
+
+// Start chart after 1.4s delay
+setTimeout(()=>requestAnimationFrame(animate),1400);
+
+// ── Floating particles ────────────────────────────────────────────
+const pc=document.getElementById('particles');
+const pctx=pc.getContext('2d');
+const dots=Array.from({length:40},()=>({
+  x:Math.random()*800,y:Math.random()*450,
+  vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,
+  r:Math.random()*1.5+.5,
+  a:Math.random()*.25+.04,
+  c:Math.random()>.5?'0,242,254':'79,172,254'
+}));
+function animateDots(){
+  pctx.clearRect(0,0,800,450);
+  dots.forEach(d=>{
+    d.x+=d.vx;d.y+=d.vy;
+    if(d.x<0||d.x>800)d.vx*=-1;
+    if(d.y<0||d.y>450)d.vy*=-1;
+    pctx.beginPath();pctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+    pctx.fillStyle='rgba('+d.c+','+d.a+')';pctx.fill();
+  });
+  requestAnimationFrame(animateDots);
+}
+animateDots();
+</script>
+</body>
+</html>

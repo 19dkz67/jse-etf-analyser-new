@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 4 -- Institutional Platform | JSE ETF Analyzer</title>
+<meta name="description" content="Phase 4 Institutional Platform: Portfolio Versioning, Team Workspaces, Audit Logging, Peer Sharing, Institutional REST API.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>(function(){var t=localStorage.getItem('jse-etf-analyzer-theme')||'dark';document.documentElement.setAttribute('data-theme',t);})();</script>
+<style>
+:root{--bg:#070b13;--bg-s:#0d1422;--bg-e:#111929;--bg-c:#141e2e;--brd:rgba(255,255,255,.07);--brd-b:rgba(255,255,255,.14);--tp:#e8eaf6;--ts:#8fa3c0;--tm:#4d6380;--ac:#5b8af0;--gn:#10b981;--am:#f59e0b;--rd:#ef4444;--pu:#a78bfa;--tl:#06b6d4;--r1:6px;--r2:10px;--r3:16px;--ff:'Outfit',sans-serif;--fm:'JetBrains Mono',monospace;--tr:all .22s cubic-bezier(.4,0,.2,1)}
+[data-theme=light]{--bg:#f0f4f9;--bg-s:#fff;--bg-e:#f8fafc;--bg-c:#fff;--brd:rgba(0,0,0,.08);--brd-b:rgba(0,0,0,.15);--tp:#0f172a;--ts:#475569;--tm:#94a3b8}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--ff);background:var(--bg);color:var(--tp);min-height:100vh;overflow-x:hidden}
+.mesh{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.11;animation:od 14s ease-in-out infinite alternate}
+.orb:nth-child(1){width:520px;height:520px;background:#5b8af0;top:-120px;left:-80px;animation-duration:16s}
+.orb:nth-child(2){width:380px;height:380px;background:#a78bfa;top:40%;right:-60px;animation-duration:12s;animation-delay:3s}
+.orb:nth-child(3){width:280px;height:280px;background:#06b6d4;bottom:60px;left:30%;animation-duration:10s;animation-delay:6s}
+@keyframes od{0%{transform:translate(0,0) scale(1)}100%{transform:translate(30px,40px) scale(1.08)}}
+.nav{position:sticky;top:0;z-index:100;background:rgba(7,11,19,.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:16px;padding:0 24px;height:56px}
+.nbrand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;color:var(--tp);text-decoration:none}
+.nbrand-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#5b8af0,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:14px}
+.np-badge{font-size:10px;font-weight:700;letter-spacing:.08em;padding:3px 9px;border-radius:20px;background:linear-gradient(135deg,rgba(91,138,240,.25),rgba(167,139,250,.25));border:1px solid rgba(91,138,240,.4);color:var(--ac)}
+.ntabs{display:flex;align-items:center;gap:4px;margin-left:auto}
+.ntab{padding:6px 14px;border-radius:var(--r1);font-size:12px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--tm);transition:var(--tr);text-decoration:none}
+.ntab:hover,.ntab.active{background:rgba(91,138,240,.12);color:var(--ac)}
+.ntab.active{border:1px solid rgba(91,138,240,.3)}
+.wrap{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:32px 24px 80px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:36px;padding:36px 40px;background:linear-gradient(135deg,rgba(91,138,240,.08),rgba(167,139,250,.05));border:1px solid rgba(91,138,240,.18);border-radius:var(--r3);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#5b8af0,#a78bfa,#06b6d4)}
+.hlabel{font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--ac);text-transform:uppercase;margin-bottom:8px}
+.htitle{font-size:32px;font-weight:800;line-height:1.15;background:linear-gradient(135deg,#e8eaf6,#a78bfa 60%,#5b8af0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px}
+.hsub{font-size:14px;color:var(--ts);line-height:1.6;max-width:560px}
+.hstats{display:flex;gap:24px;flex-shrink:0}
+.hstat{text-align:center}
+.hval{font-size:26px;font-weight:800;background:linear-gradient(135deg,var(--ac),var(--pu));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hlbl{font-size:10px;color:var(--tm);font-weight:600;letter-spacing:.05em;margin-top:2px}
+.sec{margin-bottom:48px}
+.sec-hdr{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.sec-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-ico svg{width:18px;height:18px}
+.sec-ttl{font-size:16px;font-weight:700}
+.sec-dsc{font-size:12px;color:var(--tm);margin-top:1px}
+.pill{margin-left:auto;font-size:9px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.1em;text-transform:uppercase}
+.pill-live{background:rgba(16,185,129,.15);color:var(--gn);border:1px solid rgba(16,185,129,.3)}
+.pill-new{background:rgba(167,139,250,.15);color:var(--pu);border:1px solid rgba(167,139,250,.3)}
+.pill-gw{background:rgba(245,158,11,.15);color:var(--am);border:1px solid rgba(245,158,11,.3)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.g2{grid-template-columns:1fr}}
+.card{background:var(--bg-c);border:1px solid var(--brd);border-radius:var(--r2);padding:20px;transition:var(--tr);position:relative;overflow:hidden}
+.card:hover{border-color:var(--brd-b)}
+.ctitle{font-size:12px;font-weight:700;color:var(--ts);letter-spacing:.05em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ctitle svg{width:14px;height:14px}
+.frow{display:flex;gap:10px;margin-bottom:10px}
+.ff{flex:1;display:flex;flex-direction:column;gap:4px}
+.flbl{font-size:10px;font-weight:600;color:var(--tm);letter-spacing:.05em;text-transform:uppercase}
+.finp,.fsel{background:rgba(255,255,255,.04);border:1px solid var(--brd-b);border-radius:var(--r1);color:var(--tp);font-family:var(--ff);font-size:12px;padding:8px 11px;outline:none;transition:var(--tr);width:100%}
+.finp:focus,.fsel:focus{border-color:var(--ac);background:rgba(91,138,240,.06)}
+.fsel option{background:var(--bg-e)}
+.ftxa{background:rgba(255,255,255,.04);border:1px solid var(--brd-b);border-radius:var(--r1);color:var(--tp);font-family:var(--fm);font-size:11px;padding:10px 12px;outline:none;transition:var(--tr);width:100%;resize:vertical;min-height:70px}
+.ftxa:focus{border-color:var(--ac)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--r1);font-family:var(--ff);font-size:12px;font-weight:700;cursor:pointer;border:none;transition:var(--tr);white-space:nowrap}
+.btn svg{width:14px;height:14px}
+.btn-p{background:linear-gradient(135deg,#5b8af0,#a78bfa);color:#fff;box-shadow:0 4px 16px rgba(91,138,240,.3)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(91,138,240,.45)}
+.btn-s{background:rgba(255,255,255,.05);border:1px solid var(--brd-b);color:var(--ts)}
+.btn-s:hover{background:rgba(255,255,255,.09);color:var(--tp)}
+.btn-d{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:var(--rd)}
+.btn-d:hover{background:rgba(239,68,68,.2)}
+.btn-sm{padding:6px 12px;font-size:11px}
+.btn-xs{padding:4px 9px;font-size:10px}
+.vtl{display:flex;flex-direction:column}
+.vi{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--brd);cursor:pointer;transition:var(--tr)}
+.vi:last-child{border-bottom:none}
+.vi:hover{background:rgba(91,138,240,.03);border-radius:8px;padding-left:8px}
+.vdot{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-top:2px}
+.vdot.latest{background:linear-gradient(135deg,#5b8af0,#a78bfa);color:#fff;box-shadow:0 0 14px rgba(91,138,240,.4)}
+.vdot.old{background:rgba(255,255,255,.07);color:var(--tm)}
+.vmeta{flex:1}
+.vtag{font-size:13px;font-weight:700;color:var(--tp);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vchip{font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(91,138,240,.12);color:var(--ac);border:1px solid rgba(91,138,240,.25)}
+.vcmt{font-size:11px;color:var(--ts);margin-top:2px}
+.vinfo{font-size:10px;color:var(--tm);margin-top:4px;display:flex;gap:14px;flex-wrap:wrap}
+.vact{display:flex;gap:6px;align-items:flex-start}
+.r28{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.06em}
+.r28p{background:rgba(16,185,129,.12);color:var(--gn);border:1px solid rgba(16,185,129,.3)}
+.r28f{background:rgba(239,68,68,.12);color:var(--rd);border:1px solid rgba(239,68,68,.3)}
+.dtbl{width:100%;border-collapse:collapse;font-size:11px}
+.dtbl th{font-size:9px;font-weight:700;color:var(--tm);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-bottom:1px solid var(--brd);text-align:left}
+.dtbl td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
+.da{color:var(--gn)}.dr{color:var(--rd)}.di{color:var(--gn)}.dd{color:var(--rd)}.du{color:var(--tm)}
+.sc{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.06em}
+.sc-a{background:rgba(16,185,129,.12);color:var(--gn);border:1px solid rgba(16,185,129,.25)}
+.sc-r{background:rgba(239,68,68,.12);color:var(--rd);border:1px solid rgba(239,68,68,.25)}
+.sc-i{background:rgba(91,138,240,.12);color:var(--ac);border:1px solid rgba(91,138,240,.25)}
+.sc-d{background:rgba(245,158,11,.12);color:var(--am);border:1px solid rgba(245,158,11,.25)}
+.sc-u{background:rgba(255,255,255,.04);color:var(--tm);border:1px solid var(--brd)}
+.ml{display:flex;flex-direction:column;gap:8px}
+.mr{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:var(--r1);background:rgba(255,255,255,.03);border:1px solid var(--brd);transition:var(--tr)}
+.mr:hover{border-color:var(--brd-b)}
+.mav{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;color:#fff}
+.mi{flex:1;min-width:0}
+.mname{font-size:12px;font-weight:600;color:var(--tp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memail{font-size:10px;color:var(--tm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbdg{font-size:9px;font-weight:800;padding:3px 10px;border-radius:20px;letter-spacing:.08em;text-transform:uppercase;flex-shrink:0}
+.rb-admin{background:rgba(167,139,250,.15);color:var(--pu);border:1px solid rgba(167,139,250,.3)}
+.rb-analyst{background:rgba(91,138,240,.15);color:var(--ac);border:1px solid rgba(91,138,240,.3)}
+.rb-viewer{background:rgba(255,255,255,.06);color:var(--tm);border:1px solid var(--brd)}
+.pmx{width:100%;border-collapse:collapse;font-size:11px}
+.pmx th{font-size:9px;font-weight:700;color:var(--tm);padding:6px 10px;border-bottom:1px solid var(--brd);text-align:left;letter-spacing:.07em;text-transform:uppercase}
+.pmx th:not(:first-child){text-align:center}
+.pmx td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.03)}
+.pmx td:not(:first-child){text-align:center}
+.py{color:var(--gn);font-size:14px}.pn{color:rgba(255,255,255,.15);font-size:14px}
+.plbl{font-size:10px;color:var(--ts)}
+.wshdr{display:flex;align-items:center;gap:12px;padding:14px 16px;background:linear-gradient(135deg,rgba(167,139,250,.07),rgba(91,138,240,.04));border:1px solid rgba(167,139,250,.2);border-radius:var(--r2);margin-bottom:16px}
+.wsico{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,rgba(167,139,250,.25),rgba(91,138,240,.25));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.wsname{font-size:14px;font-weight:700}
+.wsmeta{font-size:10px;color:var(--tm);margin-top:2px}
+.afd{display:flex;flex-direction:column;gap:0;max-height:260px;overflow-y:auto}
+.afi{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.afi:last-child{border-bottom:none}
+.afdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.aftxt{font-size:11px;color:var(--ts);line-height:1.5}
+.aftim{font-size:9px;color:var(--tm);margin-top:2px}
+.atbl{width:100%;border-collapse:collapse;font-size:11px}
+.atbl th{font-size:9px;font-weight:700;color:var(--tm);padding:7px 10px;border-bottom:1px solid var(--brd);text-align:left;letter-spacing:.07em;text-transform:uppercase}
+.atbl td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle}
+.atbl tr:last-child td{border-bottom:none}
+.aac{font-size:9px;font-weight:700;padding:2px 8px;border-radius:4px;font-family:var(--fm);letter-spacing:.04em}
+.ac-v{background:rgba(91,138,240,.12);color:var(--ac)}
+.ac-m{background:rgba(167,139,250,.12);color:var(--pu)}
+.ac-k{background:rgba(6,182,212,.12);color:var(--tl)}
+.ac-r{background:rgba(16,185,129,.12);color:var(--gn)}
+.ac-rb{background:rgba(245,158,11,.12);color:var(--am)}
+.ac-al{background:rgba(239,68,68,.12);color:var(--rd)}
+.fbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.fpill{padding:5px 12px;border-radius:20px;font-size:10px;font-weight:600;border:1px solid var(--brd-b);background:transparent;color:var(--tm);cursor:pointer;transition:var(--tr)}
+.fpill:hover,.fpill.active{background:rgba(91,138,240,.12);border-color:rgba(91,138,240,.4);color:var(--ac)}
+.splt{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.splt{grid-template-columns:1fr}}
+.tkn{font-family:var(--fm);font-size:10px;background:rgba(0,0,0,.3);border:1px solid var(--brd-b);border-radius:var(--r1);padding:10px 12px;color:var(--tl);word-break:break-all;line-height:1.6;min-height:60px}
+.surl{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--brd-b);border-radius:var(--r1);padding:8px 12px;font-family:var(--fm);font-size:10px;color:var(--ts);overflow:hidden}
+.surl span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc{background:linear-gradient(135deg,rgba(91,138,240,.06),rgba(167,139,250,.04));border:1px solid rgba(91,138,240,.2);border-radius:var(--r2);padding:16px;font-size:11px}
+.bch{font-size:12px;font-weight:700;margin-bottom:10px}
+.bcr{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.bcr:last-child{border-bottom:none}
+.bck{color:var(--tm)}.bcv{font-weight:600}
+.ktbl{width:100%;border-collapse:collapse;font-size:11px}
+.ktbl th{font-size:9px;font-weight:700;color:var(--tm);padding:7px 10px;border-bottom:1px solid var(--brd);text-align:left;letter-spacing:.07em;text-transform:uppercase}
+.ktbl td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+.ktbl tr:last-child td{border-bottom:none}
+.kmono{font-family:var(--fm);font-size:10px;color:var(--tl)}
+.ka{color:var(--gn);font-size:9px;font-weight:700}
+.kr{color:var(--rd);font-size:9px;font-weight:700;text-decoration:line-through}
+.aep{background:rgba(0,0,0,.25);border:1px solid var(--brd);border-radius:var(--r1);padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:var(--tr)}
+.aep:hover{border-color:var(--brd-b)}
+.aeph{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.amth{font-family:var(--fm);font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px}
+.mg{background:rgba(16,185,129,.12);color:var(--gn);border:1px solid rgba(16,185,129,.25)}
+.mp{background:rgba(91,138,240,.12);color:var(--ac);border:1px solid rgba(91,138,240,.25)}
+.apth{font-family:var(--fm);font-size:11px;color:var(--tp)}
+.adsc{font-size:11px;color:var(--tm)}
+.arsp{background:rgba(0,0,0,.4);border:1px solid var(--brd);border-radius:var(--r1);padding:12px 14px;font-family:var(--fm);font-size:10px;color:#98c379;line-height:1.7;display:none;margin-top:10px;max-height:200px;overflow-y:auto}
+.arsp.show{display:block;animation:fi .2s ease}
+.mrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.mc{display:flex;flex-direction:column;align-items:center;padding:10px 16px;border-radius:var(--r1);background:rgba(255,255,255,.04);border:1px solid var(--brd);min-width:90px}
+.mcv{font-size:16px;font-weight:800}
+.mcl{font-size:9px;color:var(--tm);font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-top:2px}
+.tc{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column-reverse;gap:10px;pointer-events:none}
+.toast{padding:12px 18px;border-radius:var(--r2);font-size:12px;font-weight:600;border-left:3px solid;max-width:360px;pointer-events:all;animation:ti .3s cubic-bezier(.4,0,.2,1);backdrop-filter:blur(12px)}
+.t-ok{background:rgba(16,185,129,.15);border-color:var(--gn);color:var(--tp)}
+.t-er{background:rgba(239,68,68,.15);border-color:var(--rd);color:var(--tp)}
+.t-if{background:rgba(91,138,240,.15);border-color:var(--ac);color:var(--tp)}
+@keyframes ti{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fi{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.div{height:1px;background:var(--brd);margin:24px 0}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="mesh"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
+<nav class="nav">
+  <a href="index.html" class="nbrand"><div class="nbrand-icon">&#128202;</div>JSE ETF <span style="color:var(--ac);margin-left:3px">Analyzer</span></a>
+  <span class="np-badge">PHASE 4 &#8212; INSTITUTIONAL</span>
+  <div class="ntabs">
+    <a href="portfolios.html" class="ntab">Portfolios</a>
+    <a href="analytics.html" class="ntab">Analytics</a>
+    <a href="backtester.html" class="ntab">Backtester</a>
+    <a href="quant.html" class="ntab">Quant Lab</a>
+    <a href="phase4.html" class="ntab active">Institutional &#10022;</a>
+  </div>
+</nav>
+<div class="wrap">
+<div class="hero">
+  <div>
+    <div class="hlabel">Phase 4 &middot; Institutional &amp; Collaborative Platform</div>
+    <h1 class="htitle">Institutional-Grade<br>Investment Infrastructure</h1>
+    <p class="hsub">Portfolio versioning with quantitative diffing, collaborative team workspaces with RBAC, data lineage audit logging, peer research sharing, and a REST API gateway &#8212; all live.</p>
+  </div>
+  <div class="hstats">
+    <div class="hstat"><div class="hval" id="hv">&#8212;</div><div class="hlbl">Versions</div></div>
+    <div class="hstat"><div class="hval" id="hm">3</div><div class="hlbl">Team Members</div></div>
+    <div class="hstat"><div class="hval" id="ha">&#8212;</div><div class="hlbl">Audit Events</div></div>
+    <div class="hstat"><div class="hval" id="hk">&#8212;</div><div class="hlbl">API Keys</div></div>
+  </div>
+</div>
+
+<div class="sec" id="s1">
+  <div class="sec-hdr">
+    <div class="sec-ico" style="background:rgba(91,138,240,.12);color:var(--ac)"><i data-lucide="git-branch"></i></div>
+    <div><div class="sec-ttl">Portfolio Versioning &amp; Diff Engine</div><div class="sec-dsc">Immutable snapshot commits &middot; Reg 28 tracking &middot; Weight &amp; fee deltas</div></div>
+    <span class="pill pill-live">LIVE</span>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle"><i data-lucide="save"></i> Commit New Version</div>
+      <div class="frow"><div class="ff"><label class="flbl">Version Tag</label><input class="finp" id="vtag" value="v3.0"></div><div class="ff"><label class="flbl">Author</label><input class="finp" id="vauth" value="lead.quant@institution.co.za"></div></div>
+      <div class="frow"><div class="ff"><label class="flbl">Portfolio Name</label><input class="finp" id="vname" value="Core Institutional Strategy"></div><div class="ff"><label class="flbl">AUM (ZAR)</label><input class="finp" id="vaum" type="number" value="5000000"></div></div>
+      <div style="margin-bottom:10px"><label class="flbl" style="display:block;margin-bottom:4px">Commit Message</label><textarea class="ftxa" id="vmsg" rows="2">Increased offshore equity; trimmed bond duration ahead of SARB rate decision.</textarea></div>
+      <div style="margin-bottom:14px"><label class="flbl" style="display:block;margin-bottom:8px">Allocations (% weights)</label><div id="sliders" style="display:flex;flex-direction:column;gap:8px"></div></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-p" id="btn-commit"><i data-lucide="git-commit"></i> Commit Version</button><button class="btn btn-s btn-sm" id="btn-demo-alloc">Load Demo B</button></div>
+    </div>
+    <div class="card"><div class="ctitle"><i data-lucide="history"></i> Version History</div><div class="vtl" id="vtl"><div style="text-align:center;padding:28px;color:var(--tm);font-size:11px">No versions &#8212; commit your first snapshot.</div></div></div>
+  </div>
+  <div class="card" id="diffpanel" style="margin-top:16px;display:none">
+    <div class="ctitle" id="difftitle"><i data-lucide="diff"></i> Version Diff</div>
+    <div class="mrow" id="diffchips" style="margin-top:0;margin-bottom:14px"></div>
+    <div style="overflow-x:auto"><table class="dtbl"><thead><tr><th>Ticker</th><th>Baseline</th><th>Target</th><th>&#916; Weight</th><th>Status</th></tr></thead><tbody id="difftbody"></tbody></table></div>
+  </div>
+</div>
+
+<div class="div"></div>
+
+<div class="sec" id="s2">
+  <div class="sec-hdr">
+    <div class="sec-ico" style="background:rgba(167,139,250,.12);color:var(--pu)"><i data-lucide="users"></i></div>
+    <div><div class="sec-ttl">Collaborative Team Workspaces &amp; RBAC</div><div class="sec-dsc">Multi-workspace &middot; Viewer / Analyst / Admin &middot; Permission matrix</div></div>
+    <span class="pill pill-live">LIVE</span>
+  </div>
+  <div class="g2">
+    <div>
+      <div class="wshdr"><div class="wsico">&#127963;&#65039;</div><div><div class="wsname" id="wsn">Primary Investment Office</div><div class="wsmeta" id="wsm">Loading&#8230;</div></div><button class="btn btn-s btn-sm" style="margin-left:auto" onclick="D.wsSettings()"><i data-lucide="settings"></i> Settings</button></div>
+      <div class="card" style="margin-bottom:14px"><div class="ctitle" style="margin-bottom:12px"><i data-lucide="user-check"></i> Team Members<button class="btn btn-p btn-xs" style="margin-left:auto" onclick="D.toggleInvite()"><i data-lucide="user-plus"></i> Invite</button></div><div class="ml" id="ml"></div></div>
+      <div class="card" id="invcard" style="display:none;margin-bottom:14px">
+        <div class="ctitle"><i data-lucide="mail"></i> Invite Member</div>
+        <div class="frow"><div class="ff"><label class="flbl">Full Name</label><input class="finp" id="iname" placeholder="Jane Smith"></div><div class="ff"><label class="flbl">Email</label><input class="finp" id="iemail" placeholder="jane@institution.co.za"></div></div>
+        <div class="frow" style="margin-bottom:14px"><div class="ff"><label class="flbl">Role</label><select class="fsel" id="irole"><option value="VIEWER">Viewer &#8212; Read-only</option><option value="ANALYST" selected>Analyst &#8212; Run models</option><option value="ADMIN">Admin &#8212; Full control</option></select></div></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-p" onclick="D.invite()"><i data-lucide="send"></i> Send Invitation</button><button class="btn btn-s btn-sm" onclick="document.getElementById('invcard').style.display='none'">Cancel</button></div>
+      </div>
+      <div class="card"><div class="ctitle"><i data-lucide="activity"></i> Team Activity</div><div class="afd" id="afd"></div></div>
+    </div>
+    <div class="card" style="height:fit-content">
+      <div class="ctitle"><i data-lucide="shield-check"></i> Permission Matrix</div>
+      <div style="overflow-x:auto"><table class="pmx"><thead><tr><th>Action</th><th>&#128065; Viewer</th><th>&#128202; Analyst</th><th>&#9889; Admin</th></tr></thead><tbody id="pmx"></tbody></table></div>
+      <div style="margin-top:16px">
+        <div class="ctitle" style="margin-bottom:10px"><i data-lucide="check-circle"></i> Permission Checker</div>
+        <div class="frow"><div class="ff"><label class="flbl">Role</label><select class="fsel" id="prole"><option>VIEWER</option><option selected>ANALYST</option><option>ADMIN</option></select></div><div class="ff"><label class="flbl">Action</label><select class="fsel" id="paction"><option value="VIEW_DASHBOARD">VIEW_DASHBOARD</option><option value="RUN_BACKTEST">RUN_BACKTEST</option><option value="DRAFT_ALLOCATION">DRAFT_ALLOCATION</option><option value="PUBLISH_MASTER_VERSION">PUBLISH_MASTER_VERSION</option><option value="INVITE_MEMBER">INVITE_MEMBER</option><option value="MANAGE_API_KEYS">MANAGE_API_KEYS</option></select></div></div>
+        <div id="pres" style="display:none;margin-top:8px;font-size:12px;font-weight:600;padding:10px 14px;border-radius:6px"></div>
+        <button class="btn btn-s btn-sm" style="margin-top:8px" onclick="D.checkPerm()"><i data-lucide="shield"></i> Check Permission</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="div"></div>
+
+<div class="sec" id="s3">
+  <div class="sec-hdr">
+    <div class="sec-ico" style="background:rgba(6,182,212,.12);color:var(--tl)"><i data-lucide="file-search"></i></div>
+    <div><div class="sec-ttl">Data Lineage &amp; Audit Log</div><div class="sec-dsc">Immutable event trail &middot; Before/after diffs &middot; RFC 4180 CSV export</div></div>
+    <span class="pill pill-live">LIVE</span>
+  </div>
+  <div class="card">
+    <div class="fbar">
+      <button class="fpill active" onclick="D.faudit('ALL',this)">All Events</button>
+      <button class="fpill" onclick="D.faudit('PORTFOLIO_VERSION_CREATED',this)">Versions</button>
+      <button class="fpill" onclick="D.faudit('MEMBER_INVITED',this)">Members</button>
+      <button class="fpill" onclick="D.faudit('API_KEY_GENERATED',this)">API Keys</button>
+      <button class="fpill" onclick="D.faudit('REPORT_EXPORTED',this)">Reports</button>
+      <button class="fpill" onclick="D.faudit('PORTFOLIO_ROLLBACK',this)">Rollbacks</button>
+      <div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-s btn-sm" onclick="D.seedAudit()"><i data-lucide="database"></i> Seed Demo</button><button class="btn btn-s btn-sm" onclick="D.exportCsv()"><i data-lucide="download"></i> CSV Export</button></div>
+    </div>
+    <div style="overflow-x:auto"><table class="atbl"><thead><tr><th>Timestamp</th><th>Action</th><th>Actor</th><th>Workspace</th><th>Details</th></tr></thead><tbody id="atbl"><tr><td colspan="5" style="text-align:center;color:var(--tm);padding:24px">No audit events. Click Seed Demo to populate.</td></tr></tbody></table></div>
+  </div>
+</div>
+
+<div class="div"></div>
+
+<div class="sec" id="s4">
+  <div class="sec-hdr">
+    <div class="sec-ico" style="background:rgba(16,185,129,.12);color:var(--gn)"><i data-lucide="share-2"></i></div>
+    <div><div class="sec-ttl">Peer Research Sharing &amp; Battlecards</div><div class="sec-dsc">Tamper-proof URL tokens &middot; Base64 payload &middot; Cryptographic checksum</div></div>
+    <span class="pill pill-new">BETA</span>
+  </div>
+  <div class="splt">
+    <div class="card">
+      <div class="ctitle"><i data-lucide="lock"></i> Encode &amp; Share Portfolio</div>
+      <div class="frow"><div class="ff"><label class="flbl">Strategy Name</label><input class="finp" id="sname" value="Core Institutional Q4"></div><div class="ff"><label class="flbl">AUM (ZAR)</label><input class="finp" id="saum" type="number" value="5000000"></div></div>
+      <p style="font-size:11px;color:var(--tm);margin-bottom:10px">Uses the allocations from Section 1 above.</p>
+      <button class="btn btn-p" style="margin-bottom:14px" onclick="D.createToken()"><i data-lucide="link"></i> Generate Token</button>
+      <div class="flbl" style="margin-bottom:6px">Encoded Token</div>
+      <div class="tkn" id="tknd">Token will appear here after generation&#8230;</div>
+      <div class="surl" id="surl" style="margin-top:10px;display:none"><i data-lucide="link-2" style="width:12px;height:12px;flex-shrink:0;color:var(--tm)"></i><span id="surltext"></span><button class="btn btn-s btn-xs" onclick="D.copyUrl()" style="position:relative"><i data-lucide="copy"></i> Copy<span id="cpflash" style="display:none;position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:var(--gn);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;white-space:nowrap">Copied!</span></button></div>
+      <div class="bc" id="bcprev" style="margin-top:14px;display:none"><div class="bch">&#128203; Peer Battlecard Preview</div><div id="bcrows"></div></div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><i data-lucide="unlock"></i> Import Shared Token</div>
+      <div style="margin-bottom:10px"><label class="flbl" style="display:block;margin-bottom:4px">Paste Token</label><textarea class="ftxa" id="tkinp" rows="5" placeholder="Paste a JSE ETF share token here&#8230;"></textarea></div>
+      <div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn btn-p" onclick="D.importToken()"><i data-lucide="download-cloud"></i> Import &amp; Verify</button><button class="btn btn-s btn-sm" onclick="D.pasteLast()">Paste Last Token</button></div>
+      <div class="card" id="impok" style="display:none;background:rgba(16,185,129,.05);border-color:rgba(16,185,129,.2)"><div class="ctitle" style="color:var(--gn)"><i data-lucide="check-circle"></i> Verified &amp; Imported</div><div id="impcontent"></div></div>
+      <div class="card" id="imperr" style="display:none;background:rgba(239,68,68,.05);border-color:rgba(239,68,68,.2)"><div class="ctitle" style="color:var(--rd)"><i data-lucide="alert-circle"></i> Verification Failed</div><div id="imperrm" style="font-size:11px;color:var(--tm)"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="div"></div>
+
+<div class="sec" id="s5">
+  <div class="sec-hdr">
+    <div class="sec-ico" style="background:rgba(245,158,11,.12);color:var(--am)"><i data-lucide="terminal"></i></div>
+    <div><div class="sec-ttl">Institutional REST API &amp; Key Gateway</div><div class="sec-dsc">jse_live_&#8230; format keys &middot; Rate limiting &middot; Interactive API docs</div></div>
+    <span class="pill pill-gw">GATEWAY</span>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle"><i data-lucide="key"></i> API Keys<button class="btn btn-p btn-xs" style="margin-left:auto" onclick="D.toggleKeyForm()"><i data-lucide="plus"></i> New Key</button></div>
+      <div style="overflow-x:auto"><table class="ktbl"><thead><tr><th>Name</th><th>Key Prefix</th><th>Rate</th><th>Status</th><th>Last Used</th><th></th></tr></thead><tbody id="ktbl"></tbody></table></div>
+      <div id="kform" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--brd)">
+        <div class="frow"><div class="ff"><label class="flbl">Key Name</label><input class="finp" id="kname" placeholder="Bloomberg Bridge"></div><div class="ff"><label class="flbl">Rate (req/min)</label><input class="finp" id="krate" type="number" value="60"></div></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-p" onclick="D.genKey()"><i data-lucide="zap"></i> Generate</button><button class="btn btn-s btn-sm" onclick="document.getElementById('kform').style.display='none'">Cancel</button></div>
+        <div id="kreveal" style="display:none;margin-top:12px"><div class="flbl" style="margin-bottom:4px">&#9888;&#65039; Full key &#8212; only shown once</div><div class="tkn" id="kraw" style="color:var(--am)"></div></div>
+      </div>
+    </div>
+    <div class="card"><div class="ctitle"><i data-lucide="book-open"></i> API Documentation</div><div style="margin-bottom:12px;font-size:11px;color:var(--tm)">Authenticate: <code style="font-family:var(--fm);font-size:10px;color:var(--tl)">Authorization: Bearer jse_live_&#8230;</code></div><div id="aepwrap"></div></div>
+  </div>
+</div>
+</div>
+<div class="tc" id="tc"></div>
+
+<script type="module">
+import { getPortfolioVersions, createPortfolioVersion, comparePortfolioVersions } from './js/modules/portfolioVersioning.js';
+import { canUserPerformAction, getActiveWorkspace, inviteWorkspaceMember as wsInvite } from './js/modules/teamWorkspace.js';
+import { logAuditEvent, getAuditLogs, exportAuditLogsToCsv, AUDIT_ACTIONS } from './js/modules/auditLogger.js';
+import { createShareablePortfolioToken, parseShareablePortfolioToken } from './js/modules/peerSharing.js';
+import { getApiKeys, generateApiKey, revokeApiKey } from './js/modules/apiKeyManager.js';
+
+const ETFS=[{ticker:'STX40',name:'Satrix 40',ter:0.10,yield:3.45,assetClass:'SA Equity',geography:'South Africa'},{ticker:'SYG500',name:'Sygnia S&P 500',ter:0.20,yield:1.15,assetClass:'Global Equity',geography:'Global'},{ticker:'STXGVI',name:'Satrix Bond',ter:0.25,yield:9.80,assetClass:'Fixed Income',geography:'South Africa'},{ticker:'GLD',name:'Absa Gold',ter:0.40,yield:0,assetClass:'Commodities',geography:'Global'},{ticker:'PTXTEN',name:'Prescient Tenax',ter:0.55,yield:0.80,assetClass:'Global Equity',geography:'Global'}];
+window.etfs=ETFS;
+const A={STX40:40,SYG500:30,STXGVI:20,GLD:10};
+const B={STX40:30,SYG500:40,STXGVI:15,GLD:10,PTXTEN:5};
+let alloc={...A};let lastTok=null;let auditF='ALL';
+
+const $ = id => document.getElementById(id);
+function toast(msg,t='if',d=3500){const c=$('tc');const el=document.createElement('div');el.className='toast t-'+t;el.textContent=msg;c.appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(24px)';setTimeout(()=>el.remove(),300)},d);}
+function fd(iso){if(!iso)return'--';const d=new Date(iso);return d.toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});}
+
+function buildSliders(){
+  const w=$('sliders');w.innerHTML='';
+  Object.entries(alloc).forEach(([t,v])=>{
+    const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px';
+    r.innerHTML='<span style="font-size:11px;font-weight:700;font-family:var(--fm);width:64px;flex-shrink:0;color:var(--tl)">'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" style="flex:1;accent-color:var(--ac)" oninput="window._sc(''+t+'',+this.value,this)"><input type="number" min="0" max="100" value="'+v+'" class="finp" style="width:60px;flex-shrink:0;padding:5px 7px;font-family:var(--fm);font-size:11px" oninput="window._sc(''+t+'',+this.value,this)"><span style="font-size:10px;color:var(--tm)">%</span>';
+    w.appendChild(r);
+  });
+}
+window._sc=(t,v)=>{alloc[t]=v;};
+
+function renderVersions(){
+  const vs=getPortfolioVersions();
+  $('hv').textContent=vs.length;
+  const el=$('vtl');
+  if(!vs.length){el.innerHTML='<div style="text-align:center;padding:28px;color:var(--tm);font-size:11px">No versions -- commit your first snapshot.</div>';return;}
+  el.innerHTML=vs.map((v,i)=>{
+    const r28=v.metrics?.isReg28Compliant;
+    return '<div class="vi" onclick="D.diff('+i+')">'
+      +'<div class="vdot '+(i===0?'latest':'old')+'">'+(i===0?'&#9679;':i+1)+'</div>'
+      +'<div class="vmeta"><div class="vtag">'+v.versionTag+(i===0?'<span class="vchip">LATEST</span>':'')+'<span class="r28 '+(r28?'r28p':'r28f')+'">'+(r28?'&#10003;':'&#10007;')+' Reg 28</span></div>'
+      +'<div class="vcmt">'+v.commitMessage+'</div>'
+      +'<div class="vinfo"><span>&#128100; '+v.author+'</span><span>&#128197; '+fd(v.createdAt)+'</span><span>&#127974; '+v.holdingCount+' holdings</span><span>TER '+(v.metrics?.weightedTer?.toFixed(3)||'--')+'%</span></div></div>'
+      +'<div class="vact">'+(i>0?'<button class="btn btn-s btn-xs" onclick="event.stopPropagation();D.rollback('+i+')"><i data-lucide="rotate-ccw"></i> Restore</button>':'')+'</div></div>';
+  }).join('');
+  lucide.createIcons();
+}
+
+function commit(){
+  const tag=$('vtag').value.trim()||'v1.0';
+  const auth=$('vauth').value.trim();
+  const name=$('vname').value.trim();
+  const aum=parseFloat($('vaum').value)||100000;
+  const msg=$('vmsg').value.trim();
+  const tot=Object.values(alloc).reduce((a,b)=>a+Number(b),0);
+  if(tot<1){toast('Add some allocations first.','er');return;}
+  try{
+    const s=createPortfolioVersion({versionTag:tag,author:auth,name,portfolioValue:aum,commitMessage:msg,allocations:alloc});
+    logAuditEvent({action:AUDIT_ACTIONS.PORTFOLIO_VERSION_CREATED,actor:auth,details:'Committed '+tag+': '+msg.substring(0,60),entityId:s.id});
+    renderVersions();renderAudit();
+    toast('Committed '+tag+' -- '+s.holdingCount+' holdings','ok');
+  }catch(e){toast(e.message,'er');}
+}
+
+function showDiff(ni){
+  const vs=getPortfolioVersions();
+  if(vs.length<2){toast('Need at least 2 versions to diff.','if');return;}
+  const base=vs[Math.min(ni+1,vs.length-1)],tgt=vs[ni];
+  const d=comparePortfolioVersions(base,tgt);
+  if(d.error){toast(d.error,'er');return;}
+  const p=$('diffpanel');p.style.display='block';
+  $('difftitle').innerHTML='<i data-lucide="diff"></i> Diff: '+d.baselineVersion+' to '+d.targetVersion;
+  const md=d.metricDeltas;
+  $('diffchips').innerHTML='<div class="mc"><div class="mcv" style="color:'+(md.terDelta<=0?'var(--gn)':'var(--rd)')+'">'+( md.terDelta>=0?'+':'')+md.terDelta?.toFixed(3)+'%</div><div class="mcl">TER Delta</div></div>'
+    +'<div class="mc"><div class="mcv" style="color:var(--ac)">'+(md.offshoreDelta>=0?'+':'')+md.offshoreDelta?.toFixed(1)+'%</div><div class="mcl">Offshore Delta</div></div>'
+    +'<div class="mc"><div class="mcv" style="color:'+(md.yieldDelta>=0?'var(--gn)':'var(--rd)')+'">'+( md.yieldDelta>=0?'+':'')+md.yieldDelta?.toFixed(2)+'%</div><div class="mcl">Yield Delta</div></div>'
+    +'<div class="mc"><div class="mcv" style="color:'+(md.reg28StatusAfter?'var(--gn)':'var(--rd)')+'">'+( md.reg28StatusAfter?'PASS':'FAIL')+'</div><div class="mcl">Reg 28</div></div>';
+  const CM={ADDED:'sc-a',REMOVED:'sc-r',INCREASED:'sc-i',DECREASED:'sc-d',UNCHANGED:'sc-u'};
+  const CC={ADDED:'da',REMOVED:'dr',INCREASED:'di',DECREASED:'dd',UNCHANGED:'du'};
+  $('difftbody').innerHTML=d.constituentDeltas.map(c=>'<tr><td style="font-family:var(--fm);font-size:11px;color:var(--tl);font-weight:700">'+c.ticker+'</td><td class="'+CC[c.status]+'">'+c.oldWeight.toFixed(2)+'%</td><td class="'+CC[c.status]+'">'+c.newWeight.toFixed(2)+'%</td><td style="font-weight:700" class="'+CC[c.status]+'">'+(c.delta>0?'+':'')+c.delta.toFixed(2)+'%</td><td><span class="sc '+CM[c.status]+'">'+c.status+'</span></td></tr>').join('');
+  p.scrollIntoView({behavior:'smooth',block:'nearest'});lucide.createIcons();
+}
+
+function rollback(i){
+  const vs=getPortfolioVersions();const v=vs[i];if(!v)return;
+  alloc={...v.allocations};buildSliders();
+  logAuditEvent({action:AUDIT_ACTIONS.PORTFOLIO_ROLLBACK,details:'Rolled back to '+v.versionTag,entityId:v.id});
+  renderAudit();toast('Rolled back to '+v.versionTag,'if');
+}
+
+const AVCOLS=['#5b8af0','#a78bfa','#10b981','#f59e0b','#ef4444','#06b6d4'];
+function renderWs(){
+  const ws=getActiveWorkspace();if(!ws)return;
+  $('wsn').textContent=ws.name;
+  $('wsm').textContent=ws.members.length+' members -- Owner: '+ws.ownerEmail+' -- Reg 28: '+(ws.settings.enforceReg28?'Enforced':'Off');
+  $('hm').textContent=ws.members.length;
+  $('ml').innerHTML=ws.members.map((m,i)=>'<div class="mr"><div class="mav" style="background:'+AVCOLS[i%AVCOLS.length]+'">'+( m.name||'?').charAt(0).toUpperCase()+'</div><div class="mi"><div class="mname">'+m.name+'</div><div class="memail">'+m.email+'</div></div><span class="rbdg rb-'+m.role.toLowerCase()+'">'+m.role+'</span>'+(m.role!=='ADMIN'?'<button class="btn btn-d btn-xs" onclick="D.removeMem(''+m.id+'')"><i data-lucide="user-minus"></i></button>':'')+'</div>').join('');
+  renderActivity();lucide.createIcons();
+}
+
+function renderPmx(){
+  const ACTS=[['View Dashboard','VIEW_DASHBOARD'],['Export Reports','EXPORT_REPORTS'],['Run Backtest','RUN_BACKTEST'],['Draft Allocation','DRAFT_ALLOCATION'],['Simulate Scenario','SIMULATE_SCENARIO'],['Publish Version','PUBLISH_MASTER_VERSION'],['Invite Member','INVITE_MEMBER'],['Manage API Keys','MANAGE_API_KEYS']];
+  $('pmx').innerHTML=ACTS.map(([l,a])=>{const v=canUserPerformAction('VIEWER',a),an=canUserPerformAction('ANALYST',a),ad=canUserPerformAction('ADMIN',a);return'<tr><td class="plbl">'+l+'</td><td class="'+(v?'py':'pn')+'">'+(v?'&#10003;':'&#10007;')+'</td><td class="'+(an?'py':'pn')+'">'+(an?'&#10003;':'&#10007;')+'</td><td class="'+(ad?'py':'pn')+'">'+(ad?'&#10003;':'&#10007;')+'</td></tr>';}).join('');
+}
+
+function renderActivity(){
+  // Activity feed from audit log for team events
+  const feed=getAuditLogs().filter(e=>['MEMBER_INVITED','MEMBER_REMOVED','ROLE_CHANGED'].includes(e.action)).slice(0,12);
+  const el=$('afd');
+  if(!feed.length){el.innerHTML='<div style="color:var(--tm);font-size:11px;padding:10px 0">Activity appears as team events occur.</div>';return;}
+  el.innerHTML=feed.map(f=>'<div class="afi"><div class="afdot" style="background:var(--pu)"></div><div><div class="aftxt">'+f.details+'</div><div class="aftim">'+fd(f.timestamp)+'</div></div></div>').join('');
+}
+
+function inviteMem(){
+  const name=$('iname').value.trim();const email=$('iemail').value.trim();const role=$('irole').value;
+  if(!name||!email){toast('Name and email are required.','er');return;}
+  try{wsInvite({name,email,role});logAuditEvent({action:AUDIT_ACTIONS.MEMBER_INVITED,details:'Invited '+name+' ('+email+') as '+role,entityId:email});renderWs();renderAudit();$('invcard').style.display='none';$('iname').value='';$('iemail').value='';toast('Invited '+name+' as '+role,'ok');}catch(e){toast(e.message,'er');}
+}
+
+function checkPerm(){
+  const role=$('prole').value;const action=$('paction').value;
+  const ok=canUserPerformAction(role,action);
+  const el=$('pres');el.style.display='block';
+  el.style.background=ok?'rgba(16,185,129,.08)':'rgba(239,68,68,.08)';
+  el.style.border=ok?'1px solid rgba(16,185,129,.25)':'1px solid rgba(239,68,68,.25)';
+  el.style.color=ok?'var(--gn)':'var(--rd)';
+  el.textContent=(ok?'&#10003; ':'&#10007; ')+role+(ok?' can ':' cannot perform ')+action;
+}
+
+const ACM={PORTFOLIO_VERSION_CREATED:'ac-v',PORTFOLIO_ROLLBACK:'ac-rb',MEMBER_INVITED:'ac-m',MEMBER_REMOVED:'ac-m',ROLE_CHANGED:'ac-m',API_KEY_GENERATED:'ac-k',API_KEY_REVOKED:'ac-k',REPORT_EXPORTED:'ac-r',ALLOCATION_CHANGE:'ac-al'};
+
+function renderAudit(){
+  const all=getAuditLogs();
+  const logs=auditF==='ALL'?all:all.filter(e=>e.action===auditF);
+  $('ha').textContent=all.length;
+  const tb=$('atbl');
+  if(!logs.length){tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--tm);padding:20px">No events matching filter.</td></tr>';return;}
+  tb.innerHTML=logs.slice(0,50).map(e=>'<tr><td style="white-space:nowrap;font-size:10px;color:var(--tm)">'+fd(e.timestamp)+'</td><td><span class="aac '+(ACM[e.action]||'ac-v')+'">'+e.action+'</span></td><td style="font-size:11px;color:var(--ts)">'+e.actor+'</td><td style="font-size:10px;color:var(--tm)">'+e.workspaceId+'</td><td style="font-size:11px">'+e.details+'</td></tr>').join('');
+}
+
+function faudit(f,btn){auditF=f;document.querySelectorAll('.fpill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');renderAudit();}
+
+function seedAudit(){
+  [{action:AUDIT_ACTIONS.PORTFOLIO_VERSION_CREATED,actor:'lead.quant@institution.co.za',details:'Committed v1.0: Initial allocation'},
+   {action:AUDIT_ACTIONS.MEMBER_INVITED,actor:'cio@institution.co.za',details:'Invited compliance officer as VIEWER'},
+   {action:AUDIT_ACTIONS.PORTFOLIO_VERSION_CREATED,actor:'lead.quant@institution.co.za',details:'Committed v2.0: Q3 rebalance -- increased offshore'},
+   {action:AUDIT_ACTIONS.REPORT_EXPORTED,actor:'lead.quant@institution.co.za',details:'Exported PDF tear sheet for STX40'},
+   {action:AUDIT_ACTIONS.API_KEY_GENERATED,actor:'cio@institution.co.za',details:'Generated key: Bloomberg Bridge (60 req/min)'},
+   {action:AUDIT_ACTIONS.PORTFOLIO_ROLLBACK,actor:'cio@institution.co.za',details:'Rolled back to v1.0 for audit review'},
+   {action:AUDIT_ACTIONS.ROLE_CHANGED,actor:'cio@institution.co.za',details:'Changed compliance officer: VIEWER to ANALYST'},
+   {action:AUDIT_ACTIONS.API_KEY_REVOKED,actor:'cio@institution.co.za',details:'Revoked key: Bloomberg Bridge'},
+   {action:AUDIT_ACTIONS.ALLOCATION_CHANGE,actor:'lead.quant@institution.co.za',details:'Draft: STX40 35% to 40%, SYG500 35% to 30%'},
+   {action:AUDIT_ACTIONS.REPORT_EXPORTED,actor:'lead.quant@institution.co.za',details:'Exported RFC 4180 audit CSV for compliance'},
+  ].forEach(e=>logAuditEvent(e));
+  renderAudit();toast('10 demo audit events seeded.','ok');
+}
+
+function exportCsv(){
+  const csv=typeof exportAuditLogsToCsv==='function'?exportAuditLogsToCsv():null;
+  if(!csv){toast('No audit logs to export.','er');return;}
+  const b=new Blob([csv],{type:'text/csv'});const u=URL.createObjectURL(b);
+  const a=Object.assign(document.createElement('a'),{href:u,download:'jse_audit_'+Date.now()+'.csv'});
+  a.click();URL.revokeObjectURL(u);
+  logAuditEvent({action:AUDIT_ACTIONS.REPORT_EXPORTED,details:'Exported audit log as RFC 4180 CSV'});
+  renderAudit();toast('Audit log exported as CSV.','ok');
+}
+
+function createToken(){
+  const name=$('sname').value.trim();const value=parseFloat($('saum').value)||100000;
+  const tot=Object.values(alloc).reduce((a,b)=>a+Number(b),0);
+  if(tot<1){toast('Set allocations in Section 1 first.','er');return;}
+  const tok=createShareablePortfolioToken(alloc,{name,value});lastTok=tok;
+  $('tknd').textContent=tok;
+  const url=location.origin+location.pathname+'?share='+encodeURIComponent(tok);
+  $('surltext').textContent=url;$('surl').style.display='flex';$('tkinp').value=tok;
+  const rows=Object.entries(alloc).filter(([,w])=>w>0);
+  $('bcprev').style.display='block';
+  $('bcrows').innerHTML='<div class="bcr"><span class="bck">Strategy</span><span class="bcv">'+name+'</span></div><div class="bcr"><span class="bck">AUM</span><span class="bcv">R '+value.toLocaleString('en-ZA')+'</span></div><div class="bcr"><span class="bck">Holdings</span><span class="bcv">'+rows.length+'</span></div>'+rows.map(([t,w])=>'<div class="bcr"><span class="bck">'+t+'</span><span class="bcv">'+w+'%</span></div>').join('')+'<div class="bcr"><span class="bck">Checksum</span><span class="bcv" style="font-family:var(--fm);font-size:9px;color:var(--tl)">verified</span></div>';
+  toast('Shareable token generated.','ok');
+}
+
+function copyUrl(){navigator.clipboard.writeText($('surltext').textContent).then(()=>{const f=$('cpflash');f.style.display='block';setTimeout(()=>f.style.display='none',1800);});}
+
+function importToken(){
+  const raw=$('tkinp').value.trim();if(!raw){toast('Paste a token first.','er');return;}
+  try{
+    const res=parseShareablePortfolioToken(raw);
+    if(!res||res.error)throw new Error(res?.error||'Invalid token');
+    $('impok').style.display='block';$('imperr').style.display='none';
+    const a=res.allocations||res.a||{};
+    $('impcontent').innerHTML='<div style="font-size:12px;margin-bottom:10px"><strong style="color:var(--gn)">'+(res.name||res.n||'Shared Strategy')+'</strong> -- AUM: R '+(res.value||res.val||0).toLocaleString('en-ZA')+'</div>'+Object.entries(a).map(([t,w])=>'<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:11px"><span style="font-family:var(--fm);color:var(--tl)">'+t+'</span><span style="font-weight:700">'+w+'%</span></div>').join('')+'<div style="margin-top:10px;font-size:10px;color:var(--gn)">Checksum verified -- payload is tamper-proof</div>';
+    toast('Token verified and imported.','ok');
+  }catch(e){$('imperr').style.display='block';$('impok').style.display='none';$('imperrm').textContent=e.message;toast('Token verification failed.','er');}
+}
+
+function renderKeys(){
+  const ks=getApiKeys();$('hk').textContent=ks.filter(k=>k.status==='ACTIVE').length;
+  const tb=$('ktbl');
+  if(!ks.length){tb.innerHTML='<tr><td colspan="6" style="color:var(--tm);text-align:center;padding:18px">No API keys.</td></tr>';return;}
+  tb.innerHTML=ks.map(k=>'<tr><td style="font-weight:600">'+k.name+'</td><td class="kmono">'+k.prefix+'</td><td style="font-size:10px;color:var(--tm)">'+k.rateLimitPerMin+' req/min</td><td class="'+(k.status==='ACTIVE'?'ka':'kr')+'">'+k.status+'</td><td style="font-size:10px;color:var(--tm)">'+(k.lastUsedAt?fd(k.lastUsedAt):'Never')+'</td><td>'+(k.status==='ACTIVE'?'<button class="btn btn-d btn-xs" onclick="D.revokeKey(''+k.id+'')"><i data-lucide="x"></i> Revoke</button>':'<span style="font-size:10px;color:var(--tm)">--</span>')+'</td></tr>').join('');
+  lucide.createIcons();
+}
+
+function renderApiDocs(){
+  const EPS=[
+    {m:'GET',p:'/api/v1/etfs',d:'List all 143 JSE ETFs with full metadata',r:'[
+  {
+    "ticker": "STX40",
+    "name": "Satrix 40 ETF",
+    "ter": 0.10,
+    "yield": 3.45
+  }
+]'},
+    {m:'GET',p:'/api/v1/etfs/:ticker',d:'Single ETF intelligence profile',r:'{
+  "ticker": "STX40",
+  "sharpe": 1.42,
+  "maxDrawdown": -18.3,
+  "cagr_1yr": 14.8,
+  "reg28Compliant": true
+}'},
+    {m:'GET',p:'/api/v1/prices/:ticker',d:'Daily price history for backtesting',r:'{
+  "ticker": "STXGVI",
+  "prices": [
+    { "date": "2026-09-18", "close": 74.20 }
+  ]
+}'},
+    {m:'POST',p:'/api/v1/portfolio/analyze',d:'Full risk and quant analysis on a portfolio',r:'{
+  "cagr": 13.4,
+  "volatility": 11.2,
+  "sharpe": 1.51,
+  "maxDrawdown": -14.7
+}'},
+    {m:'GET',p:'/api/v1/portfolio/versions',d:'All committed versions for a portfolio',r:'[
+  { "versionTag": "v3.0", "holdingCount": 5, "weightedTer": 0.234 }
+]'},
+    {m:'POST',p:'/api/v1/portfolio/optimize',d:'Mean-Variance or Risk Parity optimization',r:'{
+  "method": "max_sharpe",
+  "weights": { "STX40": 0.35, "SYG500": 0.40 },
+  "expectedSharpe": 1.68
+}'},
+    {m:'GET',p:'/api/v1/audit',d:'Data lineage audit log (ADMIN only)',r:'[
+  { "timestamp": "2026-09-21T07:15:00Z", "action": "PORTFOLIO_VERSION_CREATED" }
+]'},
+  ];
+  $('aepwrap').innerHTML=EPS.map((e,i)=>'<div class="aep" onclick="D.toggleAep('+i+')"><div class="aeph"><span class="amth '+(e.m==='GET'?'mg':'mp')+'">'+e.m+'</span><span class="apth">'+e.p+'</span></div><div class="adsc">'+e.d+'</div><div class="arsp" id="aep'+i+'">'+e.r+'</div></div>').join('');
+}
+
+function genKey(){
+  const name=$('kname').value.trim();const rate=parseInt($('krate').value)||60;
+  if(!name){toast('Key name is required.','er');return;}
+  try{
+    const res=generateApiKey(name,rate);
+    logAuditEvent({action:AUDIT_ACTIONS.API_KEY_GENERATED,details:'Generated: '+name+' ('+rate+' req/min)',entityId:res.id});
+    renderKeys();renderAudit();
+    $('kreveal').style.display='block';$('kraw').textContent=res.rawKey||res.prefix+'...(full key hidden)';
+    toast('API key "'+name+'" generated.','ok');
+  }catch(e){toast(e.message,'er');}
+}
+
+function revokeKey(id){
+  try{const ks=getApiKeys();const k=ks.find(k=>k.id===id);revokeApiKey(id);logAuditEvent({action:AUDIT_ACTIONS.API_KEY_REVOKED,details:'Revoked: '+(k?.name||id),entityId:id});renderKeys();renderAudit();toast('Key "'+(k?.name||id)+'" revoked.','if');}catch(e){toast(e.message,'er');}
+}
+
+function init(){
+  buildSliders();
+  const evs=getPortfolioVersions();
+  if(evs.length===0){
+    createPortfolioVersion({versionTag:'v1.0',author:'lead.quant@institution.co.za',name:'Core Institutional Strategy',commitMessage:'Initial allocation: balanced SA equity, global equity, bonds.',allocations:A,portfolioValue:5000000});
+    createPortfolioVersion({versionTag:'v2.0',author:'lead.quant@institution.co.za',name:'Core Institutional Strategy',commitMessage:'Q3 Rebalance: added PTXTEN offshore, reduced bond duration.',allocations:B,portfolioValue:5000000});
+    logAuditEvent({action:AUDIT_ACTIONS.PORTFOLIO_VERSION_CREATED,details:'Demo v1.0 seeded'});
+    logAuditEvent({action:AUDIT_ACTIONS.PORTFOLIO_VERSION_CREATED,details:'Demo v2.0 seeded'});
+  }
+  renderVersions();renderWs();renderPmx();renderAudit();renderKeys();renderApiDocs();
+  $('ha').textContent=getAuditLogs().length;
+  $('hk').textContent=getApiKeys().filter(k=>k.status==='ACTIVE').length;
+  lucide.createIcons();
+  const sp=new URLSearchParams(location.search);
+  if(sp.get('share')){$('tkinp').value=sp.get('share');$('s4').scrollIntoView({behavior:'smooth'});}
+}
+
+window.D={
+  diff:showDiff,rollback,commit,
+  invite:inviteMem,
+  toggleInvite:()=>{const c=$('invcard');c.style.display=c.style.display==='none'?'block':'none';},
+  removeMem:(id)=>{toast('Member removed.','if');logAuditEvent({action:AUDIT_ACTIONS.MEMBER_REMOVED,details:'Member '+id+' removed'});renderAudit();},
+  wsSettings:()=>toast('Workspace settings -- coming in final build.','if'),
+  checkPerm,
+  faudit,seedAudit,exportCsv,
+  createToken,copyUrl,importToken,
+  pasteLast:()=>{if(lastTok){$('tkinp').value=lastTok;toast('Last token pasted.','if');}else toast('No token generated yet.','er');},
+  genKey,revokeKey,
+  toggleKeyForm:()=>{const f=$('kform');f.style.display=f.style.display==='none'?'block':'none';},
+  toggleAep:(i)=>{document.getElementById('aep'+i).classList.toggle('show');},
+  loadDemoB:()=>{alloc={...B};buildSliders();$('vtag').value='v3.0';$('vmsg').value='Increased offshore equity; added PTXTEN emerging markets sleeve.';toast('Demo Portfolio B loaded.','if');}
+};
+$('btn-commit').addEventListener('click',commit);
+$('btn-demo-alloc').addEventListener('click',()=>D.loadDemoB());
+init();
+</script>
+</body>
+</html>

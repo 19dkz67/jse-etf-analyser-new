@@ -78,8 +78,85 @@ export const METRIC_KNOWLEDGE_BASE = {
         description: "Measures how consistently an ETF replicates the daily performance of its underlying index.",
         saContext: "Good physical replication ETFs on the JSE maintain a tracking error < 0.30% per annum.",
         ruleOfThumb: "Tracking Error < 0.25% = Institutional grade | > 0.75% = High cash drag or replication friction."
+    },
+    trackingdifference: {
+        title: "Tracking Difference (TD)",
+        category: "Implementation Quality",
+        formula: "TD = Cumulative ETF Total Return - Cumulative Benchmark Total Return",
+        description: "The net difference in total performance between an ETF and its underlying benchmark over a specific horizon. Represents the real-world net impact of management fees (TER), cash drag, trading friction, and dividend withholding tax leakage.",
+        saContext: "On the JSE, physical index funds typically exhibit a negative TD of roughly -0.15% to -0.35% per year, matching their TER.",
+        ruleOfThumb: "TD close to -TER reflects excellent replication efficiency. Large deviations indicate excessive execution friction or unhedged cash drag."
+    },
+    hrp: {
+        title: "Hierarchical Risk Parity (HRP)",
+        category: "Portfolio Optimization",
+        formula: "Tree Clustering d_ij = √(0.5(1 - ρ_ij)) → Quasi-Diagonalization → Recursive Variance Bisection",
+        description: "A machine learning and graph-theoretic allocation methodology developed by Marcos López de Prado (2016). It builds a hierarchical dendrogram from correlation clusters and allocates capital using inverse cluster variances without ever inverting a covariance matrix.",
+        saContext: "Ideal for JSE multi-asset portfolios containing concentrated equities and volatile currency hedges where sample covariance matrices are ill-conditioned.",
+        ruleOfThumb: "HRP produces substantially more robust, out-of-sample stable allocations than traditional Markowitz mean-variance optimization."
+    },
+    cvar: {
+        title: "Conditional Value at Risk (CVaR 95% / Expected Shortfall)",
+        category: "Tail Risk & Capital Preservation",
+        formula: "CVaR_α = -E[ R | R ≤ -VaR_α ]",
+        description: "The average expected loss conditional on the portfolio suffering an extreme loss beyond the 95% Value at Risk threshold. Unlike standard VaR, CVaR accounts for the severity of 'fat-tail' market shocks.",
+        saContext: "Captures sudden liquidity dislocations like Nenegate (Dec 2015) or the COVID crash (March 2020) where losses exceeded normal distribution bounds.",
+        ruleOfThumb: "CVaR 95% < 6% = Low tail vulnerability | CVaR > 12% = Severe downside crash exposure."
+    },
+    regime: {
+        title: "Historical Macroeconomic Regimes",
+        category: "Macro Intelligence",
+        formula: "Portfolio Regime Return = ∑ w_i × R_i,regime | Historical Date Segment Filtering",
+        description: "Evaluates multi-asset ETF resilience across 10 distinct historical macroeconomic environments: Bull/Bear markets, High/Low Inflation, SARB Rate Hikes/Cuts, Rand Strength/Weakness, and Commodity Booms/Slumps.",
+        saContext: "Allows South African investors to understand whether offshore ETFs or gold hedges provide positive asymmetric return during domestic sovereign stress.",
+        ruleOfThumb: "A resilient portfolio maintains positive expected return or contained drawdowns (< -10%) across at least 8 of the 10 macro regimes."
+    },
+    factors: {
+        title: "Multi-Factor Institutional Exposure",
+        category: "Factor Intelligence",
+        formula: "Factor Z-Score = (Score - Mean) / StdDev → Standardized 0–100 Percentile",
+        description: "Measures exposure across 6 core academic asset pricing factors: Value (cheap valuations/yield), Momentum (trailing trend persistence), Quality (high ROE/clean balance sheet), Size (small-cap tilt), Growth (reinvestment/thematic tech), and Low Volatility (defensive beta).",
+        saContext: "Enables investors to look beyond simple top-down asset class labels to assess true underlying style tilts.",
+        ruleOfThumb: "Scores > 70 denote strong structural factor tilts; scores near 50 indicate broad market neutral exposure."
+    },
+    attribution: {
+        title: "Return & Euler Risk Attribution",
+        category: "Attribution & Decomposition",
+        formula: "Return: R_p = ∑ w_i R_i | Risk: σ_p = ∑ w_i × (∂σ_p / ∂w_i) where %CTR_i = (w_i × MCR_i) / σ_p",
+        description: "Decomposes portfolio results into constituent drivers: Return attribution explains which individual ETFs, sectors, and currencies generated gains/losses, while Euler decomposition attributes the exact percentage of total portfolio volatility contributed by each asset.",
+        saContext: "Crucial for identifying whether high-weight holdings are generating commensurate return or merely injecting excessive risk into the portfolio.",
+        ruleOfThumb: "If an asset represents 20% of capital but generates > 50% of total portfolio risk, it requires review."
+    },
+    ulcer: {
+        title: "Ulcer Index",
+        category: "Drawdown Intelligence",
+        formula: "UI = √( (1 / N) × ∑ (Drawdown_t %)^2 )",
+        description: "Measures the depth and duration of price drawdowns from peak. By squaring the drawdowns, the Ulcer Index penalizes severe and protracted crashes much more heavily than brief market pullbacks.",
+        saContext: "Reflects the psychological stress experienced by South African investors holding volatile equities through multi-year sideways markets.",
+        ruleOfThumb: "UI < 3 = Extremely comfortable / low stress | UI 3–8 = Moderate drawdown stress | UI > 10 = High emotional and capital fatigue."
+    },
+    calmar: {
+        title: "Calmar Ratio",
+        category: "Risk-Adjusted Performance",
+        formula: "Calmar = Annualized CAGR / |Maximum Historical Drawdown|",
+        description: "Relates annualized compound growth to the maximum peak-to-trough capital loss experienced over the same investment horizon.",
+        saContext: "A key ratio for assessing whether high return was achieved at the cost of catastrophic drawdown vulnerability.",
+        ruleOfThumb: "Calmar > 0.5 = Acceptable efficiency | Calmar > 1.0 = Outstanding recovery and drawdown defense."
+    },
+    reg28: {
+        title: "South African Regulation 28",
+        category: "Regulatory Compliance",
+        formula: "Max Foreign: 45% | Max Equity: 75% | Max Property: 25% | Max Commodities: 10%",
+        description: "Statutory asset allocation limits under the South African Pension Funds Act that govern retirement annuities (RAs), preservation funds, and pension/provident schemes.",
+        saContext: "Amended in 2022 to raise the aggregate offshore foreign investment limit from 30% to 45%.",
+        ruleOfThumb: "Portfolios holding > 45% offshore ETFs or > 75% equities cannot be held within tax-incentivized retirement annuity wrappers."
     }
 };
+
+// Aliases for lowercase and camelCase lookup compatibility
+METRIC_KNOWLEDGE_BASE.maxdrawdown = METRIC_KNOWLEDGE_BASE.maxDrawdown;
+METRIC_KNOWLEDGE_BASE.trackingerror = METRIC_KNOWLEDGE_BASE.trackingError;
+METRIC_KNOWLEDGE_BASE.trackingDifference = METRIC_KNOWLEDGE_BASE.trackingdifference;
 
 /**
  * Opens an interactive Metric Explainer Modal

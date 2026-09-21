@@ -38,6 +38,7 @@ const QUICK_ACTIONS = [
   { id: "action-data", name: "Data Quality & Provenance", subtitle: "Check LIVE, DELAYED, and SIMULATED data feeds", category: "ACTION", handler: () => window.openDataQualityModal && window.openDataQualityModal() },
   { id: "action-stress", name: "Run Portfolio Stress Test", subtitle: "Simulate COVID-19 and 2008 financial shocks", category: "ACTION", handler: () => window.openStressTestModal && window.openStressTestModal() },
   { id: "action-monte-carlo", name: "Run Monte Carlo Simulation", subtitle: "1,000 statistical return trials across 10 years", category: "ACTION", handler: () => window.openMonteCarloModal && window.openMonteCarloModal() },
+  { id: "action-factor", name: "Multi-Factor Institutional Exposure Model", subtitle: "6-factor Z-scores (Value, Momentum, Quality, Size, Growth, Low Vol)", category: "ACTION", handler: () => window.openFactorAnalysisModal ? window.openFactorAnalysisModal() : (window.location.href = "quant.html") },
   { id: "action-theme-toggle", name: "Toggle Visual Theme (Light/Dark)", subtitle: "Switch between Dark and Light mode", category: "ACTION", handler: () => {
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
     if (typeof window.setTheme === "function") {

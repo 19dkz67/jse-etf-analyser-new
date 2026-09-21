@@ -18,11 +18,13 @@ export function openEtfInRegistry(ticker) {
     if (typeof state !== "undefined" && state) {
         state.activeDetailTicker = cleanTicker;
     }
-    window.activeDetailTicker = cleanTicker;
+    if (typeof window !== "undefined") {
+        window.activeDetailTicker = cleanTicker;
+    }
 
     // 2. Activate the registry / explorer tab
-    const explorerPanel = document.querySelector(".explorer-panel");
-    if (explorerPanel && (typeof window.activateTabAndPanel === "function" || typeof window.switchTabTo === "function")) {
+    const explorerPanel = typeof document !== "undefined" ? document.querySelector(".explorer-panel") : null;
+    if (explorerPanel && typeof window !== "undefined" && (typeof window.activateTabAndPanel === "function" || typeof window.switchTabTo === "function")) {
         if (typeof window.activateTabAndPanel === "function") {
             window.activateTabAndPanel('registry');
         } else {
@@ -39,12 +41,15 @@ export function openEtfInRegistry(ticker) {
         setTimeout(triggerDetail, 60);
         setTimeout(triggerDetail, 200);
         setTimeout(triggerDetail, 450);
-    } else {
+    } else if (typeof window !== "undefined") {
         // Fallback: navigate with deep link query parameter
         window.location.href = `explorer.html?ticker=${encodeURIComponent(cleanTicker)}`;
     }
 }
-window.openEtfInRegistry = openEtfInRegistry;
+
+if (typeof window !== "undefined") {
+    window.openEtfInRegistry = openEtfInRegistry;
+}
 
 /**
  * Helper to retrieve performance return from multiple possible properties (rYtd, metrics.rYtd, r250)
@@ -81,9 +86,15 @@ const CACHE_KEY = `jse_briefing_${new Date().toISOString().slice(0, 10)}`;
  * render picks up fresh, confirmed prices instead of stale/simulated ones.
  */
 export function bustBriefingCache() {
-  try { sessionStorage.removeItem(CACHE_KEY); } catch (_) {}
+  try { 
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.removeItem(CACHE_KEY); 
+    }
+  } catch (_) {}
 }
-window.bustBriefingCache = bustBriefingCache;
+if (typeof window !== "undefined") {
+  window.bustBriefingCache = bustBriefingCache;
+}
 
 export function generateDailyBriefing() {
   // ── Try to return the stable cached briefing first ───────────────────────
@@ -280,5 +291,7 @@ export function renderDailyBriefingWidget() {
   `;
 }
 
-window.generateDailyBriefing = generateDailyBriefing;
-window.renderDailyBriefingWidget = renderDailyBriefingWidget;
+if (typeof window !== "undefined") {
+    window.generateDailyBriefing = generateDailyBriefing;
+    window.renderDailyBriefingWidget = renderDailyBriefingWidget;
+}
