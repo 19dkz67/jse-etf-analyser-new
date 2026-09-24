@@ -172,10 +172,77 @@ function initSensFeedModule() {
 }
 
 
+/**
+ * Exports JSE SENS disclosures and sentiment tracking to standard RFC 4180 CSV
+ */
+export function exportSensFeedCsv(stories, scope = "portfolio", portfolioName = "Active Portfolio") {
+    const list = stories || window.activeLastSensStories || [];
+    if (!list || list.length === 0) {
+        alert("No SENS announcements available to export.");
+        return;
+    }
+    const lines = [];
+    const dateStr = new Date().toISOString().split("T")[0];
+    lines.push(`"JSE ETF ANALYZER - SENS REGULATORY DISCLOSURES & ALERTS REPORT"`);
+    lines.push(`"Export Date","${dateStr}"`);
+    lines.push(`"Monitoring Scope","${(scope || 'portfolio').toUpperCase()}"`);
+    lines.push(`"Associated Portfolio","${portfolioName || 'Active Portfolio'}"`);
+    lines.push(`"Disclosures Count","${list.length}"`);
+    lines.push("");
+
+    lines.push(`"Date / Time","Ticker","Company / Fund Name","Category","Headline","AI Sentiment","Price Sensitive","Distribution Payout (cents)","Summary","Moneyweb Source URL"`);
+
+    list.forEach(s => {
+        const timeStr = s.dateTime || (s.timestamp ? new Date(s.timestamp).toISOString().replace("T", " ").substring(0, 19) : dateStr);
+        const ticker = s.companyTicker || s.ticker || "-";
+        const name = s.companyName || ticker;
+        const cat = s.category || s.headlineType || "General Notice";
+        const headline = (s.headline || "").replace(/"/g, '""');
+        const sentiment = s.sentiment || "Neutral";
+        const isPriceSens = s.isPriceSensitive ? "YES" : "NO";
+        const divAmt = (s.dividend && s.dividend.amountCents) ? s.dividend.amountCents : "-";
+        const summary = (s.summary || s.content || "").replace(/"/g, '""').replace(/\r?\n|\r/g, " ");
+        const url = s.url || `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${ticker}`;
+
+        lines.push(`"${timeStr}","${ticker}","${name.replace(/"/g, '""')}","${cat}","${headline}","${sentiment}","${isPriceSens}","${divAmt}","${summary}","${url}"`);
+    });
+
+    const csvContent = lines.join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const filename = `jse_sens_disclosures_${dateStr}.csv`;
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+window.exportSensFeedCsv = exportSensFeedCsv;
+
 async function renderSensFeedPanel() {
     let tickers = [];
     let portfolioName = "Custom Portfolio";
     let allocationsText = "";
+
+    // Deep linking: parse query parameters (?ticker=... | ?scope=... | ?category=...)
+    if (typeof window !== "undefined" && window.location.search) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const qTicker = urlParams.get("ticker");
+        if (qTicker) {
+            const cleanT = qTicker.trim().toUpperCase();
+            if (!tickers.includes(cleanT)) tickers.push(cleanT);
+        }
+        const qScope = urlParams.get("scope");
+        if (qScope && (qScope.toLowerCase() === "all" || qScope.toLowerCase() === "portfolio")) {
+            activeSensScope = qScope.toLowerCase();
+        }
+        const qCat = urlParams.get("category");
+        if (qCat) {
+            activeSensCategory = qCat.toLowerCase();
+        }
+    }
 
     if (state.activePortfolioId === "custom") {
         tickers = Object.keys(state.customAllocations || {});
@@ -206,26 +273,71 @@ async function renderSensFeedPanel() {
         });
     }
 
+    // Ensure SENS Institutional Action Bar exists in the panel header
+    let sensActionBar = document.getElementById("sens-action-bar-container");
+    if (!sensActionBar) {
+        const header = document.querySelector("#sens-feed-panel .panel-header") || document.querySelector(".sens-feed-panel .panel-header");
+        if (header) {
+            sensActionBar = document.createElement("div");
+            sensActionBar.id = "sens-action-bar-container";
+            sensActionBar.style.cssText = "display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; width: 100%; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);";
+            sensActionBar.innerHTML = `
+                <button type="button" class="action-btn" id="btn-sens-scope-toggle" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Toggle between Portfolio Disclosures and All JSE SENS Notices">
+                    <i data-lucide="filter" style="width: 12px; height: 12px;"></i> Scope: <span id="sens-scope-label">${activeSensScope === 'all' ? 'All JSE Notices' : 'My Portfolio Disclosures'}</span>
+                </button>
+                <button type="button" class="action-btn" id="btn-sens-goto-tracker" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Jump to Portfolio Tracker">
+                    <i data-lucide="wallet" style="width: 12px; height: 12px;"></i> Portfolio Tracker
+                </button>
+                <button type="button" class="action-btn" id="btn-sens-goto-builder" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Jump to Portfolio Builder">
+                    <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Portfolio Builder
+                </button>
+                <button type="button" class="action-btn" id="btn-sens-export-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export JSE SENS disclosures and sentiment tracking as RFC 4180 CSV">
+                    <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export SENS CSV
+                </button>
+            `;
+            header.appendChild(sensActionBar);
+            if (window.lucide) window.lucide.createIcons();
+
+            const scopeBtn = document.getElementById("btn-sens-scope-toggle");
+            if (scopeBtn) {
+                scopeBtn.addEventListener("click", () => {
+                    activeSensScope = (activeSensScope === "portfolio") ? "all" : "portfolio";
+                    const lbl = document.getElementById("sens-scope-label");
+                    if (lbl) lbl.textContent = activeSensScope === 'all' ? 'All JSE Notices' : 'My Portfolio Disclosures';
+                    renderSensFeedPanel();
+                });
+            }
+            const trackerBtn = document.getElementById("btn-sens-goto-tracker");
+            if (trackerBtn) {
+                trackerBtn.addEventListener("click", () => {
+                    if (window.switchTabTo) window.switchTabTo("tracker");
+                    else window.location.href = "tracker.html";
+                });
+            }
+            const builderBtn = document.getElementById("btn-sens-goto-builder");
+            if (builderBtn) {
+                builderBtn.addEventListener("click", () => {
+                    if (window.switchTabTo) window.switchTabTo("portfolios", "?tab=custom");
+                    else window.location.href = "portfolios.html?tab=custom";
+                });
+            }
+            const exportBtn = document.getElementById("btn-sens-export-csv");
+            if (exportBtn) {
+                exportBtn.addEventListener("click", () => {
+                    exportSensFeedCsv(window.activeLastSensStories, activeSensScope, portfolioName);
+                });
+            }
+        }
+    }
+
     const listContainer = document.getElementById("sens-wire-list");
     const countBadge = document.getElementById("sens-wire-count");
     const refreshAiBtn = document.getElementById("btn-refresh-sens-ai");
 
     if (!listContainer) return;
 
-    if (tickers.length === 0) {
-        countBadge.textContent = "0 stories matched";
-        listContainer.innerHTML = `
-            <div style="text-align: center; color: var(--text-muted); padding: 30px;">
-                <i data-lucide="info" style="width: 24px; height: 24px; color: var(--text-muted); margin-bottom: 8px;"></i>
-                <p style="font-size: 12px; margin: 0;">Add ETFs to your custom portfolio or select a predefined portfolio to view matching JSE SENS disclosures and sentiment tracking.</p>
-            </div>
-        `;
-        document.getElementById("sens-ai-summarizer-box").innerHTML = `
-            <span style="color: var(--text-muted);">No notice selected.</span>
-        `;
-        if (refreshAiBtn) refreshAiBtn.style.display = "none";
-        if (window.lucide) lucide.createIcons();
-        return;
+    if (tickers.length === 0 && activeSensScope !== "all") {
+        activeSensScope = "all";
     }
 
     // Show loading state in wire
@@ -242,17 +354,22 @@ async function renderSensFeedPanel() {
         const stories = await response.json();
 
         // Filter stories matching portfolio tickers if any match
-        let displayStories = stories.filter(s => tickers.includes(s.companyTicker));
-        let isFilteredByPortfolio = true;
+        let displayStories = [];
+        let isFilteredByPortfolio = (activeSensScope !== "all");
 
-        if (displayStories.length === 0) {
-            // Display all live JSE SENS disclosures across all companies
+        if (isFilteredByPortfolio && tickers.length > 0) {
+            displayStories = stories.filter(s => tickers.includes(s.companyTicker));
+        }
+
+        if (displayStories.length === 0 || activeSensScope === "all") {
             displayStories = [...stories];
             isFilteredByPortfolio = false;
         }
 
         // Sort stories chronologically (most recent first)
         displayStories.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        window.activeLastSensStories = displayStories;
 
         if (countBadge) {
             countBadge.textContent = isFilteredByPortfolio 
@@ -2120,5 +2237,6 @@ export {
     updateSensAlertsBadge,
     initSensFeedModule,
     renderUsdZar12mChart,
-    renderTop10Report
+    renderTop10Report,
+    exportSensFeedCsv
 };

@@ -2413,6 +2413,17 @@ window.trackerSqlCode = trackerSqlCode;
             });
         }
 
+        const btnBuilderTrack = document.getElementById("btn-builder-track");
+        if (btnBuilderTrack) {
+            btnBuilderTrack.addEventListener("click", () => {
+                if (window.switchTabTo) {
+                    window.switchTabTo("tracker", "?portfolio=custom");
+                } else {
+                    window.location.href = "tracker.html?portfolio=custom";
+                }
+            });
+        }
+
         const btnBuilderExportCsv = document.getElementById("btn-builder-export-csv");
         if (btnBuilderExportCsv) {
             btnBuilderExportCsv.addEventListener("click", () => {

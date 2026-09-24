@@ -1268,10 +1268,139 @@ function initTrackerEventListeners() {
     let activeDividendFilter = "all";
     let divSearchQuery = "";
 
+    /**
+     * Exports complete Dividend & Distribution Calendar to standard RFC 4180 CSV
+     */
+    function exportDividendRegistryCsv(registry) {
+        const list = registry || window.dividendRegistry || DEFAULT_DIVIDENDS || [];
+        if (!list || list.length === 0) {
+            alert("No dividend announcements available to export.");
+            return;
+        }
+        const lines = [];
+        const dateStr = new Date().toISOString().split("T")[0];
+        lines.push(`"JSE ETF ANALYZER - DIVIDEND & DISTRIBUTION CALENDAR AUDIT"`);
+        lines.push(`"Export Date","${dateStr}"`);
+        lines.push(`"Tax Treatment","South African 20% Dividend Withholding Tax (DWT) Applied"`);
+        lines.push(`"Total Announcements","${list.length}"`);
+        lines.push("");
+
+        lines.push(`"Ticker","Fund Name","Dividend Type","Declaration Date","Last Day to Trade (LDT)","Ex-Dividend Date","Record Date","Payment Date","Gross Distribution (cents/share)","Gross Distribution (ZAR/share)","SA 20% DWT Tax (ZAR/share)","Net Distribution (ZAR/share)","Trade Window Status"`);
+
+        const anchor = chartAnchorDate || new Date().toISOString().split('T')[0];
+        list.forEach(d => {
+            const rateCents = parseFloat(d.rate_cents || 0);
+            const grossZar = (rateCents / 100);
+            const taxZar = grossZar * 0.20;
+            const netZar = grossZar - taxZar;
+
+            let status = "Upcoming";
+            if (d.last_day_to_trade === anchor) status = "Closes Today";
+            else if (d.last_day_to_trade < anchor) status = "Ex-Dividend / Paid";
+
+            const name = d.company_name || getCompanyFullName(d.ticker) || d.ticker;
+
+            lines.push(`"${d.ticker}","${(name || '').replace(/"/g, '""')}","${d.dividend_type || 'Final'}","${d.declaration_date || '-'}","${d.last_day_to_trade || '-'}","${d.ex_date || '-'}","${d.record_date || '-'}","${d.payment_date || '-'}","${rateCents.toFixed(2)}","R ${grossZar.toFixed(4)}","R ${taxZar.toFixed(4)}","R ${netZar.toFixed(4)}","${status}"`);
+        });
+
+        const csvContent = lines.join("\r\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const filename = `jse_dividend_calendar_${dateStr}.csv`;
+        link.setAttribute("href", url);
+        link.setAttribute("download", filename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+    window.exportDividendRegistryCsv = exportDividendRegistryCsv;
+    window.exportDividendCalendarCsv = exportDividendRegistryCsv;
+
     function renderDividendRegistry() {
         const tableBody = document.getElementById("div-registry-table-body");
         if (!tableBody) return;
         tableBody.innerHTML = "";
+
+        // Ensure Dividend Explorer Institutional Action Bar exists
+        let divActionBar = document.getElementById("div-action-bar-container");
+        if (!divActionBar) {
+            const panelHeader = document.querySelector("#dividend-explorer-panel .panel-header") || document.querySelector(".dividend-explorer-panel .panel-header");
+            if (panelHeader) {
+                divActionBar = document.createElement("div");
+                divActionBar.id = "div-action-bar-container";
+                divActionBar.style.cssText = "display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; width: 100%; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);";
+                divActionBar.innerHTML = `
+                    <button type="button" class="action-btn" id="btn-div-goto-tracker" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Audit active dividend receipts against portfolio holdings in Tracker">
+                        <i data-lucide="wallet" style="width: 12px; height: 12px;"></i> Audit in Tracker
+                    </button>
+                    <button type="button" class="action-btn" id="btn-div-send-builder" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send high-yield dividend basket (STXDIV, STXPRO, STXGVI, STX40) to Portfolio Builder">
+                        <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Income Basket to Builder
+                    </button>
+                    <button type="button" class="action-btn" id="btn-div-simulate-drip" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Simulate 5-year DRIP compounding vs cash distribution payout">
+                        <i data-lucide="repeat" style="width: 12px; height: 12px;"></i> Simulate DRIP
+                    </button>
+                    <button type="button" class="action-btn" id="btn-div-export-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export complete JSE dividend distribution calendar as RFC 4180 CSV">
+                        <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Dividend CSV
+                    </button>
+                `;
+                panelHeader.appendChild(divActionBar);
+                if (window.lucide) window.lucide.createIcons();
+
+                // Wire action listeners
+                const btnTracker = document.getElementById("btn-div-goto-tracker");
+                if (btnTracker) {
+                    btnTracker.addEventListener("click", () => {
+                        if (window.switchTabTo) window.switchTabTo("tracker");
+                        else window.location.href = "tracker.html";
+                    });
+                }
+                const btnBuilder = document.getElementById("btn-div-send-builder");
+                if (btnBuilder) {
+                    btnBuilder.addEventListener("click", () => {
+                        const incomeBasket = { "STXDIV": 35, "STXPRO": 25, "STXGVI": 25, "STX40": 15 };
+                        state.customAllocations = incomeBasket;
+                        saveCustomAllocations(incomeBasket);
+                        try {
+                            sessionStorage.setItem("jse_etf_session_custom_allocations", JSON.stringify(incomeBasket));
+                        } catch (e) {}
+                        if (window.switchTabTo) window.switchTabTo("portfolios", "?tab=custom");
+                        else window.location.href = "portfolios.html?tab=custom";
+                    });
+                }
+                const btnDrip = document.getElementById("btn-div-simulate-drip");
+                if (btnDrip) {
+                    btnDrip.addEventListener("click", () => {
+                        const pCapital = 100000;
+                        const avgYield = 0.058; // 5.8% avg high-dividend basket yield
+                        const netYield = avgYield * 0.80; // 20% DWT deduction
+                        const capitalGrowth = 0.065; // 6.5% annual capital appreciation
+                        
+                        let cashVal = pCapital;
+                        let dripVal = pCapital;
+                        let cashTotalPayout = 0;
+                        for (let y = 1; y <= 5; y++) {
+                            const cashAnnualDiv = cashVal * netYield;
+                            cashTotalPayout += cashAnnualDiv;
+                            cashVal = cashVal * (1 + capitalGrowth);
+                            dripVal = dripVal * (1 + capitalGrowth + netYield);
+                        }
+                        const outStr = `DRIP 5-Year Simulation (R100,000 starting capital with 20% SA DWT):\n\n` +
+                            `• Option A (Cash Payout): R ${Math.round(cashVal).toLocaleString()} capital + R ${Math.round(cashTotalPayout).toLocaleString()} cumulative net dividends = R ${Math.round(cashVal + cashTotalPayout).toLocaleString()} total wealth.\n` +
+                            `• Option B (DRIP Reinvestment): R ${Math.round(dripVal).toLocaleString()} total compounded wealth (+R ${Math.round(dripVal - (cashVal + cashTotalPayout)).toLocaleString()} DRIP advantage due to reinvestment compounding).\n\n` +
+                            `Toggle DRIP in the Transaction Tracker to automatically reinvest real future distribution events.`;
+                        alert(outStr);
+                    });
+                }
+                const btnExport = document.getElementById("btn-div-export-csv");
+                if (btnExport) {
+                    btnExport.addEventListener("click", () => {
+                        exportDividendRegistryCsv(dividendRegistry);
+                    });
+                }
+            }
+        }
 
         const anchor = chartAnchorDate || new Date().toISOString().split('T')[0];
 
@@ -2412,7 +2541,128 @@ function initTrackerEventListeners() {
         }
     }
 
-// ─── MONITOR SECTION: PORTFOLIO TRACKER VIEW ───────────────────────────
+// ─── MONITOR SECTION: PORTFOLIO TRACKER VIEW & CSV EXPORTS ─────────────
+
+/**
+ * Exports Portfolio Tracker active holdings and summary metrics to standard RFC 4180 CSV
+ */
+export function exportTrackerPositionsCsv(holdingsData, portfolioName, totalPortfolioVal, totalBookCost, availableCash, totalDividendsReceived) {
+    if (!holdingsData || holdingsData.length === 0) {
+        alert("No portfolio holdings available to export.");
+        return;
+    }
+    const lines = [];
+    const dateStr = new Date().toISOString().split("T")[0];
+    const totalPnl = (totalPortfolioVal || 0) - (totalBookCost || 0);
+    const totalReturnPct = totalBookCost > 0 ? (totalPnl / totalBookCost) * 100 : 0;
+    const totalAssets = (totalPortfolioVal || 0) + (availableCash || 0);
+
+    // Calculate Offshore Exposure for Regulation 28
+    let foreignWeight = 0;
+    holdingsData.forEach(h => {
+        const geo = (h.geography || "").toLowerCase();
+        if (geo.includes("global") || geo.includes("us") || geo.includes("world") || geo.includes("offshore") || geo.includes("emerging") || geo.includes("europe")) {
+            foreignWeight += (h.weight || 0);
+        }
+    });
+    const reg28Status = foreignWeight <= 45.0 ? `COMPLIANT (Foreign: ${foreignWeight.toFixed(1)}% <= 45.0% limit)` : `NON-COMPLIANT (Foreign: ${foreignWeight.toFixed(1)}% > 45.0% limit)`;
+
+    lines.push(`"JSE ETF ANALYZER - PORTFOLIO TRACKER POSITIONS AUDIT"`);
+    lines.push(`"Portfolio Name","${portfolioName || 'Active Portfolio'}"`);
+    lines.push(`"Export Date","${dateStr}"`);
+    lines.push(`"SARB Cash Benchmark","7.50% Rf"`);
+    lines.push(`"Total Portfolio Market Value (ZAR)","R ${(totalPortfolioVal || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}"`);
+    lines.push(`"Total Book Cost (ZAR)","R ${(totalBookCost || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}"`);
+    lines.push(`"Unrealized Capital P&L (ZAR)","R ${totalPnl.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}"`);
+    lines.push(`"Total Return (%)","${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%"`);
+    lines.push(`"Cash Balance (ZAR)","R ${(availableCash || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}"`);
+    lines.push(`"Total Assets (NAV + Cash) (ZAR)","R ${totalAssets.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}"`);
+    lines.push(`"Total Dividends Received (ZAR)","R ${(totalDividendsReceived || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}"`);
+    lines.push(`"Regulation 28 Status","${reg28Status}"`);
+    lines.push("");
+
+    lines.push(`"PORTFOLIO HOLDINGS & POSITION VALUATION"`);
+    lines.push(`"Ticker","Fund Name","Units Held","Average Cost (ZAR)","Market Price (ZAR)","Market Value (ZAR)","Book Cost (ZAR)","Unrealized P&L (ZAR)","Return (%)","1-Day Change (%)","Weight (%)","Asset Class","Sector","Geography"`);
+
+    holdingsData.forEach(h => {
+        const units = Number(h.units || 0).toFixed(4);
+        const avgPrice = Number(h.avgPrice || 0).toFixed(2);
+        const curPrice = Number(h.curPrice || 0).toFixed(2);
+        const mktVal = Number(h.marketValue || 0).toFixed(2);
+        const cost = Number(h.bookCost || 0).toFixed(2);
+        const pnl = Number(h.pnl || 0).toFixed(2);
+        const retPct = Number(h.returnPct || 0).toFixed(2);
+        const dayPct = Number(h.dayChangePct || 0).toFixed(2);
+        const weight = Number(h.weight || 0).toFixed(2);
+        const assetClass = h.assetClass || "Equity";
+        const sector = h.sector || "Broad Market";
+        const geo = h.geography || "South Africa";
+
+        lines.push(`"${h.ticker}","${(h.name || h.ticker).replace(/"/g, '""')}","${units}","R ${avgPrice}","R ${curPrice}","R ${mktVal}","R ${cost}","R ${pnl}","${retPct}%","${dayPct}%","${weight}%","${assetClass}","${sector}","${geo}"`);
+    });
+
+    const csvContent = lines.join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const filename = `jse_portfolio_tracker_${(portfolioName || 'portfolio').toLowerCase().replace(/[^a-z0-9]/g, '_')}_${dateStr}.csv`;
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+/**
+ * Exports logged trade transactions and cash ledger entries to standard RFC 4180 CSV
+ */
+export function exportTrackerTradesCsv(transactions, cashLedger, currentCashBalance) {
+    const txs = transactions || window.trackerTransactions || trackerTransactions || [];
+    const cashLogs = cashLedger || window.trackerCashLedger || trackerCashLedger || [];
+
+    const lines = [];
+    const dateStr = new Date().toISOString().split("T")[0];
+
+    lines.push(`"JSE ETF ANALYZER - TRANSACTION & CASH LEDGER AUDIT"`);
+    lines.push(`"Export Date","${dateStr}"`);
+    lines.push(`"Current Cash Balance","R ${(currentCashBalance || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}"`);
+    lines.push(`"Total Logged Trades","${txs.length}"`);
+    lines.push(`"Total Cash Movements","${cashLogs.length}"`);
+    lines.push("");
+
+    lines.push(`"TRADE TRANSACTIONS LEDGER"`);
+    lines.push(`"Trade ID","Date","Type","Ticker","Fund Name","Units / Shares","Price Per Share (ZAR)","Brokerage Fees (ZAR)","Total Trade Value (ZAR)","Notes"`);
+
+    const allEtfs = window.etfs || [];
+    txs.forEach(t => {
+        const etf = allEtfs.find(e => e.ticker === t.ticker);
+        const name = etf ? etf.name : t.ticker;
+        const total = (parseFloat(t.quantity || 0) * parseFloat(t.price_per_share || 0)) + (parseFloat(t.brokerage_fees || 0));
+        lines.push(`"${t.id || t.trade_id || '-'}","${t.trade_date || '-'}","${t.type || 'BUY'}","${t.ticker}","${(name || '').replace(/"/g, '""')}","${t.quantity}","R ${parseFloat(t.price_per_share || 0).toFixed(2)}","R ${parseFloat(t.brokerage_fees || 0).toFixed(2)}","R ${total.toFixed(2)}","${(t.notes || '').replace(/"/g, '""')}"`);
+    });
+    lines.push("");
+
+    lines.push(`"CASH MOVEMENTS & DIVIDEND LEDGER"`);
+    lines.push(`"Entry ID","Date","Type","Amount (ZAR)","Reference / Notes"`);
+
+    cashLogs.forEach(c => {
+        lines.push(`"${c.id || c.entry_id || '-'}","${c.entry_date || '-'}","${c.type || 'DEPOSIT'}","R ${parseFloat(c.amount || 0).toFixed(2)}","${(c.reference || c.notes || '').replace(/"/g, '""')}"`);
+    });
+
+    const csvContent = lines.join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const filename = `jse_tracker_transactions_${dateStr}.csv`;
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
 let activeTrackerPortfolioId = "ledger"; // "ledger" | "aggressive" | "growth" | "stable" | "income" | "ai" | "custom"
 let activeTrackerPeriod = "1Y"; // "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "MAX"
 let activeTrackerChartMetric = "value"; // "value" | "return"
@@ -2428,6 +2678,29 @@ function renderPortfolioTrackerView() {
     // Ensure the top cumulative returns chart card is hidden when viewing Portfolio Tracker
     const chartAside = document.querySelector(".dashboard-chart-aside");
     if (chartAside) chartAside.classList.add("hide");
+
+    // Deep linking: parse query parameters (?portfolio=... | ?strategy=... | ?tickers=...)
+    if (typeof window !== "undefined" && window.location.search) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const qPort = urlParams.get("portfolio") || urlParams.get("strategy");
+        if (qPort && ["ledger", "aggressive", "growth", "stable", "income", "ai", "custom"].includes(qPort.toLowerCase())) {
+            activeTrackerPortfolioId = qPort.toLowerCase();
+        }
+        const qTickers = urlParams.get("tickers");
+        if (qTickers) {
+            activeTrackerPortfolioId = "custom";
+            const tickerList = qTickers.split(",").map(t => t.trim().toUpperCase()).filter(Boolean);
+            if (tickerList.length > 0) {
+                const equalWeight = Math.round(100 / tickerList.length);
+                const newAlloc = {};
+                tickerList.forEach(t => { newAlloc[t] = equalWeight; });
+                const tot = Object.values(newAlloc).reduce((a, b) => a + b, 0);
+                if (tot !== 100) newAlloc[tickerList[0]] += (100 - tot);
+                state.customAllocations = newAlloc;
+                saveCustomAllocations(newAlloc);
+            }
+        }
+    }
 
     // 1. Gather active portfolio data & holdings
     const etfUniverse = window.etfs || [];
@@ -2706,6 +2979,18 @@ function renderPortfolioTrackerView() {
 
     const recurringPlans = getTrackerRecurringPlans ? getTrackerRecurringPlans() : [];
 
+    // Stash active tracker dataset for export and cross-module handoffs
+    window.activeLastTrackerData = {
+        portfolioName,
+        totalPortfolioVal,
+        totalBookCost,
+        availableCash,
+        totalDividendsReceived,
+        totalPnl,
+        totalReturnPct,
+        holdingsData
+    };
+
     // 2. Build HTML Template for Portfolio Tracker
     container.innerHTML = `
     <div style="max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 6px; width: 100%; box-sizing: border-box;">
@@ -2725,8 +3010,8 @@ function renderPortfolioTrackerView() {
                 </div>
             </div>
 
-            <!-- Portfolio Switcher & Action Controls -->
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <!-- Portfolio Switcher & Institutional Action Bar -->
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 10px; gap: 8px;">
                     <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Portfolio:</span>
                     <select id="pt-portfolio-select" style="background: transparent; border: none; color: var(--accent); font-size: 11.5px; font-weight: 700; cursor: pointer; outline: none;">
@@ -2739,6 +3024,32 @@ function renderPortfolioTrackerView() {
                         <option value="custom" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
                     </select>
                 </div>
+
+                <!-- Institutional Cross-Module Action Bar -->
+                <button type="button" class="action-btn" id="btn-pt-load-builder" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Load active custom allocations from Portfolio Builder">
+                    <i data-lucide="download" style="width: 12px; height: 12px;"></i> Load Builder
+                </button>
+                <button type="button" class="action-btn" id="btn-pt-send-builder" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send active tracker portfolio weights to Portfolio Builder">
+                    <i data-lucide="layers" style="width: 12px; height: 12px;"></i> To Builder
+                </button>
+                <button type="button" class="action-btn" id="btn-pt-goto-optimizer" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send tracker holdings to Optimizer to find optimal Sharpe / Min Vol weights">
+                    <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Optimise
+                </button>
+                <button type="button" class="action-btn" id="btn-pt-goto-xray" style="background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.3); color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Inspect underlying company look-through holdings &amp; Reg 28 compliance in X-Ray">
+                    <i data-lucide="scan" style="width: 12px; height: 12px;"></i> X-Ray
+                </button>
+                <button type="button" class="action-btn" id="btn-pt-goto-overlap" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Check constituent overlap across held funds">
+                    <i data-lucide="git-merge" style="width: 12px; height: 12px;"></i> Overlap
+                </button>
+                <button type="button" class="action-btn" id="btn-pt-goto-scenarios" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Stress test portfolio against macro crises (GFC, COVID, Inflation Shock)">
+                    <i data-lucide="activity" style="width: 12px; height: 12px;"></i> Stress Test
+                </button>
+                <button type="button" class="action-btn" id="btn-pt-export-positions-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export active portfolio holdings, valuations &amp; P&L as RFC 4180 CSV">
+                    <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Positions CSV
+                </button>
+                <button type="button" class="action-btn" id="btn-pt-export-trades-csv" style="background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export all logged trades and cash movements as RFC 4180 CSV">
+                    <i data-lucide="file-text" style="width: 12px; height: 12px;"></i> Export Trades CSV
+                </button>
             </div>
         </div>
 
@@ -3586,6 +3897,131 @@ function attachTrackerEventListeners() {
         });
     }
 
+    // Institutional Action Bar Listeners
+    const loadBuilderBtn = document.getElementById("btn-pt-load-builder");
+    if (loadBuilderBtn) {
+        loadBuilderBtn.addEventListener("click", () => {
+            let alloc = state.customAllocations;
+            if (!alloc || Object.keys(alloc).length === 0) {
+                try {
+                    const s = sessionStorage.getItem("jse_etf_session_custom_allocations");
+                    if (s) alloc = JSON.parse(s);
+                } catch (e) {}
+            }
+            if (!alloc || Object.keys(alloc).length === 0) {
+                alert("No custom builder allocations found to load. Please create one in Portfolio Builder first.");
+                return;
+            }
+            activeTrackerPortfolioId = "custom";
+            renderPortfolioTrackerView();
+            if (window.showTrackerToast) window.showTrackerToast("Loaded custom allocations from Portfolio Builder", "success");
+        });
+    }
+
+    const sendBuilderBtn = document.getElementById("btn-pt-send-builder");
+    if (sendBuilderBtn) {
+        sendBuilderBtn.addEventListener("click", () => {
+            const lastData = window.activeLastTrackerData;
+            if (!lastData || !lastData.holdingsData || lastData.holdingsData.length === 0) {
+                alert("No holdings to transfer to Builder.");
+                return;
+            }
+            const newAlloc = {};
+            lastData.holdingsData.forEach(h => {
+                if (h.weight > 0.05) newAlloc[h.ticker] = Math.round(h.weight);
+            });
+            const total = Object.values(newAlloc).reduce((a, b) => a + b, 0);
+            if (total > 0 && total !== 100) {
+                const first = Object.keys(newAlloc)[0];
+                newAlloc[first] += (100 - total);
+            }
+            state.customAllocations = newAlloc;
+            saveCustomAllocations(newAlloc);
+            try {
+                sessionStorage.setItem("jse_etf_session_custom_allocations", JSON.stringify(newAlloc));
+            } catch (e) {}
+            if (window.switchTabTo) {
+                window.switchTabTo("portfolios", "?tab=custom");
+            } else {
+                window.location.href = "portfolios.html?tab=custom";
+            }
+        });
+    }
+
+    const optBtn = document.getElementById("btn-pt-goto-optimizer");
+    if (optBtn) {
+        optBtn.addEventListener("click", () => {
+            const lastData = window.activeLastTrackerData;
+            const tickers = (lastData && lastData.holdingsData) ? lastData.holdingsData.map(h => h.ticker).join(",") : "";
+            const param = tickers ? `?candidates=${encodeURIComponent(tickers)}` : "";
+            if (window.switchTabTo) {
+                window.switchTabTo("optimizer", param);
+            } else {
+                window.location.href = `optimizer.html${param}`;
+            }
+        });
+    }
+
+    const xrayBtn = document.getElementById("btn-pt-goto-xray");
+    if (xrayBtn) {
+        xrayBtn.addEventListener("click", () => {
+            const lastData = window.activeLastTrackerData;
+            const tickers = (lastData && lastData.holdingsData) ? lastData.holdingsData.map(h => h.ticker).join(",") : "";
+            const param = tickers ? `?tickers=${encodeURIComponent(tickers)}` : "";
+            if (window.switchTabTo) {
+                window.switchTabTo("xray", param);
+            } else {
+                window.location.href = `xray.html${param}`;
+            }
+        });
+    }
+
+    const overlapBtn = document.getElementById("btn-pt-goto-overlap");
+    if (overlapBtn) {
+        overlapBtn.addEventListener("click", () => {
+            const lastData = window.activeLastTrackerData;
+            const tickers = (lastData && lastData.holdingsData) ? lastData.holdingsData.map(h => h.ticker).join(",") : "";
+            const param = tickers ? `?tickers=${encodeURIComponent(tickers)}` : "";
+            if (window.switchTabTo) {
+                window.switchTabTo("overlap", param);
+            } else {
+                window.location.href = `overlap.html${param}`;
+            }
+        });
+    }
+
+    const scenBtn = document.getElementById("btn-pt-goto-scenarios");
+    if (scenBtn) {
+        scenBtn.addEventListener("click", () => {
+            if (window.openCommandCentreStressDrawer) {
+                window.openCommandCentreStressDrawer();
+            } else if (window.switchTabTo) {
+                window.switchTabTo("dashboard");
+            } else {
+                window.location.href = "dashboard.html";
+            }
+        });
+    }
+
+    const exportPosBtn = document.getElementById("btn-pt-export-positions-csv");
+    if (exportPosBtn) {
+        exportPosBtn.addEventListener("click", () => {
+            const d = window.activeLastTrackerData;
+            if (!d || !d.holdingsData) {
+                alert("No positions available to export.");
+                return;
+            }
+            exportTrackerPositionsCsv(d.holdingsData, d.portfolioName, d.totalPortfolioVal, d.totalBookCost, d.availableCash, d.totalDividendsReceived);
+        });
+    }
+
+    const exportTradesBtn = document.getElementById("btn-pt-export-trades-csv");
+    if (exportTradesBtn) {
+        exportTradesBtn.addEventListener("click", () => {
+            exportTrackerTradesCsv(window.trackerTransactions, window.trackerCashLedger, currentCashBalance);
+        });
+    }
+
     // Modal triggers: Log Trade
     const openTradeBtn = document.getElementById("btn-open-log-trade");
     const tradeModal = document.getElementById("pt-trade-modal");
@@ -4273,6 +4709,11 @@ function renderDividendsIncomeView() {
 window.showTrackerToast = showTrackerToast;
 window.renderPortfolioTrackerView = renderPortfolioTrackerView;
 window.renderDividendsIncomeView = renderDividendsIncomeView;
+window.renderDividendExplorer = renderDividendsIncomeView;
+window.exportTrackerPositionsCsv = exportTrackerPositionsCsv;
+window.exportTrackerTradesCsv = exportTrackerTradesCsv;
+window.exportDividendRegistryCsv = exportDividendRegistryCsv;
+window.exportDividendCalendarCsv = exportDividendRegistryCsv;
 window.getCompanyFullName = getCompanyFullName;
 window.ensurePricesDataFromHistory = ensurePricesDataFromHistory;
 window.loadDividendRegistry = loadDividendRegistry;
@@ -4307,6 +4748,9 @@ window.initTrackerEventListeners = initTrackerEventListeners;
 export {
   renderPortfolioTrackerView,
   renderDividendsIncomeView,
+  exportTrackerPositionsCsv,
+  exportTrackerTradesCsv,
+  exportDividendRegistryCsv,
   getCompanyFullName,
   ensurePricesDataFromHistory,
   loadDividendRegistry,
