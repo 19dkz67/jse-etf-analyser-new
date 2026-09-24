@@ -33,9 +33,29 @@ const PREDEFINED_STRATEGIES = {
 let activeXrayStrategy = "growth";
 
 /**
- * Initializes the Portfolio X-Ray module
+ * Initializes the Portfolio X-Ray module with URL parameter deep linking
  */
 export function initXrayModule() {
+    if (typeof window !== "undefined" && window.location && window.location.search) {
+        const params = new URLSearchParams(window.location.search);
+        const strat = params.get("strategy");
+        if (strat && (PREDEFINED_STRATEGIES[strat] || strat === "custom")) {
+            activeXrayStrategy = strat;
+        }
+        const tickersParam = params.get("tickers");
+        if (tickersParam) {
+            const tickers = tickersParam.split(",").map(t => t.trim().toUpperCase()).filter(Boolean);
+            if (tickers.length > 0) {
+                const custom = {};
+                const eqWeight = Math.round(100 / tickers.length);
+                tickers.forEach((t, i) => {
+                    custom[t] = i === tickers.length - 1 ? (100 - eqWeight * (tickers.length - 1)) : eqWeight;
+                });
+                state.customAllocations = custom;
+                activeXrayStrategy = "custom";
+            }
+        }
+    }
     renderXrayView();
 }
 
@@ -167,6 +187,60 @@ export function renderXrayView() {
     lastSortedHoldings = sortedHoldings;
     lastPortfolioTitle = portfolioTitle;
 
+    // Compute Regulation 28 Statutory Compliance Metrics
+    const allEtfs = window.etfs || [];
+    let reg28Foreign = 0;
+    let reg28Equity = 0;
+    let reg28Property = 0;
+    let reg28Commodity = 0;
+
+    Object.entries(allocations).forEach(([ticker, weight]) => {
+        const etf = allEtfs.find(e => e.ticker === ticker);
+        const w = Number(weight) || 0;
+        const aClass = etf?.assetClass || "SA Equity";
+        const name = (etf?.name || "").toLowerCase();
+        
+        const isForeign = aClass === "Global Equity" || name.includes("world") || name.includes("s&p") || name.includes("msci") || name.includes("nasdaq") || name.includes("global");
+        if (isForeign) reg28Foreign += w;
+        if (aClass === "SA Equity" || aClass === "Global Equity") reg28Equity += w;
+        if (aClass === "Real Estate") reg28Property += w;
+        if (aClass === "Commodities" || ticker === "GLD") reg28Commodity += w;
+    });
+
+    const normFactor = totalAlloc > 0 ? (100 / totalAlloc) : 1;
+    const foreignPct = Number((reg28Foreign * normFactor).toFixed(1));
+    const equityPct = Number((reg28Equity * normFactor).toFixed(1));
+    const propertyPct = Number((reg28Property * normFactor).toFixed(1));
+    const commodityPct = Number((reg28Commodity * normFactor).toFixed(1));
+
+    const isForeignCompliant = foreignPct <= 45.0;
+    const isEquityCompliant = equityPct <= 75.0;
+    const isPropertyCompliant = propertyPct <= 25.0;
+    const isCommodityCompliant = commodityPct <= 10.0;
+    
+    // Single stock concentration audit (max 10% statutory limit)
+    const singleStockBreaches = sortedHoldings.filter(h => h.totalWeight > 10.0);
+    const isSingleStockCompliant = singleStockBreaches.length === 0;
+    const isReg28OverallCompliant = isForeignCompliant && isEquityCompliant && isPropertyCompliant && isCommodityCompliant && isSingleStockCompliant;
+
+    lastReg28Data = {
+        foreignPct,
+        equityPct,
+        propertyPct,
+        commodityPct,
+        isForeignCompliant,
+        isEquityCompliant,
+        isPropertyCompliant,
+        isCommodityCompliant,
+        singleStockBreaches,
+        isSingleStockCompliant,
+        isCompliant: isReg28OverallCompliant
+    };
+    lastAllocations = { ...allocations };
+    lastSectorMap = { ...sectorMap };
+    lastGeoMap = { ...geoMap };
+    lastAssetClassMap = { ...assetClassMap };
+
     // Strategy Selector Tabs HTML
     const strategyTabsHtml = `
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -219,11 +293,17 @@ export function renderXrayView() {
                 <button type="button" id="btn-xray-rebalance" style="padding: 6px 12px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="git-branch" style="width: 12px; height: 12px;"></i> Rebalance
                 </button>
-                <button type="button" id="btn-xray-goto-builder" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                    <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Edit in Custom Builder
+                <button type="button" id="btn-xray-goto-builder" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Edit allocations in Custom Portfolio Builder">
+                    <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Edit in Builder
                 </button>
-                <button type="button" id="btn-xray-goto-overlap" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                    <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Check Overlap Matrix
+                <button type="button" id="btn-xray-goto-optimizer" style="padding: 6px 12px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); color: #38bdf8; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Optimize this strategy basket in Portfolio Optimizer">
+                    <i data-lucide="crosshair" style="width: 12px; height: 12px;"></i> Optimize Basket
+                </button>
+                <button type="button" id="btn-xray-goto-overlap" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Check pairwise overlap and duplication matrix">
+                    <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Check Overlap
+                </button>
+                <button type="button" id="btn-xray-export-csv" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Download complete look-through holdings & Reg 28 audit as CSV">
+                    <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export CSV
                 </button>
             </div>
         </div>
@@ -264,6 +344,114 @@ export function renderXrayView() {
                         </p>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- REGULATION 28 STATUTORY PENSION AUDIT CARD (Master Spec Section 7 & 12) -->
+        <div class="glass-box" style="padding: 18px 20px; border-radius: 12px; margin-bottom: 16px; border-left: 3px solid ${lastReg28Data?.isCompliant ? '#10b981' : '#f59e0b'}; background: linear-gradient(135deg, ${lastReg28Data?.isCompliant ? 'rgba(16,185,129,0.04)' : 'rgba(245,158,11,0.04)'}, rgba(0,0,0,0.2));">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i data-lucide="${lastReg28Data?.isCompliant ? 'shield-check' : 'shield-alert'}" style="width: 20px; height: 20px; color: ${lastReg28Data?.isCompliant ? '#10b981' : '#f59e0b'};"></i>
+                    <div>
+                        <h4 style="margin: 0; font-size: 13.5px; font-weight: 800; text-transform: uppercase; color: #fff;">
+                            Regulation 28 Pension Funds Act Statutory Audit
+                        </h4>
+                        <span style="font-size: 11px; color: var(--text-secondary);">
+                            Mandatory prudential asset allocation ceilings for South African retirement funds (RA, Pension, Preservation)
+                        </span>
+                    </div>
+                </div>
+                <div>
+                    ${lastReg28Data?.isCompliant 
+                        ? `<span class="badge" style="background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.35); font-size: 11px; font-weight: 800; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px;"><i data-lucide="check" style="width:12px;height:12px;"></i> REGULATION 28 COMPLIANT</span>`
+                        : `<span class="badge" style="background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.35); font-size: 11px; font-weight: 800; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px;"><i data-lucide="alert-triangle" style="width:12px;height:12px;"></i> STATUTORY LIMIT BREACH</span>`
+                    }
+                </div>
+            </div>
+
+            <!-- 4 Statutory Allocation Ceilings Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                
+                <!-- Foreign / Offshore 45% Limit -->
+                <div style="background: rgba(0,0,0,0.25); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Offshore Assets</span>
+                        <span style="font-size: 10px; font-weight: 700; color: ${lastReg28Data?.isForeignCompliant ? '#10b981' : '#f87171'};">Max 45.0%</span>
+                    </div>
+                    <div style="font-size: 17px; font-weight: 800; color: ${lastReg28Data?.isForeignCompliant ? '#34d399' : '#f87171'}; margin-bottom: 6px;">
+                        ${lastReg28Data?.foreignPct?.toFixed(1) || 0}%
+                    </div>
+                    <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; position: relative;">
+                        <div style="width: ${Math.min(100, ((lastReg28Data?.foreignPct || 0) / 45) * 100)}%; height: 100%; background: ${lastReg28Data?.isForeignCompliant ? 'linear-gradient(90deg, #10b981, #34d399)' : '#ef4444'}; border-radius: 3px;"></div>
+                    </div>
+                    <div style="font-size: 9.5px; color: var(--text-muted); margin-top: 5px;">
+                        ${lastReg28Data?.isForeignCompliant ? `${(45.0 - (lastReg28Data?.foreignPct || 0)).toFixed(1)}% headroom remaining` : `Exceeds cap by ${((lastReg28Data?.foreignPct || 0) - 45.0).toFixed(1)}%`}
+                    </div>
+                </div>
+
+                <!-- Total Equities 75% Limit -->
+                <div style="background: rgba(0,0,0,0.25); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Equity</span>
+                        <span style="font-size: 10px; font-weight: 700; color: ${lastReg28Data?.isEquityCompliant ? '#10b981' : '#f87171'};">Max 75.0%</span>
+                    </div>
+                    <div style="font-size: 17px; font-weight: 800; color: ${lastReg28Data?.isEquityCompliant ? '#00f2fe' : '#f87171'}; margin-bottom: 6px;">
+                        ${lastReg28Data?.equityPct?.toFixed(1) || 0}%
+                    </div>
+                    <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; position: relative;">
+                        <div style="width: ${Math.min(100, ((lastReg28Data?.equityPct || 0) / 75) * 100)}%; height: 100%; background: ${lastReg28Data?.isEquityCompliant ? 'linear-gradient(90deg, #00f2fe, #38bdf8)' : '#ef4444'}; border-radius: 3px;"></div>
+                    </div>
+                    <div style="font-size: 9.5px; color: var(--text-muted); margin-top: 5px;">
+                        ${lastReg28Data?.isEquityCompliant ? `${(75.0 - (lastReg28Data?.equityPct || 0)).toFixed(1)}% headroom remaining` : `Exceeds cap by ${((lastReg28Data?.equityPct || 0) - 75.0).toFixed(1)}%`}
+                    </div>
+                </div>
+
+                <!-- Real Estate Property 25% Limit -->
+                <div style="background: rgba(0,0,0,0.25); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Property (REITs)</span>
+                        <span style="font-size: 10px; font-weight: 700; color: ${lastReg28Data?.isPropertyCompliant ? '#10b981' : '#f87171'};">Max 25.0%</span>
+                    </div>
+                    <div style="font-size: 17px; font-weight: 800; color: ${lastReg28Data?.isPropertyCompliant ? '#c084fc' : '#f87171'}; margin-bottom: 6px;">
+                        ${lastReg28Data?.propertyPct?.toFixed(1) || 0}%
+                    </div>
+                    <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; position: relative;">
+                        <div style="width: ${Math.min(100, ((lastReg28Data?.propertyPct || 0) / 25) * 100)}%; height: 100%; background: ${lastReg28Data?.isPropertyCompliant ? 'linear-gradient(90deg, #a855f7, #c084fc)' : '#ef4444'}; border-radius: 3px;"></div>
+                    </div>
+                    <div style="font-size: 9.5px; color: var(--text-muted); margin-top: 5px;">
+                        ${lastReg28Data?.isPropertyCompliant ? `${(25.0 - (lastReg28Data?.propertyPct || 0)).toFixed(1)}% headroom remaining` : `Exceeds cap by ${((lastReg28Data?.propertyPct || 0) - 25.0).toFixed(1)}%`}
+                    </div>
+                </div>
+
+                <!-- Single-Stock Concentration Limit (10% Cap) -->
+                <div style="background: rgba(0,0,0,0.25); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Top Holding</span>
+                        <span style="font-size: 10px; font-weight: 700; color: ${lastReg28Data?.isSingleStockCompliant ? '#10b981' : '#f87171'};">Max 10.0%</span>
+                    </div>
+                    <div style="font-size: 17px; font-weight: 800; color: ${lastReg28Data?.isSingleStockCompliant ? '#fff' : '#f87171'}; margin-bottom: 6px;">
+                        ${topHolding ? topHolding.totalWeight.toFixed(1) : 0}%
+                    </div>
+                    <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; position: relative;">
+                        <div style="width: ${Math.min(100, (((topHolding?.totalWeight || 0)) / 10) * 100)}%; height: 100%; background: ${lastReg28Data?.isSingleStockCompliant ? 'linear-gradient(90deg, #38bdf8, #00f2fe)' : '#ef4444'}; border-radius: 3px;"></div>
+                    </div>
+                    <div style="font-size: 9.5px; color: var(--text-muted); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${topHolding?.name}">
+                        ${topHolding ? topHolding.name : 'None'}
+                    </div>
+                </div>
+
+            </div>
+
+            ${(lastReg28Data?.singleStockBreaches || []).length > 0 ? `
+                <div style="padding: 8px 12px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: 6px; font-size: 10.5px; color: #f87171; display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                    <i data-lucide="alert-circle" style="width: 13px; height: 13px; flex-shrink: 0;"></i>
+                    <span><strong>Single-Stock Limit Advisory:</strong> ${lastReg28Data.singleStockBreaches.map(b => `${b.name} (${b.totalWeight.toFixed(1)}%)`).join(', ')} exceed the standard 10.0% statutory concentration cap.</span>
+                </div>
+            ` : ''}
+
+            <div style="font-size: 10px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                <span><strong>Statutory Authority:</strong> Pension Funds Act (Act No. 24 of 1956) Regulation 28; FSCA Notice 1 of 2022.</span>
+                <span style="font-style: italic;">Discretionary and TFSA portfolios are legally exempt from Regulation 28 limits.</span>
             </div>
         </div>
 
@@ -430,6 +618,63 @@ export function renderXrayView() {
 
 let lastSortedHoldings = [];
 let lastPortfolioTitle = "";
+let lastReg28Data = null;
+let lastAllocations = {};
+let lastSectorMap = {};
+let lastGeoMap = {};
+let lastAssetClassMap = {};
+
+/**
+ * Exports comprehensive X-Ray look-through audit data and Regulation 28 breakdown in standard RFC 4180 CSV format
+ */
+export function exportXrayAuditCsv(portfolioTitle, allocations, lookThroughData, reg28Data) {
+    const { sortedHoldings = [], sectorMap = {}, geoMap = {}, assetClassMap = {} } = lookThroughData || {};
+    const reg = reg28Data || {};
+
+    const rows = [
+        ["JSE ETF Portfolio X-Ray Audit Dossier"],
+        ["Portfolio", `"${(portfolioTitle || 'Custom Strategy').replace(/"/g, '""')}"`],
+        ["Generated At", new Date().toISOString()],
+        [],
+        ["--- REGULATION 28 STATUTORY AUDIT ---"],
+        ["Overall Status", reg.isCompliant ? "COMPLIANT" : "NON-COMPLIANT"],
+        ["Offshore Foreign Assets", `${reg.foreignPct || 0}%`, "Limit: 45.0%", (reg.foreignPct || 0) <= 45 ? "PASS" : "BREACH"],
+        ["Total Equity Exposure", `${reg.equityPct || 0}%`, "Limit: 75.0%", (reg.equityPct || 0) <= 75 ? "PASS" : "BREACH"],
+        ["Property Exposure", `${reg.propertyPct || 0}%`, "Limit: 25.0%", (reg.propertyPct || 0) <= 25 ? "PASS" : "BREACH"],
+        ["Commodity Exposure", `${reg.commodityPct || 0}%`, "Limit: 10.0%", (reg.commodityPct || 0) <= 10 ? "PASS" : "BREACH"],
+        ["Single-Stock Concentration", reg.isSingleStockCompliant ? "PASS (All <= 10%)" : "BREACH (> 10%)"],
+        [],
+        ["--- CONSTITUENT ETF ALLOCATIONS ---"],
+        ["ETF Ticker", "Allocated Weight %"],
+        ...Object.entries(allocations || {}).map(([t, w]) => [t, `${w}%`]),
+        [],
+        ["--- TOP AGGREGATED LOOK-THROUGH HOLDINGS ---"],
+        ["Rank", "Security Name", "Effective Weight %", "Contributing Source ETFs"],
+        ...sortedHoldings.slice(0, 30).map((h, i) => [
+            i + 1,
+            `"${(h.name || '').replace(/"/g, '""')}"`,
+            `${h.totalWeight.toFixed(2)}%`,
+            `"${(h.sources || []).map(s => `${s.ticker} (${s.contrib.toFixed(1)}%)`).join("; ")}"`
+        ]),
+        [],
+        ["--- SECTOR EXPOSURE ---"],
+        ...Object.entries(sectorMap).map(([s, w]) => [`"${s}"`, `${w.toFixed(1)}%`]),
+        [],
+        ["--- GEOGRAPHIC ALLOCATION ---"],
+        ...Object.entries(geoMap).map(([g, w]) => [`"${g}"`, `${w.toFixed(1)}%`])
+    ];
+
+    const csvContent = rows.map(r => r.join(",")).join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Portfolio_XRay_Audit_${(portfolioTitle || 'Strategy').replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
 
 function attachXrayEventListeners(allocations = {}) {
     // Flagship Analyse Portfolio One-Click Modal
@@ -460,8 +705,30 @@ function attachXrayEventListeners(allocations = {}) {
     const builderBtn = document.getElementById("btn-xray-goto-builder");
     if (builderBtn) {
         builderBtn.addEventListener("click", () => {
-            const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
-            if (builderTab) builderTab.click();
+            state.customAllocations = { ...allocations };
+            saveCustomAllocations();
+            if (typeof window.switchTabTo === "function") {
+                window.switchTabTo("portfolios");
+            } else {
+                const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
+                if (builderTab) builderTab.click();
+                else window.location.href = "portfolios.html?tab=custom";
+            }
+        });
+    }
+
+    // Send to Optimizer
+    const optBtn = document.getElementById("btn-xray-goto-optimizer");
+    if (optBtn) {
+        optBtn.addEventListener("click", () => {
+            const candidateTickers = Object.keys(allocations).join(",");
+            const isReg28 = lastReg28Data?.isCompliant ? "true" : "false";
+            if (typeof window.switchTabTo === "function") {
+                window.switchTabTo("optimizer");
+                if (window.initOptimizerModule) window.initOptimizerModule();
+            } else {
+                window.location.href = `optimizer.html?candidates=${candidateTickers}&reg28=${isReg28}`;
+            }
         });
     }
 
@@ -469,8 +736,23 @@ function attachXrayEventListeners(allocations = {}) {
     const overlapBtn = document.getElementById("btn-xray-goto-overlap");
     if (overlapBtn) {
         overlapBtn.addEventListener("click", () => {
-            const overlapTab = document.querySelector('.nav-tab[data-tab="overlap"]');
-            if (overlapTab) overlapTab.click();
+            const activeTickers = Object.keys(allocations).slice(0, 5);
+            if (window.setOverlapTickers) window.setOverlapTickers(activeTickers);
+            if (typeof window.switchTabTo === "function") {
+                window.switchTabTo("overlap");
+            } else {
+                const overlapTab = document.querySelector('.nav-tab[data-tab="overlap"]');
+                if (overlapTab) overlapTab.click();
+                else window.location.href = `overlap.html?tickers=${activeTickers.join(",")}`;
+            }
+        });
+    }
+
+    // Export CSV
+    const exportCsvBtn = document.getElementById("btn-xray-export-csv");
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener("click", () => {
+            exportXrayAuditCsv(lastPortfolioTitle, lastAllocations, { sortedHoldings: lastSortedHoldings, sectorMap: lastSectorMap, geoMap: lastGeoMap, assetClassMap: lastAssetClassMap }, lastReg28Data);
         });
     }
 
@@ -665,3 +947,4 @@ window.renderXrayView = renderXrayView;
 window.initXrayModule = initXrayModule;
 window.setXrayPortfolio = setXrayPortfolio;
 window.openHoldingInspector = openHoldingInspector;
+window.exportXrayAuditCsv = exportXrayAuditCsv;

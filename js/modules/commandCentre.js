@@ -928,6 +928,7 @@ window.openHealthScoreModal = function() {
         window.openHelpDrawer("health-score");
     }
 };
+window.openHealthModal = window.openHealthScoreModal;
 
 // Global modal trigger for Stress Test
 window.openStressTestModal = function(customAlloc = null) {

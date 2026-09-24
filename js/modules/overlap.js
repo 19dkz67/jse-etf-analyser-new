@@ -46,6 +46,16 @@ let highlightedGraphNode = null;
  * Initializes the Overlap & Exposure module
  */
 export function initOverlapModule() {
+    if (typeof window !== "undefined" && window.location.search) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tickersParam = urlParams.get("tickers");
+        if (tickersParam) {
+            const parsed = tickersParam.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+            if (parsed.length > 0) {
+                selectedOverlapTickers = parsed.slice(0, 6);
+            }
+        }
+    }
     renderOverlapView();
 }
 
@@ -87,6 +97,125 @@ export function calculatePairwiseOverlap(etfA, etfB) {
     });
 
     return Math.min(100, sharedOverlap);
+}
+
+/**
+ * Calculates fee redundancy and consolidation recommendations across pairs with >= 25% overlap
+ */
+export function calculateFeeRedundancy(activeEtfs) {
+    if (!activeEtfs || activeEtfs.length < 2) return [];
+
+    const redundantPairs = [];
+    for (let i = 0; i < activeEtfs.length; i++) {
+        for (let j = i + 1; j < activeEtfs.length; j++) {
+            const etfA = activeEtfs[i];
+            const etfB = activeEtfs[j];
+            const overlap = calculatePairwiseOverlap(etfA, etfB);
+
+            if (overlap >= 25) {
+                const terA = parseFloat(etfA.ter || etfA.fee || 0);
+                const terB = parseFloat(etfB.ter || etfB.fee || 0);
+                const higherEtf = terA >= terB ? etfA : etfB;
+                const lowerEtf = terA >= terB ? etfB : etfA;
+                const higherTer = Math.max(terA, terB);
+                const lowerTer = Math.min(terA, terB);
+                const feeSpreadBps = Math.round((higherTer - lowerTer) * 100);
+
+                // Estimated annual fee drag on R100,000 portfolio split equally (R50k each) on the overlapping portion
+                const overlappingCapital100k = 50000 * (overlap / 100);
+                const annualExcessFeeRands = Math.round(overlappingCapital100k * ((higherTer - lowerTer) / 100));
+
+                let recommendation = "";
+                if (overlap >= 60) {
+                    recommendation = `High redundancy (${overlap.toFixed(0)}%). Consider consolidating into lower-cost ${lowerEtf.ticker} (TER ${lowerTer.toFixed(2)}%) to eliminate duplicate exposure and save ${feeSpreadBps} bps.`;
+                } else if (overlap >= 35) {
+                    recommendation = `Moderate redundancy (${overlap.toFixed(0)}%). Rebalance towards ${lowerEtf.ticker} or evaluate if ${higherEtf.ticker}'s unique holdings (${(100 - overlap).toFixed(0)}%) justify its ${(higherTer - lowerTer).toFixed(2)}% fee premium.`;
+                } else {
+                    recommendation = `Low-to-moderate overlap (${overlap.toFixed(0)}%). Differentiated exposures complement each other well.`;
+                }
+
+                redundantPairs.push({
+                    etfA,
+                    etfB,
+                    overlap,
+                    higherEtf,
+                    lowerEtf,
+                    higherTer,
+                    lowerTer,
+                    feeSpreadBps,
+                    annualExcessFeeRands,
+                    recommendation
+                });
+            }
+        }
+    }
+
+    return redundantPairs.sort((a, b) => b.overlap - a.overlap);
+}
+
+/**
+ * Exports Overlap Analysis, Shared Constituents, and Fee Redundancy Audit to RFC 4180 CSV
+ */
+export function exportOverlapCsv(activeEtfs, constituents, redundantPairs) {
+    if (!activeEtfs || activeEtfs.length === 0) {
+        alert("No ETFs selected to export.");
+        return;
+    }
+
+    const lines = [];
+    const dateStr = new Date().toISOString().split("T")[0];
+
+    lines.push(`"JSE ETF ANALYZER - OVERLAP & HIDDEN EXPOSURE AUDIT"`);
+    lines.push(`"Export Date","${dateStr}"`);
+    lines.push(`"Analyzed Basket","${activeEtfs.map(e => e.ticker).join(", ")}"`);
+    lines.push("");
+
+    // Section 1: Pairwise Overlap Matrix
+    lines.push(`"SECTION 1: PAIRWISE OVERLAP MATRIX (%)"`);
+    const headerCols = ['"ETF"'].concat(activeEtfs.map(e => `"${e.ticker}"`));
+    lines.push(headerCols.join(","));
+    activeEtfs.forEach(etfA => {
+        const row = [`"${etfA.ticker}"`];
+        activeEtfs.forEach(etfB => {
+            if (etfA.ticker === etfB.ticker) {
+                row.push('"100.0%"');
+            } else {
+                row.push(`"${calculatePairwiseOverlap(etfA, etfB).toFixed(1)}%"`);
+            }
+        });
+        lines.push(row.join(","));
+    });
+    lines.push("");
+
+    // Section 2: Duplicated Constituent Holdings
+    lines.push(`"SECTION 2: SHARED & DUPLICATED CONSTITUENTS"`);
+    lines.push(`"Constituent Name","Duplicated Across","Combined Effective Exposure (%)","Contributing Funds"`);
+    const sharedConstituents = constituents || aggregateSharedConstituents(activeEtfs);
+    sharedConstituents.forEach(c => {
+        const fundsStr = Object.entries(c.etfWeights).map(([t, w]) => `${t}: ${w.toFixed(1)}%`).join(" | ");
+        lines.push(`"${c.name.replace(/"/g, '""')}","${c.count} ETFs","${c.combinedExposurePct}%","${fundsStr}"`);
+    });
+    lines.push("");
+
+    // Section 3: Fee Redundancy Audit
+    lines.push(`"SECTION 3: FEE REDUNDANCY & COST EFFICIENCY AUDIT"`);
+    lines.push(`"ETF Pair","Overlap (%)","Higher TER ETF","Lower TER ETF","TER Spread (bps)","Est. Annual Excess Drag (per R100k)","Consolidation Recommendation"`);
+    const feePairs = redundantPairs || calculateFeeRedundancy(activeEtfs);
+    if (feePairs.length === 0) {
+        lines.push(`"None","0.0%","N/A","N/A","0 bps","R0","No redundant overlap >= 25% detected"`);
+    } else {
+        feePairs.forEach(p => {
+            lines.push(`"${p.etfA.ticker} vs ${p.etfB.ticker}","${p.overlap.toFixed(1)}%","${p.higherEtf.ticker} (${p.higherTer.toFixed(2)}%)","${p.lowerEtf.ticker} (${p.lowerTer.toFixed(2)}%)","${p.feeSpreadBps} bps","R${p.annualExcessFeeRands}","${p.recommendation.replace(/"/g, '""')}"`);
+        });
+    }
+
+    const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(lines.join("\r\n"));
+    const downloadAnchor = document.createElement("a");
+    downloadAnchor.setAttribute("href", csvContent);
+    downloadAnchor.setAttribute("download", `JSE_ETF_Overlap_Audit_${activeEtfs.map(e => e.ticker).join("-")}_${dateStr}.csv`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
 }
 
 /**
@@ -295,22 +424,80 @@ export function renderOverlapView() {
     const constituents = aggregateSharedConstituents(activeEtfs);
     const duplicatedConstituents = constituents.filter(c => c.isDuplicated);
 
+    // Fee Redundancy Audit
+    const redundantPairs = calculateFeeRedundancy(activeEtfs);
+    const feeRedundancyHtml = `
+        <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 20px; border-left: 3px solid ${redundantPairs.length > 0 ? '#f59e0b' : '#34d399'};">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: ${redundantPairs.length > 0 ? '#f59e0b' : '#34d399'}; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="${redundantPairs.length > 0 ? 'scale' : 'check-circle'}" style="width: 14px; height: 14px;"></i> Fee Redundancy &amp; Cost Efficiency Analysis
+                </h4>
+                <span style="font-size: 10.5px; color: var(--text-muted);">${redundantPairs.length} Overlapping Pair(s) with &ge; 25% Intersection</span>
+            </div>
+
+            ${redundantPairs.length === 0 ? `
+                <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 11.5px;">
+                    <i data-lucide="shield-check" style="width: 28px; height: 28px; color: #34d399; margin-bottom: 6px;"></i>
+                    <p style="margin: 0; color: #34d399; font-weight: 600;">Zero Redundant Fee Drag Detected</p>
+                    <p style="margin: 4px 0 0 0; font-size: 10.5px;">No selected ETF pairs exhibit &ge; 25% constituent overlap. Your active basket maintains clean exposure demarcation without paying double management fees for identical holdings.</p>
+                </div>
+            ` : `
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    ${redundantPairs.map(p => `
+                        <div style="padding: 12px 14px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+                            <div style="flex: 1; min-width: 260px;">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                                    <span style="font-weight: 800; color: #fff; font-size: 13px;">${p.etfA.ticker} &harr; ${p.etfB.ticker}</span>
+                                    <span class="badge" style="background: ${p.overlap > 50 ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)'}; color: ${p.overlap > 50 ? '#ef4444' : '#f59e0b'}; border: 1px solid ${p.overlap > 50 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.3)'}; font-size: 10px; font-weight: 700;">
+                                        ${p.overlap.toFixed(1)}% Overlap
+                                    </span>
+                                </div>
+                                <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 6px;">
+                                    ${p.recommendation}
+                                </div>
+                                <div style="display: flex; gap: 8px; font-size: 10.5px;">
+                                    <span style="color: var(--text-muted);">${p.lowerEtf.ticker} TER: <strong style="color: #34d399;">${p.lowerTer.toFixed(2)}%</strong></span>
+                                    <span style="color: var(--text-muted);">&bull;</span>
+                                    <span style="color: var(--text-muted);">${p.higherEtf.ticker} TER: <strong style="color: #f87171;">${p.higherTer.toFixed(2)}%</strong></span>
+                                </div>
+                            </div>
+                            <div style="text-align: right; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                                <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Fee Spread</div>
+                                <div style="font-size: 14px; font-weight: 800; color: ${p.feeSpreadBps > 20 ? '#ef4444' : '#f59e0b'};">${p.feeSpreadBps} bps</div>
+                                <div style="font-size: 9px; color: var(--text-muted); margin-top: 2px;">~R${p.annualExcessFeeRands}/yr drag per R100k</div>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+            `}
+        </div>
+    `;
+
     container.innerHTML = `
         <!-- Header -->
-        <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+        <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div class="panel-title-group">
                 <i data-lucide="layers" class="panel-title-icon" style="color: #d8b4fe;"></i>
                 <div>
                     <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Overlap &amp; Hidden Exposure Intelligence</h2>
-                    <span style="font-size: 11px; color: var(--text-secondary);">Master Section 14 & 15: Pairwise overlap matrix, interactive network graph, and duplicated holdings detection</span>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Master Section 14 &amp; 15: Pairwise overlap matrix, interactive network topology, fee redundancy &amp; duplicated holdings</span>
                 </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <button type="button" id="btn-overlap-load-portfolio" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Load Active Portfolio
                 </button>
+                <button type="button" id="btn-overlap-send-builder" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="wrench" style="width: 12px; height: 12px;"></i> Send to Builder
+                </button>
+                <button type="button" id="btn-overlap-goto-optimizer" style="padding: 6px 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> Optimize Selection
+                </button>
                 <button type="button" id="btn-overlap-goto-xray" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="scan" style="width: 12px; height: 12px;"></i> View Full X-Ray
+                </button>
+                <button type="button" id="btn-overlap-export-csv" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Overlap CSV
                 </button>
             </div>
         </div>
@@ -366,6 +553,9 @@ export function renderOverlapView() {
                 </table>
             </div>
         `}
+
+        <!-- Fee Redundancy & Cost Efficiency Analysis Card -->
+        ${feeRedundancyHtml}
 
         <!-- Duplicated Holdings Warning Box -->
         <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 20px;">
@@ -548,12 +738,63 @@ function attachOverlapEventListeners() {
         });
     }
 
+    // Send to Builder
+    const sendBuilderBtn = document.getElementById("btn-overlap-send-builder");
+    if (sendBuilderBtn) {
+        sendBuilderBtn.addEventListener("click", () => {
+            if (selectedOverlapTickers.length === 0) return;
+            const equalWeight = Math.round(100 / selectedOverlapTickers.length);
+            const newAlloc = {};
+            selectedOverlapTickers.forEach(t => { newAlloc[t] = equalWeight; });
+            saveCustomAllocations(newAlloc);
+            if (window.switchTabTo) {
+                window.switchTabTo("builder");
+            } else {
+                const tab = document.querySelector('.nav-tab[data-tab="builder"]');
+                if (tab) tab.click();
+                else window.location.assign("portfolios.html?tab=custom");
+            }
+        });
+    }
+
+    // Goto Optimizer
+    const gotoOptBtn = document.getElementById("btn-overlap-goto-optimizer");
+    if (gotoOptBtn) {
+        gotoOptBtn.addEventListener("click", () => {
+            if (selectedOverlapTickers.length === 0) return;
+            const tickersStr = selectedOverlapTickers.join(",");
+            if (window.switchTabTo) {
+                window.switchTabTo("optimizer");
+            } else {
+                window.location.assign(`optimizer.html?candidates=${tickersStr}`);
+            }
+        });
+    }
+
     // Goto X-Ray
     const gotoXrayBtn = document.getElementById("btn-overlap-goto-xray");
     if (gotoXrayBtn) {
         gotoXrayBtn.addEventListener("click", () => {
-            const xrayTab = document.querySelector('.nav-tab[data-tab="xray"]');
-            if (xrayTab) xrayTab.click();
+            const tickersStr = selectedOverlapTickers.join(",");
+            if (window.switchTabTo) {
+                window.switchTabTo("xray");
+            } else {
+                const xrayTab = document.querySelector('.nav-tab[data-tab="xray"]');
+                if (xrayTab) xrayTab.click();
+                else window.location.assign(`xray.html?tickers=${tickersStr}`);
+            }
+        });
+    }
+
+    // Export CSV
+    const exportCsvBtn = document.getElementById("btn-overlap-export-csv");
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener("click", () => {
+            const allEtfs = window.etfs || [];
+            const activeEtfs = selectedOverlapTickers.map(t => allEtfs.find(e => e.ticker === t)).filter(Boolean);
+            const constituents = aggregateSharedConstituents(activeEtfs);
+            const redundantPairs = calculateFeeRedundancy(activeEtfs);
+            exportOverlapCsv(activeEtfs, constituents, redundantPairs);
         });
     }
 
@@ -577,4 +818,6 @@ if (typeof window !== "undefined") {
     window.setOverlapTickers = setOverlapTickers;
     window.calculatePairwiseOverlap = calculatePairwiseOverlap;
     window.aggregateSharedConstituents = aggregateSharedConstituents;
+    window.calculateFeeRedundancy = calculateFeeRedundancy;
+    window.exportOverlapCsv = exportOverlapCsv;
 }

@@ -8,6 +8,9 @@ import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
 import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
 import { calculateEtfQualityScore } from "./etfQualityScore.js";
+import { calculateTrueCostOfOwnership } from "./costAnalyser.js";
+import { renderEtfDnaComponentHtml } from "./etfDna.js";
+import { openSingleEtfTearSheetModal } from "./portfolioReport.js";
 
 // Canonical Sector / Geographic mapping heuristics for JSE ETFs
 const SECTOR_MAPPINGS = {
@@ -29,9 +32,14 @@ const GEO_MAPPINGS = {
 let activeAnalyticsTicker = "STX40";
 
 /**
- * Initializes the ETF Analytics module
+ * Initializes the ETF Analytics module with URL query param deep linking
  */
 export function initAnalyticsModule() {
+    if (typeof window !== "undefined" && window.location && window.location.search) {
+        const params = new URLSearchParams(window.location.search);
+        const t = params.get("ticker");
+        if (t) activeAnalyticsTicker = t.toUpperCase().trim();
+    }
     renderAnalyticsView();
 }
 
@@ -182,21 +190,27 @@ export function renderAnalyticsView() {
                             ${r1m >= 0 ? '+' : ''}${r1m.toFixed(2)}% (1-Mo Trailing)
                         </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
                         <button type="button" id="btn-analytics-toggle-watchlist" style="padding: 6px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="star" style="width: 12px; height: 12px; ${typeof window.isTickerInWatchlist === 'function' && window.isTickerInWatchlist(etf.ticker) ? 'fill: #f59e0b;' : ''}"></i> ${typeof window.isTickerInWatchlist === 'function' && window.isTickerInWatchlist(etf.ticker) ? 'In Watchlist' : 'Add to Watchlist'}
                         </button>
-                        <button type="button" id="btn-analytics-save-analysis" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="bookmark" style="width: 12px; height: 12px;"></i> Save Analysis
-                        </button>
-                        <button type="button" id="btn-analytics-add-compare" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="arrow-left-right" style="width: 12px; height: 12px;"></i> Add to Compare
-                        </button>
-                        <button type="button" id="btn-analytics-add-builder" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <button type="button" id="btn-analytics-add-builder" style="padding: 6px 12px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Add ETF to Custom Portfolio Builder">
                             <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> + To Portfolio
                         </button>
-                        <button type="button" id="btn-analytics-goto-overlap" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Analyse Overlap
+                        <button type="button" id="btn-analytics-add-compare" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Compare ETF side-by-side with peers">
+                            <i data-lucide="arrow-left-right" style="width: 12px; height: 12px;"></i> Compare
+                        </button>
+                        <button type="button" id="btn-analytics-goto-optimizer" style="padding: 6px 12px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); color: #38bdf8; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send ETF to Portfolio Optimizer">
+                            <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Optimize
+                        </button>
+                        <button type="button" id="btn-analytics-goto-overlap" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Inspect holdings overlap with core market ETFs">
+                            <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Overlap
+                        </button>
+                        <button type="button" id="btn-analytics-open-tearsheet" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Generate Print / PDF Institutional Tear Sheet">
+                            <i data-lucide="printer" style="width: 12px; height: 12px; color: var(--accent);"></i> Tear Sheet
+                        </button>
+                        <button type="button" id="btn-analytics-export-csv" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Download complete fundamental data and look-through as CSV">
+                            <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export CSV
                         </button>
                     </div>
                 </div>
@@ -314,7 +328,168 @@ export function renderAnalyticsView() {
             </div>
         </div>
 
-        <!-- 4. Performance & Risk Matrix Grid -->
+        <!-- 4. True Cost of Ownership & Compounding Fee Drag Card (Master Spec Section 11) -->
+        ${(() => {
+            const tcoResult = calculateTrueCostOfOwnership({
+                initialInvestment: 100000,
+                monthlyContribution: 2500,
+                terPct: ter > 0.05 ? ter / 100 : ter,
+                expectedGrossReturn: 0.10,
+                trackingDifferencePct: -0.0015
+            });
+            const tcoProjections = tcoResult?.projections || [];
+            return `
+                <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 16px; border-left: 3px solid #10b981; background: linear-gradient(135deg, rgba(16,185,129,0.04), rgba(0,242,254,0.02));">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: #10b981; display: flex; align-items: center; gap: 6px;">
+                                <i data-lucide="calculator" style="width: 14px; height: 14px;"></i> True Cost of Ownership & Compounding Drag
+                            </h4>
+                            <span style="font-size: 11px; color: var(--text-secondary);">R100,000 lump sum + R2,500/month compounding at 10.0% nominal return net of TER (${ter.toFixed(2)}%)</span>
+                        </div>
+                        <span class="badge" style="background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3); font-size: 10px; font-weight: 700;">
+                            TIC: ~${(ter + 0.08).toFixed(2)}% p.a.
+                        </span>
+                    </div>
+
+                    <!-- Cost Metrics Row -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px;">
+                        <div style="background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+                            <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Management Fee (TER)</div>
+                            <div style="font-size: 14px; font-weight: 800; color: #fff; margin-top: 2px;">${ter.toFixed(2)}%</div>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+                            <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Transaction Cost (TC Est)</div>
+                            <div style="font-size: 14px; font-weight: 800; color: var(--accent); margin-top: 2px;">0.08%</div>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+                            <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Total Investment Cost (TIC)</div>
+                            <div style="font-size: 14px; font-weight: 800; color: #34d399; margin-top: 2px;">${(ter + 0.08).toFixed(2)}%</div>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+                            <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Tracking Difference Drag</div>
+                            <div style="font-size: 14px; font-weight: 800; color: #f59e0b; margin-top: 2px;">-0.15%</div>
+                        </div>
+                    </div>
+
+                    <!-- Deterministic Horizon Projections Table -->
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 9.5px; text-transform: uppercase;">
+                                    <th style="padding: 6px 8px; text-align: left;">Horizon</th>
+                                    <th style="padding: 6px 8px; text-align: right;">Total Invested</th>
+                                    <th style="padding: 6px 8px; text-align: right;">Gross Value (0% Fee)</th>
+                                    <th style="padding: 6px 8px; text-align: right;">Net Value After Fees</th>
+                                    <th style="padding: 6px 8px; text-align: right; color: #f87171;">Fees Surrendered</th>
+                                    <th style="padding: 6px 8px; text-align: right;">Drag %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tcoProjections.map(p => `
+                                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">
+                                        <td style="padding: 8px; font-weight: 700; color: var(--text-primary);">${p.years} Year${p.years > 1 ? 's' : ''}</td>
+                                        <td style="padding: 8px; text-align: right; color: var(--text-secondary);">R ${Math.round(p.totalDeposited || (100000 + p.years * 30000)).toLocaleString()}</td>
+                                        <td style="padding: 8px; text-align: right; color: var(--text-muted);">R ${Math.round(p.grossCapital || 0).toLocaleString()}</td>
+                                        <td style="padding: 8px; text-align: right; font-weight: 800; color: #10b981;">R ${Math.round(p.netCapital || 0).toLocaleString()}</td>
+                                        <td style="padding: 8px; text-align: right; font-weight: 700; color: #ef4444;">- R ${Math.round(p.feeDragZar || (p.grossCapital - p.netCapital)).toLocaleString()}</td>
+                                        <td style="padding: 8px; text-align: right; color: #f59e0b; font-weight: 700;">${(p.dragPct || (((p.grossCapital - p.netCapital) / p.grossCapital) * 100)).toFixed(1)}%</td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        })()}
+
+        <!-- 5. Structure, Liquidity & Regulation 28 Statutory Eligibility Card -->
+        ${(() => {
+            const isOffshore = etf.assetClass === "Global Equity" || (etf.name && etf.name.toLowerCase().includes("world")) || (etf.name && etf.name.toLowerCase().includes("s&p"));
+            const isProperty = etf.assetClass === "Real Estate";
+            const isFixedIncome = etf.assetClass === "Fixed Income";
+            const isCommodity = etf.assetClass === "Commodities";
+            
+            let reg28Classification = "Domestic Equity (Subject to 75.0% Overall Equity Cap)";
+            let reg28StatusBadge = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:10px; font-weight:700;">Reg 28 Eligible</span>`;
+            let reg28Detail = "Permitted in South African pension and retirement annuity portfolios within statutory 75% equity limits.";
+            if (isOffshore) {
+                reg28Classification = "Offshore Asset (Subject to 45.0% Foreign Cap)";
+                reg28StatusBadge = `<span class="badge" style="background:rgba(245,158,11,0.12); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); font-size:10px; font-weight:700;">Counts to 45% Offshore</span>`;
+                reg28Detail = "Classified as foreign exposure under SARB circulars; limited to 45.0% aggregate weighting in retirement funds.";
+            } else if (isProperty) {
+                reg28Classification = "Property Asset (Subject to 25.0% Real Estate Cap)";
+                reg28StatusBadge = `<span class="badge" style="background:rgba(168,85,247,0.12); color:#c084fc; border:1px solid rgba(168,85,247,0.3); font-size:10px; font-weight:700;">Reg 28 Property (25% Cap)</span>`;
+                reg28Detail = "Classified under Section 2(c) Real Estate; maximum permissible aggregate allocation is 25.0%.";
+            } else if (isCommodity) {
+                reg28Classification = "Commodity (Subject to 10.0% Ceiling)";
+                reg28StatusBadge = `<span class="badge" style="background:rgba(234,179,8,0.12); color:#eab308; border:1px solid rgba(234,179,8,0.3); font-size:10px; font-weight:700;">Reg 28 Commodity (10% Cap)</span>`;
+                reg28Detail = "Physical custody commodities (e.g. GLD Krugerrand custodian); maximum permissible allocation is 10.0%.";
+            } else if (isFixedIncome) {
+                reg28Classification = "Fixed Interest & Government Debt (Eligible)";
+                reg28StatusBadge = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:10px; font-weight:700;">Reg 28 Core Defensive</span>`;
+                reg28Detail = "RSA Sovereign Bonds and high-grade corporate debt; optimal capital-preservation anchor for pension compliance.";
+            }
+
+            return `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                    <!-- Structure & Execution Details -->
+                    <div class="glass-box" style="padding: 16px; border-radius: 10px;">
+                        <h4 style="margin: 0 0 12px 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                            <i data-lucide="landmark" style="width: 13px; height: 13px;"></i> Structure & Execution Specifications
+                        </h4>
+                        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 11px;">
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
+                                <span style="color: var(--text-muted);">Primary Listing</span>
+                                <strong style="color: #fff;">Johannesburg Stock Exchange (JSE)</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
+                                <span style="color: var(--text-muted);">Trading Currency</span>
+                                <strong style="color: var(--accent);">ZAR (South African Rand)</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
+                                <span style="color: var(--text-muted);">Replication Method</span>
+                                <strong style="color: #34d399;">Physical Full Replication</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
+                                <span style="color: var(--text-muted);">Dividend Schedule</span>
+                                <strong style="color: #d8b4fe;">${etf.payoutFrequency || 'Quarterly (20% DWT at source)'}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: var(--text-muted);">Inception Date</span>
+                                <strong style="color: var(--text-secondary);">${etf.inceptionDate || 'Historical Issue'}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Regulation 28 Statutory Suitability -->
+                    <div class="glass-box" style="padding: 16px; border-radius: 10px; border-left: 3px solid ${isOffshore ? '#f59e0b' : '#10b981'};">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                            <h4 style="margin: 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; color: ${isOffshore ? '#f59e0b' : '#10b981'}; display: flex; align-items: center; gap: 6px;">
+                                <i data-lucide="shield-check" style="width: 13px; height: 13px;"></i> Regulation 28 Classification
+                            </h4>
+                            ${reg28StatusBadge}
+                        </div>
+                        <div style="font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 6px;">
+                            ${reg28Classification}
+                        </div>
+                        <p style="margin: 0 0 10px 0; font-size: 11px; color: var(--text-muted); line-height: 1.4;">
+                            ${reg28Detail}
+                        </p>
+                        <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 6px; font-size: 10px; color: var(--text-secondary);">
+                            <strong>Statutory Authority:</strong> Pension Funds Act (Act No. 24 of 1956) as amended by FSCA Notice 1 of 2022.
+                        </div>
+                    </div>
+                </div>
+            `;
+        })()}
+
+        <!-- 6. 7-Axis ETF DNA Profile (Master Spec Section 8) -->
+        <div style="margin-bottom: 16px;">
+            ${renderEtfDnaComponentHtml(etf, "bipolar")}
+        </div>
+
+        <!-- 7. Performance & Risk Matrix Grid -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px;">
             
             <!-- Trailing Performance Table -->
@@ -386,8 +561,8 @@ export function renderAnalyticsView() {
             </div>
         </div>
 
-        <!-- 5. Structured Analytical Summary Card -->
-        <div class="glass-box" style="padding: 18px; border-radius: 10px; border-left: 3px solid #00f2fe; background: rgba(0, 242, 254, 0.02);">
+        <!-- 8. Structured Analytical Summary Card -->
+        <div class="glass-box" style="padding: 18px; border-radius: 10px; border-left: 3px solid #00f2fe; background: rgba(0, 242, 254, 0.02); margin-bottom: 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <h4 style="margin: 0; font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Structured Investment Insights
@@ -428,6 +603,52 @@ export function renderAnalyticsView() {
     attachAnalyticsEventListeners(etf);
 }
 
+/**
+ * Downloads comprehensive single ETF tear sheet data in standard RFC 4180 CSV format
+ */
+export function exportEtfTearSheetCsv(etf) {
+    if (!etf) return;
+    const qScore = calculateEtfQualityScore(etf);
+    const price = parseFloat(etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 70.0));
+    const ter = parseFloat(etf.ter || 0);
+    const yld = parseFloat(etf.yield || 0);
+    const r1y = parseFloat(etf.r250 || 0);
+    const vol = parseFloat(etf.volatility || 16.4);
+    const sharpe = parseFloat(etf.sharpe || 0.95);
+    const maxDd = parseFloat(etf.maxDrawdown || -18.5);
+
+    const rows = [
+        ["Field", "Value"],
+        ["Ticker", etf.ticker],
+        ["Name", `"${(etf.name || '').replace(/"/g, '""')}"`],
+        ["Issuer", `"${(etf.issuer || '').replace(/"/g, '""')}"`],
+        ["Asset Class", etf.assetClass || "Equity"],
+        ["Market Price (ZAR)", `R ${price.toFixed(2)}`],
+        ["Total Expense Ratio (TER)", `${ter.toFixed(2)}%`],
+        ["Distribution Yield", `${yld.toFixed(2)}%`],
+        ["1-Year Trailing Return", `${r1y.toFixed(2)}%`],
+        ["Annualised Volatility", `${vol.toFixed(2)}%`],
+        ["Sharpe Ratio (SARB 7.5% Rf)", sharpe.toFixed(2)],
+        ["Max Historical Drawdown", `${maxDd.toFixed(2)}%`],
+        ["Quality Score", `${qScore.total}/100 (${qScore.grade}, ${qScore.tier})`],
+        ["Regulation 28 Classification", etf.assetClass === "Global Equity" ? "Offshore Asset (45% Limit)" : "Domestic Asset (Eligible)"],
+        [],
+        ["Top Holdings Look-Through", "Weight %"],
+        ...(etf.holdings || []).slice(0, 15).map(h => [`"${(h.name || '').replace(/"/g, '""')}"`, `${parseFloat(h.weight || 0).toFixed(2)}%`])
+    ];
+
+    const csvContent = rows.map(r => r.join(",")).join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${etf.ticker}_Institutional_Tear_Sheet_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
 function attachAnalyticsEventListeners(etf) {
     // Dropdown change
     const selectEl = document.getElementById("analytics-ticker-select");
@@ -457,7 +678,7 @@ function attachAnalyticsEventListeners(etf) {
                     `${etf.ticker} Quantitative Deep Dive`,
                     'analytics',
                     { ticker: etf.ticker, name: etf.name, assetClass: etf.assetClass },
-                    { price, ter, vol, sharpe, sortino, r1y, rYtd }
+                    { price: etf.price, ter: etf.ter, vol: etf.volatility, sharpe: etf.sharpe, r1y: etf.r250 }
                 );
             }
         });
@@ -481,9 +702,13 @@ function attachAnalyticsEventListeners(etf) {
             if (window.updateComparisonChips) window.updateComparisonChips();
             if (window.drawComparisonChart) window.drawComparisonChart();
             
-            // Switch to Compare tab
-            const compTab = document.querySelector('.nav-tab[data-tab="compare"]');
-            if (compTab) compTab.click();
+            if (typeof window.switchTabTo === "function") {
+                window.switchTabTo("compare");
+            } else {
+                const compTab = document.querySelector('.nav-tab[data-tab="compare"]');
+                if (compTab) compTab.click();
+                else window.location.href = `compare.html?etf1=${etf.ticker}`;
+            }
         });
     }
 
@@ -498,8 +723,25 @@ function attachAnalyticsEventListeners(etf) {
             window.customAllocations = { ...state.customAllocations };
             saveCustomAllocations();
             
-            const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
-            if (builderTab) builderTab.click();
+            if (typeof window.switchTabTo === "function") {
+                window.switchTabTo("portfolios");
+            } else {
+                const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
+                if (builderTab) builderTab.click();
+                else window.location.href = "portfolios.html?tab=custom";
+            }
+        });
+    }
+
+    // Send to Optimizer
+    const optBtn = document.getElementById("btn-analytics-goto-optimizer");
+    if (optBtn) {
+        optBtn.addEventListener("click", () => {
+            if (typeof window.switchTabTo === "function") {
+                window.switchTabTo("optimizer");
+            } else {
+                window.location.href = `optimizer.html?candidates=${etf.ticker}`;
+            }
         });
     }
 
@@ -507,12 +749,34 @@ function attachAnalyticsEventListeners(etf) {
     const overlapBtn = document.getElementById("btn-analytics-goto-overlap");
     if (overlapBtn) {
         overlapBtn.addEventListener("click", () => {
-            if (!window.selectedEtfs) window.selectedEtfs = [];
-            if (!window.selectedEtfs.includes(etf.ticker)) {
-                window.selectedEtfs.push(etf.ticker);
+            if (window.setOverlapTickers) {
+                window.setOverlapTickers([etf.ticker, "STX40"]);
             }
-            const overlapTab = document.querySelector('.nav-tab[data-tab="overlap"]');
-            if (overlapTab) overlapTab.click();
+            if (typeof window.switchTabTo === "function") {
+                window.switchTabTo("overlap");
+            } else {
+                const overlapTab = document.querySelector('.nav-tab[data-tab="overlap"]');
+                if (overlapTab) overlapTab.click();
+                else window.location.href = `overlap.html?tickers=${etf.ticker},STX40`;
+            }
+        });
+    }
+
+    // Print / PDF Tear Sheet Modal
+    const tearSheetBtn = document.getElementById("btn-analytics-open-tearsheet");
+    if (tearSheetBtn) {
+        tearSheetBtn.addEventListener("click", () => {
+            if (window.openSingleEtfTearSheetModal) {
+                window.openSingleEtfTearSheetModal(etf.ticker);
+            }
+        });
+    }
+
+    // Export Tear Sheet CSV
+    const exportCsvBtn = document.getElementById("btn-analytics-export-csv");
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener("click", () => {
+            exportEtfTearSheetCsv(etf);
         });
     }
 }
@@ -521,6 +785,7 @@ function attachAnalyticsEventListeners(etf) {
 window.renderAnalyticsView = renderAnalyticsView;
 window.initAnalyticsModule = initAnalyticsModule;
 window.selectAnalyticsTicker = selectAnalyticsTicker;
+window.exportEtfTearSheetCsv = exportEtfTearSheetCsv;
 
 /**
  * Global "Why is this metric like this?" Contextual Explanation Drawer
