@@ -1338,11 +1338,15 @@ window.trackerSqlCode = trackerSqlCode;
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
                     if (optimizerPanel) optimizerPanel.classList.remove("hide");
                     
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
-                    setChartExpanded(true);
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
 
                     if (window.renderOptimizerView) window.renderOptimizerView();
                 } else if (targetTab === "tracker") {
@@ -2373,6 +2377,104 @@ window.trackerSqlCode = trackerSqlCode;
             });
         }
 
+        // --- Institutional Workflow Handoffs for Portfolio Builder ---
+        const btnBuilderSendOptimizer = document.getElementById("btn-builder-send-optimizer");
+        if (btnBuilderSendOptimizer) {
+            btnBuilderSendOptimizer.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                const activeTickers = Object.keys(allocs).filter(t => (allocs[t] || 0) > 0);
+                const candidates = activeTickers.length >= 2 ? activeTickers : (Object.keys(allocs).length >= 2 ? Object.keys(allocs) : ["STX40", "STXWDM", "SYG500", "STXDIV", "GLD"]);
+                window.location.href = `optimizer.html?candidates=${encodeURIComponent(candidates.join(","))}`;
+            });
+        }
+
+        const btnBuilderXray = document.getElementById("btn-builder-xray");
+        if (btnBuilderXray) {
+            btnBuilderXray.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                try {
+                    sessionStorage.setItem("jse_xray_custom_allocations", JSON.stringify(allocs));
+                } catch(e) {}
+                window.location.href = "xray.html";
+            });
+        }
+
+        const btnBuilderOverlap = document.getElementById("btn-builder-overlap");
+        if (btnBuilderOverlap) {
+            btnBuilderOverlap.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                const activeTickers = Object.keys(allocs).filter(t => (allocs[t] || 0) > 0);
+                const candidates = activeTickers.length >= 2 ? activeTickers : Object.keys(allocs);
+                if (candidates.length >= 2) {
+                    window.location.href = `overlap.html?tickers=${encodeURIComponent(candidates.join(","))}`;
+                } else {
+                    window.location.href = "overlap.html";
+                }
+            });
+        }
+
+        const btnBuilderExportCsv = document.getElementById("btn-builder-export-csv");
+        if (btnBuilderExportCsv) {
+            btnBuilderExportCsv.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                const tickers = Object.keys(allocs).filter(t => (allocs[t] || 0) > 0);
+                if (tickers.length === 0) {
+                    alert("Portfolio has no allocated assets to export. Add ETFs and slide weights first.");
+                    return;
+                }
+                const allEtfs = window.etfs || [];
+                const timestamp = new Date().toISOString();
+                const totalAlloc = document.getElementById("custom-allocated-val")?.textContent || "100%";
+                const terVal = document.getElementById("custom-ter")?.textContent || "--";
+                const yieldVal = document.getElementById("custom-yield")?.textContent || "--";
+                const retVal = document.getElementById("custom-1y-ret")?.textContent || "--";
+                const reg28Val = document.getElementById("custom-reg28-status")?.textContent?.trim() || "--";
+
+                const isOffshore = (etf) => {
+                    if (!etf) return false;
+                    const ac = (etf.assetClass || "").toLowerCase();
+                    const name = (etf.name || "").toLowerCase();
+                    const ticker = (etf.ticker || "").toUpperCase();
+                    if (ac.includes("global") || ac.includes("international") || ac.includes("world") || ac.includes("us") || ac.includes("offshore")) return true;
+                    if (name.includes("world") || name.includes("msci") || name.includes("s&p") || name.includes("500") || name.includes("global") || name.includes("nasdaq") || name.includes("euro") || name.includes("china")) return true;
+                    if (["STXWDM", "SYG500", "SYG4IR", "GLD", "STXNDQ", "STXEMG", "ETF500", "NFEMOM", "CSP500"].includes(ticker)) return true;
+                    return false;
+                };
+
+                const rows = [
+                    ["JSE ETF Portfolio Builder - Custom Portfolio Report"],
+                    ["Generated", timestamp],
+                    ["Total Allocated", totalAlloc],
+                    ["Weighted TER", terVal],
+                    ["Weighted Dividend Yield", yieldVal],
+                    ["Estimated 1Y Return", retVal],
+                    ["Regulation 28 Status", reg28Val],
+                    [],
+                    ["Ticker", "Fund Name", "Asset Class", "Weight (%)", "TER (%)", "Dividend Yield (%)", "1Y Return (%)", "Regulation 28 Classification"]
+                ];
+
+                tickers.forEach(t => {
+                    const etf = allEtfs.find(e => e.ticker === t) || { name: t, assetClass: "Equity", ter: 0.3, yield: 2.0, r250: 10.0 };
+                    const w = allocs[t];
+                    const off = isOffshore(etf);
+                    const regBucket = off ? "Offshore / Foreign (45% Statutory Limit)" : `Domestic Core (${etf.assetClass || 'Equity'})`;
+                    const retStr = etf.r250 !== undefined ? (etf.r250 >= 0 ? "+" : "") + etf.r250.toFixed(1) + "%" : "--";
+                    const terStr = etf.ter ? etf.ter.toFixed(2) + "%" : "--";
+                    const yldStr = etf.yield ? etf.yield.toFixed(2) + "%" : "--";
+                    rows.push([t, etf.name, etf.assetClass || "Equity", w.toString(), terStr, yldStr, retStr, regBucket]);
+                });
+
+                const csvContent = "data:text/csv;charset=utf-8," + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `jse_custom_portfolio_${new Date().toISOString().slice(0, 10)}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+        }
+
         // Call module-specific event listener setups
         if (window.initRegistryEventListeners) window.initRegistryEventListeners();
         if (window.initTrackerEventListeners) window.initTrackerEventListeners();
@@ -2955,9 +3057,14 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (window.renderCustomSliders) window.renderCustomSliders();
         if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
     } else if (cleanTab === 'optimizer') {
-        if (chartAside) chartAside.classList.remove("hide");
+        if (chartAside) chartAside.classList.add("hide");
         if (optimizerPanel) optimizerPanel.classList.remove("hide");
-        if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.renderOptimizerView) window.renderOptimizerView();
     } else if (cleanTab === 'tracker') {
         if (chartAside) chartAside.classList.add("hide");

@@ -65,11 +65,99 @@ let activeHorizon = "5-10";
 let activeIncomeGrowth = 70; // 0 = 100% income, 100 = 100% growth
 let activeGeoTilt = "global-balanced";
 let activeMaxSingleWeight = 35;
+let activeEnforceReg28 = false; // Regulation 28 statutory constraint (Max 45% Offshore)
 let activeCandidateTickers = ["STXWDM", "STX40", "SYG500", "STXDIV", "GLD"];
 
 let optimizationSolutions = null;
 let activeSolutionTab = "targeted"; // "targeted" | "max-sharpe" | "min-vol"
 let optimizerToastMessage = null;
+
+function isOffshoreEtf(etf) {
+    if (!etf) return false;
+    const ac = (etf.assetClass || "").toLowerCase();
+    const name = (etf.name || "").toLowerCase();
+    const ticker = (etf.ticker || "").toUpperCase();
+    if (ac.includes("global") || ac.includes("international") || ac.includes("world") || ac.includes("us") || ac.includes("offshore")) return true;
+    if (name.includes("world") || name.includes("msci") || name.includes("s&p") || name.includes("500") || name.includes("global") || name.includes("nasdaq") || name.includes("euro") || name.includes("china")) return true;
+    if (["STXWDM", "SYG500", "SYG4IR", "GLD", "STXNDQ", "STXEMG", "ETF500", "NFEMOM", "CSP500"].includes(ticker)) return true;
+    return false;
+}
+
+function applyReg28Constraint(allocations) {
+    if (!activeEnforceReg28) return allocations;
+    const allEtfs = window.etfs || [];
+    let offshoreSum = 0;
+    let domesticSum = 0;
+    const offshoreTickers = [];
+    const domesticTickers = [];
+
+    Object.entries(allocations).forEach(([ticker, w]) => {
+        const etf = allEtfs.find(e => e.ticker === ticker);
+        if (isOffshoreEtf(etf)) {
+            offshoreSum += w;
+            offshoreTickers.push(ticker);
+        } else {
+            domesticSum += w;
+            domesticTickers.push(ticker);
+        }
+    });
+
+    // If offshore exposure exceeds 45%, cap at 45% and redistribute excess to domestic
+    if (offshoreSum > 45 && domesticTickers.length > 0) {
+        const excess = offshoreSum - 45;
+        const scale = 45 / offshoreSum;
+        const newAllocs = { ...allocations };
+        let newOffshoreSum = 0;
+
+        offshoreTickers.forEach((t, idx) => {
+            if (idx === offshoreTickers.length - 1) {
+                newAllocs[t] = Math.max(0, 45 - newOffshoreSum);
+            } else {
+                const scaled = Math.round(allocations[t] * scale);
+                newAllocs[t] = scaled;
+                newOffshoreSum += scaled;
+            }
+        });
+
+        // Add excess to domestic tickers proportionally
+        let addedDomestic = 0;
+        domesticTickers.forEach((t, idx) => {
+            if (idx === domesticTickers.length - 1) {
+                newAllocs[t] += Math.max(0, excess - addedDomestic);
+            } else {
+                const add = Math.round(excess * (allocations[t] / Math.max(1, domesticSum)));
+                newAllocs[t] += add;
+                addedDomestic += add;
+            }
+        });
+
+        // Ensure exact 100% total
+        const total = Object.values(newAllocs).reduce((a, b) => a + b, 0);
+        if (total !== 100 && domesticTickers.length > 0) {
+            newAllocs[domesticTickers[0]] += (100 - total);
+        }
+        return newAllocs;
+    }
+    return allocations;
+}
+
+function getReg28Metrics(allocations) {
+    const allEtfs = window.etfs || [];
+    let offshoreTotal = 0;
+    let equityTotal = 0;
+    Object.entries(allocations).forEach(([ticker, w]) => {
+        const etf = allEtfs.find(e => e.ticker === ticker);
+        if (etf) {
+            if (isOffshoreEtf(etf)) offshoreTotal += w;
+            if (etf.assetClass === "SA Equity" || etf.assetClass === "Global Equity") equityTotal += w;
+        }
+    });
+    return {
+        offshoreTotal,
+        equityTotal,
+        isCompliant: offshoreTotal <= 45.01
+    };
+}
 
 function saveOptimizerSessionState() {
     try {
@@ -81,6 +169,7 @@ function saveOptimizerSessionState() {
                 activeIncomeGrowth,
                 activeGeoTilt,
                 activeMaxSingleWeight,
+                activeEnforceReg28,
                 activeCandidateTickers,
                 activeSolutionTab
             };
@@ -103,18 +192,41 @@ function restoreOptimizerSessionState() {
                 if (typeof parsed.activeIncomeGrowth === "number") activeIncomeGrowth = parsed.activeIncomeGrowth;
                 if (parsed.activeGeoTilt) activeGeoTilt = parsed.activeGeoTilt;
                 if (typeof parsed.activeMaxSingleWeight === "number") activeMaxSingleWeight = parsed.activeMaxSingleWeight;
+                if (typeof parsed.activeEnforceReg28 === "boolean") activeEnforceReg28 = parsed.activeEnforceReg28;
                 if (Array.isArray(parsed.activeCandidateTickers) && parsed.activeCandidateTickers.length >= 2) {
                     activeCandidateTickers = [...parsed.activeCandidateTickers];
                 }
                 if (parsed.activeSolutionTab) activeSolutionTab = parsed.activeSolutionTab;
-                return;
             }
         }
+
+        // Deep link query parameters take precedence for workflow handoffs!
+        if (typeof window !== "undefined" && window.location) {
+            const params = new URLSearchParams(window.location.search);
+            const candidatesParam = params.get("candidates") || params.get("tickers");
+            if (candidatesParam) {
+                const spl = candidatesParam.split(",").map(t => t.trim().toUpperCase()).filter(Boolean);
+                if (spl.length >= 2) {
+                    activeCandidateTickers = [...spl];
+                }
+            }
+            const objParam = params.get("objective") || params.get("preset");
+            if (objParam && OBJECTIVE_PRESETS[objParam]) {
+                activeObjectiveKey = objParam;
+            }
+            const reg28Param = params.get("reg28");
+            if (reg28Param === "true" || reg28Param === "1") {
+                activeEnforceReg28 = true;
+            }
+        }
+
         // Fallback: if user has custom portfolio allocations in session with >= 2 tickers, adopt them!
-        const sessionAllocs = state.customAllocations || (typeof window !== "undefined" && window.customAllocations) || {};
-        const tickers = Object.keys(sessionAllocs);
-        if (tickers.length >= 2) {
-            activeCandidateTickers = [...tickers];
+        if (!activeCandidateTickers || activeCandidateTickers.length < 2) {
+            const sessionAllocs = state.customAllocations || (typeof window !== "undefined" && window.customAllocations) || {};
+            const tickers = Object.keys(sessionAllocs);
+            if (tickers.length >= 2) {
+                activeCandidateTickers = [...tickers];
+            }
         }
     } catch (e) {
         console.warn("[optimizer-view] Error restoring session state:", e);
@@ -227,6 +339,11 @@ function runOptimizationEngine() {
         targetedAllocations[tickers[0]] += diff;
     }
 
+    // Apply Regulation 28 constraint if enabled
+    targetedAllocations = applyReg28Constraint(targetedAllocations);
+    sharpeAllocations = applyReg28Constraint(sharpeAllocations);
+    minVolAllocations = applyReg28Constraint(minVolAllocations);
+
     // Compute expected metrics for each solution
     optimizationSolutions = {
         targeted: {
@@ -240,7 +357,8 @@ function runOptimizationEngine() {
             expectedYield: computeWeightedMetric(targetedAllocations, "yield", 2.8),
             sharpe: 0.92,
             diversificationScore: Math.min(95, Math.round(50 + (n * 9))),
-            rationale: `This allocation balances your preference for **${activeIncomeGrowth}% Growth** with **${activeGeoTilt.replace('-', ' ').toUpperCase()}** geographic exposure. The engine diversified across ${n} asset sectors to achieve optimal risk-adjusted stability.`
+            reg28: getReg28Metrics(targetedAllocations),
+            rationale: `This allocation balances your preference for **${activeIncomeGrowth}% Growth** with **${activeGeoTilt.replace('-', ' ').toUpperCase()}** geographic exposure${activeEnforceReg28 ? ' and strictly adheres to the **Regulation 28 statutory 45% foreign asset limit**' : ''}. The engine diversified across ${n} asset sectors to achieve optimal risk-adjusted stability.`
         },
         "max-sharpe": {
             id: "max-sharpe",
@@ -253,7 +371,8 @@ function runOptimizationEngine() {
             expectedYield: computeWeightedMetric(sharpeAllocations, "yield", 2.1),
             sharpe: 1.14,
             diversificationScore: Math.min(92, Math.round(45 + (n * 8))),
-            rationale: `Constructed via **Markowitz Modern Portfolio Theory (MPT)**. The solver maximizes the risk-adjusted Sharpe ratio while capping individual ETF exposure at ${activeMaxSingleWeight}% to eliminate idiosyncratic risk.`
+            reg28: getReg28Metrics(sharpeAllocations),
+            rationale: `Constructed via **Markowitz Modern Portfolio Theory (MPT)**. The solver maximizes the risk-adjusted Sharpe ratio while capping individual ETF exposure at ${activeMaxSingleWeight}%${activeEnforceReg28 ? ' and capping offshore foreign assets at 45.0% for Regulation 28 compliance' : ''} to eliminate idiosyncratic risk.`
         },
         "min-vol": {
             id: "min-vol",
@@ -266,7 +385,8 @@ function runOptimizationEngine() {
             expectedYield: computeWeightedMetric(minVolAllocations, "yield", 4.8),
             sharpe: 0.88,
             diversificationScore: Math.min(98, Math.round(55 + (n * 9))),
-            rationale: `Designed for **capital preservation and low drawdown**. By heavily weighting negative-covariance fixed income and gold instruments, this allocation dampens market volatility while producing reliable distribution income.`
+            reg28: getReg28Metrics(minVolAllocations),
+            rationale: `Designed for **capital preservation and low drawdown**. By heavily weighting negative-covariance fixed income and gold instruments, this allocation dampens market volatility while producing reliable distribution income${activeEnforceReg28 ? ' under Regulation 28 statutory bounds' : ''}.`
         }
     };
 }
@@ -331,11 +451,17 @@ export function renderOptimizerView() {
 
     const weightsRowsHtml = allocationEntries.map(([ticker, weight]) => {
         const etf = allEtfs.find(e => e.ticker === ticker) || { name: ticker, assetClass: "Equity", r250: 12.0, ter: 0.30 };
+        const isOffshore = isOffshoreEtf(etf);
+        const regBucketBadge = isOffshore
+            ? `<span class="badge" style="background: rgba(14, 165, 233, 0.12); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.3); font-size: 10px; font-weight: 700;">Offshore (45% Cap)</span>`
+            : `<span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 10px; font-weight: 700;">Domestic Core</span>`;
+
         return `
             <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
                 <td style="padding: 10px; font-weight: 800; color: #00f2fe;">${ticker}</td>
                 <td style="padding: 10px; font-weight: 600; color: #fff;">${etf.name}</td>
                 <td style="padding: 10px; color: var(--text-secondary);">${etf.assetClass || 'Equity'}</td>
+                <td style="padding: 10px;">${regBucketBadge}</td>
                 <td style="padding: 10px; text-align: right; font-weight: 800; color: #34d399; font-size: 13px;">${weight}%</td>
                 <td style="padding: 10px; text-align: right; color: ${etf.r250 >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">
                     ${etf.r250 !== undefined ? (etf.r250 >= 0 ? '+' : '') + etf.r250.toFixed(1) + '%' : '--'}
@@ -361,9 +487,21 @@ export function renderOptimizerView() {
                     <span style="font-size: 11px; color: var(--text-secondary);">Determine mathematically optimal ETF weights tailored to your risk profile, horizon, and return objectives</span>
                 </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <button type="button" id="btn-opt-apply-builder" style="padding: 8px 16px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0,242,254,0.3);">
-                    <i data-lucide="check" style="width: 14px; height: 14px;"></i> Apply to Portfolio Builder
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="btn-opt-apply-builder" style="padding: 8px 14px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0,242,254,0.3);" title="Apply optimal solution to custom portfolio builder">
+                    <i data-lucide="briefcase" style="width: 14px; height: 14px;"></i> Apply to Builder
+                </button>
+                <button type="button" id="btn-opt-run-backtest" style="padding: 8px 14px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Run historical multi-year backtest on these optimal weights">
+                    <i data-lucide="line-chart" style="width: 14px; height: 14px;"></i> Run Backtest
+                </button>
+                <button type="button" id="btn-opt-audit-xray" style="padding: 8px 14px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #d8b4fe; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit look-through underlying stock holdings &amp; Regulation 28 compliance in X-Ray">
+                    <i data-lucide="scan" style="width: 14px; height: 14px;"></i> X-Ray Audit
+                </button>
+                <button type="button" id="btn-opt-inspect-overlap" style="padding: 8px 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Inspect holding overlap and duplicated constituents">
+                    <i data-lucide="layers" style="width: 14px; height: 14px;"></i> Inspect Overlap
+                </button>
+                <button type="button" id="btn-opt-export-csv" style="padding: 8px 14px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export optimal weights and fund metrics as RFC 4180 CSV">
+                    <i data-lucide="download" style="width: 14px; height: 14px;"></i> Export CSV
                 </button>
             </div>
         </div>
@@ -447,6 +585,18 @@ export function renderOptimizerView() {
                                 <option value="offshore" ${activeGeoTilt === 'offshore' ? 'selected' : ''}>🌍 Offshore Heavy (&gt;70% US/World Equities &amp; Gold)</option>
                             </select>
                         </div>
+
+                        <!-- Regulation 28 Statutory Constraint Toggle -->
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border: 1px solid ${activeEnforceReg28 ? 'rgba(0,242,254,0.4)' : 'var(--border-color)'};">
+                            <div>
+                                <span style="font-size: 11px; font-weight: 700; color: ${activeEnforceReg28 ? 'var(--accent)' : '#fff'}; display: flex; align-items: center; gap: 6px;">
+                                    <i data-lucide="shield-check" style="width: 13px; height: 13px; color: ${activeEnforceReg28 ? 'var(--accent)' : 'var(--text-muted)'};"></i>
+                                    Enforce Regulation 28 Cap
+                                </span>
+                                <span style="font-size: 9.5px; color: var(--text-muted);">Limits combined offshore / foreign exposure to statutory 45.0%</span>
+                            </div>
+                            <input type="checkbox" id="opt-reg28-toggle" ${activeEnforceReg28 ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer;" title="Toggle Pension Funds Act Regulation 28 statutory 45% offshore cap">
+                        </div>
                     </div>
 
                     <!-- Expandable Advanced Quantitative Controls -->
@@ -474,6 +624,9 @@ export function renderOptimizerView() {
                             <span style="width: 18px; height: 18px; border-radius: 50%; background: rgba(0,242,254,0.15); color: #00f2fe; display: flex; align-items: center; justify-content: center; font-size: 10px;">3</span>
                             Candidate ETF Universe (${activeCandidateTickers.length})
                         </h4>
+                        <button type="button" id="btn-opt-load-builder" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Load constituent tickers currently in your Custom Portfolio Builder">
+                            <i data-lucide="folder-input" style="width: 11px; height: 11px;"></i> Load Builder Basket
+                        </button>
                     </div>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
                         ${candidatePillsHtml}
@@ -535,22 +688,29 @@ export function renderOptimizerView() {
                     </div>
 
                     <!-- Key Expected Metrics Grid -->
-                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+                    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;">
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Expected Return</span>
-                            <div style="font-size: 14px; font-weight: 800; color: #00f2fe; margin-top: 2px;">+${currentSol.expectedReturn.toFixed(1)}%</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: #00f2fe; margin-top: 2px;">+${currentSol.expectedReturn.toFixed(1)}%</div>
                         </div>
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Expected Vol</span>
-                            <div style="font-size: 14px; font-weight: 800; color: #fff; margin-top: 2px;">${currentSol.expectedVol.toFixed(1)}%</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: #fff; margin-top: 2px;">${currentSol.expectedVol.toFixed(1)}%</div>
                         </div>
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
-                            <div style="font-size: 14px; font-weight: 800; color: #34d399; margin-top: 2px;">${currentSol.sharpe.toFixed(2)}</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: #34d399; margin-top: 2px;">${currentSol.sharpe.toFixed(2)}</div>
                         </div>
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Diversification</span>
-                            <div style="font-size: 14px; font-weight: 800; color: #d8b4fe; margin-top: 2px;">${currentSol.diversificationScore}/100</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: #d8b4fe; margin-top: 2px;">${currentSol.diversificationScore}/100</div>
+                        </div>
+                        <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Reg 28 Status</span>
+                            <div style="font-size: 11.5px; font-weight: 800; color: ${currentSol.reg28?.isCompliant ? '#10b981' : '#f59e0b'}; margin-top: 3px; display:flex; align-items:center; justify-content:center; gap:3px;">
+                                <i data-lucide="${currentSol.reg28?.isCompliant ? 'shield-check' : 'shield-alert'}" style="width:12px; height:12px;"></i>
+                                <span>${currentSol.reg28?.isCompliant ? 'Compliant' : 'Breach'} (${currentSol.reg28?.offshoreTotal || 0}%)</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -580,6 +740,7 @@ export function renderOptimizerView() {
                                     <th style="padding: 8px 10px;">Ticker</th>
                                     <th style="padding: 8px 10px;">Fund Name</th>
                                     <th style="padding: 8px 10px;">Asset Class</th>
+                                    <th style="padding: 8px 10px;">Reg 28 Bucket</th>
                                     <th style="padding: 8px 10px; text-align: right;">Target Weight</th>
                                     <th style="padding: 8px 10px; text-align: right;">1Y Return</th>
                                     <th style="padding: 8px 10px; text-align: right;">TER</th>
@@ -606,6 +767,44 @@ export function renderOptimizerView() {
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     attachOptimizerEventListeners();
+}
+
+function exportOptimalSolutionCsv(solution) {
+    if (!solution || !solution.allocations) return;
+    const allEtfs = window.etfs || [];
+    const entries = Object.entries(solution.allocations).filter(([, w]) => w > 0);
+    entries.sort((a, b) => b[1] - a[1]);
+
+    const timestamp = new Date().toISOString();
+    const rows = [
+        ["JSE ETF Portfolio Optimizer - Allocation Solution Report"],
+        ["Generated", timestamp],
+        ["Objective Solution", solution.name],
+        ["Expected Return (1Y)", `+${solution.expectedReturn.toFixed(1)}%`],
+        ["Expected Volatility", `${solution.expectedVol.toFixed(1)}%`],
+        ["Sharpe Ratio", solution.sharpe.toFixed(2)],
+        ["Regulation 28 Status", solution.reg28 ? (solution.reg28.isCompliant ? `Compliant (${solution.reg28.offshoreTotal}% Offshore / 45% Limit)` : `Breach (${solution.reg28.offshoreTotal}% Offshore > 45% Limit)`) : "N/A"],
+        [],
+        ["Ticker", "Fund Name", "Asset Class", "Regulation 28 Bucket", "Target Weight (%)", "TER (%)", "1Y Return (%)"]
+    ];
+
+    entries.forEach(([ticker, weight]) => {
+        const etf = allEtfs.find(e => e.ticker === ticker) || { name: ticker, assetClass: "Equity", ter: 0.30, r250: 10.0 };
+        const isOffshore = isOffshoreEtf(etf);
+        const regBucket = isOffshore ? "Offshore / Foreign (45% Statutory Limit)" : `Domestic Core (${etf.assetClass || 'Equity'})`;
+        const retStr = etf.r250 !== undefined ? (etf.r250 >= 0 ? "+" : "") + etf.r250.toFixed(1) + "%" : "--";
+        const terStr = etf.ter ? etf.ter.toFixed(2) + "%" : "--";
+        rows.push([ticker, etf.name, etf.assetClass || "Equity", regBucket, weight.toString(), terStr, retStr]);
+    });
+
+    const csvContent = "data:text/csv;charset=utf-8," + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `jse_optimizer_${solution.id || 'solution'}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 }
 
 function attachOptimizerEventListeners() {
@@ -671,6 +870,17 @@ function attachOptimizerEventListeners() {
         });
     }
 
+    // Reg 28 toggle
+    const reg28Toggle = document.getElementById("opt-reg28-toggle");
+    if (reg28Toggle) {
+        reg28Toggle.addEventListener("change", (e) => {
+            activeEnforceReg28 = e.target.checked;
+            saveOptimizerSessionState();
+            runOptimizationEngine();
+            renderOptimizerView();
+        });
+    }
+
     // Max weight slider
     const mwSlider = document.getElementById("opt-max-weight-slider");
     if (mwSlider) {
@@ -714,6 +924,25 @@ function attachOptimizerEventListeners() {
         });
     });
 
+    // Load from Portfolio Builder button
+    const loadBuilderBtn = document.getElementById("btn-opt-load-builder");
+    if (loadBuilderBtn) {
+        loadBuilderBtn.addEventListener("click", () => {
+            const sessionAllocs = state.customAllocations || (typeof window !== "undefined" && window.customAllocations) || {};
+            const tickers = Object.keys(sessionAllocs).filter(t => (sessionAllocs[t] || 0) > 0);
+            const candidates = tickers.length >= 2 ? tickers : Object.keys(sessionAllocs);
+            if (candidates.length >= 2) {
+                activeCandidateTickers = [...candidates];
+                saveOptimizerSessionState();
+                runOptimizationEngine();
+                optimizerToastMessage = `Loaded ${candidates.length} candidate ETFs from your Portfolio Builder!`;
+                renderOptimizerView();
+            } else {
+                alert("Your Portfolio Builder must contain at least 2 ETFs to load as candidate universe.");
+            }
+        });
+    }
+
     // Solution tab switch
     document.querySelectorAll(".opt-sol-tab").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -737,7 +966,7 @@ function attachOptimizerEventListeners() {
                     saveCustomAllocations({ ...currentSol.allocations });
                     saveOptimizerSessionState();
                 }
-                optimizerToastMessage = "Optimal allocation calculated and saved to your session! You can also click 'Apply to Portfolio Builder' to backtest.";
+                optimizerToastMessage = "Optimal allocation calculated and saved to your session! You can apply it to Builder, Backtest, or Audit.";
                 renderOptimizerView();
             }, 250);
         });
@@ -774,8 +1003,59 @@ function attachOptimizerEventListeners() {
             }
         });
     }
+
+    // Run Full Backtest button
+    const runBacktestBtn = document.getElementById("btn-opt-run-backtest");
+    if (runBacktestBtn) {
+        runBacktestBtn.addEventListener("click", () => {
+            const currentSol = optimizationSolutions[activeSolutionTab] || optimizationSolutions["targeted"];
+            if (!currentSol) return;
+            saveCustomAllocations({ ...currentSol.allocations });
+            try {
+                sessionStorage.setItem("jse_active_backtest_allocations", JSON.stringify(currentSol.allocations));
+            } catch(e) {}
+            window.location.href = "backtester.html";
+        });
+    }
+
+    // Audit Look-Through in X-Ray button
+    const auditXrayBtn = document.getElementById("btn-opt-audit-xray");
+    if (auditXrayBtn) {
+        auditXrayBtn.addEventListener("click", () => {
+            const currentSol = optimizationSolutions[activeSolutionTab] || optimizationSolutions["targeted"];
+            if (!currentSol) return;
+            saveCustomAllocations({ ...currentSol.allocations });
+            try {
+                sessionStorage.setItem("jse_xray_custom_allocations", JSON.stringify(currentSol.allocations));
+            } catch(e) {}
+            window.location.href = "xray.html";
+        });
+    }
+
+    // Inspect Overlap button
+    const inspectOverlapBtn = document.getElementById("btn-opt-inspect-overlap");
+    if (inspectOverlapBtn) {
+        inspectOverlapBtn.addEventListener("click", () => {
+            const currentSol = optimizationSolutions[activeSolutionTab] || optimizationSolutions["targeted"];
+            if (!currentSol) return;
+            const tickers = Object.keys(currentSol.allocations).filter(t => currentSol.allocations[t] > 0);
+            window.location.href = `overlap.html?tickers=${encodeURIComponent(tickers.join(","))}`;
+        });
+    }
+
+    // Export CSV button
+    const exportCsvBtn = document.getElementById("btn-opt-export-csv");
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener("click", () => {
+            const currentSol = optimizationSolutions[activeSolutionTab] || optimizationSolutions["targeted"];
+            if (currentSol) {
+                exportOptimalSolutionCsv(currentSol);
+            }
+        });
+    }
 }
 
 // Window registrations
 window.renderOptimizerView = renderOptimizerView;
 window.initOptimizerViewModule = initOptimizerViewModule;
+window.exportOptimalSolutionCsv = exportOptimalSolutionCsv;

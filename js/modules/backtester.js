@@ -2086,6 +2086,17 @@ Schema:
         lucide.createIcons();
     }
 
+    function isOffshoreEtf(etf) {
+        if (!etf) return false;
+        const ac = (etf.assetClass || "").toLowerCase();
+        const name = (etf.name || "").toLowerCase();
+        const ticker = (etf.ticker || "").toUpperCase();
+        if (ac.includes("global") || ac.includes("international") || ac.includes("world") || ac.includes("us") || ac.includes("offshore")) return true;
+        if (name.includes("world") || name.includes("msci") || name.includes("s&p") || name.includes("500") || name.includes("global") || name.includes("nasdaq") || name.includes("euro") || name.includes("china")) return true;
+        if (["STXWDM", "SYG500", "SYG4IR", "GLD", "STXNDQ", "STXEMG", "ETF500", "NFEMOM", "CSP500"].includes(ticker)) return true;
+        return false;
+    }
+
     function recalculateCustomPortfolio() {
         // Clear custom builder AI analyst view!
         const builderWrapper = document.getElementById("builder-ai-analyst-wrapper");
@@ -2189,6 +2200,27 @@ Schema:
         } else {
             custom1yRet.textContent = "--%";
             custom1yRet.className = "p-metric-val";
+        }
+
+        // Calculate Regulation 28 statutory foreign exposure (Offshore limit <= 45%)
+        let totalOffshoreWeight = 0;
+        tickers.forEach(ticker => {
+            const etf = etfs.find(e => e.ticker === ticker);
+            if (!etf) return;
+            const weight = customAllocations[ticker] || 0;
+            if (isOffshoreEtf(etf)) totalOffshoreWeight += weight;
+        });
+
+        const elReg28 = document.getElementById("custom-reg28-status");
+        if (elReg28) {
+            if (tickers.length === 0 || totalAllocated === 0) {
+                elReg28.textContent = "--";
+            } else if (totalOffshoreWeight <= 45.01) {
+                elReg28.innerHTML = `<span style="color:#10b981; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="shield-check" style="width:12px;height:12px;"></i> Compliant (${totalOffshoreWeight}%)</span>`;
+            } else {
+                elReg28.innerHTML = `<span style="color:#f59e0b; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="shield-alert" style="width:12px;height:12px;"></i> Breach (${totalOffshoreWeight}% &gt; 45%)</span>`;
+            }
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
         }
 
         // Check if fully balanced (exactly 100%)

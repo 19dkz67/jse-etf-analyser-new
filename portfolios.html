@@ -2234,6 +2234,18 @@
                             <button type="button" class="action-btn" id="btn-create-new-portfolio" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Create a clean portfolio from scratch">
                                 <i data-lucide="plus-circle" style="width: 13px; height: 13px;"></i> Create Portfolio
                             </button>
+                            <button type="button" class="action-btn" id="btn-builder-send-optimizer" style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #d8b4fe; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send active custom basket to Portfolio Optimizer to determine mathematically optimal weights">
+                                <i data-lucide="sliders" style="width: 13px; height: 13px;"></i> Optimise Basket
+                            </button>
+                            <button type="button" class="action-btn" id="btn-builder-xray" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit look-through holdings &amp; Regulation 28 compliance in X-Ray">
+                                <i data-lucide="scan" style="width: 13px; height: 13px;"></i> X-Ray Audit
+                            </button>
+                            <button type="button" class="action-btn" id="btn-builder-overlap" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Check constituent overlap and duplicated underlying stocks">
+                                <i data-lucide="layers" style="width: 13px; height: 13px;"></i> Overlap
+                            </button>
+                            <button type="button" class="action-btn" id="btn-builder-export-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export custom portfolio as RFC 4180 CSV">
+                                <i data-lucide="download" style="width: 13px; height: 13px;"></i> Export CSV
+                            </button>
                             <button type="button" class="share-btn" id="btn-builder-share" title="Generate shareable URL link or export summary for WhatsApp / Reddit">
                                 <i data-lucide="share-2" style="width:13px; height:13px;"></i> Share
                             </button>
@@ -2264,6 +2276,10 @@
                         <div class="p-metric-bubble">
                             <span class="p-metric-label">Aggregated Risk</span>
                             <span class="p-metric-val" id="custom-risk-level">--</span>
+                        </div>
+                        <div class="p-metric-bubble" id="custom-reg28-bubble" title="Pension Funds Act Regulation 28 statutory foreign exposure limit (max 45%)">
+                            <span class="p-metric-label">Regulation 28</span>
+                            <span class="p-metric-val" id="custom-reg28-status">--</span>
                         </div>
                     </div>
 
