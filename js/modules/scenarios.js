@@ -376,9 +376,56 @@ export function simulateCustomStressTest({
     return runScenarioSimulation(customScenario, customAllocations, portfolioBaseValue);
 }
 
+/**
+ * Exports Scenario Stress Test Audit to RFC 4180 CSV
+ */
+export function exportScenarioAuditCsv(sim) {
+    if (!sim) {
+        alert("No simulation data available to export.");
+        return;
+    }
+    const lines = [];
+    const dateStr = new Date().toISOString().split("T")[0];
+    lines.push(`"JSE ETF ANALYZER - STRESS TEST & SCENARIO AUDIT"`);
+    lines.push(`"Export Date","${dateStr}"`);
+    lines.push(`"Scenario Name","${(sim.scenarioName || sim.scenarioId || 'Custom Shock').replace(/"/g, '""')}"`);
+    lines.push(`"Scenario Type","${(sim.scenarioType || 'Hypothetical').toUpperCase()}"`);
+    lines.push(`"Disclaimer","${(sim.disclaimer || '').replace(/"/g, '""')}"`);
+    lines.push("");
+
+    lines.push(`"PORTFOLIO CAPITAL IMPACT SUMMARY"`);
+    lines.push(`"Initial Base Value (ZAR)","Post-Shock Projected Value (ZAR)","Net Impact (ZAR)","Return Impact (%)"`);
+    const zarImpact = sim.totalImpactZar !== undefined ? sim.totalImpactZar : (sim.netImpactZar || 0);
+    const postVal = sim.projectedValue !== undefined ? sim.projectedValue : (sim.postShockValue || 0);
+    const baseVal = sim.portfolioBaseValue !== undefined ? sim.portfolioBaseValue : (sim.baseValue || 0);
+    const retPct = sim.portfolioReturnPct !== undefined ? sim.portfolioReturnPct : (sim.percentageImpact || 0);
+    lines.push(`"R ${baseVal.toLocaleString()}","R ${postVal.toLocaleString()}","R ${zarImpact.toLocaleString()}","${retPct}%"`);
+    lines.push("");
+
+    lines.push(`"CONSTITUENT ETF SHOCK BREAKDOWN"`);
+    lines.push(`"Ticker","Weight (%)","Asset Class","Shock Impact (%)","ZAR Value Change","Post-Shock Value"`);
+    const constituents = sim.constituentImpacts || [];
+    const constituentsList = Array.isArray(constituents) ? constituents : [];
+    constituentsList.forEach(c => {
+        const shockPct = c.shockPct !== undefined ? c.shockPct : (c.expectedChangePct || 0);
+        const zarChange = c.impactZar !== undefined ? c.impactZar : (c.zarValueChange || 0);
+        const postValEtf = c.valueAfter !== undefined ? c.valueAfter : (c.postShockValue || 0);
+        lines.push(`"${c.ticker}","${c.weight}%","${c.assetClass || 'Equity'}","${shockPct}%","R ${zarChange.toLocaleString()}","R ${postValEtf.toLocaleString()}"`);
+    });
+
+    const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(lines.join("\r\n"));
+    const downloadAnchor = document.createElement("a");
+    downloadAnchor.setAttribute("href", csvContent);
+    downloadAnchor.setAttribute("download", `JSE_ETF_Stress_Test_${(sim.scenarioId || 'shock')}_${dateStr}.csv`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+}
+
 if (typeof window !== "undefined") {
     window.MACRO_SCENARIOS = MACRO_SCENARIOS;
     window.HISTORICAL_CRISES = HISTORICAL_CRISES;
     window.runScenarioSimulation = runScenarioSimulation;
     window.simulateCustomStressTest = simulateCustomStressTest;
+    window.exportScenarioAuditCsv = exportScenarioAuditCsv;
 }

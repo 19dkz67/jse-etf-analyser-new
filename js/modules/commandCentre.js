@@ -1024,6 +1024,7 @@ window.handleImproveSimulateChange = function() {
 };
 
 function renderStressTestResults(sim) {
+    window.activeLastStressSim = sim;
     const color = sim.isPositive ? "#10b981" : "#ef4444";
     return `
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
@@ -1069,16 +1070,22 @@ function renderStressTestResults(sim) {
             `).join('')}
         </div>
 
-        <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 11px; color: var(--text-muted);">
-                Testing ${sim.constituentImpacts.length} constituent ETFs
-            </span>
+        <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <button type="button" onclick="window.exportActiveStressTestCsv && window.exportActiveStressTestCsv()" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Stress CSV
+            </button>
             <button type="button" onclick="window.launchBacktesterWithAllocations()" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 4px; cursor: pointer;">
                 Full Historical Backtest →
             </button>
         </div>
     `;
 }
+
+window.exportActiveStressTestCsv = function() {
+    if (window.exportScenarioAuditCsv && window.activeLastStressSim) {
+        window.exportScenarioAuditCsv(window.activeLastStressSim);
+    }
+};
 
 // Global modal close helper for Command Centre drawers
 window.closeCommandGlobalModal = function(e) {
