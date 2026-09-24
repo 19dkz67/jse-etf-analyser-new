@@ -4,7 +4,8 @@
  * risk metrics, distribution yields, and preset smart filters.
  */
 
-import { state, saveCustomAllocations } from "../core/state.js";
+import { state, saveCustomAllocations, saveCompareList } from "../core/state.js";
+import { calculateEtfQualityScore } from "./etfQualityScore.js";
 
 const SCREENER_PRESETS = [
     {
@@ -24,6 +25,17 @@ const SCREENER_PRESETS = [
         name: "💰 Dividend Income",
         desc: "Yield ≥ 4.0%",
         filter: (e) => (parseFloat(e.yield || 0)) >= 4.0
+    },
+    {
+        id: "reg28-core",
+        name: "🇿🇦 Reg 28 Domestic Core",
+        desc: "SA Equity & Bonds (Retirement Eligible)",
+        filter: (e) => {
+            const isForeign = (e.assetClass || '').toLowerCase().includes('global') ||
+                              e.ticker.includes('500') || e.ticker.includes('WDM') ||
+                              e.ticker.includes('4IR') || e.ticker.includes('EM') || e.ticker.includes('WORLD');
+            return !isForeign;
+        }
     },
     {
         id: "global-diversifiers",
@@ -50,6 +62,7 @@ let screenerFilters = {
     search: "",
     assetClass: "all",
     issuer: "all",
+    reg28: "all",
     maxTer: 1.5,
     minReturn1y: -30,
     minYield: 0,
@@ -125,6 +138,19 @@ export function renderScreenerView() {
         // Min Yield
         const yieldVal = parseFloat(e.yield || 0);
         if (yieldVal < screenerFilters.minYield) return false;
+
+        // Reg 28 statutory status
+        if (screenerFilters.reg28 === "compliant") {
+            const isForeign = (e.assetClass || '').toLowerCase().includes('global') ||
+                              e.ticker.includes('500') || e.ticker.includes('WDM') ||
+                              e.ticker.includes('4IR') || e.ticker.includes('EM') || e.ticker.includes('WORLD');
+            if (isForeign) return false;
+        } else if (screenerFilters.reg28 === "foreign") {
+            const isForeign = (e.assetClass || '').toLowerCase().includes('global') ||
+                              e.ticker.includes('500') || e.ticker.includes('WDM') ||
+                              e.ticker.includes('4IR') || e.ticker.includes('EM') || e.ticker.includes('WORLD');
+            if (!isForeign) return false;
+        }
 
         // Risk
         if (screenerFilters.risk !== "all" && e.risk !== screenerFilters.risk) {
@@ -251,7 +277,7 @@ export function renderScreenerView() {
             </div>
 
             <!-- Multi-Factor Filter Controls Grid -->
-            <div style="padding: 16px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--border-color); margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+            <div style="padding: 16px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--border-color); margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
                 <!-- Search -->
                 <div>
                     <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Search Term</label>
@@ -273,6 +299,16 @@ export function renderScreenerView() {
                 <select id="screener-issuer-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
                     <option value="all">All Issuers</option>
                     ${uniqueIssuers.map(i => `<option value="${i}" ${screenerFilters.issuer === i ? 'selected' : ''}>${i}</option>`).join("")}
+                </select>
+            </div>
+
+            <!-- Regulation 28 Status -->
+            <div>
+                <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Regulation 28 Status</label>
+                <select id="screener-reg28-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
+                    <option value="all" ${screenerFilters.reg28 === 'all' ? 'selected' : ''}>All Regulations</option>
+                    <option value="compliant" ${screenerFilters.reg28 === 'compliant' ? 'selected' : ''}>🇿🇦 Reg 28 Domestic Core</option>
+                    <option value="foreign" ${screenerFilters.reg28 === 'foreign' ? 'selected' : ''}>🌍 Offshore (45% Allowance)</option>
                 </select>
             </div>
 
@@ -304,6 +340,28 @@ export function renderScreenerView() {
                     <option value="ticker-asc" ${screenerFilters.sortBy === 'ticker-asc' ? 'selected' : ''}>Ticker (A-Z)</option>
                 </select>
             </div>
+        </div>
+
+        <!-- Institutional Bulk Action Toolbar -->
+        <div class="screener-bulk-actions-bar" style="margin-top: 14px; padding: 10px 14px; background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i data-lucide="sparkles" style="width: 14px; height: 14px; color: var(--accent);"></i>
+                <span style="font-size: 11.5px; font-weight: 700; color: var(--text-primary);">
+                    Workflow Handoffs <span style="font-weight: 500; color: var(--text-muted);">(${filteredEtfs.length} funds matching)</span>:
+                </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="btn-screener-compare-top" class="action-btn secondary" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Compare the top 5 screened funds side-by-side">
+                    <i data-lucide="arrow-left-right" style="width: 12px; height: 12px; color: var(--accent);"></i> Compare Top 5
+                </button>
+                <button type="button" id="btn-screener-build-portfolio" class="action-btn primary" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0, 242, 254, 0.2);" title="Construct an equal-weight portfolio in Portfolio Builder from screened funds">
+                    <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Build Portfolio (Top 5)
+                </button>
+                <button type="button" id="btn-screener-send-optimizer" class="action-btn secondary" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send screened basket to Quant Optimizer">
+                    <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Send to Optimizer
+                </button>
+                <button type="button" id="btn-screener-export-csv" class="action-btn secondary" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export current screened list to CSV spreadsheet">
+                    <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export CSV
         </div>
 
         <!-- Screener Results Table -->
@@ -402,6 +460,7 @@ function attachScreenerEventListeners() {
                 search: "",
                 assetClass: "all",
                 issuer: "all",
+                reg28: "all",
                 maxTer: 1.5,
                 minReturn1y: -30,
                 minYield: 0,
@@ -435,6 +494,15 @@ function attachScreenerEventListeners() {
     if (issuerSelect) {
         issuerSelect.addEventListener("change", (e) => {
             screenerFilters.issuer = e.target.value;
+            renderScreenerView();
+        });
+    }
+
+    // Reg 28 select
+    const reg28Select = document.getElementById("screener-reg28-select");
+    if (reg28Select) {
+        reg28Select.addEventListener("change", (e) => {
+            screenerFilters.reg28 = e.target.value;
             renderScreenerView();
         });
     }
@@ -524,8 +592,210 @@ function attachScreenerEventListeners() {
             }
         });
     });
+
+    // Bulk Workflow Actions
+    const compareTopBtn = document.getElementById("btn-screener-compare-top");
+    if (compareTopBtn) {
+        compareTopBtn.addEventListener("click", () => {
+            const matchingTickers = Array.from(document.querySelectorAll(".screener-results-table tbody tr[data-ticker]"))
+                .map(r => r.dataset.ticker)
+                .filter(Boolean);
+            const top5 = matchingTickers.slice(0, 5);
+            if (top5.length === 0) {
+                if (typeof showToast === 'function') showToast("No ETFs match the filter to compare.", "info");
+                else alert("No ETFs match the filter to compare.");
+                return;
+            }
+            window.selectedEtfs = [...top5];
+            if (typeof saveCompareList === 'function') saveCompareList(top5);
+            if (typeof state !== 'undefined') state.compareList = [...top5];
+            if (typeof showToast === 'function') {
+                showToast(`Loaded ${top5.length} screened ETFs into Compare view (${top5.join(', ')}).`, 'success');
+            }
+            if (typeof switchTabTo === 'function') {
+                switchTabTo('compare');
+            } else if (typeof activateTabAndPanel === 'function') {
+                history.pushState({ tab: 'compare' }, '', 'compare.html');
+                activateTabAndPanel('compare');
+            } else {
+                window.location.href = 'compare.html';
+            }
+        });
+    }
+
+    const buildPortfolioBtn = document.getElementById("btn-screener-build-portfolio");
+    if (buildPortfolioBtn) {
+        buildPortfolioBtn.addEventListener("click", () => {
+            const matchingTickers = Array.from(document.querySelectorAll(".screener-results-table tbody tr[data-ticker]"))
+                .map(r => r.dataset.ticker)
+                .filter(Boolean);
+            const top5 = matchingTickers.slice(0, 5);
+            if (top5.length === 0) {
+                if (typeof showToast === 'function') showToast("No ETFs match the filter to build a portfolio.", "info");
+                else alert("No ETFs match the filter to build a portfolio.");
+                return;
+            }
+            const count = top5.length;
+            const equalWeight = parseFloat((100 / count).toFixed(1));
+            const allocations = {};
+            let total = 0;
+            top5.forEach((t, i) => {
+                if (i === count - 1) allocations[t] = parseFloat((100 - total).toFixed(1));
+                else { allocations[t] = equalWeight; total += equalWeight; }
+            });
+
+            if (typeof state !== 'undefined') {
+                state.customAllocations = { ...allocations };
+                state.guestPortfolioName = `Screened Basket (${top5.join(', ')})`;
+                state.hasUnsavedGuestPortfolio = true;
+            }
+            window.customAllocations = { ...allocations };
+            window.customPortfolioName = `Screened Basket (${top5.join(', ')})`;
+            window.activeBacktestAllocations = { ...allocations };
+            window.activeBacktestSourceId = "custom";
+            if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
+
+            if (typeof showToast === 'function') {
+                showToast(`Loaded ${top5.length} screened funds into Portfolio Builder (${top5.join(', ')}).`, 'success');
+            }
+
+            if (typeof switchTabTo === 'function') {
+                switchTabTo('portfolios');
+            } else if (typeof activateTabAndPanel === 'function') {
+                history.pushState({ tab: 'portfolios' }, '', 'portfolios.html');
+                activateTabAndPanel('portfolios');
+            } else {
+                window.location.href = 'portfolios.html';
+            }
+        });
+    }
+
+    const sendOptBtn = document.getElementById("btn-screener-send-optimizer");
+    if (sendOptBtn) {
+        sendOptBtn.addEventListener("click", () => {
+            const matchingTickers = Array.from(document.querySelectorAll(".screener-results-table tbody tr[data-ticker]"))
+                .map(r => r.dataset.ticker)
+                .filter(Boolean);
+            const top = matchingTickers.slice(0, 8);
+            if (top.length === 0) {
+                if (typeof showToast === 'function') showToast("No ETFs match the filter to optimize.", "info");
+                else alert("No ETFs match the filter to optimize.");
+                return;
+            }
+            const count = top.length;
+            const equalWeight = parseFloat((100 / count).toFixed(1));
+            const allocations = {};
+            let total = 0;
+            top.forEach((t, i) => {
+                if (i === count - 1) allocations[t] = parseFloat((100 - total).toFixed(1));
+                else { allocations[t] = equalWeight; total += equalWeight; }
+            });
+
+            if (typeof state !== 'undefined') {
+                state.customAllocations = { ...allocations };
+            }
+            window.customAllocations = { ...allocations };
+            if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
+
+            if (typeof showToast === 'function') {
+                showToast(`Sent ${top.length} screened funds to Portfolio Optimizer.`, 'success');
+            }
+
+            if (typeof switchTabTo === 'function') {
+                switchTabTo('optimizer');
+            } else if (typeof activateTabAndPanel === 'function') {
+                history.pushState({ tab: 'optimizer' }, '', 'optimizer.html');
+                activateTabAndPanel('optimizer');
+            } else {
+                window.location.href = 'optimizer.html';
+            }
+        });
+    }
+
+    const exportCsvBtn = document.getElementById("btn-screener-export-csv");
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener("click", () => {
+            const matchingTickers = Array.from(document.querySelectorAll(".screener-results-table tbody tr[data-ticker]"))
+                .map(r => r.dataset.ticker)
+                .filter(Boolean);
+            const allEtfs = window.etfs || [];
+            const list = matchingTickers.map(t => allEtfs.find(e => e.ticker === t)).filter(Boolean);
+            exportScreenerToCsv(list);
+        });
+    }
+}
+
+/**
+ * Institutional CSV Export for Screened ETFs
+ */
+export function exportScreenerToCsv(filteredEtfs) {
+    const list = (filteredEtfs && filteredEtfs.length > 0) ? filteredEtfs : (window.etfs || []);
+    if (!list || list.length === 0) {
+        if (typeof showToast === 'function') {
+            showToast("No ETFs match the screening criteria to export.", "info");
+        } else {
+            alert("No ETFs match the screening criteria to export.");
+        }
+        return;
+    }
+
+    const headers = [
+        "Ticker",
+        "Fund Name",
+        "Issuer",
+        "Asset Class",
+        "Net TER (%)",
+        "1M Return (%)",
+        "3M Return (%)",
+        "1Y Return (%)",
+        "Dividend Yield (%)",
+        "Risk Category",
+        "Quality Score",
+        "Quality Tier",
+        "Reg 28 Eligible"
+    ];
+
+    const rows = list.map(e => {
+        const q = typeof calculateEtfQualityScore === 'function' ? calculateEtfQualityScore(e) : { totalScore: 'N/A', qualityTier: 'N/A' };
+        const isForeign = (e.assetClass || '').toLowerCase().includes('global') ||
+                          e.ticker.includes('500') || e.ticker.includes('WDM') ||
+                          e.ticker.includes('4IR') || e.ticker.includes('EM') || e.ticker.includes('WORLD');
+        const reg28Status = isForeign ? "Foreign Allowance (45% max)" : "Domestic Compliant";
+
+        return [
+            `"${e.ticker}"`,
+            `"${(e.name || '').replace(/"/g, '""')}"`,
+            `"${(e.issuer || '').replace(/"/g, '""')}"`,
+            `"${(e.assetClass || 'Equity').replace(/"/g, '""')}"`,
+            `"${parseFloat(e.ter || 0).toFixed(2)}"`,
+            `"${e.r30 != null ? parseFloat(e.r30).toFixed(2) : ''}"`,
+            `"${e.r90 != null ? parseFloat(e.r90).toFixed(2) : ''}"`,
+            `"${e.r250 != null ? parseFloat(e.r250).toFixed(2) : ''}"`,
+            `"${parseFloat(e.yield || 0).toFixed(2)}"`,
+            `"${e.risk || 'Medium'}"`,
+            `"${q.totalScore != null ? q.totalScore : ''}"`,
+            `"${q.qualityTier || ''}"`,
+            `"${reg28Status}"`
+        ].join(",");
+    });
+
+    const csvContent = [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `jse_screened_etfs_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    if (typeof showToast === 'function') {
+        showToast(`Exported ${list.length} screened ETFs to CSV spreadsheet.`, "success");
+    }
 }
 
 // Window registrations
 window.renderScreenerView = renderScreenerView;
 window.initScreenerModule = initScreenerModule;
+window.exportScreenerToCsv = exportScreenerToCsv;

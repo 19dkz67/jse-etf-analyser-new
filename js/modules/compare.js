@@ -530,6 +530,32 @@ export function renderCompareView() {
                                 return `<td style="font-weight: 700; color: ${color}; font-size: 12px;">${sh.toFixed(2)}</td>`;
                             }).join("")}
                         </tr>
+                        <tr>
+                            <td class="metric-label-cell">Max Drawdown (1Y)</td>
+                            ${activeEtfs.map(e => {
+                                const dd = parseFloat(e.maxDrawdown);
+                                const displayDd = (!isNaN(dd) && dd > 0) ? `-${dd.toFixed(1)}%` : '–';
+                                return `<td style="font-weight: 600; color: #ef4444; font-size: 12px;">${displayDd}</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Quality Score (0–100)</td>
+                            ${activeEtfs.map(e => {
+                                const q = calculateEtfQualityScore(e);
+                                return `<td>${renderQualityScoreBadge(q)}</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Regulation 28 Status</td>
+                            ${activeEtfs.map(e => {
+                                const isForeign = (e.assetClass || '').toLowerCase().includes('global') ||
+                                                  e.ticker.includes('500') || e.ticker.includes('WDM') ||
+                                                  e.ticker.includes('4IR') || e.ticker.includes('EM') || e.ticker.includes('WORLD');
+                                const label = isForeign ? "Offshore (45% Bucket)" : "Domestic Core (Compliant)";
+                                const color = isForeign ? "#38bdf8" : "#10b981";
+                                return `<td style="font-weight: 700; color: ${color}; font-size: 11px;">${label}</td>`;
+                            }).join("")}
+                        </tr>
 
                         <!-- ACTIONS ROW -->
                         <tr style="background: rgba(0,0,0,0.25);">
@@ -574,6 +600,12 @@ export function renderCompareView() {
                 </button>
                 <button type="button" id="btn-compare-load-all-builder" class="action-btn primary" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(0, 242, 254, 0.25);">
                     <i data-lucide="pie-chart" style="width: 12px; height: 12px;"></i> Build Portfolio with These Funds
+                </button>
+                <button type="button" id="btn-compare-send-optimizer" class="action-btn secondary" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Send active comparison funds to Quant Optimizer">
+                    <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Send to Optimizer
+                </button>
+                <button type="button" id="btn-compare-analyze-overlap" class="action-btn secondary" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Analyze underlying holding overlap across these funds">
+                    <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Overlap &amp; Exposure
                 </button>
                 <button type="button" id="btn-compare-clear-all" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-muted); padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
                     Clear All
@@ -784,12 +816,99 @@ function attachCompareEventListeners(activeEtfs = []) {
         });
     }
 
+    // Send active comparison funds to Optimizer
+    const sendOptBtn = document.getElementById("btn-compare-send-optimizer");
+    if (sendOptBtn) {
+        sendOptBtn.addEventListener("click", () => {
+            let activeTickers = [];
+            if (window.selectedEtfs && window.selectedEtfs.length >= 2) {
+                activeTickers = [...window.selectedEtfs];
+            } else {
+                activeTickers = ["STX40", "SYG500", "GLD"];
+            }
+
+            const count = activeTickers.length;
+            const equalWeight = parseFloat((100 / count).toFixed(1));
+            const allocations = {};
+            let total = 0;
+            activeTickers.forEach((t, i) => {
+                if (i === count - 1) allocations[t] = parseFloat((100 - total).toFixed(1));
+                else { allocations[t] = equalWeight; total += equalWeight; }
+            });
+
+            if (typeof state !== 'undefined') {
+                state.customAllocations = { ...allocations };
+            }
+            window.customAllocations = { ...allocations };
+            if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
+
+            activeTickers.forEach(t => {
+                if (typeof ensureEtfHistoryLoaded === 'function') ensureEtfHistoryLoaded(t);
+            });
+
+            if (typeof showToast === 'function') {
+                showToast(`Sent ${activeTickers.length} funds to Portfolio Optimizer (${activeTickers.join(', ')}).`, 'success');
+            }
+
+            if (typeof switchTabTo === 'function') {
+                switchTabTo('optimizer');
+            } else if (typeof activateTabAndPanel === 'function') {
+                history.pushState({ tab: 'optimizer' }, '', 'optimizer.html');
+                activateTabAndPanel('optimizer');
+            } else {
+                window.location.href = 'optimizer.html';
+            }
+        });
+    }
+
+    // Send active comparison funds to Overlap & Exposure
+    const analyzeOverlapBtn = document.getElementById("btn-compare-analyze-overlap");
+    if (analyzeOverlapBtn) {
+        analyzeOverlapBtn.addEventListener("click", () => {
+            let activeTickers = [];
+            if (window.selectedEtfs && window.selectedEtfs.length >= 2) {
+                activeTickers = [...window.selectedEtfs];
+            } else {
+                activeTickers = ["STX40", "SYG500", "GLD"];
+            }
+
+            if (typeof window.setOverlapTickers === 'function') {
+                window.setOverlapTickers(activeTickers);
+            }
+
+            if (typeof showToast === 'function') {
+                showToast(`Loaded ${activeTickers.length} funds into Overlap & Exposure analysis.`, 'success');
+            }
+
+            if (typeof switchTabTo === 'function') {
+                switchTabTo('overlap');
+            } else if (typeof activateTabAndPanel === 'function') {
+                history.pushState({ tab: 'overlap' }, '', 'overlap.html');
+                activateTabAndPanel('overlap');
+            } else {
+                window.location.href = 'overlap.html';
+            }
+        });
+    }
+
     // View Analytics Button
     document.querySelectorAll(".btn-compare-view-analytics").forEach(btn => {
         btn.addEventListener("click", () => {
             const ticker = btn.dataset.ticker;
-            if (ticker && window.gotoEtfRegistry) {
-                window.gotoEtfRegistry(ticker);
+            if (ticker) {
+                if (typeof window.selectAnalyticsTicker === "function") {
+                    window.selectAnalyticsTicker(ticker);
+                    if (typeof switchTabTo === 'function') {
+                        switchTabTo('analytics');
+                    } else if (typeof activateTabAndPanel === 'function') {
+                        history.pushState({ tab: 'analytics' }, '', 'analytics.html');
+                        activateTabAndPanel('analytics');
+                    } else {
+                        window.location.href = 'analytics.html';
+                    }
+                } else if (window.gotoEtfRegistry) {
+                    window.gotoEtfRegistry(ticker);
+                }
             }
         });
     });

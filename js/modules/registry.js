@@ -4,7 +4,7 @@
  * monthly dividend returns heatmaps, and holdings report builders.
  */
 
-import { state, saveCustomAllocations } from "../core/state.js";
+import { state, saveCustomAllocations, saveCompareList } from "../core/state.js";
 import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline } from "../core/db.js";
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb } from "../core/utils.js";
 import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityScore.js";
@@ -13,6 +13,47 @@ import { renderEtfDnaComponentHtml } from "./etfDna.js";
 import { renderEtfInvestmentThesisHtml } from "./etfThesis.js";
 import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
 import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
+
+    window.addTickerToCompareAndOpen = function(ticker) {
+        if (!window.selectedEtfs || window.selectedEtfs.length === 0) {
+            window.selectedEtfs = ["STX40", "SYG500", "GLD"];
+        }
+        if (!window.selectedEtfs.includes(ticker)) {
+            if (window.selectedEtfs.length >= 5) {
+                window.selectedEtfs.pop();
+            }
+            window.selectedEtfs.push(ticker);
+        }
+        if (typeof saveCompareList === 'function') saveCompareList(window.selectedEtfs);
+        if (typeof state !== 'undefined') state.compareList = [...window.selectedEtfs];
+        if (typeof showToast === 'function') showToast(`Added ${ticker} to comparison list.`, 'success');
+        if (typeof switchTabTo === 'function') {
+            switchTabTo('compare');
+        } else if (typeof activateTabAndPanel === 'function') {
+            history.pushState({ tab: 'compare' }, '', 'compare.html');
+            activateTabAndPanel('compare');
+        } else {
+            window.location.href = 'compare.html';
+        }
+    };
+
+    window.addTickerToBuilderAndOpen = function(ticker) {
+        if (typeof state !== 'undefined') {
+            if (!state.customAllocations) state.customAllocations = {};
+            if (!state.customAllocations[ticker]) state.customAllocations[ticker] = 10;
+            window.customAllocations = { ...state.customAllocations };
+        }
+        if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
+        if (typeof showToast === 'function') showToast(`Added ${ticker} to Portfolio Builder (10% allocation).`, 'success');
+        if (typeof switchTabTo === 'function') {
+            switchTabTo('portfolios');
+        } else if (typeof activateTabAndPanel === 'function') {
+            history.pushState({ tab: 'portfolios' }, '', 'portfolios.html');
+            activateTabAndPanel('portfolios');
+        } else {
+            window.location.href = 'portfolios.html';
+        }
+    };
 
     let activeClassFilter = "all";
     window.setActiveClassFilter = function(val) {
@@ -1034,18 +1075,21 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
 
             <!-- Contextual Next Actions (Navigation Intelligence) -->
             <div class="detail-next-actions-bar" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding:12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:10px;">
-                <span style="font-size:11px; font-weight:700; color:var(--text-muted); display:flex; align-items:center; margin-right:4px;">NEXT ACTIONS:</span>
-                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('compare'); if(window.selectComparisonTicker) window.selectComparisonTicker('${etf.ticker}'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.3); cursor:pointer;">
-                    <i data-lucide="scale" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Compare ETF
+                <span style="font-size:11px; font-weight:700; color:var(--text-muted); display:flex; align-items:center; margin-right:4px;">WORKFLOW ACTIONS:</span>
+                <button type="button" onclick="if(window.addTickerToCompareAndOpen) { window.addTickerToCompareAndOpen('${etf.ticker}'); } else if(window.switchTabTo){ window.switchTabTo('compare'); }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.3); cursor:pointer;">
+                    <i data-lucide="arrow-left-right" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Compare Fund
                 </button>
-                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('portfolios'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(16,185,129,0.1); color:#10b981; border:1px solid rgba(16,185,129,0.3); cursor:pointer;">
+                <button type="button" onclick="if(window.addTickerToBuilderAndOpen) { window.addTickerToBuilderAndOpen('${etf.ticker}'); } else if(window.switchTabTo){ window.switchTabTo('portfolios'); }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(16,185,129,0.1); color:#10b981; border:1px solid rgba(16,185,129,0.3); cursor:pointer;">
                     <i data-lucide="plus-circle" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Add to Portfolio
                 </button>
-                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('backtester'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(245,158,11,0.1); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); cursor:pointer;">
+                <button type="button" onclick="if(window.selectAnalyticsTicker) { window.selectAnalyticsTicker('${etf.ticker}'); } if(window.switchTabTo){ window.switchTabTo('analytics'); } else if(window.activateTabAndPanel){ window.activateTabAndPanel('analytics'); } else { window.location.href='analytics.html'; }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(56,189,248,0.1); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); cursor:pointer;">
+                    <i data-lucide="bar-chart-2" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Deep Analytics
+                </button>
+                <button type="button" onclick="if(window.switchTabTo){ window.switchTabTo('backtester'); } else if(window.activateTabAndPanel){ window.activateTabAndPanel('backtester'); } else { window.location.href='backtester.html'; }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(245,158,11,0.1); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); cursor:pointer;">
                     <i data-lucide="history" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Backtest Strategy
                 </button>
-                <button type="button" onclick="if(window.activateTabAndPanel){ window.activateTabAndPanel('xray'); }" class="action-btn" style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:rgba(139,92,246,0.1); color:#a78bfa; border:1px solid rgba(139,92,246,0.3); cursor:pointer;">
-                    <i data-lucide="eye" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> X-Ray Look-Through
+                <button type="button" onclick="if(window.setOverlapTickers) { window.setOverlapTickers(['${etf.ticker}', 'STX40']); } if(window.switchTabTo){ window.switchTabTo('overlap'); } else if(window.activateTabAndPanel){ window.activateTabAndPanel('overlap'); } else { window.location.href='overlap.html'; }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(168,85,247,0.1); color:#c084fc; border:1px solid rgba(168,85,247,0.3); cursor:pointer;">
+                    <i data-lucide="layers" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Overlap Look-Through
                 </button>
             </div>
 
