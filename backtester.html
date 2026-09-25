@@ -325,6 +325,15 @@
                             <span class="nav-tab-sub">Guides, tutorials, formulas &amp; glossary</span>
                         </span>
                     </a>
+                    <!-- SECTION 7: INSTITUTIONAL -->
+                    <div class="nav-section-header">INSTITUTIONAL</div>
+                    <a href="institutional.html" class="nav-tab nav-tab-secondary" data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
+                        <i data-lucide="building-2"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Institutional &amp; API</span>
+                            <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
+                        </span>
+                    </a>
                 </nav>
 
                 <div class="sidebar-footer">
@@ -2237,6 +2246,10 @@
                             <button type="button" class="save-cloud-btn" id="btn-builder-save-cloud" title="Save your custom portfolio to your private cloud vault">
                                 <i data-lucide="cloud-upload" style="width:13px; height:13px;"></i> Save to Vault
                             </button>
+                            <button type="button" class="action-btn" id="btn-builder-versioning" style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.35); color: #a5b4fc; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit draft versions, commit history, and diffs in Institutional Workspace">
+                                <i data-lucide="git-branch" style="width:13px; height:13px;"></i> Versions
+                            </button>
+
                             <div class="allocation-tracker-bubble" id="allocation-tracker-bubble">
                                 <span class="tracker-label">Total Allocated</span>
                                 <span class="tracker-val" id="custom-allocated-val">0%</span>
@@ -3192,6 +3205,8 @@
 
             <!-- HELP & LEARN PANEL -->
             <section class="panel help-panel hide" id="help-panel" style="min-height: 500px;"></section>
+            <!-- INSTITUTIONAL & RESEARCH PANEL -->
+            <section class="panel institutional-panel hide" id="institutional-panel" style="min-height: 500px;"></section>
 
             <!-- --- FOOTER --- -->
             <footer class="app-footer">

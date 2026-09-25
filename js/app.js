@@ -49,8 +49,16 @@ import "./modules/whatIfLab.js";
 import "./modules/dividendIntelligence.js";
 import { renderCurrencyScoreReport } from "./modules/currencyReport.js";
 import { openFactorAnalysisModal } from "./quant/models/factors/factorAnalysis.js";
+import "./modules/portfolioVersioning.js";
+import "./modules/teamWorkspace.js";
+import "./modules/peerSharing.js";
+import "./modules/auditLogger.js";
+import "./modules/apiKeyManager.js";
+import { renderInstitutionalWorkspace } from "./modules/institutionalWorkspace.js";
+
 if (typeof window !== "undefined") {
   window.openFactorAnalysisModal = openFactorAnalysisModal;
+  window.renderInstitutionalWorkspace = renderInstitutionalWorkspace;
 }
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -2288,6 +2296,22 @@ window.trackerSqlCode = trackerSqlCode;
             });
         }
 
+        const btnBuilderVersioning = document.getElementById("btn-builder-versioning");
+        if (btnBuilderVersioning) {
+            btnBuilderVersioning.addEventListener("click", () => {
+                if (window.switchTabTo) {
+                    window.switchTabTo("institutional");
+                    setTimeout(() => {
+                        if (window.switchInstitutionalTab) {
+                            window.switchInstitutionalTab("versioning");
+                        }
+                    }, 80);
+                } else {
+                    window.location.href = "institutional.html#versioning";
+                }
+            });
+        }
+
         const btnAddSlot = document.getElementById("btn-add-portfolio-slot");
         if (btnAddSlot) {
             btnAddSlot.addEventListener("click", () => {
@@ -2892,7 +2916,9 @@ const TAB_PAGE_MAP = {
     'quant': 'quant.html',
     'currencies-indexes': 'currencies.html',
     'currencies': 'currencies.html',
-    'help': 'help.html'
+    'help': 'help.html',
+    'institutional': 'institutional.html',
+    'workspace': 'institutional.html'
 };
 
 function getTabFromPath(path) {
@@ -2916,7 +2942,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
                             (cleanTab === 'explorer' && t.dataset.tab === 'registry') ||
                             (cleanTab === 'sens' && t.dataset.tab === 'sens-feed') ||
                             (cleanTab === 'currencies' && t.dataset.tab === 'currencies-indexes') ||
-                            (cleanTab === 'builder' && t.dataset.tab === 'portfolios');
+                            (cleanTab === 'builder' && t.dataset.tab === 'portfolios') ||
+                            (cleanTab === 'workspace' && t.dataset.tab === 'institutional');
             t.classList.toggle("active", matches);
             if (matches) activeNavTab = t;
         });
@@ -2943,6 +2970,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const quantToolPanel = document.getElementById("quant-tool-panel");
     const currenciesIndexesPanel = document.getElementById("currencies-indexes-panel");
     const helpPanel = document.getElementById("help-panel");
+    const institutionalPanel = document.getElementById("institutional-panel");
     const chartAside = document.querySelector(".dashboard-chart-aside");
     const chartModeToggle = document.getElementById("chart-mode-toggle");
     const rebalanceToggleWrapper = document.getElementById("rebalance-toggle-wrapper");
@@ -2966,6 +2994,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (quantToolPanel) quantToolPanel.classList.add("hide");
         if (currenciesIndexesPanel) currenciesIndexesPanel.classList.add("hide");
         if (helpPanel) helpPanel.classList.add("hide");
+        if (institutionalPanel) institutionalPanel.classList.add("hide");
     };
 
     hideAll();
@@ -3127,6 +3156,14 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.add("full-width-mode");
         }
         if (window.renderHelpCenter) window.renderHelpCenter();
+    } else if (cleanTab === 'institutional' || cleanTab === 'workspace') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (institutionalPanel) institutionalPanel.classList.remove("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderInstitutionalWorkspace) window.renderInstitutionalWorkspace();
     }
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
