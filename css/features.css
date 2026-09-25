@@ -5056,6 +5056,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     box-shadow: -10px 0 40px rgba(20, 30, 20, 0.12) !important;
 }
 
+.help-calc-card:hover {
+    border-color: rgba(0, 242, 254, 0.4) !important;
+    background: rgba(0, 242, 254, 0.04) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 242, 254, 0.12);
+}
+
 /* Interactive Guided Tour Overlay */
 .tour-backdrop-overlay {
     position: fixed;

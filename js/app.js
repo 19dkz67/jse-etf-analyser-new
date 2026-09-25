@@ -3122,7 +3122,10 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     } else if (cleanTab === 'help') {
         if (chartAside) chartAside.classList.add("hide");
         if (helpPanel) helpPanel.classList.remove("hide");
-        if (dashContainer) dashContainer.classList.remove("chart-expanded");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.renderHelpCenter) window.renderHelpCenter();
     }
 
