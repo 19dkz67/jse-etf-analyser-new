@@ -1314,6 +1314,7 @@ window.trackerSqlCode = trackerSqlCode;
 
                     // Trigger macro chart load on first visit
                     if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
+                    if (window.renderCurrencyScoreReport) window.renderCurrencyScoreReport();
                     if (window.lucide) window.lucide.createIcons();
                 } else if (targetTab === "help") {
                     // LEARN -> Help & Learn Centre
@@ -3117,6 +3118,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (currenciesIndexesPanel) currenciesIndexesPanel.classList.remove("hide");
         if (dashContainer) dashContainer.classList.add("chart-expanded");
         if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
+        if (window.renderCurrencyScoreReport) window.renderCurrencyScoreReport();
     } else if (cleanTab === 'help') {
         if (chartAside) chartAside.classList.add("hide");
         if (helpPanel) helpPanel.classList.remove("hide");
