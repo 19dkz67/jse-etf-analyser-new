@@ -214,6 +214,42 @@ export const HISTORICAL_CRISES = [
         historicalNotes: "South African sovereign bonds and cash preserved capital while equities took ~2 years to reclaim peak levels."
     },
     {
+        id: "crisis_nenegate_2015",
+        name: "2015 Nenegate SA Sovereign Shock",
+        type: "historical",
+        icon: "zap",
+        badge: "Historical Observation",
+        period: "Dec 2015 – Jan 2016 (2 months)",
+        description: "Abrupt removal of the Finance Minister triggered sovereign risk surge, ZAR flash crash (-15%), and bond yield spike (+180 bps).",
+        shocks: {
+            "SA Equity": -0.14,
+            "Global Equity": 0.15, // ZAR depreciation translation gain
+            "Fixed Income": -0.12,
+            "Commodities": -0.06,
+            "Real Estate": -0.18
+        },
+        recoveryMonths: 8,
+        historicalNotes: "Offshore equity ETFs (SYG500, STXWDM) acted as massive shock absorbers due to Rand depreciation, while domestic banks and property suffered."
+    },
+    {
+        id: "crisis_em_contagion_2018",
+        name: "2018 Emerging Markets Contagion",
+        type: "historical",
+        icon: "trending-down",
+        badge: "Historical Observation",
+        period: "Jan 2018 – Oct 2018 (9 months)",
+        description: "Fed rate tightening and US dollar strength triggered severe capital outflows across EM currencies (Turkey, Argentina, South Africa).",
+        shocks: {
+            "SA Equity": -0.16,
+            "Global Equity": 0.08, // ZAR hedge cushion
+            "Fixed Income": -0.07,
+            "Commodities": -0.12,
+            "Real Estate": -0.22
+        },
+        recoveryMonths: 12,
+        historicalNotes: "SA listed property and small-caps experienced steep deratings, while global hard-currency assets mitigated overall losses."
+    },
+    {
         id: "crisis_covid_2020",
         name: "2020 COVID Market Crash",
         type: "historical",
@@ -232,8 +268,26 @@ export const HISTORICAL_CRISES = [
         historicalNotes: "Massive liquidity injection by world central banks fueled an unprecedented V-shaped recovery by August 2020."
     },
     {
+        id: "crisis_commodity_supercycle_2021",
+        name: "2021 Post-Pandemic Commodity Supercycle",
+        type: "historical",
+        icon: "trending-up",
+        badge: "Historical Observation",
+        period: "Nov 2020 – Jun 2021 (7 months)",
+        description: "Supply-chain bottlenecks and unprecedented infrastructure stimulus drove platinum, iron ore, and metals to historic highs.",
+        shocks: {
+            "SA Equity": 0.24,
+            "Global Equity": 0.14,
+            "Fixed Income": 0.06,
+            "Commodities": 0.42,
+            "Real Estate": 0.15
+        },
+        recoveryMonths: 0,
+        historicalNotes: "Resource-heavy ETFs (STXRES) surged over +40%, driving record trade surpluses and temporary fiscal consolidation for South Africa."
+    },
+    {
         id: "crisis_rate_shock_2022",
-        name: "2022 Global Rate Shock",
+        name: "2022 Global Rate Shock & Inflation",
         type: "historical",
         icon: "percent",
         badge: "Historical Observation",
@@ -248,6 +302,78 @@ export const HISTORICAL_CRISES = [
         },
         recoveryMonths: 14,
         historicalNotes: "Commodity exporters and energy assets offered strong relative protection while long-duration tech suffered deep drawdowns."
+    },
+    {
+        id: "crisis_loadshedding_2023",
+        name: "2023 SA Loadshedding Stage 6 & Geopolitics",
+        type: "historical",
+        icon: "cloud-rain",
+        badge: "Historical Observation",
+        period: "Jan 2023 – May 2023 (5 months)",
+        description: "Peak rotational power blackouts (Stage 6) combined with diplomatic strain (Lady R allegations) severely depressed domestic sentiment.",
+        shocks: {
+            "SA Equity": -0.09,
+            "Global Equity": 0.18, // ZAR depreciation buffer
+            "Fixed Income": -0.08,
+            "Commodities": -0.07,
+            "Real Estate": -0.14
+        },
+        recoveryMonths: 7,
+        historicalNotes: "USD/ZAR blew out past R19.80, resulting in substantial currency-driven gains for offshore trackers (SYG500, STXWDM)."
+    },
+    {
+        id: "crisis_election_gnu_2024",
+        name: "2024 SA Election & GNU Formation",
+        type: "historical",
+        icon: "shield-check",
+        badge: "Historical Observation",
+        period: "May 2024 – Sep 2024 (4 months)",
+        description: "Formation of the Government of National Unity (GNU) led to an institutional re-rating of South African sovereign risk.",
+        shocks: {
+            "SA Equity": 0.18,
+            "Global Equity": -0.04, // ZAR appreciation drag
+            "Fixed Income": 0.14,
+            "Commodities": 0.02,
+            "Real Estate": 0.22
+        },
+        recoveryMonths: 0,
+        historicalNotes: "SA domestic bonds and listed property surged as yields compressed ~140 bps, accompanied by significant foreign portfolio inflows."
+    },
+    {
+        id: "crisis_ai_capex_2025",
+        name: "2025/2026 Global AI Capex & Tech Digestion",
+        type: "historical",
+        icon: "cpu",
+        badge: "Historical Observation",
+        period: "Oct 2025 – Mar 2026 (5 months)",
+        description: "High semiconductor valuations faced earnings scrutiny, prompting rotation into defensive cashflows, commodities, and SA value assets.",
+        shocks: {
+            "SA Equity": 0.04,
+            "Global Equity": -0.16,
+            "Fixed Income": 0.03,
+            "Commodities": 0.06,
+            "Real Estate": 0.01
+        },
+        recoveryMonths: 9,
+        historicalNotes: "High-dividend domestic equities (STXDIV) and physical gold (GLD) provided steady capital protection during mega-cap tech multiple compression."
+    },
+    {
+        id: "crisis_stagflation_squeeze",
+        name: "Stagflationary Squeeze Regime",
+        type: "historical",
+        icon: "flame",
+        badge: "Historical Observation",
+        period: "Structural Analog (High CPI, Low Growth)",
+        description: "High persistent inflation above 7% combined with sluggish GDP growth, high input costs, and elevated borrowing rates.",
+        shocks: {
+            "SA Equity": -0.12,
+            "Global Equity": -0.14,
+            "Fixed Income": -0.15,
+            "Commodities": 0.22,
+            "Real Estate": -0.19
+        },
+        recoveryMonths: 18,
+        historicalNotes: "Physical gold and resource miners outpaced financial assets, while duration-sensitive sovereign bonds suffered real negative returns."
     }
 ];
 
@@ -422,10 +548,81 @@ export function exportScenarioAuditCsv(sim) {
     downloadAnchor.remove();
 }
 
+/**
+ * Runs a comprehensive 10-Regime Historical Stress Test (Section 23 & 24)
+ * Evaluates the portfolio against all 10 historical crisis regimes.
+ * @param {Object} customAllocations - Map of { TICKER: weightPct }
+ * @param {number} portfolioBaseValue - Capital base in ZAR (default: R500,000)
+ * @returns {Object} Comprehensive 10-Regime Stress Lab Report
+ */
+export function run10RegimeStressTest(customAllocations = null, portfolioBaseValue = 500000) {
+    const regimeResults = HISTORICAL_CRISES.map(regime => {
+        const sim = runScenarioSimulation(regime, customAllocations, portfolioBaseValue);
+        // Identify best shock-absorber and worst detractor
+        const sorted = [...(sim.constituentImpacts || [])].sort((a, b) => b.shockPct - a.shockPct);
+        const bestShockAbsorber = sorted[0] || null;
+        const worstDetractor = sorted[sorted.length - 1] || null;
+
+        return {
+            id: regime.id,
+            name: regime.name,
+            period: regime.period,
+            recoveryMonths: regime.recoveryMonths ?? 12,
+            historicalNotes: regime.historicalNotes,
+            portfolioReturnPct: sim.portfolioReturnPct,
+            totalImpactZar: sim.totalImpactZar,
+            projectedValue: sim.projectedValue,
+            bestShockAbsorber: bestShockAbsorber ? { ticker: bestShockAbsorber.ticker, shockPct: bestShockAbsorber.shockPct, weight: bestShockAbsorber.weight } : null,
+            worstDetractor: worstDetractor ? { ticker: worstDetractor.ticker, shockPct: worstDetractor.shockPct, weight: worstDetractor.weight } : null,
+            constituentImpacts: sim.constituentImpacts
+        };
+    });
+
+    // Summary Analytics across all 10 regimes
+    const returns = regimeResults.map(r => r.portfolioReturnPct);
+    const avgReturn = returns.reduce((sum, r) => sum + r, 0) / returns.length;
+    const sortedReturns = [...regimeResults].sort((a, b) => a.portfolioReturnPct - b.portfolioReturnPct);
+    const worstCase = sortedReturns[0];
+    const bestCase = sortedReturns[sortedReturns.length - 1];
+
+    // Resilience Score: base 50, penalized by worst drawdown, boosted by shock absorption
+    const maxDrawdown = Math.abs(Math.min(0, worstCase.portfolioReturnPct));
+    let resilienceScore = Math.max(10, Math.min(95, Math.round(75 - maxDrawdown * 1.2 + (avgReturn > 0 ? avgReturn * 0.5 : avgReturn))));
+
+    let resilienceRating = "MODERATE";
+    if (resilienceScore >= 70) resilienceRating = "HIGH";
+    else if (resilienceScore < 45) resilienceRating = "VULNERABLE";
+
+    return {
+        regimeCount: regimeResults.length,
+        portfolioBaseValue,
+        averageReturnPct: Number(avgReturn.toFixed(2)),
+        worstCase: {
+            regimeId: worstCase.id,
+            name: worstCase.name,
+            portfolioReturnPct: worstCase.portfolioReturnPct,
+            totalImpactZar: worstCase.totalImpactZar,
+            recoveryMonths: worstCase.recoveryMonths
+        },
+        bestCase: {
+            regimeId: bestCase.id,
+            name: bestCase.name,
+            portfolioReturnPct: bestCase.portfolioReturnPct,
+            totalImpactZar: bestCase.totalImpactZar
+        },
+        resilienceScore,
+        resilienceRating,
+        regimeResults,
+        statutoryFaisDisclaimer: "Statutory FAIS Disclosure: Historical regime evaluations reflect empirical market data during past economic shocks. Past performance is not indicative of future returns, and stress test scenarios are mathematical analytical models, not financial advice."
+    };
+}
+
 if (typeof window !== "undefined") {
     window.MACRO_SCENARIOS = MACRO_SCENARIOS;
     window.HISTORICAL_CRISES = HISTORICAL_CRISES;
     window.runScenarioSimulation = runScenarioSimulation;
+    window.run10RegimeStressTest = run10RegimeStressTest;
     window.simulateCustomStressTest = simulateCustomStressTest;
     window.exportScenarioAuditCsv = exportScenarioAuditCsv;
 }
+

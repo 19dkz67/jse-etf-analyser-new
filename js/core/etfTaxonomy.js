@@ -63,8 +63,6 @@ export function classifyEtf(etf) {
                     name.includes("actively managed") || 
                     ticker.startsWith("27F") || 
                     ticker.startsWith("91D") || 
-                    ticker === "GLODIV" || 
-                    ticker === "KNDPRO" ||
                     name.includes("prescient feeder");
 
     const instrumentType = isAmetf ? "AMETF" : "ETF";

@@ -1257,6 +1257,13 @@ Schema:
         // Render Pearson correlation heatmap, hierarchical cluster dendrogram, and Sankey holdings flow
         renderPortfolioAnalytics(Object.keys(portfolio.allocations), portfolio.allocations, portfolioHeatmapContainer, portfolioDendrogramContainer, document.getElementById("portfolio-sankey-container"));
 
+        // Auto-run backtest to calculate and render the Backtest Performance & Returns Grid
+        try {
+            await backtestPortfolio(pId);
+        } catch(bErr) {
+            console.warn('[renderPortfolioPanel] Auto backtest notice:', bErr);
+        }
+
         // Render AI Strategic Rationale Portfolio Analysis
         if (typeof window !== 'undefined' && window.generateAiPortfolioRationale) {
             window.generateAiPortfolioRationale();
@@ -1547,31 +1554,36 @@ Schema:
 
     async function backtestPortfolio(pId) {
         isolatedDatasetIndex = null;
-        timeframeContainer.classList.remove("hide");
+        const tfContainer = (typeof timeframeContainer !== 'undefined' && timeframeContainer) || document.querySelector(".timeframe-buttons");
+        if (tfContainer && tfContainer.classList) tfContainer.classList.remove("hide");
         window.chartMode = "backtest";
         if (state) state.selectedEtfs = [];
         window.selectedEtfs = [];
-        updateComparisonChips();
-        updateChartControls();
-        const portfolio = portfolios.find(p => p.id === pId);
+        if (typeof updateComparisonChips === 'function') updateComparisonChips();
+        if (typeof updateChartControls === 'function') updateChartControls();
+        const portfolio = (window.portfolios || portfolios || []).find(p => p.id === pId);
         if (!portfolio) return;
 
         // Lazy-load real history for any constituents that still have mock data
         const pendingTickers = Object.keys(portfolio.allocations).filter(ticker => {
-            const etf = etfs.find(e => e.ticker === ticker);
+            const etf = (window.etfs || etfs || []).find(e => e.ticker === ticker);
             return etf && etf.needsDbHistoryFetch;
         });
         if (pendingTickers.length > 0) {
-            showChartOverlay("Loading Price Data", `Fetching real price history for ${pendingTickers.join(", ")}…`);
+            if (typeof showChartOverlay === 'function') {
+                showChartOverlay("Loading Price Data", `Fetching real price history for ${pendingTickers.join(", ")}…`);
+            }
             await Promise.all(pendingTickers.map(t => ensureEtfHistoryLoaded(t)));
         }
 
-        const length = timeframeDays;
+        const length = (typeof timeframeDays !== 'undefined' && timeframeDays) ? timeframeDays : 250;
         const dateLabels = generateTradingDates(length);
         const startingCapital = 10000;
-        const doRebalance = rebalanceCheckbox && rebalanceCheckbox.checked;
+        const rebalanceEl = (typeof rebalanceCheckbox !== 'undefined' && rebalanceCheckbox) ? rebalanceCheckbox : document.getElementById("rebalance-checkbox");
+        const doRebalance = rebalanceEl ? rebalanceEl.checked : true;
 
-        chartMainTitle.textContent = `Backtesting: ${portfolio.name}`;
+        const mainTitleEl = (typeof chartMainTitle !== 'undefined' && chartMainTitle) || document.getElementById("chart-main-title");
+        if (mainTitleEl) mainTitleEl.textContent = `Backtesting: ${portfolio.name}`;
 
         // Calculate weighted daily price curves
         const portfolioCurve = [];
@@ -1691,13 +1703,20 @@ Schema:
 
         const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
         const strategyLabel = doRebalance ? "Rebalanced Monthly" : "Buy-and-Hold";
-        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) - [ Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% | Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        const subTitleEl = (typeof chartSubTitle !== 'undefined' && chartSubTitle) || document.getElementById("chart-sub-title");
+        if (subTitleEl) {
+            subTitleEl.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) - [ Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% | Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        }
 
-        renderChart(dateLabels, datasets, "ZAR");
+        if (typeof renderChart === 'function') {
+            try { renderChart(dateLabels, datasets, "ZAR"); } catch(e) {}
+        }
 
         // Calculate advanced metrics and draw drawdowns
         const { drawdowns } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, false);
-        renderDrawdownChart(dateLabels, drawdowns);
+        if (typeof renderDrawdownChart === 'function') {
+            try { renderDrawdownChart(dateLabels, drawdowns); } catch(e) {}
+        }
     }
 
     // --- CUSTOM PORTFOLIO BUILDER ENGINE ---
@@ -2738,18 +2757,21 @@ Schema:
         }
 
         isolatedDatasetIndex = null;
-        timeframeContainer.classList.remove("hide");
+        const tfContainer = (typeof timeframeContainer !== 'undefined' && timeframeContainer) || document.querySelector(".timeframe-buttons");
+        if (tfContainer && tfContainer.classList) tfContainer.classList.remove("hide");
         window.chartMode = "backtest";
         if (state) state.selectedEtfs = [];
         window.selectedEtfs = [];
-        updateComparisonChips();
-        updateChartControls();
-        const length = timeframeDays;
+        if (typeof updateComparisonChips === 'function') updateComparisonChips();
+        if (typeof updateChartControls === 'function') updateChartControls();
+        const length = (typeof timeframeDays !== 'undefined' && timeframeDays) ? timeframeDays : 250;
         const dateLabels = generateTradingDates(length);
         const startingCapital = 10000;
-        const doRebalance = rebalanceCheckbox && rebalanceCheckbox.checked;
+        const rebalanceEl = (typeof rebalanceCheckbox !== 'undefined' && rebalanceCheckbox) ? rebalanceCheckbox : document.getElementById("rebalance-checkbox");
+        const doRebalance = rebalanceEl ? rebalanceEl.checked : true;
 
-        chartMainTitle.textContent = `Backtesting: Custom Portfolio`;
+        const mainTitleEl = (typeof chartMainTitle !== 'undefined' && chartMainTitle) || document.getElementById("chart-main-title");
+        if (mainTitleEl) mainTitleEl.textContent = `Backtesting: Custom Portfolio`;
         // Subtitle is dynamically generated below based on actual returns
 
         // Calculate weighted daily price curves
@@ -2869,9 +2891,14 @@ Schema:
 
         const timeframeLabel = length === 21 ? '1 month' : length === 63 ? '3 months' : length === 126 ? '6 months' : length === 250 ? '1 year' : length === 750 ? '3 years' : '5 years';
         const strategyLabel = doRebalance ? "Rebalanced Monthly" : "Buy-and-Hold";
-        chartSubTitle.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) - [ Custom Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% | Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        const subTitleEl = (typeof chartSubTitle !== 'undefined' && chartSubTitle) || document.getElementById("chart-sub-title");
+        if (subTitleEl) {
+            subTitleEl.textContent = `Growth of R10,000 invested over the last ${timeframeLabel} (${strategyLabel}) - [ Custom Portfolio: ${portSign}${portfolioReturnPct.toFixed(1)}% | Benchmark: ${benchSign}${benchmarkReturnPct.toFixed(1)}% ]`;
+        }
 
-        renderChart(dateLabels, datasets, "ZAR");
+        if (typeof renderChart === 'function') {
+            try { renderChart(dateLabels, datasets, "ZAR"); } catch(e) {}
+        }
 
         const builderPerfSection = document.getElementById("builder-perf-section");
         if (builderPerfSection) {

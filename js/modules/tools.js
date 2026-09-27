@@ -3785,12 +3785,18 @@ export function renderHelpCenter(contextHint = null) {
                     <span style="font-size:11.5px; color:var(--text-muted);">Learn how to use JSE ETF Analyzer and understand the numbers behind your analysis.</span>
                 </div>
             </div>
-            <!-- Difficulty Selector -->
-            <div class="help-difficulty-toggle-group" style="display:flex; justify-content:center; align-items:center; gap:6px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:50px; padding:3px 6px; margin:0 auto;">
-                <span style="font-size:9.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; padding:0 6px;">Level:</span>
-                <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'beginner' ? 'active' : ''}" data-level="beginner" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Beginner</button>
-                <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'intermediate' ? 'active' : ''}" data-level="intermediate" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Intermediate</button>
-                <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'advanced' ? 'active' : ''}" data-level="advanced" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Advanced</button>
+            <!-- Header Actions: PDF Manual & Difficulty Selector -->
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <a href="/JSE_ETF_Analyzer_User_Manual.pdf" target="_blank" download="JSE_ETF_Analyzer_User_Manual.pdf" id="btn-help-download-pdf-header" style="text-decoration:none; padding:5px 12px; background:rgba(0, 242, 254, 0.12); border:1px solid rgba(0, 242, 254, 0.35); color:var(--accent); font-weight:700; border-radius:50px; display:inline-flex; align-items:center; gap:6px; font-size:11px; transition:all 0.2s ease;">
+                    <i data-lucide="file-text" style="width:13px; height:13px;"></i>
+                    <span>PDF Manual (7 Pages)</span>
+                </a>
+                <div class="help-difficulty-toggle-group" style="display:flex; justify-content:center; align-items:center; gap:6px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:50px; padding:3px 6px; margin:0 auto;">
+                    <span style="font-size:9.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; padding:0 6px;">Level:</span>
+                    <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'beginner' ? 'active' : ''}" data-level="beginner" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Beginner</button>
+                    <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'intermediate' ? 'active' : ''}" data-level="intermediate" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Intermediate</button>
+                    <button type="button" class="help-diff-btn ${currentDifficultyLevel === 'advanced' ? 'active' : ''}" data-level="advanced" style="font-size:10.5px; font-weight:700; padding:3px 12px; border-radius:50px; border:none; cursor:pointer; font-family:inherit;">Advanced</button>
+                </div>
             </div>
         </div>
 
@@ -3807,12 +3813,15 @@ export function renderHelpCenter(contextHint = null) {
                             <span style="font-size:11px; color:var(--text-muted);">&bull; 2 min interactive tour</span>
                         </div>
                         <h3 style="font-size:16px; font-weight:800; margin:0 0 6px 0; color:var(--text-primary);">New to JSE ETF Analyzer?</h3>
-                        <p style="font-size:12px; color:var(--text-secondary); line-height:1.5; margin:0 0 16px 0;">Take a quick interactive product tour to learn the essential features, analytical tools, and calculation engines across the platform.</p>
+                        <p style="font-size:12px; color:var(--text-secondary); line-height:1.5; margin:0 0 16px 0;">Take a quick interactive product tour or download the comprehensive 7-page institutional user manual to learn all features and calculation models.</p>
                     </div>
-                    <div style="display:flex; justify-content:center; align-items:center; gap:10px;">
+                    <div style="display:flex; justify-content:flex-start; align-items:center; gap:10px; flex-wrap:wrap;">
                         <button type="button" id="btn-start-tour-main" style="background:var(--accent-gradient); color:var(--bg-main); font-weight:800; font-size:12px; padding:9px 18px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 4px 14px rgba(0, 242, 254, 0.25); transition:var(--transition);">
                             <i data-lucide="play" style="width:13px; height:13px;"></i> Start Guided Tour &rarr;
                         </button>
+                        <a href="/JSE_ETF_Analyzer_User_Manual.pdf" target="_blank" download="JSE_ETF_Analyzer_User_Manual.pdf" style="text-decoration:none; background:rgba(0, 242, 254, 0.12); color:var(--accent); font-weight:700; font-size:11.5px; padding:9px 14px; border-radius:var(--radius-sm); border:1px solid rgba(0, 242, 254, 0.35); display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-family:inherit;">
+                            <i data-lucide="file-text" style="width:13px; height:13px;"></i> Download PDF Manual (7 Pages)
+                        </a>
                         <button type="button" onclick="window.openHelpDrawer('cagr', 'calc')" style="background:rgba(255,255,255,0.04); color:var(--text-secondary); font-size:11.5px; padding:9px 14px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer; font-family:inherit;">
                             View Formulas &rarr;
                         </button>

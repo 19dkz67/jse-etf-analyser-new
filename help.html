@@ -91,11 +91,11 @@
                     <input type="email" id="l-login-email" required placeholder="name@example.com">
                 </div>
                 
-                <!-- 2FA SMS Placeholder for Log In -->
+                <!-- Remember Session Option -->
                 <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
-                    <input type="checkbox" id="l-login-2fa-toggle" style="margin: 0; width: 14px; height: 14px;">
-                    <label for="l-login-2fa-toggle" style="margin: 0; text-transform: none; font-size: 10px; font-weight: 500; cursor: pointer; color: var(--text-muted);">
-                        Enable 2FA via SMS (Placeholder: to be added at a later date)
+                    <input type="checkbox" id="l-login-remember" style="margin: 0; width: 14px; height: 14px;" checked>
+                    <label for="l-login-remember" style="margin: 0; text-transform: none; font-size: 10px; font-weight: 500; cursor: pointer; color: var(--text-muted);">
+                        Remember session on this device
                     </label>
                 </div>
 
@@ -337,11 +337,11 @@
                 </nav>
 
                 <div class="sidebar-footer">
-                    <div class="sidebar-status-badge" id="sidebar-live-status" title="Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: 04 Sep 2026.">
+                    <div class="sidebar-status-badge" id="sidebar-live-status" onclick="if(window.openDataStatusModal)window.openDataStatusModal();" style="cursor: pointer;" title="Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: 04 Sep 2026.">
                         <span class="eod-dot" style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); display: inline-block;"></span>
                         <div class="status-text-group">
-                            <span class="status-primary" style="font-weight: 700; color: #f59e0b; font-size: 11px; display: flex; align-items: center; gap: 4px;">Data Not Live (EOD)</span>
-                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">142 ETFs &middot; Updated: 04 Sep 2026</span>
+                            <span class="status-primary" style="font-weight: 700; color: #10b981; font-size: 11px; display: flex; align-items: center; gap: 4px;">Latest EOD Data</span>
+                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">141 ETFs (91 ETF + 50 AMETF) &middot; EOD: 04 Sep 2026</span>
                         </div>
                     </div>
                 </div>
@@ -1730,9 +1730,15 @@
 
                 <!-- permanent Quick Help Tour panel -->
                 <div class="quick-help-guide glass-box">
-                    <div class="help-header">
-                        <i data-lucide="help-circle" class="help-title-icon"></i>
-                        <h4>Quick User Guide & Instructions</h4>
+                    <div class="help-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i data-lucide="help-circle" class="help-title-icon"></i>
+                            <h4 style="margin: 0;">Quick User Guide &amp; Instructions</h4>
+                        </div>
+                        <a href="/JSE_ETF_Analyzer_User_Manual.pdf" target="_blank" download="JSE_ETF_Analyzer_User_Manual.pdf" style="text-decoration: none; padding: 6px 14px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; transition: all 0.2s ease;">
+                            <i data-lucide="file-text" style="width: 13px; height: 13px;"></i>
+                            Download PDF Manual (7 Pages)
+                        </a>
                     </div>
                     <div class="help-body-grid">
                         <div class="help-step" id="help-step-1" style="cursor: pointer; transition: all 0.2s ease;">

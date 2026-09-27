@@ -2546,7 +2546,7 @@ function initTrackerEventListeners() {
 /**
  * Exports Portfolio Tracker active holdings and summary metrics to standard RFC 4180 CSV
  */
-export function exportTrackerPositionsCsv(holdingsData, portfolioName, totalPortfolioVal, totalBookCost, availableCash, totalDividendsReceived) {
+function exportTrackerPositionsCsv(holdingsData, portfolioName, totalPortfolioVal, totalBookCost, availableCash, totalDividendsReceived) {
     if (!holdingsData || holdingsData.length === 0) {
         alert("No portfolio holdings available to export.");
         return;
@@ -2617,7 +2617,7 @@ export function exportTrackerPositionsCsv(holdingsData, portfolioName, totalPort
 /**
  * Exports logged trade transactions and cash ledger entries to standard RFC 4180 CSV
  */
-export function exportTrackerTradesCsv(transactions, cashLedger, currentCashBalance) {
+function exportTrackerTradesCsv(transactions, cashLedger, currentCashBalance) {
     const txs = transactions || window.trackerTransactions || trackerTransactions || [];
     const cashLogs = cashLedger || window.trackerCashLedger || trackerCashLedger || [];
 

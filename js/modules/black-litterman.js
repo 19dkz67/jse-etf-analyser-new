@@ -24,6 +24,272 @@ const DEFAULT_MARKET_WEIGHTS = {
     "STXTRA": 0.05
 };
 
+// Predefined Macroeconomic and Factor Prompt Chips (Section 20)
+export const PREDEFINED_MACRO_PROMPTS = [
+    {
+        id: "macro_sa_vs_bonds",
+        label: "SA Equities > SA Bonds (+3.5%)",
+        category: "Macro Tilt",
+        text: "SA Top 40 (STX40) will outperform SA Govt Bonds (STXGVI) by +3.5%",
+        view: { type: "relative", assetA: "STX40", assetB: "STXGVI", returnVal: 0.035, confidence: 0.75, desc: "SA Equities (STX40) will outperform SA Govt Bonds (STXGVI) by +3.5%" }
+    },
+    {
+        id: "macro_zar_weakness",
+        label: "Rand Weakens: S&P 500 > Top 40 (+4.0%)",
+        category: "FX Currency",
+        text: "US S&P 500 (SYG500) will outperform SA Top 40 (STX40) by +4.0% due to Rand depreciation",
+        view: { type: "relative", assetA: "SYG500", assetB: "STX40", returnVal: 0.040, confidence: 0.80, desc: "Rand Weakness: US S&P 500 (SYG500) will outperform SA Top 40 (STX40) by +4.0%" }
+    },
+    {
+        id: "macro_commodity_boom",
+        label: "Commodity Supercycle: Resources (+14.0%)",
+        category: "Commodities",
+        text: "Satrix Resources (STXRES) expected annual return is 14.0%",
+        view: { type: "absolute", assetA: "STXRES", assetB: null, returnVal: 0.140, confidence: 0.70, desc: "Commodity Supercycle: Satrix Resources (STXRES) expected return is 14.0%" }
+    },
+    {
+        id: "macro_gold_safe_haven",
+        label: "Gold Safe-Haven Surge (+12.0%)",
+        category: "Hedging",
+        text: "1oz Gold Bullion (GLD) safe-haven hedge expected annual return is 12.0%",
+        view: { type: "absolute", assetA: "GLD", assetB: null, returnVal: 0.120, confidence: 0.80, desc: "Gold Safe-Haven: 1oz Gold Bullion (GLD) expected return is 12.0%" }
+    },
+    {
+        id: "macro_tech_growth",
+        label: "Tech Outperformance: 4IR > Top 40 (+5.5%)",
+        category: "Thematic Growth",
+        text: "Sygnia 4IR (SYG4IR) will outperform SA Top 40 (STX40) by +5.5%",
+        view: { type: "relative", assetA: "SYG4IR", assetB: "STX40", returnVal: 0.055, confidence: 0.85, desc: "Thematic Tech: Sygnia 4IR (SYG4IR) will outperform SA Top 40 (STX40) by +5.5%" }
+    },
+    {
+        id: "macro_high_income",
+        label: "Defensive Dividend Yield (+12.0%)",
+        category: "Income",
+        text: "Satrix Dividend Plus (STXDIV) expected annual return is 12.0%",
+        view: { type: "absolute", assetA: "STXDIV", assetB: null, returnVal: 0.120, confidence: 0.82, desc: "Defensive Income: Satrix Dividend Plus (STXDIV) expected return is 12.0%" }
+    },
+    {
+        id: "macro_industrial_growth",
+        label: "SA Industrials Bull Run (+15.0%)",
+        category: "Domestic Re-rating",
+        text: "Satrix Industrials (STXIND) expected annual return is 15.0%",
+        view: { type: "absolute", assetA: "STXIND", assetB: null, returnVal: 0.150, confidence: 0.75, desc: "Domestic Re-rating: Satrix Industrials (STXIND) expected return is 15.0%" }
+    }
+];
+
+/**
+ * Natural Language View Parser (Section 20)
+ * Translates qualitative human-readable statements into quantitative Black-Litterman views.
+ * @param {string} text - User prompt (e.g. "SA Equities will outperform SA Bonds by 3.5%")
+ * @param {number} defaultConfidence - Default confidence probability (0.1 - 1.0, default 0.75)
+ * @returns {Object} Structured view object
+ */
+export function parseNaturalLanguageView(text, defaultConfidence = 0.75) {
+    if (!text || typeof text !== "string") {
+        return null;
+    }
+
+    const clean = text.trim();
+
+    // Check if exact match to predefined prompt
+    const predefined = PREDEFINED_MACRO_PROMPTS.find(p => 
+        p.id === clean || 
+        p.label.toLowerCase() === clean.toLowerCase() || 
+        p.text.toLowerCase() === clean.toLowerCase()
+    );
+    if (predefined) {
+        return {
+            id: "nl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            ...predefined.view,
+            active: true,
+            rawInput: text
+        };
+    }
+
+    // Keyword mapping to known JSE ETF tickers
+    const tickerMap = [
+        { terms: ["stx40", "top 40", "top40", "sa equity", "sa equities", "jse", "domestic equity"], ticker: "STX40" },
+        { terms: ["syg500", "s&p 500", "s&p500", "us equity", "us equities", "global equity", "offshore equity", "sp500", "developed market"], ticker: "SYG500" },
+        { terms: ["syg4ir", "4ir", "tech", "technology", "artificial intelligence", "semiconductor"], ticker: "SYG4IR" },
+        { terms: ["stxres", "resources", "mining", "commodity", "commodities", "miners", "platinum"], ticker: "STXRES" },
+        { terms: ["stxind", "industrials", "industrial", "consumer"], ticker: "STXIND" },
+        { terms: ["gld", "gold", "bullion", "precious metals"], ticker: "GLD" },
+        { terms: ["stxdiv", "dividend", "dividends", "dividend plus", "yield"], ticker: "STXDIV" },
+        { terms: ["stxtra", "property", "reit", "real estate", "tra"], ticker: "STXTRA" },
+        { terms: ["stxgvi", "bonds", "sa bonds", "govt bonds", "government bonds", "sovereign bonds", "gvi"], ticker: "STXGVI" }
+    ];
+
+    const lower = clean.toLowerCase();
+
+    // Extract percentage (e.g. "+3.5%", "3.5%", "4%", "12%")
+    let returnVal = null;
+    const pctMatch = lower.match(/([+-]?\d+(?:\.\d+)?)\s*%/);
+    if (pctMatch) {
+        returnVal = parseFloat(pctMatch[1]) / 100;
+    }
+
+    // Detect matched tickers in text order
+    const foundTickers = [];
+    tickerMap.forEach(item => {
+        item.terms.forEach(term => {
+            const idx = lower.indexOf(term);
+            if (idx !== -1 && !foundTickers.some(f => f.ticker === item.ticker)) {
+                foundTickers.push({ ticker: item.ticker, pos: idx });
+            }
+        });
+    });
+    foundTickers.sort((a, b) => a.pos - b.pos);
+
+    // Confidence detection
+    let confidence = defaultConfidence;
+    if (lower.includes("high confidence") || lower.includes("institutional") || lower.includes("strong")) {
+        confidence = 0.85;
+    } else if (lower.includes("low confidence") || lower.includes("tentative") || lower.includes("weak")) {
+        confidence = 0.50;
+    } else if (lower.includes("moderate")) {
+        confidence = 0.70;
+    }
+
+    // Macro short-hand phrases
+    if (lower.includes("rand weaken") || lower.includes("zar weaken") || lower.includes("currency crash")) {
+        return {
+            id: "nl_" + Date.now(),
+            type: "relative",
+            assetA: "SYG500",
+            assetB: "STX40",
+            returnVal: returnVal !== null ? returnVal : 0.040,
+            confidence: 0.80,
+            active: true,
+            desc: `Rand Weakness View: US S&P 500 (SYG500) will outperform SA Top 40 (STX40) by +${((returnVal !== null ? returnVal : 0.040) * 100).toFixed(1)}%`,
+            rawInput: text
+        };
+    }
+
+    if (lower.includes("rand rally") || lower.includes("zar rally") || lower.includes("rand strengthen")) {
+        return {
+            id: "nl_" + Date.now(),
+            type: "relative",
+            assetA: "STX40",
+            assetB: "SYG500",
+            returnVal: returnVal !== null ? returnVal : 0.035,
+            confidence: 0.75,
+            desc: `Rand Strength View: SA Top 40 (STX40) will outperform US S&P 500 (SYG500) by +${((returnVal !== null ? returnVal : 0.035) * 100).toFixed(1)}%`,
+            rawInput: text
+        };
+    }
+
+    // Relative view condition: two distinct assets found or outperformance verbs present
+    const isRelative = foundTickers.length >= 2 || 
+        lower.includes("outperform") || 
+        lower.includes("beat") || 
+        lower.includes("greater than") || 
+        lower.includes(" > ") || 
+        lower.includes("over");
+
+    let type = "absolute";
+    let assetA = foundTickers[0]?.ticker || "STX40";
+    let assetB = null;
+
+    if (isRelative) {
+        type = "relative";
+        assetA = foundTickers[0]?.ticker || "STX40";
+        assetB = foundTickers[1]?.ticker || (assetA === "STX40" ? "SYG500" : "STX40");
+        if (returnVal === null) returnVal = 0.035; // Default +3.5% relative outperformance
+    } else {
+        type = "absolute";
+        if (returnVal === null) {
+            returnVal = lower.includes("bearish") || lower.includes("fall") ? -0.05 : 0.12;
+        }
+    }
+
+    const sign = returnVal >= 0 ? "+" : "";
+    const retPctStr = (returnVal * 100).toFixed(1);
+    const desc = type === "relative"
+        ? `${assetA} will outperform ${assetB} by ${sign}${retPctStr}%`
+        : `${assetA} expected annual return is ${sign}${retPctStr}%`;
+
+    return {
+        id: "nl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        type,
+        assetA,
+        assetB,
+        returnVal,
+        confidence,
+        active: true,
+        desc,
+        rawInput: text
+    };
+}
+
+/**
+ * Builds quantitative Bayesian inputs (P matrix, Q vector, Omega uncertainty matrix, Pi equilibrium)
+ * from high-level investor views (Section 20).
+ */
+export function buildBayesianInputsFromViews(views, tickers, Sigma, tau = 0.05, lambda = 2.5) {
+    const N = tickers.length;
+    // 1. Implied equilibrium Pi = lambda * Sigma * w_mkt
+    let rawMktSum = 0;
+    const w_mkt_vec = tickers.map(t => {
+        const w = DEFAULT_MARKET_WEIGHTS[t] || 0.05;
+        rawMktSum += w;
+        return w;
+    });
+    const w_mkt = w_mkt_vec.map(w => w / rawMktSum);
+
+    const Pi = [];
+    for (let i = 0; i < N; i++) {
+        let ret = 0;
+        for (let j = 0; j < N; j++) {
+            ret += lambda * Sigma[i][j] * w_mkt[j];
+        }
+        Pi.push(ret);
+    }
+
+    const activeViews = (views || []).filter(v => v.active && tickers.includes(v.assetA) && (v.type === "absolute" || (v.assetB && tickers.includes(v.assetB))));
+    const K = activeViews.length;
+
+    const P = Array.from({ length: K }, () => Array(N).fill(0));
+    const Q = Array.from({ length: K }, () => Array(1).fill(0));
+    const Omega = Array.from({ length: K }, () => Array(K).fill(0));
+
+    if (K > 0) {
+        activeViews.forEach((v, k) => {
+            const idxA = tickers.indexOf(v.assetA);
+            if (v.type === "absolute") {
+                P[k][idxA] = 1.0;
+            } else {
+                const idxB = tickers.indexOf(v.assetB);
+                P[k][idxA] = 1.0;
+                P[k][idxB] = -1.0;
+            }
+            Q[k][0] = v.returnVal;
+        });
+
+        const tauSigma = scaleMatrix(Sigma, tau);
+        const P_tauSigma = multiplyMatrices(P, tauSigma);
+        const P_tauSigma_Pt = multiplyMatrices(P_tauSigma, transposeMatrix(P));
+        for (let k = 0; k < K; k++) {
+            const conf = Math.max(0.1, activeViews[k].confidence || 0.7);
+            const varK = P_tauSigma_Pt[k][k];
+            Omega[k][k] = varK / conf;
+        }
+    }
+
+    return {
+        N,
+        K,
+        tickers,
+        w_mkt,
+        Pi,
+        P,
+        Q,
+        Omega,
+        tau,
+        lambda,
+        activeViews
+    };
+}
+
 // Black-Litterman Portfolio Creation Presets (Aggressive, Growth, Stable, Income)
 export const BL_PORTFOLIO_PRESETS = {
     aggressive: {
@@ -835,11 +1101,14 @@ export function renderBlackLittermanUI() {
         }).join("");
     }
 
-    // Render Active Investor Views List
+    // Render Active Investor Views List & NL Layer
     renderViewsList();
 
     // Render Target Allocation Progress Bars
     renderWeightsProgressBars(result);
+
+    // Render Advanced Quant Parameter Drawer (Section 20)
+    renderQuantDrawer(result);
 
     if (window.lucide && window.lucide.createIcons) {
         window.lucide.createIcons();
@@ -849,6 +1118,47 @@ export function renderBlackLittermanUI() {
 function renderViewsList() {
     const viewsContainer = document.getElementById("bl-views-list");
     if (!viewsContainer) return;
+
+    // 1. Ensure Natural Language Layer container exists above views list
+    let nlContainer = document.getElementById("bl-nl-layer-container");
+    if (!nlContainer && viewsContainer.parentNode) {
+        nlContainer = document.createElement("div");
+        nlContainer.id = "bl-nl-layer-container";
+        nlContainer.style.marginBottom = "14px";
+        viewsContainer.parentNode.insertBefore(nlContainer, viewsContainer);
+    }
+
+    if (nlContainer) {
+        nlContainer.innerHTML = `
+            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                <!-- Macro Prompt Chips -->
+                <div style="font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: space-between;">
+                    <span style="display:flex; align-items:center; gap:6px;">
+                        <i data-lucide="zap" style="width: 12px; height: 12px;"></i> Quick Macro Views (Click to apply)
+                    </span>
+                    <span style="font-size: 9px; color: var(--text-muted);">Section 20 Bayesian Layer</span>
+                </div>
+                <div class="bl-macro-chips-bar" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                    ${PREDEFINED_MACRO_PROMPTS.map(p => `
+                        <button type="button" class="bl-macro-chip-btn" data-prompt-id="${p.id}" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(0,242,254,0.25); color: #e2e8f0; font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease;" onmouseenter="this.style.background='rgba(0,242,254,0.15)'; this.style.borderColor='var(--accent)'" onmouseleave="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(0,242,254,0.25)'" title="${p.text}">
+                            + ${p.label}
+                        </button>
+                    `).join("")}
+                </div>
+
+                <!-- Natural Language View Input Bar -->
+                <div style="font-size: 10px; font-weight: 800; color: #c084fc; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="message-square" style="width: 12px; height: 12px;"></i> Natural Language View Translator
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="bl-nl-input" placeholder="e.g. SA Equities will outperform SA Bonds by 3.5% or Rand weakens" style="flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 4px; color: #fff; padding: 6px 10px; font-size: 11px;">
+                    <button type="button" id="btn-add-nl-view" style="background: linear-gradient(135deg, #a855f7 0%, #00f2fe 100%); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="sparkles" style="width: 12px; height: 12px;"></i> Parse &amp; Add
+                    </button>
+                </div>
+            </div>
+        `;
+    }
 
     viewsContainer.innerHTML = blViews.map(v => {
         const sign = v.returnVal >= 0 ? "+" : "";
@@ -898,6 +1208,91 @@ function renderViewsList() {
             renderBlackLittermanUI();
         });
     });
+}
+
+/**
+ * Renders the Advanced Quant Parameter Drawer (Section 20)
+ * Inspects P matrix, Q vector, Omega uncertainty matrix, and tracking error.
+ */
+function renderQuantDrawer(result) {
+    if (!result) return;
+
+    let drawerContainer = document.getElementById("bl-quant-drawer-container");
+    const matrixBox = document.getElementById("bl-matrix-tbody")?.closest(".glass-box");
+    if (!drawerContainer && matrixBox && matrixBox.parentNode) {
+        drawerContainer = document.createElement("div");
+        drawerContainer.id = "bl-quant-drawer-container";
+        drawerContainer.style.marginTop = "14px";
+        matrixBox.parentNode.appendChild(drawerContainer);
+    }
+    if (!drawerContainer) return;
+
+    const bayesianInputs = buildBayesianInputsFromViews(blViews, result.tickers, result.Sigma, blTau, blRiskAversion);
+
+    // Compute Tracking Error: sqrt((w_BL - w_mkt)^T * Sigma * (w_BL - w_mkt))
+    const N = result.tickers.length;
+    const deltaW = result.tickers.map((_, i) => result.posteriorWeights[i] - result.w_mkt[i]);
+    let teVar = 0;
+    for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+            teVar += deltaW[i] * deltaW[j] * result.Sigma[i][j];
+        }
+    }
+    const trackingErrorPct = Math.sqrt(Math.max(0, teVar)) * 100;
+    const excessReturnPct = (result.blExpReturn - result.tickers.reduce((s, _, i) => s + result.w_mkt[i] * result.Pi[i], 0)) * 100;
+    const infoRatio = trackingErrorPct > 0.01 ? (excessReturnPct / trackingErrorPct) : 0;
+
+    drawerContainer.innerHTML = `
+        <details style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 2px;">
+            <summary style="padding: 10px 14px; font-size: 11px; font-weight: 700; color: #d8b4fe; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between;">
+                <span style="display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="binary" style="width: 13px; height: 13px;"></i> Advanced Quant Parameter Drawer (P, Q, &Omega;, &Pi;, &Sigma;)
+                </span>
+                <span style="font-size: 9px; color: var(--text-muted); font-family: monospace;">TE: ${trackingErrorPct.toFixed(2)}% | IR: ${infoRatio.toFixed(2)}</span>
+            </summary>
+            <div style="padding: 14px; border-top: 1px solid var(--border-color); font-size: 11px; font-family: monospace; color: var(--text-secondary); line-height: 1.5;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:12px;">
+                    <div style="background:rgba(255,255,255,0.02); padding:8px; border-radius:4px; border:1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size:9px; color:var(--text-muted); text-transform:uppercase;">Risk Aversion (&lambda;)</div>
+                        <div style="font-size:13px; font-weight:700; color:var(--accent);">${blRiskAversion.toFixed(1)}</div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.02); padding:8px; border-radius:4px; border:1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size:9px; color:var(--text-muted); text-transform:uppercase;">Tau Uncertainty Scale (&tau;)</div>
+                        <div style="font-size:13px; font-weight:700; color:var(--text-primary);">${blTau.toFixed(2)}</div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.02); padding:8px; border-radius:4px; border:1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size:9px; color:var(--text-muted); text-transform:uppercase;">Tracking Error vs Prior</div>
+                        <div style="font-size:13px; font-weight:700; color:#38bdf8;">${trackingErrorPct.toFixed(2)}%</div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.02); padding:8px; border-radius:4px; border:1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size:9px; color:var(--text-muted); text-transform:uppercase;">Information Ratio</div>
+                        <div style="font-size:13px; font-weight:700; color:#10b981;">${infoRatio.toFixed(2)}</div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <strong style="color:var(--accent);">Active Bayesian Views Dimension:</strong> ${bayesianInputs.K} views over ${bayesianInputs.N} ETF assets (P is ${bayesianInputs.K}&times;${bayesianInputs.N}, Q is ${bayesianInputs.K}&times;1, &Omega; is ${bayesianInputs.K}&times;${bayesianInputs.K} diagonal).
+                </div>
+
+                ${bayesianInputs.K > 0 ? `
+                <div style="margin-bottom:8px; font-size:10.5px;">
+                    <strong style="color:#d8b4fe;">Pick Matrix (P) &amp; Uncertainty (&Omega; diagonal):</strong>
+                    <div style="margin-top:4px; background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; overflow-x:auto;">
+                        ${bayesianInputs.activeViews.map((v, k) => {
+                            const omegaVal = (bayesianInputs.Omega[k][k] * 10000).toFixed(2);
+                            const qVal = (v.returnVal * 100).toFixed(1);
+                            return `<div>View ${k + 1} [${v.desc}]: Q = ${qVal}%, &Omega;_${k+1},${k+1} = ${omegaVal} bp&sup2;, conf = ${(v.confidence * 100).toFixed(0)}%</div>`;
+                        }).join("")}
+                    </div>
+                </div>
+                ` : '<div style="color:var(--text-muted);">No active views: Posterior returns collapse exactly onto Market Equilibrium Prior &Pi;.</div>'}
+
+                <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06); font-size:9.5px; color:var(--text-muted); font-family:var(--font-sans, inherit);">
+                    <strong>Statutory FAIS Disclosure:</strong> The Black-Litterman optimization suite is strictly an educational quantitative simulator. Model allocations reflect Bayesian updating under theoretical CAPM equilibrium assumptions and do not constitute financial advice or investment recommendations under the Financial Advisory and Intermediary Services (FAIS) Act.
+                </div>
+            </div>
+        </details>
+    `;
 }
 
 function renderWeightsProgressBars(result) {
@@ -1273,6 +1668,31 @@ export function initBlackLitterman() {
         });
     }
 
+    // Bind Natural Language View Parse & Add button
+    const nlBtn = document.getElementById("btn-add-nl-view");
+    const nlInput = document.getElementById("bl-nl-input");
+    const handleNlAdd = () => {
+        const text = nlInput ? nlInput.value.trim() : "";
+        if (!text) return;
+        const parsed = parseNaturalLanguageView(text);
+        if (parsed) {
+            blViews.push(parsed);
+            renderBlackLittermanUI();
+            if (nlInput) nlInput.value = "";
+        }
+    };
+    if (nlBtn) {
+        nlBtn.addEventListener("click", handleNlAdd);
+    }
+    if (nlInput) {
+        nlInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                handleNlAdd();
+            }
+        });
+    }
+
     // Render UI initial state
     renderBlackLittermanUI();
 }
@@ -1280,6 +1700,34 @@ export function initBlackLitterman() {
 // Document-level delegated click handler for all Black-Litterman actions
 if (typeof document !== "undefined") {
     document.addEventListener("click", (e) => {
+        // Macro Prompt Chip click
+        const chip = e.target.closest(".bl-macro-chip-btn");
+        if (chip) {
+            const promptId = chip.dataset.promptId;
+            const parsed = parseNaturalLanguageView(promptId);
+            if (parsed) {
+                blViews.push(parsed);
+                renderBlackLittermanUI();
+            }
+            return;
+        }
+
+        // NL Add button click fallback
+        const nlBtn = e.target.closest("#btn-add-nl-view");
+        if (nlBtn) {
+            const nlInput = document.getElementById("bl-nl-input");
+            const text = nlInput ? nlInput.value.trim() : "";
+            if (text) {
+                const parsed = parseNaturalLanguageView(text);
+                if (parsed) {
+                    blViews.push(parsed);
+                    renderBlackLittermanUI();
+                    if (nlInput) nlInput.value = "";
+                }
+            }
+            return;
+        }
+
         const builderBtn = e.target.closest(".btn-copy-bl-weights-builder, #btn-bl-copy-builder, #btn-bl-copy-builder-quick");
         if (builderBtn) {
             copyBlWeightsToCustomBuilder(false);
@@ -1309,16 +1757,22 @@ if (typeof document !== "undefined") {
 }
 
 // Global window registrations
-window.BL_PORTFOLIO_PRESETS = BL_PORTFOLIO_PRESETS;
-window.solveBlackLittermanModel = solveBlackLittermanModel;
-window.renderBlackLittermanUI = renderBlackLittermanUI;
-window.backtestBlackLittermanPortfolio = backtestBlackLittermanPortfolio;
-window.switchBlPortfolio = switchBlPortfolio;
-window.setBlRiskAversion = setBlRiskAversion;
-window.setBlTau = setBlTau;
-window.synthesizeAiBlViews = synthesizeAiBlViews;
-window.copyBlWeightsToCustomBuilder = copyBlWeightsToCustomBuilder;
-window.copyBlWeightsToClipboard = copyBlWeightsToClipboard;
-window.copyBlMatrixToClipboard = copyBlMatrixToClipboard;
-window.shareBlStrategy = shareBlStrategy;
-window.initBlackLitterman = initBlackLitterman;
+if (typeof window !== "undefined") {
+    window.BL_PORTFOLIO_PRESETS = BL_PORTFOLIO_PRESETS;
+    window.PREDEFINED_MACRO_PROMPTS = PREDEFINED_MACRO_PROMPTS;
+    window.parseNaturalLanguageView = parseNaturalLanguageView;
+    window.buildBayesianInputsFromViews = buildBayesianInputsFromViews;
+    window.solveBlackLittermanModel = solveBlackLittermanModel;
+    window.renderBlackLittermanUI = renderBlackLittermanUI;
+    window.backtestBlackLittermanPortfolio = backtestBlackLittermanPortfolio;
+    window.switchBlPortfolio = switchBlPortfolio;
+    window.setBlRiskAversion = setBlRiskAversion;
+    window.setBlTau = setBlTau;
+    window.synthesizeAiBlViews = synthesizeAiBlViews;
+    window.copyBlWeightsToCustomBuilder = copyBlWeightsToCustomBuilder;
+    window.copyBlWeightsToClipboard = copyBlWeightsToClipboard;
+    window.copyBlMatrixToClipboard = copyBlMatrixToClipboard;
+    window.shareBlStrategy = shareBlStrategy;
+    window.initBlackLitterman = initBlackLitterman;
+}
+

@@ -175,7 +175,7 @@ function initSensFeedModule() {
 /**
  * Exports JSE SENS disclosures and sentiment tracking to standard RFC 4180 CSV
  */
-export function exportSensFeedCsv(stories, scope = "portfolio", portfolioName = "Active Portfolio") {
+function exportSensFeedCsv(stories, scope = "portfolio", portfolioName = "Active Portfolio") {
     const list = stories || window.activeLastSensStories || [];
     if (!list || list.length === 0) {
         alert("No SENS announcements available to export.");

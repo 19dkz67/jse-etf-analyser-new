@@ -10,6 +10,8 @@ import { analyzeHiddenConcentration, renderHiddenConcentrationCard } from "./hid
 import { calculatePortfolioDrift, renderPortfolioDriftCard } from "./portfolioDrift.js";
 import { openRebalancingModal } from "./rebalancingEngine.js";
 import { openOneClickAnalysisModal } from "./oneClickAnalysis.js";
+import { renderPortfolioDoctor } from "./portfolioDoctor.js";
+import { renderEffectiveDiversificationCard } from "./effectiveDiversification.js";
 
 const PREDEFINED_STRATEGIES = {
     aggressive: {
@@ -609,7 +611,16 @@ export function renderXrayView() {
         <div style="margin-bottom: 20px;">
             ${renderPortfolioDriftCard(calculatePortfolioDrift(allocations))}
         </div>
+
+        <!-- Effective vs Nominal Diversification Engine -->
+        <div id="xray-effective-diversification-container" style="margin-bottom: 20px;"></div>
+
+        <!-- Portfolio Doctor Diagnostic Engine -->
+        <div id="xray-portfolio-doctor-container" style="margin-bottom: 20px;"></div>
     `;
+
+    renderEffectiveDiversificationCard("xray-effective-diversification-container", allocations);
+    renderPortfolioDoctor("xray-portfolio-doctor-container", allocations);
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 

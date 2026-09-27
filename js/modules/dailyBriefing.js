@@ -5,6 +5,7 @@
  */
 
 import { state } from "../core/state.js";
+import { computeWhatChanged } from "./whatChangedEngine.js";
 
 /**
  * Navigate to the ETF Registry and open a specific ETF's detail panel.
@@ -177,6 +178,8 @@ export function generateDailyBriefing() {
     avgReturn = (sumRet / portfolioEtfs.length).toFixed(1);
   }
 
+  const whatChanged = computeWhatChanged(state?.customAllocations || null, 500000);
+
   const briefing = {
     dateStr: new Date().toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
     topGainers: topGainers.map(e => ({ ticker: e.ticker, name: e.name, rYtd: getEtfReturn(e) })),
@@ -186,6 +189,7 @@ export function generateDailyBriefing() {
     avgReturn,
     maxVolEtf,
     activeTickerCount: activeTickers.length,
+    whatChanged,
     _fromRealData: hasRealData   // flag: only cache when built from confirmed DB prices
   };
 
@@ -285,6 +289,31 @@ export function renderDailyBriefingWidget() {
               Inspect Full Portfolio X-Ray →
             </a>
           </div>
+        </div>
+      </div>
+
+      <!-- Section 30: What Changed Since Last Close Strip -->
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent);"></span>
+            <span style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px;">What Changed Since Previous Close · Section 30</span>
+          </div>
+          <div style="font-size:11px; font-family:monospace; color:${briefing.whatChanged?.totalNetReturnPct >= 0 ? '#10b981' : '#ef4444'}; font-weight:700;">
+            Session Net: ${briefing.whatChanged?.totalNetReturnPct >= 0 ? '+' : ''}${briefing.whatChanged?.totalNetReturnPct}% (${briefing.whatChanged?.totalNetImpactZar >= 0 ? '+' : ''}R${Math.abs(briefing.whatChanged?.totalNetImpactZar || 0).toLocaleString()})
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+          ${(briefing.whatChanged?.keyHighlights || []).slice(0, 3).map(h => `
+            <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:6px; padding:8px 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span style="font-size:9px; font-weight:800; color:var(--accent); text-transform:uppercase;">${h.badge}</span>
+                <span style="font-size:8.5px; color:var(--text-muted); font-style:italic;">${h.provenance}</span>
+              </div>
+              <div style="font-size:11px; font-weight:700; color:var(--text-primary); margin-bottom:2px;">${h.title}</div>
+              <div style="font-size:10px; color:var(--text-secondary); line-height:1.3;">${h.description}</div>
+            </div>
+          `).join("")}
         </div>
       </div>
     </div>

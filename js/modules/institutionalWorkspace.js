@@ -681,7 +681,7 @@ function renderAuditSubtab(content) {
 
             <!-- Action Filters -->
             <div style="display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;">
-                {["ALL", "PORTFOLIO_VERSION_CREATED", "PORTFOLIO_ROLLBACK", "API_KEY_GENERATED", "MEMBER_INVITED"].map(f => `
+                ${["ALL", "PORTFOLIO_VERSION_CREATED", "PORTFOLIO_ROLLBACK", "API_KEY_GENERATED", "MEMBER_INVITED"].map(f => `
                     <button type="button" class="inst-audit-filter-btn" data-filter="${f}" style="font-size:10px; font-weight:700; padding:4px 10px; border-radius:50px; border:1px solid ${activeAuditFilter === f ? 'var(--accent)' : 'var(--border-color)'}; background:${activeAuditFilter === f ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${activeAuditFilter === f ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer;">
                         ${f}
                     </button>

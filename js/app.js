@@ -55,10 +55,12 @@ import "./modules/peerSharing.js";
 import "./modules/auditLogger.js";
 import "./modules/apiKeyManager.js";
 import { renderInstitutionalWorkspace } from "./modules/institutionalWorkspace.js";
+import { renderPricingView } from "./modules/pricingView.js";
 
 if (typeof window !== "undefined") {
   window.openFactorAnalysisModal = openFactorAnalysisModal;
   window.renderInstitutionalWorkspace = renderInstitutionalWorkspace;
+  window.renderPricingView = renderPricingView;
 }
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -944,8 +946,12 @@ window.trackerSqlCode = trackerSqlCode;
         if (window.populateBuilderSelectOptions) window.populateBuilderSelectOptions();
         if (window.renderCustomSliders) window.renderCustomSliders();
         if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
-        if (window.populateOptimizerChecklist) window.populateOptimizerChecklist();
-        if (window.renderPortfolioPanel) window.renderPortfolioPanel("aggressive");
+        if (window.renderPortfolioPanel) {
+            try { await window.renderPortfolioPanel("aggressive"); } catch(e) {}
+        }
+        if (window.backtestPortfolio) {
+            try { await window.backtestPortfolio("aggressive"); } catch(e) {}
+        }
         const urlParams = (typeof window !== "undefined" && window.location) ? new URLSearchParams(window.location.search) : null;
         const requestedTicker = (urlParams && (urlParams.get('ticker') || urlParams.get('etf'))) || null;
         const activeTicker = window.activeDetailTicker 
@@ -1748,19 +1754,13 @@ window.trackerSqlCode = trackerSqlCode;
                     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
                 }, 1600);
 
-                const currentPortfolioId = window.activePortfolioId || "growth";
-                const portfolio = (window.portfolios || []).find(p => p.id === currentPortfolioId);
-                if (portfolio && portfolio.allocations) {
-                    window.customAllocations = { ...portfolio.allocations };
-                    if (window.saveCustomAllocations) window.saveCustomAllocations(window.customAllocations);
-                }
-
-                if (typeof window.backtestCustomPortfolio === "function") {
-                    await window.backtestCustomPortfolio();
+                const currentPortfolioId = window.activePortfolioId || "aggressive";
+                if (typeof window.backtestPortfolio === "function") {
+                    await window.backtestPortfolio(currentPortfolioId);
                 }
 
                 // Scroll to performance section or backtest chart
-                const perfSection = document.getElementById("builder-perf-section") || document.getElementById("backtest-chart-container");
+                const perfSection = document.getElementById("portfolio-perf-section") || document.getElementById("builder-perf-section") || document.getElementById("backtest-chart-container");
                 if (perfSection) {
                     perfSection.scrollIntoView({ behavior: "smooth", block: "start" });
                 }
@@ -2918,7 +2918,9 @@ const TAB_PAGE_MAP = {
     'currencies': 'currencies.html',
     'help': 'help.html',
     'institutional': 'institutional.html',
-    'workspace': 'institutional.html'
+    'workspace': 'institutional.html',
+    'pricing': 'pricing.html',
+    'plans': 'pricing.html'
 };
 
 function getTabFromPath(path) {
@@ -2971,6 +2973,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const currenciesIndexesPanel = document.getElementById("currencies-indexes-panel");
     const helpPanel = document.getElementById("help-panel");
     const institutionalPanel = document.getElementById("institutional-panel");
+    const pricingPanel = document.getElementById("pricing-panel");
     const chartAside = document.querySelector(".dashboard-chart-aside");
     const chartModeToggle = document.getElementById("chart-mode-toggle");
     const rebalanceToggleWrapper = document.getElementById("rebalance-toggle-wrapper");
@@ -2995,6 +2998,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (currenciesIndexesPanel) currenciesIndexesPanel.classList.add("hide");
         if (helpPanel) helpPanel.classList.add("hide");
         if (institutionalPanel) institutionalPanel.classList.add("hide");
+        if (pricingPanel) pricingPanel.classList.add("hide");
     };
 
     hideAll();
@@ -3164,6 +3168,14 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.add("full-width-mode");
         }
         if (window.renderInstitutionalWorkspace) window.renderInstitutionalWorkspace();
+    } else if (cleanTab === 'pricing' || cleanTab === 'plans') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (pricingPanel) pricingPanel.classList.remove("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderPricingView) window.renderPricingView();
     }
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();

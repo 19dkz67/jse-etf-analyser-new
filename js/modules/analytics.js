@@ -11,6 +11,7 @@ import { calculateEtfQualityScore } from "./etfQualityScore.js";
 import { calculateTrueCostOfOwnership } from "./costAnalyser.js";
 import { renderEtfDnaComponentHtml } from "./etfDna.js";
 import { openSingleEtfTearSheetModal } from "./portfolioReport.js";
+import { openEtfResearchReportModal } from "./etfResearchReport.js";
 
 // Canonical Sector / Geographic mapping heuristics for JSE ETFs
 const SECTOR_MAPPINGS = {
@@ -151,11 +152,14 @@ export function renderAnalyticsView() {
                     <span style="font-size: 11px; color: var(--text-secondary);">Comprehensive quantitative profile, top holdings look-through, sector breakdown, and risk metrics</span>
                 </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <label style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Select ETF:</label>
                 <select id="analytics-ticker-select" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 6px; color: var(--text-primary); padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; max-width: 280px;">
                     ${tickerOptions}
                 </select>
+                <button type="button" onclick="if(window.openEtfResearchReportModal)window.openEtfResearchReportModal('${etf.ticker}');" style="padding: 6px 14px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); font-weight: 700; border-radius: 6px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s ease;">
+                    <i data-lucide="file-text" style="width: 12px; height: 12px;"></i> Research Tear Sheet
+                </button>
             </div>
         </div>
 

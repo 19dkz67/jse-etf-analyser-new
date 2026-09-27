@@ -1693,18 +1693,6 @@ window.etfs = [
         inception: "2021-06-30",
         startPrice: 14.45,
         description: "Tracks the index performance of 10X Wealth Top 20 Capped ETF."
-    },
-    {
-        ticker: "STXTEST",
-        name: "Satrix Test ETF",
-        issuer: "Satrix",
-        assetClass: "SA Equity",
-        risk: "Medium",
-        ter: 0.15,
-        yield: 3.0,
-        inception: "2026-01-01",
-        startPrice: 50.00,
-        description: "Manually added Test ETF tracking diversified benchmarks."
     }
 ];
 

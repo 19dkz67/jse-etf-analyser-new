@@ -91,11 +91,11 @@
                     <input type="email" id="l-login-email" required placeholder="name@example.com">
                 </div>
                 
-                <!-- 2FA SMS Placeholder for Log In -->
+                <!-- Remember Session Option -->
                 <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
-                    <input type="checkbox" id="l-login-2fa-toggle" style="margin: 0; width: 14px; height: 14px;">
-                    <label for="l-login-2fa-toggle" style="margin: 0; text-transform: none; font-size: 10px; font-weight: 500; cursor: pointer; color: var(--text-muted);">
-                        Enable 2FA via SMS (Placeholder: to be added at a later date)
+                    <input type="checkbox" id="l-login-remember" style="margin: 0; width: 14px; height: 14px;" checked>
+                    <label for="l-login-remember" style="margin: 0; text-transform: none; font-size: 10px; font-weight: 500; cursor: pointer; color: var(--text-muted);">
+                        Remember session on this device
                     </label>
                 </div>
 
@@ -325,23 +325,30 @@
                             <span class="nav-tab-sub">Guides, tutorials, formulas &amp; glossary</span>
                         </span>
                     </a>
-                    <!-- SECTION 7: INSTITUTIONAL -->
-                    <div class="nav-section-header">INSTITUTIONAL</div>
-                    <a href="institutional.html" class="nav-tab nav-tab-secondary" data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
+                    <!-- SECTION 7: INSTITUTIONAL & PLANS -->
+                    <div class="nav-section-header">INSTITUTIONAL &amp; BILLING</div>
+                    <a href="institutional.html" class="nav-tab active" data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
                         <i data-lucide="building-2"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Institutional &amp; API</span>
                             <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
                         </span>
                     </a>
+                    <a href="pricing.html" class="nav-tab nav-tab-secondary" data-tab="pricing" id="nav-tab-pricing" data-tooltip="Plans &amp; Pricing — Subscriptions, comparison matrix &amp; upgrades">
+                        <i data-lucide="sparkles"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Plans &amp; Pricing</span>
+                            <span class="nav-tab-sub">Tiers, features &amp; subscription plans</span>
+                        </span>
+                    </a>
                 </nav>
 
                 <div class="sidebar-footer">
-                    <div class="sidebar-status-badge" id="sidebar-live-status" title="Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: 04 Sep 2026.">
+                    <div class="sidebar-status-badge" id="sidebar-live-status" onclick="if(window.openDataStatusModal)window.openDataStatusModal();" style="cursor: pointer;" title="Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: 04 Sep 2026.">
                         <span class="eod-dot" style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); display: inline-block;"></span>
                         <div class="status-text-group">
-                            <span class="status-primary" style="font-weight: 700; color: #f59e0b; font-size: 11px; display: flex; align-items: center; gap: 4px;">Data Not Live (EOD)</span>
-                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">142 ETFs &middot; Updated: 04 Sep 2026</span>
+                            <span class="status-primary" style="font-weight: 700; color: #10b981; font-size: 11px; display: flex; align-items: center; gap: 4px;">Latest EOD Data</span>
+                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">141 ETFs (91 ETF + 50 AMETF) &middot; EOD: 04 Sep 2026</span>
                         </div>
                     </div>
                 </div>
@@ -378,8 +385,11 @@
                         <div id="user-badge" class="hide" style="display: none;">
                             <span id="user-email"></span>
                         </div>
-                        <button type="button" class="action-btn" id="btn-header-help" onclick="if(window.switchTabTo){window.switchTabTo('help');}else{const t=document.getElementById('nav-tab-help');if(t)t.click();}" style="font-size: 10px; padding: 4px 10px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.08); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.25); font-weight: 700; display: flex; align-items: center; gap: 3px; white-space: nowrap;">
+                        <button type="button" class="action-btn" id="btn-header-help" onclick="window.location.href='help.html'" style="font-size: 10px; padding: 4px 10px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.08); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.25); font-weight: 700; display: flex; align-items: center; gap: 3px; white-space: nowrap;">
                             <i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Help &amp; Learn
+                        </button>
+                        <button type="button" class="action-btn" id="btn-header-pricing" onclick="window.location.href='pricing.html'" style="font-size: 10px; padding: 4px 11px; border-radius: 50px; cursor: pointer; background: var(--accent-gradient, #00f2fe); color: #000; border: none; font-weight: 800; display: flex; align-items: center; gap: 4px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 242, 254, 0.3);">
+                            <i data-lucide="sparkles" style="width: 10px; height: 10px;"></i> Upgrade Plan
                         </button>
                         <button type="button" class="action-btn" id="btn-auth-action" style="font-size: 10px; padding: 4px 11px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; white-space: nowrap;">
                             Log In
@@ -3574,6 +3584,12 @@
       })();
     </script>
     <script type="module" src="js/app.js"></script>
-    <script type="module" src="js/modules/sens.js"></script>
+    <script type="module" src="js/modules/institutionalWorkspace.js"></script>
+    <script type="module">
+        import { renderInstitutionalWorkspace } from "./js/modules/institutionalWorkspace.js";
+        document.addEventListener("DOMContentLoaded", () => {
+            renderInstitutionalWorkspace("institutional-panel");
+        });
+    </script>
 </body>
 </html>
