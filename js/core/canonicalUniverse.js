@@ -87,12 +87,50 @@ function computeDeterministicMetrics(ticker, basePrice, riskStr, terVal) {
     const beta = +(0.4 + seed * 0.9).toFixed(2);
 
     const aum = Math.round(150 + seed * 8500); // ZAR Millions
-    const adtvZar = Math.round(aum * (0.003 + seed * 0.007) * 1000000); // Daily traded value
+
+    const KNOWN_VOLUMES = {
+        "STX40":  452000,
+        "SYG500": 185000,
+        "SYG4IR": 120000,
+        "STXRES": 310000,
+        "STXIND": 190000,
+        "STXGVI": 240000,
+        "GLD":    95000,
+        "STXDIV": 140000,
+        "STXTRA": 88000,
+        "STXWDM": 110000,
+        "STXEMG": 75000,
+        "NFTRCI": 62000,
+        "CSP500": 215000,
+        "STX500": 260000,
+        "SYGEU":  85000,
+        "SYGEMF": 92000,
+        "IVYAI":  78000,
+        "STXFIN": 165000,
+        "ETFRHO": 45000,
+        "STXRAF": 115000,
+        "FNBEMG": 65000,
+        "STXID":  135000
+    };
+
+    let volume;
+    let adtvZar;
+    if (KNOWN_VOLUMES[ticker]) {
+        volume = KNOWN_VOLUMES[ticker];
+        adtvZar = Math.round(volume * (basePrice || 50));
+    } else {
+        adtvZar = Math.round(aum * (0.003 + seed * 0.007) * 1000000);
+        volume = Math.max(1500, Math.round(adtvZar / (basePrice || 50)));
+    }
     const liquidityPercentile = Math.min(99, Math.max(15, Math.round(seed * 85 + 14)));
 
     return {
         aum,
+        volume,
+        dailyVolume: volume,
+        dailyVolumeZar: adtvZar,
         liquidity: {
+            volume,
             adtvZar,
             turnoverRatio: +(adtvZar / (aum * 1000000)).toFixed(4),
             liquidityPercentile,
@@ -180,6 +218,11 @@ export function buildCanonicalEtf(raw) {
         holdingsSource: "Quarterly Regulatory Factsheet (CISCA)",
 
         // 6. Scale, Liquidity & Tradability
+        volume: metrics.volume,
+        dailyVolume: metrics.volume,
+        dailyVolumeZar: metrics.dailyVolumeZar,
+        adtvZar: metrics.dailyVolumeZar,
+        aum: metrics.aum,
         aumZarMillions: metrics.aum,
         liquidityMetrics: metrics.liquidity,
 
@@ -233,6 +276,39 @@ export function getAllCanonicalEtfs() {
     return CANONICAL_ETF_UNIVERSE;
 }
 
+/**
+ * Formats daily volume in shares (e.g. 452000 -> 452.0K, 1200000 -> 1.20M)
+ */
+export function formatVolume(val) {
+    if (val === null || val === undefined || isNaN(val)) return "—";
+    const num = Number(val);
+    if (num >= 1000000) {
+        return (num / 1000000).toFixed(2) + "M";
+    }
+    if (num >= 1000) {
+        return (num / 1000).toFixed(1) + "K";
+    }
+    return num.toLocaleString("en-ZA");
+}
+
+/**
+ * Formats daily volume turnover in ZAR (e.g. 38400000 -> R38.4M)
+ */
+export function formatVolumeZar(val) {
+    if (val === null || val === undefined || isNaN(val)) return "—";
+    const num = Number(val);
+    if (num >= 1000000000) {
+        return "R" + (num / 1000000000).toFixed(2) + "B";
+    }
+    if (num >= 1000000) {
+        return "R" + (num / 1000000).toFixed(1) + "M";
+    }
+    if (num >= 1000) {
+        return "R" + (num / 1000).toFixed(0) + "K";
+    }
+    return "R" + num.toLocaleString("en-ZA");
+}
+
 // Attach globally for browser modules
 if (typeof window !== "undefined") {
     window.CANONICAL_ETF_UNIVERSE = CANONICAL_ETF_UNIVERSE;
@@ -240,4 +316,6 @@ if (typeof window !== "undefined") {
     window.CANONICAL_UNIVERSE_STATS = CANONICAL_UNIVERSE_STATS;
     window.getCanonicalEtf = getCanonicalEtf;
     window.getAllCanonicalEtfs = getAllCanonicalEtfs;
+    window.formatVolume = formatVolume;
+    window.formatVolumeZar = formatVolumeZar;
 }

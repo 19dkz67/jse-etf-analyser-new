@@ -7,6 +7,7 @@
 import { state, saveCustomAllocations } from "./core/state.js";
 import { initDb, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline, ensureClient, calculateEtfMetrics } from "./core/db.js";
 import { filterPriceOutliers, resolveOutliersWithAlphaVantage, calculateYtdReturn, generateTradingDates, hexToRgb } from "./core/utils.js";
+import { getCanonicalEtf } from "./core/canonicalUniverse.js";
 
 // Import modules to ensure they self-register on window
 import "./modules/auth.js";
@@ -752,6 +753,28 @@ window.trackerSqlCode = trackerSqlCode;
                                 ? localEtfMatch.ter
                                 : (parseFloat(etf.ter) || 0.25));
 
+                        const canonicalEtf = getCanonicalEtf(tickerKey);
+                        const rawVol = etf.volume ?? etf.daily_volume ?? etf.dailyVolume;
+                        let initialVol = (rawVol !== undefined && rawVol !== null && !isNaN(rawVol))
+                            ? Number(rawVol)
+                            : (localEtfMatch && (localEtfMatch.volume || localEtfMatch.dailyVolume))
+                                || (canonicalEtf && (canonicalEtf.volume || canonicalEtf.dailyVolume))
+                                || 0;
+
+                        const rawTurnover = etf.daily_volume_zar ?? etf.dailyVolumeZar ?? etf.turnover_zar;
+                        let initialTurnover = (rawTurnover !== undefined && rawTurnover !== null && !isNaN(rawTurnover))
+                            ? Number(rawTurnover)
+                            : (localEtfMatch && (localEtfMatch.dailyVolumeZar || localEtfMatch.adtvZar))
+                                || (canonicalEtf && (canonicalEtf.dailyVolumeZar || canonicalEtf.adtvZar))
+                                || 0;
+
+                        const rawAum = etf.aum ?? etf.aum_zar_millions ?? etf.aumZarMillions;
+                        const resolvedAum = (rawAum !== undefined && rawAum !== null && !isNaN(rawAum))
+                            ? Number(rawAum)
+                            : (localEtfMatch && (localEtfMatch.aum || localEtfMatch.aumZarMillions))
+                                || (canonicalEtf && canonicalEtf.aum)
+                                || 0;
+
                         const obj = {
                             ticker: etf.ticker,
                             name: cleanName,
@@ -767,7 +790,13 @@ window.trackerSqlCode = trackerSqlCode;
                             holdings: (etfHoldings && etfHoldings.length > 0) ? etfHoldings : ((localEtfMatch && localEtfMatch.holdings) ? localEtfMatch.holdings : []),
                             history: etfHistory,
                             historyDates: etfHistoryDates,
-                            needsDbHistoryFetch: needsDbHistoryFetch
+                            needsDbHistoryFetch: needsDbHistoryFetch,
+                            volume: initialVol,
+                            dailyVolume: initialVol,
+                            dailyVolumeZar: initialTurnover,
+                            adtvZar: initialTurnover,
+                            aum: resolvedAum,
+                            aumZarMillions: resolvedAum
                         };
 
                         // Enrich statistics dynamically based on fetched or calibrated price history
@@ -799,6 +828,26 @@ window.trackerSqlCode = trackerSqlCode;
                             } else {
                                 obj.r750 = null;
                             }
+                        }
+
+                        // Calibrate volume & turnover if missing or zero
+                        const currentPrice = obj.price || (obj.history && obj.history.length > 0 ? obj.history[obj.history.length - 1] : 50);
+                        if (!obj.volume || obj.volume <= 0) {
+                            if (obj.dailyVolumeZar && obj.dailyVolumeZar > 0 && currentPrice > 0) {
+                                obj.volume = Math.round(obj.dailyVolumeZar / currentPrice);
+                                obj.dailyVolume = obj.volume;
+                            } else {
+                                const estAum = obj.aum > 0 ? obj.aum : 500;
+                                const fallbackTurnover = Math.round(estAum * 0.005 * 1000000);
+                                obj.volume = Math.max(1500, Math.round(fallbackTurnover / (currentPrice || 50)));
+                                obj.dailyVolume = obj.volume;
+                                obj.dailyVolumeZar = fallbackTurnover;
+                                obj.adtvZar = fallbackTurnover;
+                            }
+                        }
+                        if (!obj.dailyVolumeZar || obj.dailyVolumeZar <= 0) {
+                            obj.dailyVolumeZar = Math.round(obj.volume * (currentPrice || 50));
+                            obj.adtvZar = obj.dailyVolumeZar;
                         }
 
                         calculateEtfMetrics(obj);
@@ -875,27 +924,31 @@ window.trackerSqlCode = trackerSqlCode;
                 dbStatusBadge.style.color = "#f59e0b";
             }
 
-            // Only load local fallback if database data is missing
-            if (!window.etfs || window.etfs.length === 0) {
-                console.warn("[warning] Falling back to local preloaded JSE dataset.");
-                const localEtfs = (window.JSE_DATA && window.JSE_DATA.etfs) || [];
-                const anchorDate = "2026-06-10";
-                localEtfs.forEach(etf => {
-                    if (etf.history && (!etf.historyDates || etf.historyDates.length === 0)) {
-                        etf.historyDates = Array(etf.history.length).fill(null).map((_, idx) => {
-                            const d = new Date(anchorDate);
-                            d.setDate(d.getDate() - (etf.history.length - 1 - idx) * 1.4);
-                            return d.toISOString().split('T')[0];
-                        });
-                    }
-                    etf.rYtd = calculateYtdReturn(etf);
-                    calculateEtfMetrics(etf);
-                });
-                window.etfs = localEtfs;
-                state.etfs = localEtfs;
-                window.portfolios = (window.JSE_DATA && window.JSE_DATA.portfolios) || [];
-                loadCustomLocalRegistryEtfs();
-            }
+            // Ensure local fallback dataset is fully synchronized to state.etfs with complete dates and metrics
+            const localEtfs = (window.etfs && window.etfs.length > 0)
+                ? window.etfs
+                : ((window.JSE_DATA && window.JSE_DATA.etfs) || []);
+            const anchorDate = state.chartAnchorDate || window.chartAnchorDate || "2026-09-04";
+            localEtfs.forEach(etf => {
+                if (etf.history && (!etf.historyDates || etf.historyDates.length === 0)) {
+                    etf.historyDates = Array(etf.history.length).fill(null).map((_, idx) => {
+                        const d = new Date(anchorDate);
+                        d.setDate(d.getDate() - (etf.history.length - 1 - idx) * 1.4);
+                        return d.toISOString().split('T')[0];
+                    });
+                }
+                if (!etf.volume && etf.dailyVolume) etf.volume = etf.dailyVolume;
+                if (!etf.dailyVolume && etf.volume) etf.dailyVolume = etf.volume;
+                if (!etf.dailyVolumeZar && etf.adtvZar) etf.dailyVolumeZar = etf.adtvZar;
+                if (!etf.adtvZar && etf.dailyVolumeZar) etf.adtvZar = etf.dailyVolumeZar;
+                etf.needsDbHistoryFetch = true;
+                etf.rYtd = calculateYtdReturn(etf);
+                calculateEtfMetrics(etf);
+            });
+            window.etfs = localEtfs;
+            state.etfs = localEtfs;
+            window.portfolios = (window.JSE_DATA && window.JSE_DATA.portfolios) || [];
+            loadCustomLocalRegistryEtfs();
 
             // Fail-safe: If window.etfs is still empty, load direct fallback from JSE_DATA window object
             if ((!window.etfs || window.etfs.length === 0) && window.JSE_DATA && window.JSE_DATA.etfs) {
@@ -1523,6 +1576,8 @@ window.trackerSqlCode = trackerSqlCode;
                 // Toggle sorting direction or set default direction
                 if (key === "ticker") {
                     newVal = currentVal === "ticker-asc" ? "ticker-desc" : "ticker-asc";
+                } else if (key === "volume") {
+                    newVal = currentVal === "volume-desc" ? "volume-asc" : "volume-desc";
                 } else if (key === "ter") {
                     newVal = currentVal === "ter-asc" ? "ter-desc" : "ter-asc";
                 } else if (key === "yield") {

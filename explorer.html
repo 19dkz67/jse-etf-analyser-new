@@ -650,6 +650,8 @@
                             <select id="sort-select">
                                 <option value="ticker-asc">Ticker (A-Z)</option>
                                 <option value="ticker-desc">Ticker (Z-A)</option>
+                                <option value="volume-desc">Daily Volume (High-Low)</option>
+                                <option value="volume-asc">Daily Volume (Low-High)</option>
                                 <option value="yield-desc">Dividend Yield (High-Low)</option>
                                 <option value="yield-asc">Dividend Yield (Low-High)</option>
                                 <option value="ter-asc">TER Fee (Low-High)</option>
@@ -694,9 +696,10 @@
                                 <table class="etf-registry-table">
                                     <thead>
                                         <tr>
-                                            <th data-sort-key="ticker" style="width: 6.5%;">Ticker<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th data-sort-key="name" style="width: 17%;">Fund Name & Issuer<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th style="width: 9%;">Asset Class</th>
+                                            <th data-sort-key="ticker" style="width: 6%;">Ticker<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                                            <th data-sort-key="name" style="width: 16%;">Fund Name & Issuer<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                                            <th style="width: 8.5%;">Asset Class</th>
+                                            <th data-sort-key="volume" style="width: 7.5%;" title="Average Daily Trading Volume &amp; ZAR Turnover">Daily Vol<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="ter" style="width: 4.5%;" title="Total Expense Ratio — annual cost of holding the fund">TER <span class="help-metric-badge" data-term-id="ter" title="Learn more about TER">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
                                             <th data-sort-key="yield" style="width: 4.5%;" title="Dividend Yield — annualised income distribution as % of NAV">Div Yield <span class="help-metric-badge" data-term-id="dividend-yield" title="Learn more about Dividend Yield">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
                                             <th data-sort-key="r30" style="width: 5.5%;" class="col-optional" title="1-Month Price Return">1-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
@@ -704,8 +707,8 @@
                                             <th data-sort-key="r180" style="width: 5.5%;" class="col-optional" title="6-Month Price Return">6-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="rYtd" style="width: 5.5%;" class="col-optional" title="Year-to-Date Price Return">YTD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="r250" style="width: 5.5%;" class="col-optional" title="1-Year Price Return">1-Yr<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th data-sort-key="fxImpact" style="width: 21%; text-align: center;" class="col-optional" title="USD/ZAR Currency Impact — performance difference between ZAR and USD pricing">FX Impact / USD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th style="width: 6.5%; text-align: right; padding-right: 8px;">Risk</th>
+                                            <th data-sort-key="fxImpact" style="width: 14.5%; text-align: center;" class="col-optional" title="USD/ZAR Currency Impact — performance difference between ZAR and USD pricing">FX Impact / USD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                                            <th style="width: 6%; text-align: right; padding-right: 8px;">Risk</th>
                                         </tr>
                                     </thead>
                                     <tbody id="etf-table-body">

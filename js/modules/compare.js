@@ -103,12 +103,8 @@ function generateCompareSynthesis(activeEtfs) {
     const sortedDd = [...activeEtfs].sort((a, b) => (parseFloat(a.maxDrawdown || 25)) - (parseFloat(b.maxDrawdown || 25)));
     const winDd = sortedDd[0];
 
-    // 6. Liquidity
-    const sortedLiq = [...activeEtfs].sort((a, b) => {
-        const tierA = ["STX40", "SYG500", "GLD", "STXWDM"].includes(a.ticker) ? 2 : 1;
-        const tierB = ["STX40", "SYG500", "GLD", "STXWDM"].includes(b.ticker) ? 2 : 1;
-        return tierB - tierA;
-    });
+    // 6. Liquidity (Daily Trading Volume)
+    const sortedLiq = [...activeEtfs].sort((a, b) => (b.volume || 0) - (a.volume || 0));
     const winLiq = sortedLiq[0];
 
     // 7. Income (Yield)
@@ -143,7 +139,7 @@ function generateCompareSynthesis(activeEtfs) {
         { label: "Low Volatility", winner: winVol.ticker, value: `${parseFloat(winVol.volatility || 0).toFixed(1)}%`, icon: "shield", color: "#38bdf8" },
         { label: "Sharpe Ratio", winner: winSharpe.ticker, value: `${parseFloat(winSharpe.sharpe || 0).toFixed(2)}`, icon: "award", color: "#f59e0b" },
         { label: "Drawdown Buffer", winner: winDd.ticker, value: `-${parseFloat(winDd.maxDrawdown || 12).toFixed(1)}%`, icon: "anchor", color: "#10b981" },
-        { label: "Liquidity", winner: winLiq.ticker, value: "Tier 1 Depth", icon: "activity", color: "#6366f1" },
+        { label: "Liquidity (Daily Vol)", winner: winLiq.ticker, value: `${(typeof window.formatVolume === 'function') ? window.formatVolume(winLiq.volume || winLiq.dailyVolume) : (winLiq.volume || 0).toLocaleString()} / day`, icon: "activity", color: "#6366f1" },
         { label: "Distribution Yield", winner: winInc.ticker, value: `${parseFloat(winInc.yield || 0).toFixed(1)}%`, icon: "coins", color: "#10b981" },
         { label: "Diversification", winner: winDiv.ticker, value: "Broadest Holdings", icon: "pie-chart", color: "#a855f7" },
         { label: "Global Hedge", winner: winGlobal.ticker, value: "Offshore Bias", icon: "globe", color: "#3b82f6" },
@@ -482,6 +478,41 @@ export function renderCompareView() {
                         <tr>
                             <td class="metric-label-cell">Dividend Yield (TTM)</td>
                             ${activeEtfs.map(e => `<td style="font-weight: 700; color: #a78bfa; font-size: 12px;">${(parseFloat(e.yield || 0)).toFixed(1)}%</td>`).join("")}
+                        </tr>
+
+                        <!-- SECTION: SCALE, LIQUIDITY & VOLUME -->
+                        <tr class="section-divider-row">
+                            <td colspan="${activeEtfs.length + 1}">Scale, Liquidity &amp; Daily Trading Volume</td>
+                        </tr>
+                        <tr class="row-highlight">
+                            <td class="metric-label-cell accent-label">Daily Trading Volume (Shares)</td>
+                            ${activeEtfs.map(e => {
+                                const v = (typeof window.formatVolume === 'function') ? window.formatVolume(e.volume || e.dailyVolume) : (e.volume || 0).toLocaleString('en-ZA');
+                                return `<td><strong style="color: #38bdf8; font-size: 13px; font-weight: 800;">${v}</strong></td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Daily Traded Turnover (ZAR)</td>
+                            ${activeEtfs.map(e => {
+                                const vz = (typeof window.formatVolumeZar === 'function') ? window.formatVolumeZar(e.dailyVolumeZar || e.adtvZar) : `R ${(e.dailyVolumeZar || 0).toLocaleString('en-ZA')}`;
+                                return `<td style="font-weight: 700; color: #34d399; font-size: 12px;">${vz}</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Fund AUM (Est.)</td>
+                            ${activeEtfs.map(e => {
+                                const aum = e.aum || e.aumZarMillions || 500;
+                                return `<td style="font-weight: 600; color: var(--text-primary); font-size: 12px;">R ${Number(aum).toLocaleString('en-ZA')}M</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Market Depth &amp; Liquidity Tier</td>
+                            ${activeEtfs.map(e => {
+                                const vol = e.volume || e.dailyVolume || 0;
+                                const tier = vol >= 200000 ? 'Tier 1 (High Depth)' : vol >= 50000 ? 'Tier 2 (Moderate)' : 'Tier 3 (Emerging)';
+                                const color = vol >= 200000 ? '#10b981' : vol >= 50000 ? '#38bdf8' : '#f59e0b';
+                                return `<td style="font-weight: 700; color: ${color}; font-size: 11px;">${tier}</td>`;
+                            }).join("")}
                         </tr>
 
                         <!-- SECTION 3: TRAILING PERFORMANCE -->

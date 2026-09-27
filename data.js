@@ -1855,12 +1855,13 @@ function generatePriceHistory(etf) {
         const p250 = prices[prices.length - 250];
         const targetCurrent = p250 * (1 + targetRate);
         const startIdx = prices.length - 249;
-        const startP = prices[startIdx - 1];
-        const stepRatio = Math.pow(targetCurrent / startP, 1 / 249);
-        let runP = startP;
+        const rawEnd = prices[prices.length - 1];
+        const totalRatio = targetCurrent / (rawEnd || 1);
+        const totalSteps = prices.length - startIdx;
         for (let i = startIdx; i < prices.length; i++) {
-            runP *= stepRatio;
-            prices[i] = parseFloat(runP.toFixed(2));
+            const step = i - startIdx + 1;
+            const tilt = Math.pow(totalRatio, step / totalSteps);
+            prices[i] = parseFloat((prices[i] * tilt).toFixed(2));
         }
     }
 
@@ -2110,6 +2111,25 @@ etfs.forEach(etf => {
     // Enrich with payable schedules and holdings
     enrichEtfMetadata(etf);
     
+    // Generate ISO trading dates ending at anchor date (2026-09-04)
+    const historyLen = etf.history.length;
+    const anchorTime = new Date("2026-09-04").getTime();
+    const DAY_MS = 86400000;
+    const dates = [];
+    let ts = anchorTime;
+    while (dates.length < historyLen) {
+        const d = new Date(ts);
+        const day = d.getUTCDay();
+        if (day !== 0 && day !== 6) {
+            const y = d.getUTCFullYear();
+            const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+            const dd = String(d.getUTCDate()).padStart(2, '0');
+            dates.push(`${y}-${m}-${dd}`);
+        }
+        ts -= DAY_MS;
+    }
+    etf.historyDates = dates.reverse();
+
     // Historical performance helpers
     const current = etf.history[etf.history.length - 1];
     const d30 = etf.history[etf.history.length - 21] || etf.history[0];
@@ -2120,6 +2140,18 @@ etfs.forEach(etf => {
     etf.r30 = parseFloat(((current - d30) / d30 * 100).toFixed(2));
     etf.r90 = parseFloat(((current - d90) / d90 * 100).toFixed(2));
     etf.r180 = parseFloat(((current - d180) / d180 * 100).toFixed(2));
+    
+    // Calculate exact YTD return from start of 2026
+    const startOfYearIdx = etf.historyDates.findIndex(d => d >= "2026-01-01");
+    if (startOfYearIdx !== -1 && startOfYearIdx < etf.history.length) {
+        const pStartOfYear = etf.history[startOfYearIdx];
+        etf.rYtd = parseFloat(((current - pStartOfYear) / pStartOfYear * 100).toFixed(2));
+    } else {
+        const ytdIdx = Math.max(0, etf.history.length - 172);
+        const pYtd = etf.history[ytdIdx];
+        etf.rYtd = parseFloat(((current - pYtd) / pYtd * 100).toFixed(2));
+    }
+
     if (etf.history.length >= 250) {
         const d250 = etf.history[etf.history.length - 250];
         etf.r250 = parseFloat(((current - d250) / d250 * 100).toFixed(2));
@@ -2132,7 +2164,83 @@ etfs.forEach(etf => {
     } else {
         etf.r750 = null;
     }
+
+    // Daily trading volume and turnover (calibrated realistically)
+    const basePrice = (etf.startPrice || current || 50.0);
+    let hash = 0;
+    const key = etf.ticker || "";
+    for (let i = 0; i < key.length; i++) {
+        hash = ((hash << 5) - hash) + key.charCodeAt(i);
+        hash |= 0;
+    }
+    const seed = Math.abs(hash) / 2147483647;
+    const aum = Math.round(150 + seed * 8500); // ZAR Millions
+
+    const KNOWN_VOLUMES = {
+        "STX40":  452000,
+        "SYG500": 185000,
+        "SYG4IR": 120000,
+        "STXRES": 310000,
+        "STXIND": 190000,
+        "STXGVI": 240000,
+        "GLD":    95000,
+        "STXDIV": 140000,
+        "STXTRA": 88000,
+        "STXWDM": 110000,
+        "STXEMG": 75000,
+        "NFTRCI": 62000,
+        "CSP500": 215000,
+        "STX500": 260000,
+        "SYGEU":  85000,
+        "SYGEMF": 92000,
+        "IVYAI":  78000,
+        "STXFIN": 165000,
+        "ETFRHO": 45000,
+        "STXRAF": 115000,
+        "FNBEMG": 65000,
+        "STXID":  135000
+    };
+
+    let vol;
+    let turnoverZar;
+    if (KNOWN_VOLUMES[etf.ticker]) {
+        vol = KNOWN_VOLUMES[etf.ticker];
+        turnoverZar = Math.round(vol * basePrice);
+    } else {
+        turnoverZar = Math.round(aum * (0.003 + seed * 0.007) * 1000000);
+        vol = Math.max(1500, Math.round(turnoverZar / basePrice));
+    }
+
+    etf.volume = vol;
+    etf.dailyVolume = vol;
+    etf.dailyVolumeZar = turnoverZar;
+    etf.adtvZar = turnoverZar;
+    etf.aum = aum;
+    etf.aumZarMillions = aum;
 });
+
+// Universal Volume Formatters
+function formatVolume(val) {
+    if (val === null || val === undefined || isNaN(val)) return "—";
+    const num = Number(val);
+    if (num >= 1000000) return (num / 1000000).toFixed(2) + "M";
+    if (num >= 1000) return (num / 1000).toFixed(1) + "K";
+    return num.toLocaleString("en-ZA");
+}
+
+function formatVolumeZar(val) {
+    if (val === null || val === undefined || isNaN(val)) return "—";
+    const num = Number(val);
+    if (num >= 1000000000) return "R" + (num / 1000000000).toFixed(2) + "B";
+    if (num >= 1000000) return "R" + (num / 1000000).toFixed(1) + "M";
+    if (num >= 1000) return "R" + (num / 1000).toFixed(0) + "K";
+    return "R" + num.toLocaleString("en-ZA");
+}
+
+if (typeof window !== "undefined") {
+    window.formatVolume = window.formatVolume || formatVolume;
+    window.formatVolumeZar = window.formatVolumeZar || formatVolumeZar;
+}
 
 // Predefined investment portfolios
 window.portfolios = [

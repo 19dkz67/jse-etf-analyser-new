@@ -163,6 +163,8 @@ export function renderScreenerView() {
     // Sort Results
     filteredEtfs.sort((a, b) => {
         const sort = screenerFilters.sortBy;
+        if (sort === "volume-desc") return (b.volume || 0) - (a.volume || 0);
+        if (sort === "volume-asc") return (a.volume || 0) - (b.volume || 0);
         if (sort === "ter-asc") return (parseFloat(a.ter || 0)) - (parseFloat(b.ter || 0));
         if (sort === "ter-desc") return (parseFloat(b.ter || 0)) - (parseFloat(a.ter || 0));
         if (sort === "r250-desc") return (parseFloat(b.r250 || -100)) - (parseFloat(a.r250 || -100));
@@ -198,6 +200,9 @@ export function renderScreenerView() {
         const starColor = isWatched ? "#f59e0b" : "var(--text-muted)";
         const starTitle = isWatched ? "Remove from Watchlist" : "Add to Watchlist";
 
+        const fmtVol = (typeof window.formatVolume === "function") ? window.formatVolume(e.volume || e.dailyVolume) : (e.volume || 0).toLocaleString("en-ZA");
+        const fmtVolZar = (typeof window.formatVolumeZar === "function") ? window.formatVolumeZar(e.dailyVolumeZar || e.adtvZar) : `R ${(e.dailyVolumeZar || 0).toLocaleString("en-ZA")}`;
+
         return `
             <tr data-ticker="${e.ticker}" class="${isWatched ? 'is-watchlist-item' : ''}" style="border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11.5px; transition: background 0.15s ease;">
                 <td style="padding: 10px 12px; font-weight: 800; color: #00f2fe;">
@@ -214,6 +219,10 @@ export function renderScreenerView() {
                     <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">${e.issuer}</div>
                 </td>
                 <td style="padding: 10px 12px;"><span class="badge" style="background: rgba(0,242,254,0.08); color: var(--accent); border: 1px solid rgba(0,242,254,0.2); font-size: 10px;">${e.assetClass || 'Equity'}</span></td>
+                <td style="padding: 10px 12px;" title="Daily Volume: ${(e.volume || 0).toLocaleString('en-ZA')} shares (Turnover: ${fmtVolZar})">
+                    <span style="font-weight: 700; color: #38bdf8; display: block;">${fmtVol}</span>
+                    <span style="font-size: 9.5px; color: var(--text-muted);">${fmtVolZar}</span>
+                </td>
                 <td style="padding: 10px 12px; font-weight: 700; color: ${ter <= 0.35 ? '#10b981' : '#f59e0b'};">${ter.toFixed(2)}%</td>
                 <td style="padding: 10px 12px; font-weight: 600; color: ${r1mColor};">${r1mSign}${r1m.toFixed(1)}%</td>
                 <td style="padding: 10px 12px; font-weight: 800; color: ${r1yColor};">${r1ySign}${r1y.toFixed(1)}%</td>
@@ -335,6 +344,7 @@ export function renderScreenerView() {
                 <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Sort Results By</label>
                 <select id="screener-sort-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
                     <option value="ter-asc" ${screenerFilters.sortBy === 'ter-asc' ? 'selected' : ''}>Lowest TER (Cost)</option>
+                    <option value="volume-desc" ${screenerFilters.sortBy === 'volume-desc' ? 'selected' : ''}>Highest Daily Volume</option>
                     <option value="r250-desc" ${screenerFilters.sortBy === 'r250-desc' ? 'selected' : ''}>Highest 1Y Return</option>
                     <option value="yield-desc" ${screenerFilters.sortBy === 'yield-desc' ? 'selected' : ''}>Highest Dividend Yield</option>
                     <option value="ticker-asc" ${screenerFilters.sortBy === 'ticker-asc' ? 'selected' : ''}>Ticker (A-Z)</option>
@@ -372,6 +382,7 @@ export function renderScreenerView() {
                         <th style="padding: 10px 12px;">Ticker</th>
                         <th style="padding: 10px 12px;">Fund Name &amp; Issuer</th>
                         <th style="padding: 10px 12px;">Asset Class</th>
+                        <th style="padding: 10px 12px;">Daily Volume</th>
                         <th style="padding: 10px 12px;">Net TER</th>
                         <th style="padding: 10px 12px;">1M Ret</th>
                         <th style="padding: 10px 12px;">1Y Ret</th>
@@ -381,7 +392,7 @@ export function renderScreenerView() {
                     </tr>
                 </thead>
                 <tbody>
-                    ${rowsHtml || `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">No ETFs match the selected screening criteria.</td></tr>`}
+                    ${rowsHtml || `<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--text-muted);">No ETFs match the selected screening criteria.</td></tr>`}
                 </tbody>
             </table>
         </div>

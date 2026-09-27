@@ -65,23 +65,39 @@ export async function resolveOutliersWithAlphaVantage(ticker, prices, dates) {
  * @returns {number|null} YTD return as a percentage, or null if insufficient data
  */
 export function calculateYtdReturn(etf) {
-    if (!etf || !etf.history || !etf.historyDates || etf.history.length === 0 || etf.historyDates.length === 0) {
+    if (!etf || !etf.history || etf.history.length === 0) {
         return null;
     }
     const latestPrice = etf.history[etf.history.length - 1];
-    const latestDate = etf.historyDates[etf.historyDates.length - 1];
-    if (!latestDate) return null;
 
-    const latestYear = latestDate.split('-')[0];
-    const startOfYearStr = `${latestYear}-01-01`;
+    if (etf.historyDates && etf.historyDates.length > 0) {
+        const latestDate = etf.historyDates[etf.historyDates.length - 1];
+        if (latestDate) {
+            const latestYear = latestDate.split('-')[0];
+            const startOfYearStr = `${latestYear}-01-01`;
+            const startIdx = etf.historyDates.findIndex(date => date >= startOfYearStr);
+            if (startIdx !== -1 && startIdx < etf.history.length) {
+                const baselinePrice = etf.history[startIdx];
+                if (baselinePrice && baselinePrice > 0) {
+                    return parseFloat(((latestPrice - baselinePrice) / baselinePrice * 100).toFixed(2));
+                }
+            }
+        }
+    }
 
-    const startIdx = etf.historyDates.findIndex(date => date >= startOfYearStr);
-    if (startIdx === -1 || startIdx >= etf.history.length) return null;
+    // Fallback: estimate YTD trading days (~170 trading days elapsed by September)
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const ytdTradingDays = Math.round((now - startOfYear) / (1000 * 60 * 60 * 24) * 5 / 7);
+    const lookback = Math.min(etf.history.length - 1, ytdTradingDays);
+    if (lookback > 0) {
+        const baselinePrice = etf.history[etf.history.length - 1 - lookback];
+        if (baselinePrice && baselinePrice > 0) {
+            return parseFloat(((latestPrice - baselinePrice) / baselinePrice * 100).toFixed(2));
+        }
+    }
 
-    const baselinePrice = etf.history[startIdx];
-    if (!baselinePrice || baselinePrice === 0) return null;
-
-    return parseFloat(((latestPrice - baselinePrice) / baselinePrice * 100).toFixed(2));
+    return null;
 }
 
 // ─── Trading Date Label Generator ─────────────────────────────────────────

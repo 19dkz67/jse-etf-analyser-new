@@ -257,6 +257,13 @@ export function renderAnalyticsView() {
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Risk-Adjusted Efficiency</span>
                 <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
+
+            <div class="glass-box" style="padding: 14px; text-align: center; border-radius: 8px;" title="Average daily trading volume and secondary market turnover">
+                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Daily Volume</span>
+                <div style="font-size: 18px; font-weight: 800; color: #38bdf8; margin-top: 4px;">${(typeof window.formatVolume === 'function') ? window.formatVolume(etf.volume || etf.dailyVolume) : (etf.volume || 0).toLocaleString()}</div>
+                <span style="font-size: 9.5px; color: var(--text-secondary);">Turnover: ${(typeof window.formatVolumeZar === 'function') ? window.formatVolumeZar(etf.dailyVolumeZar || etf.adtvZar) : 'R ' + (etf.dailyVolumeZar || 0).toLocaleString()}</span>
+                <span style="font-size: 9px; color: #34d399; display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="activity" style="width: 10px; height: 10px;"></i> JSE Depth</span>
+            </div>
         </div>
 
         <!-- 3. Two-Column Analytical Deep Dive Grid -->
@@ -450,6 +457,14 @@ export function renderAnalyticsView() {
                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
                                 <span style="color: var(--text-muted);">Trading Currency</span>
                                 <strong style="color: var(--accent);">ZAR (South African Rand)</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
+                                <span style="color: var(--text-muted);">Daily Trading Volume</span>
+                                <strong style="color: #38bdf8;">${(typeof window.formatVolume === 'function') ? window.formatVolume(etf.volume || etf.dailyVolume) : (etf.volume || 0).toLocaleString()} shares / day</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
+                                <span style="color: var(--text-muted);">Daily Traded Turnover</span>
+                                <strong style="color: #34d399;">${(typeof window.formatVolumeZar === 'function') ? window.formatVolumeZar(etf.dailyVolumeZar || etf.adtvZar) : 'R ' + (etf.dailyVolumeZar || 0).toLocaleString()}</strong>
                             </div>
                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
                                 <span style="color: var(--text-muted);">Replication Method</span>

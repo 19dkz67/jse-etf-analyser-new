@@ -185,6 +185,8 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         filtered.sort((a, b) => {
             if (sortVal === "ticker-asc") return a.ticker.localeCompare(b.ticker);
             if (sortVal === "ticker-desc") return b.ticker.localeCompare(a.ticker);
+            if (sortVal === "volume-desc") return (b.volume || 0) - (a.volume || 0);
+            if (sortVal === "volume-asc") return (a.volume || 0) - (b.volume || 0);
             if (sortVal === "yield-desc") return b.yield - a.yield;
             if (sortVal === "yield-asc") return a.yield - b.yield;
             if (sortVal === "ter-asc") return a.ter - b.ter;
@@ -348,6 +350,9 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 </div>
             `;
 
+            const fmtVol = (typeof window.formatVolume === "function") ? window.formatVolume(etf.volume || etf.dailyVolume) : (etf.volume || 0).toLocaleString("en-ZA");
+            const fmtVolZar = (typeof window.formatVolumeZar === "function") ? window.formatVolumeZar(etf.dailyVolumeZar || etf.adtvZar) : `R ${(etf.dailyVolumeZar || 0).toLocaleString("en-ZA")}`;
+
             row.innerHTML = `
                 <td>${tickerCellHtml}</td>
                 <td>
@@ -357,6 +362,10 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                     </div>
                 </td>
                 <td><span class="badge ${badgeClass}">${etf.assetClass}</span></td>
+                <td title="Average Daily Volume: ${(etf.volume || 0).toLocaleString('en-ZA')} shares (Turnover: ${fmtVolZar})">
+                    <span class="etf-value-cell" style="font-weight: 700; color: #38bdf8;">${fmtVol}</span>
+                    <span style="display:block; font-size:9px; color:var(--text-muted); line-height: 1.1;">${fmtVolZar}</span>
+                </td>
                 <td><span class="etf-value-cell">${terPct.toFixed(2)}%</span></td>
                 <td><span class="etf-value-cell">${etfYield.toFixed(1)}%</span></td>
                 <td class="col-optional">${monthlyReturnHtml}</td>
@@ -907,7 +916,21 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         const r30Val = calcReturnDetails(etf.r30, 21);
         const r90Val = calcReturnDetails(etf.r90, 63);
         const r180Val = calcReturnDetails(etf.r180, 126);
-        const rYtdVal = (etf.rYtd !== null && etf.rYtd !== undefined) ? calcReturnDetails(etf.rYtd, ytdDays) : null;
+        let rawYtd = (etf.rYtd !== null && etf.rYtd !== undefined && !isNaN(etf.rYtd)) ? etf.rYtd : null;
+        if (rawYtd === null) {
+            if (typeof calculateYtdReturn === 'function') {
+                rawYtd = calculateYtdReturn(etf);
+            }
+            if (rawYtd === null && prices && prices.length > 1) {
+                const ytdLookback = Math.min(prices.length - 1, ytdDays || 170);
+                const ytdBase = prices[prices.length - 1 - ytdLookback];
+                if (ytdBase && ytdBase > 0) {
+                    rawYtd = parseFloat(((todayPrice - ytdBase) / ytdBase * 100).toFixed(2));
+                }
+            }
+            if (rawYtd !== null) etf.rYtd = rawYtd;
+        }
+        const rYtdVal = rawYtd !== null ? calcReturnDetails(rawYtd, ytdDays) : null;
         const r250Val = calcReturnDetails(etf.r250, 250);
 
         const returnPrefix = isUsd ? "$ " : "";
@@ -986,11 +1009,16 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                     
                     <p class="detail-description" style="font-size:12px; color: var(--text-secondary); line-height:1.4; margin: 12px 0;">${etf.description}</p>
                     
-                    <!-- Dividend & TER payable block -->
-                    <div class="detail-dividend-schedule glass-box" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; margin-bottom:12px; border-radius:var(--radius-sm); border:1px solid rgba(0,242,254,0.15); background:rgba(0,242,254,0.02);">
+                    <!-- Dividend, Volume & TER payable block -->
+                    <div class="detail-dividend-schedule glass-box" style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding:10px 14px; margin-bottom:12px; border-radius:var(--radius-sm); border:1px solid rgba(0,242,254,0.15); background:rgba(0,242,254,0.02);">
                         <div>
                             <span class="e-label" style="display:block; font-size:9px; color:var(--text-muted);">DIVIDEND YIELD</span>
                             <span class="e-val" style="font-size:14px; font-weight:700; color:var(--accent);">${etf.yield.toFixed(2)}%</span>
+                        </div>
+                        <div style="text-align:center;">
+                            <span class="e-label" style="display:block; font-size:9px; color:var(--text-muted);">DAILY VOLUME</span>
+                            <span class="e-val" style="font-size:14px; font-weight:700; color:#38bdf8;">${(typeof window.formatVolume === "function" ? window.formatVolume(etf.volume || etf.dailyVolume) : (etf.volume || 0).toLocaleString())}</span>
+                            <span style="font-size:9.5px; color:var(--text-muted); display:block;">Turnover: ${(typeof window.formatVolumeZar === "function" ? window.formatVolumeZar(etf.dailyVolumeZar || etf.adtvZar) : 'R' + (etf.dailyVolumeZar || etf.adtvZar || 0).toLocaleString())}</span>
                         </div>
                         <div style="text-align:center;">
                             <span class="e-label" style="display:block; font-size:9px; color:var(--text-muted);">ANNUAL TER FEE</span>
@@ -998,7 +1026,7 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                         </div>
                         <div style="text-align:right;">
                             <span class="e-label" style="display:block; font-size:9px; color:var(--text-muted);">PAYABLE SCHEDULE</span>
-                            <span class="e-val" style="font-size:12px; font-weight:700; color:var(--text-primary);">${etf.payoutFrequency} (${etf.payoutMonths})</span>
+                            <span class="e-val" style="font-size:11.5px; font-weight:700; color:var(--text-primary);">${etf.payoutFrequency} (${etf.payoutMonths})</span>
                         </div>
                     </div>
 
