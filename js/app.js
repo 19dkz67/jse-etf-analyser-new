@@ -56,12 +56,17 @@ import "./modules/peerSharing.js";
 import "./modules/auditLogger.js";
 import "./modules/apiKeyManager.js";
 import { renderInstitutionalWorkspace } from "./modules/institutionalWorkspace.js";
-import { renderPricingView } from "./modules/pricingView.js";
+import "./core/dataQualityCentre.js";
+import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
 
 if (typeof window !== "undefined") {
   window.openFactorAnalysisModal = openFactorAnalysisModal;
   window.renderInstitutionalWorkspace = renderInstitutionalWorkspace;
   window.renderPricingView = renderPricingView;
+  window.openDataQualityCentre = openDataQualityCentre;
+  window.computeDataQualityAudit = computeDataQualityAudit;
+  window.downloadDataQualityAuditCsv = downloadDataQualityAuditCsv;
+  window.openDataStatusModal = openDataQualityCentre;
 }
 document.addEventListener("DOMContentLoaded", () => {
 
