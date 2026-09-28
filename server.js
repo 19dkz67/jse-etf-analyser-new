@@ -1671,16 +1671,37 @@ const server = http.createServer(async (req, res) => {
                     return;
                 }
 
-                // Parallel indexed query per ticker fetching most recent prices first
+                // In-memory ticker price cache to eliminate repeated cloud DB roundtrips
+                if (!global._priceHistoryCache) {
+                    global._priceHistoryCache = new Map();
+                }
+                const cache = global._priceHistoryCache;
+                const CACHE_TTL = 15 * 60 * 1000;
+                const now = Date.now();
+
+                // Parallel indexed query per ticker fetching most recent prices first (with memory caching)
                 const tickerPromises = tickers.map(async ticker => {
-                    const res = await supabaseAdmin
-                        .from('etf_price_history')
-                        .select('etf_ticker, trading_date, close_price')
-                        .eq('etf_ticker', ticker)
-                        .order('trading_date', { ascending: false })
-                        .limit(1260);
-                    if (res.error) throw res.error;
-                    return (res.data || []).reverse();
+                    const cleanTicker = (ticker || '').trim().toUpperCase();
+                    const cached = cache.get(cleanTicker);
+                    if (cached && (now - cached.timestamp < CACHE_TTL)) {
+                        return cached.data;
+                    }
+                    try {
+                        const res = await supabaseAdmin
+                            .from('etf_price_history')
+                            .select('etf_ticker, trading_date, close_price')
+                            .eq('etf_ticker', cleanTicker)
+                            .order('trading_date', { ascending: false })
+                            .limit(1260);
+                        if (res.error) throw res.error;
+                        const rows = (res.data || []).reverse();
+                        cache.set(cleanTicker, { data: rows, timestamp: now });
+                        return rows;
+                    } catch (fetchErr) {
+                        console.warn(`[proxy] Error fetching prices for ${cleanTicker}:`, fetchErr.message);
+                        if (cached) return cached.data;
+                        return [];
+                    }
                 });
 
                 const tickerResults = await Promise.all(tickerPromises);

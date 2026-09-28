@@ -56,6 +56,7 @@ import "./modules/peerSharing.js";
 import "./modules/auditLogger.js";
 import "./modules/apiKeyManager.js";
 import { renderInstitutionalWorkspace } from "./modules/institutionalWorkspace.js";
+import { renderPricingView } from "./modules/pricingView.js";
 import "./core/dataQualityCentre.js";
 import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
 
@@ -547,7 +548,7 @@ window.trackerSqlCode = trackerSqlCode;
                             }
                         })();
 
-                        const patchTimeout = new Promise(resolve => setTimeout(resolve, 5000));
+                        const patchTimeout = new Promise(resolve => setTimeout(resolve, 2000));
                         await Promise.race([patchPromise, patchTimeout]);
                     } catch (e) {
                         console.warn('[db-init] Failed to inline patch 5-year returns:', e);
@@ -555,62 +556,40 @@ window.trackerSqlCode = trackerSqlCode;
 
                     setProgress(55, "Mapping relational constituent holdings weightings...");
 
-                    // Scan local settings to build core tickers set for preloading on startup
-                    const coreTickersSet = new Set([
-                        "STX40", "SYG4IR", "SYG500", "STXRES", "STXNDA", 
-                        "STXIND", "NGPLT", "STXWDM", "STXDIV", "GLD", 
-                        "STXGVI", "STXTRA", "STXILB", "ETFUSD", "STXPRO", "SYGP",
-                        // Preload all 10X ETFs for complete JSE registry accuracy & pricing consistency
-                        "CTOP50", "CSGOVI", "CSPROP", "CSYSB", "WNXT40", "WTOP20", 
-                        "GLOBAL", "GLODIV", "GLPROP", "INCOME", "APACXJ", "CSP500",
-                        // Key South African Leaders, Commodities & Sectors
-                        "STXCAP", "STXFIN", "STXGOV", "ETFPLT", "ETFRHO", "ETFGLD", "ETFGRE", "27FLCE", "STXESG"
-                    ]);
+                    // Core anchor tickers for fast initial startup calendar alignment
+                    const coreTickersSet = new Set(["STX40", "SYG500", "STXRES", "GLD", "STXGVI", "STXWDM"]);
                     
-                    // Add saved custom allocations tickers
-                    Object.keys(customAllocations).forEach(t => coreTickersSet.add(t));
-
-                    // Add saved tracker transactions tickers from localStorage
-                    try {
-                        const localTxs = localStorage.getItem("tracker_transactions");
-                        if (localTxs) {
-                            const parsed = JSON.parse(localTxs);
-                            parsed.forEach(tx => {
-                                if (tx.ticker) coreTickersSet.add(tx.ticker);
-                            });
-                        }
-                    } catch (e) {
-                        console.debug('[init] Could not parse saved tracker transactions from localStorage:', e);
+                    // Add saved custom allocations tickers if present
+                    if (typeof customAllocations === "object" && customAllocations) {
+                        Object.keys(customAllocations).slice(0, 4).forEach(t => coreTickersSet.add(t));
                     }
-
-                    // Dynamically determine the top 8 performing ETF tickers based on patched r250 returns
-                    const sortedEtfs = [...etfsData]
-                        .filter(e => e.r250 !== null && e.r250 !== undefined && !isNaN(e.r250) && e.r250 > 0)
-                        .sort((a, b) => b.r250 - a.r250);
-                    const top8Tickers = sortedEtfs.slice(0, 8).map(e => e.ticker);
-                    console.log(`[db-init] Dynamic top-8 performers for MPT preloading: ${top8Tickers.join(', ')}`);
-                    top8Tickers.forEach(t => coreTickersSet.add(t));
 
                     const queryTickers = Array.from(coreTickersSet);
 
-                    setProgress(65, "Downloading complete Supabase database price history...");
+                    setProgress(65, "Downloading verified price history feeds...");
 
-                    // Fetch via local server-side proxy - fetches real price history for core startup ETFs from Supabase database
-                    const priceRes = await fetch('/api/price-history', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ tickers: queryTickers })
-                    });
-                    if (!priceRes.ok) throw new Error(`Price history proxy failed: ${priceRes.status}`);
-                    const pricesData = await priceRes.json();
-                    console.log(`[sync] Loaded ${pricesData.length} price records across ${queryTickers.length} startup ETFs via server proxy.`);
+                    // Fetch via local server-side proxy with fallback
+                    let pricesData = [];
+                    try {
+                        const priceRes = await fetch('/api/price-history', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ tickers: queryTickers })
+                        });
+                        if (priceRes.ok) {
+                            pricesData = await priceRes.json();
+                            console.log(`[sync] Loaded ${pricesData.length} price records across ${queryTickers.length} startup ETFs.`);
+                        }
+                    } catch (priceErr) {
+                        console.warn('[sync] Initial price history batch notice (will lazy load on demand):', priceErr.message);
+                    }
 
                     return { etfsData, holdingsData, pricesData };
                 })();
 
                 // Resilient timeout to accommodate real cloud PostgreSQL latency
                 const timeoutPromise = new Promise((_, reject) => 
-                    setTimeout(() => reject(new Error("Database fetch timed out after 12 seconds")), 12000)
+                    setTimeout(() => reject(new Error("Database fetch timed out after 25 seconds")), 25000)
                 );
 
                 const dbResult = await Promise.race([dbFetchPromise, timeoutPromise]);
