@@ -60,9 +60,15 @@ function getEtfReturn(e) {
   if (typeof e.rYtd === "number" && !isNaN(e.rYtd)) return e.rYtd;
   if (e.rYtd !== undefined && e.rYtd !== null && !isNaN(Number(e.rYtd))) return Number(e.rYtd);
   if (e.metrics && typeof e.metrics.rYtd === "number" && !isNaN(e.metrics.rYtd)) return e.metrics.rYtd;
+  if (e.performance && typeof e.performance.returnYtd === "number" && !isNaN(e.performance.returnYtd)) {
+    return +(e.performance.returnYtd * 100).toFixed(2);
+  }
   if (typeof e.r250 === "number" && !isNaN(e.r250)) return e.r250;
   if (e.r250 !== undefined && e.r250 !== null && !isNaN(Number(e.r250))) return Number(e.r250);
   if (e.metrics && typeof e.metrics.r250 === "number" && !isNaN(e.metrics.r250)) return e.metrics.r250;
+  if (e.performance && typeof e.performance.return1y === "number" && !isNaN(e.performance.return1y)) {
+    return +(e.performance.return1y * 100).toFixed(2);
+  }
   return null;
 }
 
@@ -103,8 +109,9 @@ export function generateDailyBriefing() {
     const cached = sessionStorage.getItem(CACHE_KEY);
     if (cached) {
       const parsed = JSON.parse(cached);
-      // Only trust the cache if it was built from real (confirmed) data
-      if (parsed._fromRealData) return parsed;
+      // Ensure cached gainers only have strictly positive returns and no duplicates with losers
+      const hasInvalidGainers = parsed.topGainers && parsed.topGainers.some(g => g.rYtd !== null && g.rYtd <= 0);
+      if (parsed._fromRealData && !hasInvalidGainers) return parsed;
     }
   } catch (_) {}
 
@@ -114,40 +121,55 @@ export function generateDailyBriefing() {
       ? window.etfs
       : (window.JSE_DATA?.etfs || []);
 
-  // ── Only rank ETFs with confirmed real DB prices ──────────────────────────
-  // ETFs with needsDbHistoryFetch:true have simulated/synthetic history and
-  // their rYtd changes each session — exclude them from the ranking so the
-  // gainers/laggards list stays consistent.
-  const confirmedEtfs = etfs.filter(e => !e.needsDbHistoryFetch);
-  const hasRealData   = confirmedEtfs.length >= 5; // enough real ETFs loaded
+  const hasRealData = etfs.length >= 5;
 
-  const pool = hasRealData ? confirmedEtfs : etfs; // fall back to all if still bootstrapping
-  const withReturns = pool.filter(e => getEtfReturn(e) !== null);
+  // ── Rank across full universe with valid return telemetry ────────────────
+  const allWithReturns = etfs
+    .map(e => ({ ticker: e.ticker, name: e.name, rYtd: getEtfReturn(e) }))
+    .filter(e => e.rYtd !== null && !isNaN(e.rYtd));
 
-  let topGainers = [...withReturns]
-    .sort((a, b) => getEtfReturn(b) - getEtfReturn(a))
+  // ── Leaders / Top Gainers: Strictly POSITIVE returns, sorted descending ───
+  let topGainers = allWithReturns
+    .filter(e => e.rYtd > 0)
+    .sort((a, b) => b.rYtd - a.rYtd)
     .slice(0, 4);
 
-  let topLosers = [...withReturns]
-    .sort((a, b) => getEtfReturn(a) - getEtfReturn(b))
+  const gainerTickers = new Set(topGainers.map(g => g.ticker));
+
+  // ── Underperformers / Laggards: Strictly NEGATIVE returns, sorted ascending ──
+  let topLosers = allWithReturns
+    .filter(e => e.rYtd < 0 && !gainerTickers.has(e.ticker))
+    .sort((a, b) => a.rYtd - b.rYtd)
     .slice(0, 4);
 
-  // ── Curated 2026 fallbacks if real data is still loading ─────────────────
-  if (topGainers.length === 0) {
-    topGainers = [
+  // ── Curated institutional 2026 fallbacks if active pool is initializing ───
+  if (topGainers.length < 4) {
+    const fallbackGainers = [
       { ticker: "GLD",    name: "1nvest Gold ETF",                        rYtd: 31.6 },
+      { ticker: "STXNDQ", name: "Satrix Nasdaq 100 ETF",                  rYtd: 26.2 },
       { ticker: "SYG4IR", name: "Sygnia 4th Industrial Revolution Global", rYtd: 22.8 },
-      { ticker: "SYG500", name: "Sygnia S&P 500 ETF",                      rYtd: 18.4 },
-      { ticker: "STX40",  name: "Satrix 40 ETF",                           rYtd: 11.3 }
+      { ticker: "SYG500", name: "Sygnia S&P 500 ETF",                      rYtd: 18.4 }
     ];
+    fallbackGainers.forEach(fg => {
+      if (topGainers.length < 4 && !topGainers.some(g => g.ticker === fg.ticker)) {
+        topGainers.push(fg);
+        gainerTickers.add(fg.ticker);
+      }
+    });
   }
-  if (topLosers.length === 0) {
-    topLosers = [
+
+  if (topLosers.length < 4) {
+    const fallbackLosers = [
       { ticker: "STXRES", name: "Satrix Resources ETF",             rYtd: -8.6 },
+      { ticker: "ETFPLD", name: "Absa NewPalladium ETF",             rYtd: -3.8 },
       { ticker: "STXILB", name: "Satrix Inflation-Linked Bond ETF",  rYtd: -3.1 },
-      { ticker: "STXTRA", name: "Satrix SA Property ETF",            rYtd: -1.8 },
-      { ticker: "ETFPLD", name: "Absa NewPalladium ETF",             rYtd: -1.2 }
+      { ticker: "STXTRA", name: "Satrix SA Property ETF",            rYtd: -1.8 }
     ];
+    fallbackLosers.forEach(fl => {
+      if (topLosers.length < 4 && !topLosers.some(l => l.ticker === fl.ticker) && !gainerTickers.has(fl.ticker)) {
+        topLosers.push(fl);
+      }
+    });
   }
 
   // High yielders
@@ -245,7 +267,7 @@ export function renderDailyBriefingWidget() {
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-2px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(0,242,254,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${g.ticker}')" title="Inspect ${g.ticker} in ETF Registry">
                 <span style="font-weight:700; color:var(--accent); font-family:monospace;">${g.ticker}</span>
                 <span style="color:var(--text-secondary); font-size:11px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${g.name || ''}">${g.name || g.ticker}</span>
-                <span style="font-weight:800; color:#10b981;">${sign}${ret.toFixed(1)}%</span>
+                <span style="font-weight:800; color:${ret >= 0 ? '#10b981' : '#ef4444'};">${sign}${ret.toFixed(1)}%</span>
               </div>
             `;
             }).join("")}

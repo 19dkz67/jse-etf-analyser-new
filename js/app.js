@@ -835,6 +835,16 @@ window.trackerSqlCode = trackerSqlCode;
                         }
 
                         calculateEtfMetrics(obj);
+                        if (obj.rYtd === undefined || obj.rYtd === null || isNaN(obj.rYtd)) {
+                            if (canonicalEtf && canonicalEtf.performance?.returnYtd !== undefined) {
+                                obj.rYtd = +(canonicalEtf.performance.returnYtd * 100).toFixed(2);
+                            }
+                        }
+                        if (obj.r250 === undefined || obj.r250 === null || isNaN(obj.r250)) {
+                            if (canonicalEtf && canonicalEtf.performance?.return1y !== undefined) {
+                                obj.r250 = +(canonicalEtf.performance.return1y * 100).toFixed(2);
+                            }
+                        }
                         mappedEtfs.push(obj);
                         } catch (etfMapErr) {
                             console.error(`[db-init] ❌ Failed to map ETF ${etf ? etf.ticker : '?'}:`, etfMapErr.message);
