@@ -13,6 +13,7 @@ import { renderEtfDnaComponentHtml } from "./etfDna.js";
 import { renderEtfInvestmentThesisHtml } from "./etfThesis.js";
 import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
 import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
+import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from "./monthlyValueTradedReport.js";
 
     window.addTickerToCompareAndOpen = function(ticker) {
         if (!window.selectedEtfs || window.selectedEtfs.length === 0) {
@@ -210,13 +211,38 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         // Update dynamic AI Issuer Rating panel
         updateIssuerAiRatingPanel(issuerVal);
 
+        // Ensure table thead has the correct 13 columns matching the data cells
+        if (cardsContainer) {
+            const regTable = cardsContainer.closest("table");
+            const thead = regTable ? regTable.querySelector("thead") : null;
+            if (thead && (!thead.querySelector('[data-sort-key="volume"]') || thead.querySelectorAll("th").length < 13)) {
+                thead.innerHTML = `
+                    <tr>
+                        <th data-sort-key="ticker" style="width: 6%;">Ticker<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th data-sort-key="name" style="width: 16%;">Fund Name & Issuer<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th style="width: 8.5%;">Asset Class</th>
+                        <th data-sort-key="volume" style="width: 7.5%;" title="Average Daily Trading Volume &amp; ZAR Turnover">Daily Vol<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th data-sort-key="ter" style="width: 4.5%;" title="Total Expense Ratio — annual cost of holding the fund">TER <span class="help-metric-badge" data-term-id="ter" title="Learn more about TER">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
+                        <th data-sort-key="yield" style="width: 4.5%;" title="Dividend Yield — annualised income distribution as % of NAV">Div Yield <span class="help-metric-badge" data-term-id="dividend-yield" title="Learn more about Dividend Yield">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
+                        <th data-sort-key="r30" style="width: 5.5%;" class="col-optional" title="1-Month Price Return">1-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th data-sort-key="r90" style="width: 5.5%;" class="col-optional" title="3-Month Price Return">3-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th data-sort-key="r180" style="width: 5.5%;" class="col-optional" title="6-Month Price Return">6-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th data-sort-key="rYtd" style="width: 5.5%;" class="col-optional" title="Year-to-Date Price Return">YTD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th data-sort-key="r250" style="width: 5.5%;" class="col-optional" title="1-Year Price Return">1-Yr<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th data-sort-key="fxImpact" style="width: 14.5%; text-align: center;" class="col-optional" title="USD/ZAR Currency Impact — performance difference between ZAR and USD pricing">FX Impact / USD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                        <th style="width: 6%; text-align: right; padding-right: 8px;">Risk</th>
+                    </tr>
+                `;
+            }
+        }
+
         // Clear and inject HTML
         cardsContainer.innerHTML = "";
 
         if (filtered.length === 0) {
             cardsContainer.innerHTML = `
                 <tr>
-                    <td colspan="12" style="text-align: center; padding: 40px 20px;">
+                    <td colspan="13" style="text-align: center; padding: 40px 20px;">
                         <div class="empty-sliders-msg" style="display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--text-muted);">
                             <i data-lucide="filter-x" class="empty-icon" style="width:24px; height:24px;"></i>
                             <p style="font-size:12px; margin:0;">No ETFs match your search filters. Try clearing inputs or selecting another asset class.</p>
@@ -232,7 +258,19 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         const isUsd = state.currencyMode === "USD";
         const isGrossTer = state.terMode === "GROSS";
         const fxChange1y = (state.fxChange1y && !isNaN(state.fxChange1y)) ? state.fxChange1y : -0.0819;
-        const fxRateNow = (state.usdZarRate && !isNaN(state.usdZarRate)) ? state.usdZarRate : 16.4972;
+        const fxChangeYtd = (state.fxChangeYtd && !isNaN(state.fxChangeYtd)) ? state.fxChangeYtd : -0.0111;
+        const fxChange180d = (state.fxChange180d && !isNaN(state.fxChange180d)) ? state.fxChange180d : -0.0350;
+        const fxChange90d = (state.fxChange90d && !isNaN(state.fxChange90d)) ? state.fxChange90d : -0.0150;
+        const fxChange30d = (state.fxChange30d && !isNaN(state.fxChange30d)) ? state.fxChange30d : -0.0050;
+        const fxRateNow = (state.usdZarRate && !isNaN(state.usdZarRate)) ? state.usdZarRate : 16.6203;
+
+        const getPeriodFx = (days) => {
+            if (days <= 25) return fxChange30d;
+            if (days <= 70) return fxChange90d;
+            if (days <= 130) return fxChange180d;
+            if (days <= 200) return fxChangeYtd;
+            return fxChange1y;
+        };
 
         filtered.forEach(etf => {
             try {
@@ -243,7 +281,13 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
             row.dataset.ticker = etf.ticker;
 
             const terPct = (etf.ter != null && !isNaN(parseFloat(etf.ter))) ? parseFloat(etf.ter) : 0;
-            const etfYield = (etf.yield != null && !isNaN(parseFloat(etf.yield))) ? parseFloat(etf.yield) : 0;
+            const etfYield = (etf.yield != null && !isNaN(parseFloat(etf.yield)) && parseFloat(etf.yield) > 0)
+                ? parseFloat(etf.yield)
+                : (etf.dividendYield != null && !isNaN(parseFloat(etf.dividendYield)))
+                    ? parseFloat(etf.dividendYield)
+                    : (etf.yield != null && !isNaN(parseFloat(etf.yield)))
+                        ? parseFloat(etf.yield)
+                        : 0;
 
             // Helper to calculate currency converted & TER fee adjusted return %
             const calcReturn = (zarRet, periodDays = 250) => {
@@ -256,7 +300,8 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 }
 
                 if (!isUsd) return baseRet;
-                return (((1 + (baseRet / 100)) / (1 + fxChange1y)) - 1) * 100;
+                const periodFx = getPeriodFx(periodDays);
+                return (((1 + (baseRet / 100)) / (1 + periodFx)) - 1) * 100;
             };
 
             const r30Val = calcReturn(etf.r30, 21);
@@ -434,6 +479,33 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         const viewHint = document.getElementById("explorer-view-mode-hint");
         if (!btnDir || !btnPulse) return;
 
+        // Ensure 3rd button (Top 10 Value Traded) exists in the view switcher
+        const segmentedGroup = btnDir.parentElement;
+        let btnTurnover = document.getElementById("btn-view-turnover-flows");
+        if (!btnTurnover && segmentedGroup) {
+            btnTurnover = document.createElement("button");
+            btnTurnover.type = "button";
+            btnTurnover.id = "btn-view-turnover-flows";
+            btnTurnover.className = "explorer-view-btn";
+            btnTurnover.style.cssText = "padding: 5px 13px; font-size: 11px; font-weight: 700; border-radius: 4px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;";
+            btnTurnover.innerHTML = `<i data-lucide="flame" style="width: 13px; height: 13px;"></i> Top 10 Value Traded`;
+            segmentedGroup.appendChild(btnTurnover);
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        }
+
+        // Ensure dedicated turnover panel container exists
+        let turnoverPanel = document.getElementById("registry-turnover-panel");
+        if (!turnoverPanel && pulsePanel && pulsePanel.parentNode) {
+            turnoverPanel = document.createElement("div");
+            turnoverPanel.id = "registry-turnover-panel";
+            turnoverPanel.style.display = "none";
+            turnoverPanel.style.marginTop = "12px";
+            if (typeof renderMonthlyValueTradedReportHtml === "function") {
+                turnoverPanel.innerHTML = renderMonthlyValueTradedReportHtml();
+            }
+            pulsePanel.parentNode.insertBefore(turnoverPanel, pulsePanel.nextSibling);
+        }
+
         btnDir.onclick = () => {
             btnDir.classList.add("active");
             btnDir.style.background = "var(--accent)";
@@ -441,8 +513,14 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
             btnPulse.classList.remove("active");
             btnPulse.style.background = "transparent";
             btnPulse.style.color = "var(--text-muted)";
+            if (btnTurnover) {
+                btnTurnover.classList.remove("active");
+                btnTurnover.style.background = "transparent";
+                btnTurnover.style.color = "var(--text-muted)";
+            }
             if (workspaceGrid) workspaceGrid.style.display = "";
             if (pulsePanel) pulsePanel.style.display = "none";
+            if (turnoverPanel) turnoverPanel.style.display = "none";
             if (viewHint) viewHint.textContent = "Showing constituent ETF registry & fundamentals table";
         };
 
@@ -453,14 +531,43 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
             btnDir.classList.remove("active");
             btnDir.style.background = "transparent";
             btnDir.style.color = "var(--text-muted)";
+            if (btnTurnover) {
+                btnTurnover.classList.remove("active");
+                btnTurnover.style.background = "transparent";
+                btnTurnover.style.color = "var(--text-muted)";
+            }
             if (workspaceGrid) workspaceGrid.style.display = "none";
             if (pulsePanel) pulsePanel.style.display = "block";
+            if (turnoverPanel) turnoverPanel.style.display = "none";
             if (viewHint) viewHint.textContent = "Interactive return heatmap & momentum matrix (filtered by asset class)";
             if (typeof renderMonthlyReturnsMatrix === "function") {
                 renderMonthlyReturnsMatrix(pulseState.lastFilteredEtfs);
             }
             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
         };
+
+        if (btnTurnover) {
+            btnTurnover.onclick = () => {
+                btnTurnover.classList.add("active");
+                btnTurnover.style.background = "var(--accent)";
+                btnTurnover.style.color = "#000";
+                btnDir.classList.remove("active");
+                btnDir.style.background = "transparent";
+                btnDir.style.color = "var(--text-muted)";
+                btnPulse.classList.remove("active");
+                btnPulse.style.background = "transparent";
+                btnPulse.style.color = "var(--text-muted)";
+
+                if (workspaceGrid) workspaceGrid.style.display = "none";
+                if (pulsePanel) pulsePanel.style.display = "none";
+                if (turnoverPanel) turnoverPanel.style.display = "block";
+                if (viewHint) viewHint.textContent = "Monthly institutional liquidity, trading turnover & capital flows";
+                if (typeof window.initMonthlyValueTradedReport === "function") {
+                    window.initMonthlyValueTradedReport();
+                }
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            };
+        }
     }
     if (typeof window !== "undefined") window.initExplorerViewSwitcher = initExplorerViewSwitcher;
 
@@ -531,27 +638,29 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         const headerLabels = getTrailingMonthLabels(nMonths);
 
         // Pre-process ETFs — compute monthly returns and metadata
-        // Minimum history required scales with the selected period
-        const minHistory = nMonths * 21;   // e.g. 12M → 252, 6M → 126, 3M → 63
+        // Gracefully support 250-day standard trading year histories and shorter IPOs without dropping them
         const processed = filteredEtfs.map(etf => {
             const prices = etf.history || [];
-            if (prices.length < minHistory) return null;
+            if (prices.length < 10) return null; // Only exclude empty series
             const L = prices.length;
+            const daysPerMonth = L >= 240 ? 20.8 : Math.max(1, L / nMonths);
 
             const monthReturns = headerLabels.map((_, idx) => {
                 const reverseIdx = (nMonths - 1) - idx;
-                const start = Math.max(0, L - 21 * (reverseIdx + 1));
-                const end   = reverseIdx === 0 ? L - 1 : Math.max(0, L - 21 * reverseIdx);
-                // Skip slots where clamping produced the same index (no window available)
+                const start = Math.max(0, Math.round(L - 1 - (reverseIdx + 1) * daysPerMonth));
+                const end   = Math.max(0, Math.round(L - 1 - reverseIdx * daysPerMonth));
+                // Skip slots where no history is available
                 if (start >= end) return null;
                 const sp = prices[start];
                 const ep = prices[end];
-                // Compute exactly as the legacy did — discard only truly invalid results
+                if (!sp || sp <= 0 || !ep || ep <= 0) return null;
                 const ret = ((ep - sp) / sp) * 100;
                 return (isFinite(ret) && !isNaN(ret)) ? ret : null;
             });
 
-            const yRet = typeof etf.r250 === 'number' ? etf.r250 : null;
+            const yRet = (typeof etf.r250 === 'number' && !isNaN(etf.r250))
+                ? etf.r250
+                : (prices.length >= 200 ? parseFloat(((prices[L - 1] - prices[0]) / prices[0] * 100).toFixed(2)) : null);
 
             // Calculate green streak (consecutive positive months from most recent)
             let greenStreak = 0;
@@ -570,6 +679,29 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         else if (pulseState.sort === "streak") sorted.sort((a, b) => b.greenStreak - a.greenStreak);
         else if (pulseState.sort === "name") sorted.sort((a, b) => a.etf.ticker.localeCompare(b.etf.ticker));
 
+        const curSelectedTicker = (window.activeDetailTicker || (typeof activeDetailTicker !== 'undefined' ? activeDetailTicker : null) || (state && state.activeDetailTicker) || '').toUpperCase().trim();
+        const spotlightItem = sorted.find(s => s.etf.ticker.toUpperCase() === curSelectedTicker);
+
+        let spotlightBannerHtml = "";
+        if (spotlightItem) {
+            const spEtf = spotlightItem.etf;
+            const spSign = spotlightItem.yRet >= 0 ? "+" : "";
+            const spColor = spotlightItem.yRet >= 0 ? "#34d399" : "#f87171";
+            spotlightBannerHtml = `
+                <div style="margin-bottom: 12px; padding: 10px 14px; background: rgba(0, 242, 254, 0.05); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 10px; font-weight: 800; color: #000; background: var(--accent); padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Active Fund</span>
+                        <span style="font-size: 13px; font-weight: 800; color: var(--text-primary);">[${spEtf.ticker}] ${spEtf.name}</span>
+                        <span style="font-size: 11px; font-weight: 700; color: ${spColor};">${spSign}${(spotlightItem.yRet ?? 0).toFixed(1)}% (1Y)</span>
+                        ${spotlightItem.greenStreak >= 2 ? `<span style="font-size: 10px; font-weight: 700; color: #f59e0b; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.25);">🔥 ${spotlightItem.greenStreak}M Streak</span>` : ''}
+                    </div>
+                    <button type="button" onclick="const btnD = document.getElementById('btn-view-directory'); if(btnD) btnD.click(); if(window.showEtfDetails) window.showEtfDetails('${spEtf.ticker}', true);" style="font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="layout-grid" style="width: 12px; height: 12px;"></i> View Full Tearsheet
+                    </button>
+                </div>
+            `;
+        }
+
         // Build HTML
         let headerHtml = `<thead>
             <tr style="background: rgba(0,0,0,0.3);">
@@ -584,7 +716,12 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         let rowsHtml = "";
         sorted.forEach((item, rowIdx) => {
             const { etf, monthReturns, yRet, greenStreak } = item;
-            const animDelay = Math.min(rowIdx * 35, 600);
+            const animDelay = Math.min(rowIdx * 25, 500);
+
+            const isSelected = curSelectedTicker && (etf.ticker.toUpperCase() === curSelectedTicker);
+            const rowBg = isSelected ? "rgba(0,242,254,0.08)" : "transparent";
+            const rowBorder = isSelected ? "border-left: 3px solid var(--accent);" : "";
+            const selectedBadge = isSelected ? `<span style="font-size:7.5px; font-weight:800; color:var(--accent); background:rgba(0,242,254,0.15); border:1px solid rgba(0,242,254,0.3); border-radius:3px; padding:1px 4px; margin-left:3px; text-transform:uppercase;">Selected</span>` : "";
 
             // 1-Year cell
             const fmtYCell = (val) => {
@@ -599,7 +736,7 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 const glow = pos ? `0 0 8px rgba(16,185,129,${0.1 + intensity * 0.25})` : `0 0 8px rgba(239,68,68,${0.1 + intensity * 0.25})`;
                 const sign = pos ? "+" : "";
                 return `<td style="padding: 5px 3px; border-right: 2px solid rgba(0,242,254,0.2);">
-                    <div style="padding:5px 4px; border-radius:5px; text-align:center; font-size:9.5px; font-weight:800; color:${color}; background:${bg}; border:1px solid ${border}; box-shadow:${glow}; cursor:default; transition:filter 0.15s;" title="1-Year Return: ${sign}${val.toFixed(1)}%"
+                    <div style="padding:5px 4px; border-radius:5px; text-align:center; font-size:9.5px; font-weight:800; color:${color}; background:${bg}; border:1px solid ${border}; box-shadow:${glow}; cursor:pointer; transition:filter 0.15s;" title="1-Year Return: ${sign}${val.toFixed(1)}%"
                          onmouseover="this.style.filter='brightness(1.25)'" onmouseout="this.style.filter='none'">
                         ${sign}${val.toFixed(1)}%
                     </div>
@@ -632,18 +769,32 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 ? `<span style="font-size:7.5px; font-weight:700; color:#f59e0b; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.25); border-radius:3px; padding:1px 4px; margin-left:3px; vertical-align:middle;" title="${greenStreak} consecutive green months">🔥${greenStreak}</span>`
                 : "";
 
-            rowsHtml += `<tr style="opacity: 0; animation: pulseRowFadeIn 0.4s ease forwards; animation-delay: ${animDelay}ms; border-bottom: 1px solid rgba(255,255,255,0.025); transition: background 0.15s;" 
-                             onmouseover="this.style.background='rgba(0,242,254,0.03)'" onmouseout="this.style.background='transparent'">
+            rowsHtml += `<tr style="opacity: 0; animation: pulseRowFadeIn 0.4s ease forwards; animation-delay: ${animDelay}ms; border-bottom: 1px solid rgba(255,255,255,0.025); background:${rowBg}; ${rowBorder} cursor:pointer; transition: background 0.15s;" 
+                             data-pulse-ticker="${etf.ticker}"
+                             onclick="if(window.showEtfDetails){ window.showEtfDetails('${etf.ticker}', false); } if(window.selectAnalyticsTicker){ window.selectAnalyticsTicker('${etf.ticker}'); } const btnD = document.getElementById('btn-view-directory'); if(btnD){ btnD.click(); }"
+                             title="Click to view full ${etf.ticker} tearsheet and profile"
+                             onmouseover="this.style.background='rgba(0,242,254,0.06)'" onmouseout="this.style.background='${rowBg}'">
                 <td style="padding: 5px 6px; white-space: nowrap;">
                     <span style="font-size: 9px; font-weight: 800; color: var(--accent); background: rgba(0,242,254,0.07); border: 1px solid rgba(0,242,254,0.15); border-radius: 4px; padding: 2px 5px; display: inline-block;">
                         ${etf.ticker}
-                    </span>${streakBadge}
+                    </span>${streakBadge}${selectedBadge}
                 </td>
                 <td style="padding: 5px 6px; font-size: 9.5px; color: var(--text-secondary); max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${etf.name}">${etf.name}</td>
                 ${fmtYCell(yRet)}
                 ${monthReturns.map((v, i) => fmtCell(v, headerLabels[i])).join("")}
             </tr>`;
         });
+
+        // Insert spotlight banner before table container if spotlight banner element exists, or at start of table wrapper
+        const heatmapContainer = document.getElementById("pulse-heatmap-container");
+        const existingBanner = document.getElementById("pulse-spotlight-banner");
+        if (existingBanner) existingBanner.remove();
+        if (spotlightBannerHtml && heatmapContainer) {
+            const bDiv = document.createElement("div");
+            bDiv.id = "pulse-spotlight-banner";
+            bDiv.innerHTML = spotlightBannerHtml;
+            heatmapContainer.parentNode.insertBefore(bDiv, heatmapContainer);
+        }
 
         matrixTable.innerHTML = headerHtml + rowsHtml + "</tbody>";
 
@@ -826,6 +977,38 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         if (typeof state !== "undefined" && state) state.activeDetailTicker = etf.ticker;
         window.activeDetailTicker = etf.ticker;
 
+        // If actual Yahoo Finance data is not yet loaded for this ETF, fetch live and re-render
+        if (!etf.isActualYahooData && !etf._fetchingYahoo) {
+            etf._fetchingYahoo = true;
+            fetch(`/api/yahoo-chart?ticker=${encodeURIComponent(etf.ticker)}`)
+                .then(r => r.ok ? r.json() : null)
+                .then(live => {
+                    if (live && live.success) {
+                        etf.price = live.latestPrice;
+                        etf.volume = live.latestVolume;
+                        etf.dailyVolume = live.latestVolume;
+                        etf.dailyVolumeZar = live.turnoverZar;
+                        etf.adtvZar = live.turnoverZar;
+                        etf.rYtd = live.ytdReturn;
+                        etf.r30 = live.r30;
+                        etf.r90 = live.r90;
+                        etf.r180 = live.r180;
+                        etf.r250 = live.r250;
+                        if (live.history && live.history.length > 0) {
+                            etf.history = live.history;
+                            etf.historyDates = live.historyDates;
+                            etf.historyVolumes = live.historyVolumes;
+                        }
+                        etf.isActualYahooData = true;
+                        if (activeDetailTicker === etf.ticker) {
+                            showEtfDetails(etf.ticker, false);
+                        }
+                    }
+                })
+                .catch(() => {})
+                .finally(() => { etf._fetchingYahoo = false; });
+        }
+
         // Keep URL in sync without triggering page reload or disrupting scroll
         try {
             if (typeof window !== "undefined" && window.location && window.history && typeof window.history.replaceState === "function") {
@@ -895,7 +1078,19 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         const isGrossTerVal = state.terMode === "GROSS";
         const terPctVal = (etf.ter && !isNaN(etf.ter)) ? parseFloat(etf.ter) : 0;
         const fxChange1yVal = (state.fxChange1y && !isNaN(state.fxChange1y)) ? state.fxChange1y : -0.0819;
-        const fxRateNowVal = (state.usdZarRate && !isNaN(state.usdZarRate)) ? state.usdZarRate : 16.4972;
+        const fxChangeYtdVal = (state.fxChangeYtd && !isNaN(state.fxChangeYtd)) ? state.fxChangeYtd : -0.0111;
+        const fxChange180dVal = (state.fxChange180d && !isNaN(state.fxChange180d)) ? state.fxChange180d : -0.0350;
+        const fxChange90dVal = (state.fxChange90d && !isNaN(state.fxChange90d)) ? state.fxChange90d : -0.0150;
+        const fxChange30dVal = (state.fxChange30d && !isNaN(state.fxChange30d)) ? state.fxChange30d : -0.0050;
+        const fxRateNowVal = (state.usdZarRate && !isNaN(state.usdZarRate)) ? state.usdZarRate : 16.6203;
+
+        const getPeriodFxDetails = (days) => {
+            if (days <= 25) return fxChange30dVal;
+            if (days <= 70) return fxChange90dVal;
+            if (days <= 130) return fxChange180dVal;
+            if (days <= 200) return fxChangeYtdVal;
+            return fxChange1yVal;
+        };
 
         // Approximate trading days elapsed since Jan 1 for clickable YTD chart slice
         const now = new Date();
@@ -910,7 +1105,8 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                 baseRet = zarRet + proRatedFee;
             }
             if (!isUsd) return baseRet;
-            return (((1 + (baseRet / 100)) / (1 + fxChange1yVal)) - 1) * 100;
+            const periodFx = getPeriodFxDetails(periodDays);
+            return (((1 + (baseRet / 100)) / (1 + periodFx)) - 1) * 100;
         };
 
         const r30Val = calcReturnDetails(etf.r30, 21);
@@ -975,6 +1171,79 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
         const starTitle = isDetailWatched ? "Remove from Watchlist" : "Add to Watchlist";
         const taxonomyMeta = classifyEtf(etf);
         const scoreMeta = calculateEtfQualityScore(etf);
+
+        // Build trailing 12-month performance pulse & monthly breakdown
+        const curDate = new Date();
+        const detailMonths = [];
+        const L_dp = prices.length;
+        const daysPerMonthDp = L_dp >= 240 ? 20.8 : Math.max(1, L_dp / 12);
+
+        if (L_dp >= 10) {
+            for (let m = 11; m >= 0; m--) {
+                const endIdx = Math.min(L_dp - 1, Math.round(L_dp - 1 - m * daysPerMonthDp));
+                const startIdx = Math.max(0, Math.round(L_dp - 1 - (m + 1) * daysPerMonthDp));
+                if (startIdx < endIdx) {
+                    const sp = prices[startIdx];
+                    const ep = prices[endIdx];
+                    if (sp > 0 && ep > 0) {
+                        const ret = ((ep - sp) / sp) * 100;
+                        const d = new Date(curDate.getFullYear(), curDate.getMonth() - 1 - m, 1);
+                        const label = d.toLocaleString('en-US', { month: 'short' }) + " '" + d.getFullYear().toString().slice(-2);
+                        detailMonths.push({
+                            label,
+                            ret: parseFloat(ret.toFixed(2)),
+                            sp: sp.toFixed(2),
+                            ep: ep.toFixed(2)
+                        });
+                    }
+                }
+            }
+        }
+
+        let bestMonth = null;
+        let worstMonth = null;
+        let posCount = 0;
+        let sumRet = 0;
+        let detailStreak = 0;
+
+        detailMonths.forEach(m => {
+            sumRet += m.ret;
+            if (m.ret > 0) posCount++;
+            if (!bestMonth || m.ret > bestMonth.ret) bestMonth = m;
+            if (!worstMonth || m.ret < worstMonth.ret) worstMonth = m;
+        });
+
+        for (let i = detailMonths.length - 1; i >= 0; i--) {
+            if (detailMonths[i].ret > 0) detailStreak++;
+            else break;
+        }
+
+        const winRate = detailMonths.length > 0 ? Math.round((posCount / detailMonths.length) * 100) : 0;
+        const avgMonthlyRet = detailMonths.length > 0 ? (sumRet / detailMonths.length) : 0;
+
+        let monthlyGridPillsHtml = "";
+        if (detailMonths.length > 0) {
+            monthlyGridPillsHtml = detailMonths.map(m => {
+                const pos = m.ret >= 0;
+                const sign = pos ? "+" : "";
+                const intensity = Math.min(1, Math.abs(m.ret) / 8);
+                const bg = pos ? `rgba(16,185,129,${0.08 + intensity * 0.28})` : `rgba(239,68,68,${0.08 + intensity * 0.28})`;
+                const border = pos ? `rgba(16,185,129,${0.25 + intensity * 0.3})` : `rgba(239,68,68,${0.25 + intensity * 0.3})`;
+                const color = pos ? "#34d399" : "#f87171";
+                const title = `${etf.ticker} · ${m.label}&#10;Return: ${sign}${m.ret.toFixed(2)}%&#10;Price: R${m.sp} → R${m.ep}`;
+                return `
+                    <div style="background: ${bg}; border: 1px solid ${border}; border-radius: 6px; padding: 6px 4px; text-align: center; cursor: default; transition: transform 0.15s ease, filter 0.15s ease;"
+                         title="${title}"
+                         onmouseover="this.style.transform='translateY(-2px)'; this.style.filter='brightness(1.2)'"
+                         onmouseout="this.style.transform='none'; this.style.filter='none'">
+                        <span style="font-size: 8.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 600; margin-bottom: 2px;">${m.label}</span>
+                        <span style="font-size: 11px; font-weight: 800; color: ${color}; line-height: 1;">${sign}${m.ret.toFixed(1)}%</span>
+                    </div>
+                `;
+            }).join("");
+        } else {
+            monthlyGridPillsHtml = `<div style="grid-column: 1 / -1; text-align: center; font-size: 11px; color: var(--text-muted); padding: 8px;">Trailing monthly price series initializing...</div>`;
+        }
 
         // Inject content
         detailsContent.innerHTML = `
@@ -1055,6 +1324,50 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
                                 <span class="mini-card-val ${r250Class}" style="font-size:13px; font-weight:700;">${r250Display}</span>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Dedicated 12-Month Performance Heatmap Grid -->
+                    <div class="glass-box etf-detail-perf-grid-card" style="padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid rgba(0, 242, 254, 0.2); background: rgba(0, 242, 254, 0.02); margin-bottom: 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px; flex-wrap:wrap; gap:6px;">
+                            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--accent); letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px;">
+                                <i data-lucide="calendar" style="width:13px; height:13px;"></i> Trailing 12-Month Performance Heatmap
+                            </span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span style="font-size: 10px; color: var(--text-muted);">
+                                    Win Rate: <strong style="color: ${winRate >= 50 ? '#10b981' : '#ef4444'}">${posCount}/${detailMonths.length} (${winRate}%)</strong>
+                                </span>
+                                ${detailStreak >= 2 ? `<span style="font-size: 9.5px; font-weight: 700; color: #f59e0b; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.25);">🔥 ${detailStreak}M Streak</span>` : ''}
+                                <button type="button" onclick="const btnP = document.getElementById('btn-view-pulse'); if(btnP) btnP.click();" style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); cursor: pointer;" title="Open cross-market Visual Pulse Grid">
+                                    Compare vs JSE <i data-lucide="external-link" style="width: 10px; height: 10px; display: inline-block; vertical-align: middle;"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 12-month tiles -->
+                        <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px;">
+                            ${monthlyGridPillsHtml}
+                        </div>
+
+                        <!-- Heatmap summary stats -->
+                        ${detailMonths.length > 0 ? `
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; background: rgba(0,0,0,0.25); padding: 6px; border-radius: 4px; font-size: 9.5px; border: 1px solid var(--border-color);">
+                            <div>
+                                <span style="color:var(--text-muted); display:block; font-size:8.5px; text-transform:uppercase;">1Y Cumulative</span>
+                                <strong class="${r250Class}" style="font-size:11px;">${r250Display}</strong>
+                            </div>
+                            <div>
+                                <span style="color:var(--text-muted); display:block; font-size:8.5px; text-transform:uppercase;">Best Month</span>
+                                <strong style="color:#34d399; font-size:11px;">+${bestMonth ? bestMonth.ret.toFixed(1) : 0}% <span style="font-size:8px; opacity:0.8;">(${bestMonth ? bestMonth.label : ''})</span></strong>
+                            </div>
+                            <div>
+                                <span style="color:var(--text-muted); display:block; font-size:8.5px; text-transform:uppercase;">Worst Month</span>
+                                <strong style="color:#f87171; font-size:11px;">${worstMonth ? (worstMonth.ret >= 0 ? '+' : '') + worstMonth.ret.toFixed(1) : 0}% <span style="font-size:8px; opacity:0.8;">(${worstMonth ? worstMonth.label : ''})</span></strong>
+                            </div>
+                            <div>
+                                <span style="color:var(--text-muted); display:block; font-size:8.5px; text-transform:uppercase;">Avg Monthly</span>
+                                <strong style="color:${avgMonthlyRet >= 0 ? '#34d399' : '#f87171'}; font-size:11px;">${avgMonthlyRet >= 0 ? '+' : ''}${avgMonthlyRet.toFixed(1)}%</strong>
+                            </div>
+                        </div>` : ''}
                     </div>
 
                     <!-- USD / ZAR Currency Impact Breakdown Block -->
@@ -1158,7 +1471,7 @@ import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
             gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
             const isUsdMode = state.currencyMode === "USD";
-            const fxRateNowVal = (state.usdZarRate && !isNaN(state.usdZarRate)) ? state.usdZarRate : 16.4972;
+            const fxRateNowVal = (state.usdZarRate && !isNaN(state.usdZarRate)) ? state.usdZarRate : 16.6203;
 
             miniChartInstance = new Chart(miniCtx, {
                 type: 'line',
@@ -2428,7 +2741,7 @@ FORMATTING RULES:
         const summaryHtml = `
             <div class="ratings-summary-box" style="margin-bottom:18px; padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:12px; line-height:1.6; color:var(--text-secondary);">
                 <i data-lucide="shield-check" style="width:16px; height:16px; color:var(--accent); display:inline-block; vertical-align:middle; margin-right:6px;"></i>
-                <strong>Issuer evaluation audit:</strong> ${issuerVal} holds a computed average grade of <strong>${avgGrade}</strong> across its suite of ${issuerEtfs.length} funds. These rankings represent automated risk-adjusted audits of fees, payouts, and trailing historical growth patterns.
+                <strong>Issuer evaluation audit:</strong> ${issuerVal} holds a computed average grade of <strong>${avgGrade}</strong> across its fund suite. These rankings represent automated risk-adjusted audits of fees, payouts, and trailing historical growth patterns.
             </div>
         `;
 
@@ -2484,7 +2797,7 @@ FORMATTING RULES:
                 <div class="ai-analyst-result-box" style="margin-top: 10px;">
                     <div class="ai-result-placeholder" id="issuer-rating-placeholder">
                         <i data-lucide="info" style="width: 13px; height: 13px;"></i>
-                        <span>Click 'Rate Tickers' to analyze and rate all ${issuerEtfs.length} funds managed by ${issuerVal} using AI recommendations.</span>
+                        <span>Click 'Rate Tickers' to analyze and rate funds managed by ${issuerVal} using AI recommendations.</span>
                     </div>
                     <div class="ai-result-content hide" id="issuer-rating-content"></div>
                     <div class="ai-result-loading hide" id="issuer-rating-loading">

@@ -159,7 +159,7 @@ async function runActualSeed() {
 
     for (let i = 0; i < etfs.length; i++) {
         const etf = etfs[i];
-        console.log(`\n⚙️  Processing [${i + 1}/${etfs.length}] Ticker: ${etf.ticker}...`);
+        console.log(`\n⚙️  Processing Ticker: ${etf.ticker}...`);
 
         // A. Upsert ETF Metadata
         const metadataRecord = {

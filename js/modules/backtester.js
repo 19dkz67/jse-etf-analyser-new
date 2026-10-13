@@ -227,7 +227,7 @@ import {
 
         // --- STEP 4: Build enriched Gemini Prompt ---
         const prompt = `You are a professional wealth advisor. I need you to derive 4 optimized portfolios based on the JSE ETFs available.
-A machine learning scoring engine has pre-screened all 142 JSE ETFs using multi-horizon momentum, Sharpe ratio, max drawdown, TER, dividend yield, macro interest cycle (Current SARB repo rate: ${sarbData.repoRate}%), and ZAR/USD Exchange Rate Trend (Current exch rate: ${fxData.rate} ZAR/USD — Trend: ZAR is ${fxData.cycleName}).
+A machine learning scoring engine has pre-screened the JSE ETF universe using multi-horizon momentum, Sharpe ratio, max drawdown, TER, dividend yield, macro interest cycle (Current SARB repo rate: ${sarbData.repoRate}%), and ZAR/USD Exchange Rate Trend (Current exch rate: ${fxData.rate} ZAR/USD — Trend: ZAR is ${fxData.cycleName}).
 
 The top candidates across all 4 mandates have been unified into the pool below.
 
@@ -3162,7 +3162,7 @@ async function generateAiDescribedPortfolio(prompt, apiKey, onProgress) {
     window.mlScoredEtfs = rankedEtfs.slice(0, 40);
     window.mlShortlist = shortlist;
 
-    console.log(`[ai-architect] ML shortlist (${shortlist.length} ETFs):`, shortlist.map(e => `${e.ticker}(${e.compositeScore.toFixed(2)})`).join(', '));
+    console.log('[ai-architect] ML shortlist:', shortlist.map(e => `${e.ticker}(${e.compositeScore.toFixed(2)})`).join(', '));
 
     // ── STEP 5: Build enriched Gemini prompt with scored shortlist ────────────
     reportProgress('Sending top-scored ETF shortlist to Gemini AI…', 62);
@@ -3196,7 +3196,7 @@ async function generateAiDescribedPortfolio(prompt, apiKey, onProgress) {
 A client described their investment goals as:
 CLIENT GOAL: "${prompt}"
 
-A machine learning scoring engine has already pre-screened all 142 JSE ETFs using:
+A machine learning scoring engine has already pre-screened the JSE ETF universe using:
 - Multi-horizon returns (daily, 1m, 3m, 6m, 1y)
 - Sharpe ratio (risk-adjusted return vs SARB risk-free rate ${SARB_RISK_FREE_RATE}%)
 - Maximum drawdown (downside risk)

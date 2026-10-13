@@ -11,7 +11,8 @@ module.exports = async (req, res) => {
     }
 
     const now = Date.now();
-    if (cache && (now - cacheAt) < 24 * 60 * 60 * 1000) {
+    const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+    if (cache && (now - cacheAt) < CACHE_TTL) {
         sendJson(req, res, 200, cache);
         return;
     }
@@ -24,8 +25,9 @@ module.exports = async (req, res) => {
         if (!yRes.ok) throw new Error(`Yahoo Finance SI=F HTTP ${yRes.status}`);
         const json = await yRes.json();
         const result = json.chart.result[0];
-        const timestamps = result.timestamp;
-        const closes = result.indicators.quote[0].close;
+        const meta = result.meta || {};
+        const timestamps = result.timestamp || [];
+        const closes = result.indicators?.quote?.[0]?.close || [];
 
         const history12m = [];
         for (let i = 0; i < timestamps.length; i++) {
@@ -34,8 +36,15 @@ module.exports = async (req, res) => {
                 history12m.push({ date: dateStr, rate: parseFloat(closes[i].toFixed(2)) });
             }
         }
+        if (history12m.length === 0) throw new Error("No Silver price history points");
 
-        const newest = history12m[history12m.length - 1].rate;
+        const spotRate = parseFloat((meta.regularMarketPrice || history12m[history12m.length - 1].rate).toFixed(2));
+        const lastDate = meta.regularMarketTime
+            ? new Date(meta.regularMarketTime * 1000).toISOString().split('T')[0]
+            : history12m[history12m.length - 1].date;
+
+        const newest = spotRate;
+        history12m[history12m.length - 1] = { date: lastDate, rate: spotRate };
         const oldest = history12m[0].rate;
         const delta = newest - oldest;
         const pctChange = (delta / oldest) * 100;
@@ -44,7 +53,7 @@ module.exports = async (req, res) => {
             currency: 'XAG',
             baseCurrency: 'USD',
             rate: newest,
-            lastDate: history12m[history12m.length - 1].date,
+            lastDate,
             trend: { delta: parseFloat(delta.toFixed(2)), pctChange: parseFloat(pctChange.toFixed(2)) },
             history12m,
             source: 'Market:SI=F'
@@ -57,8 +66,16 @@ module.exports = async (req, res) => {
         sendJson(req, res, 200, {
             currency: 'XAG',
             baseCurrency: 'USD',
-            rate: 37.85,
-            lastDate: '2026-08-07',
+            rate: 61.66,
+            lastDate: '2026-10-02',
+            trend: { delta: 32.31, pctChange: 110.09 },
+            history12m: [
+                { date: "2025-10-02", rate: 29.35 },
+                { date: "2026-01-15", rate: 38.50 },
+                { date: "2026-05-01", rate: 48.80 },
+                { date: "2026-08-01", rate: 57.60 },
+                { date: "2026-10-02", rate: 61.66 }
+            ],
             source: 'fallback'
         });
     }

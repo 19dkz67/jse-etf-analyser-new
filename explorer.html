@@ -341,7 +341,7 @@
                         <span class="eod-dot" style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); display: inline-block;"></span>
                         <div class="status-text-group">
                             <span class="status-primary" style="font-weight: 700; color: #10b981; font-size: 11px; display: flex; align-items: center; gap: 4px;">Latest EOD Data</span>
-                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">141 ETFs (91 ETF + 50 AMETF) &middot; EOD: 04 Sep 2026</span>
+                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">JSE ETF Universe &middot; EOD: 04 Sep 2026</span>
                         </div>
                     </div>
                 </div>
@@ -419,9 +419,9 @@
                     <div class="chart-header">
                         <div class="chart-title-container">
                             <i data-lucide="bar-chart-3" class="chart-title-icon"></i>
-                            <div class="chart-titles">
-                                <h3 id="chart-main-title">ETF Performance Visualiser</h3>
-                                <span id="chart-sub-title">Compare 1-year cumulative returns (R10,000 baseline)</span>
+                            <div class="chart-titles" style="min-width: 0;">
+                                <h3 id="chart-main-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;">ETF Performance Visualiser</h3>
+                                <span id="chart-sub-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 440px;">Compare 1-year cumulative returns (R10,000 baseline)</span>
                             </div>
                         </div>
                         
@@ -429,6 +429,14 @@
                             <div class="chart-mode-buttons hide" id="chart-mode-toggle">
                                 <button class="time-btn active" id="btn-mode-backtest">Returns Curve</button>
                                 <button class="time-btn" id="btn-mode-frontier">Efficient Frontier</button>
+                            </div>
+                            <!-- Innovative Comparison Visual Modes -->
+                            <div class="compare-mode-buttons" id="compare-mode-selector">
+                                <button class="compare-mode-btn active" data-compare-mode="returns" title="Cumulative Returns Growth"><i data-lucide="trending-up"></i> Returns</button>
+                                <button class="compare-mode-btn" data-compare-mode="radar" title="6-Pillar Fund Fingerprint"><i data-lucide="crosshair"></i> Radar</button>
+                                <button class="compare-mode-btn" data-compare-mode="scatter" title="Risk vs Return Horizon"><i data-lucide="bar-chart-2"></i> Risk/Return</button>
+                                <button class="compare-mode-btn" data-compare-mode="drawdown" title="Peak-to-Trough Decline Curves"><i data-lucide="activity"></i> Drawdown</button>
+                                <button class="compare-mode-btn" data-compare-mode="correlation" title="Diversification & Correlation Heatmap"><i data-lucide="grid"></i> Matrix</button>
                             </div>
                             <!-- Monthly Rebalancing Toggle -->
                             <div class="rebalance-toggle-container hide" id="rebalance-toggle-wrapper" style="display: inline-flex; align-items: center;">
@@ -454,15 +462,27 @@
                         </div>
                     </div>
 
-                    <!-- Comparison Tracker chips -->
+                    <!-- Comparison Tracker chips & 1-Click Presets -->
                     <div class="comparison-bar hide" id="comparison-chips-bar" style="margin-top: 4px; margin-bottom: 8px;">
-                        <span class="compare-tag">Comparing:</span>
-                        <div class="compare-chips-list" id="compare-chips-list"></div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <span class="compare-tag">Comparing:</span>
+                                <div class="compare-chips-list" id="compare-chips-list"></div>
+                            </div>
+                            <div class="compare-presets-bar" id="compare-presets-bar">
+                                <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Presets:</span>
+                                <button class="compare-preset-mini-btn" data-preset="core_global" title="Core SA Top 40 vs S&P 500 vs Gold">🇿🇦 Core vs Global</button>
+                                <button class="compare-preset-mini-btn" data-preset="tech_top40" title="Nasdaq 100 vs S&P 500 vs Top 40">🚀 Tech vs Broad</button>
+                                <button class="compare-preset-mini-btn" data-preset="income_bonds" title="SA Gov Bonds vs Dividend Aristocrats vs Global Property">🛡️ Income & Bonds</button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="chart-canvas-container" style="position: relative; flex: 1; min-height: 0; margin-top: 4px; display: flex; flex-direction: column; gap: 10px;">
                         <div class="chart-main-canvas-wrapper" style="flex: 2; position: relative;">
                             <canvas id="performanceChart"></canvas>
+                            <!-- Innovative Correlation Matrix Overlay -->
+                            <div id="compare-correlation-container" class="correlation-matrix-card hide" style="position: absolute; inset: 0; z-index: 4; display: none;"></div>
                             <!-- Placeholder overlay for frontier messages -->
                             <div class="chart-msg-overlay hide" id="chart-msg-overlay" style="border-radius: var(--radius-sm);">
                                 <i data-lucide="cpu" class="loading-icon-pulse"></i>
@@ -1586,10 +1606,10 @@
                         </div>
 
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" id="sens-usdzar-badges">
-                            <!-- Time Horizon Toggle (1Y vs 3Y FRED) -->
+                            <!-- Time Horizon Toggle (1Y vs 3Y) -->
                             <div style="display: flex; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);" id="macro-timeframe-group">
                                 <button type="button" class="macro-time-btn" id="btn-macro-1y" data-time="1Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">1Y Daily</button>
-                                <button type="button" class="macro-time-btn active" id="btn-macro-3y" data-time="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">3Y FRED Feed</button>
+                                <button type="button" class="macro-time-btn active" id="btn-macro-3y" data-time="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">3Y History</button>
                             </div>
                             <span class="badge" id="usdzar-spot-badge" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-weight: 700; font-size: 11px; padding: 4px 10px;">Level: Loading...</span>
                             <span class="badge" id="usdzar-change-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; color: #34d399; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3);">--</span>
@@ -1604,7 +1624,7 @@
                                 <i data-lucide="layers" style="width: 12px; height: 12px; color: var(--accent);"></i>
                                 Market Benchmarks &amp; Macro Indicators Hub
                             </span>
-                            <span style="font-size: 9.5px; color: var(--text-muted);">Switch indices &amp; toggle 1Y / 3Y FRED daily history</span>
+                            <span style="font-size: 9.5px; color: var(--text-muted);">Switch indices &amp; toggle 1Y / 3Y daily history</span>
                         </div>
 
                         <!-- Selector Pills Grid -->
@@ -1630,6 +1650,10 @@
                             <button type="button" class="macro-toggle-btn" id="btn-macro-eurzar" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
                                 <i data-lucide="euro" style="width: 13px; height: 13px;"></i>
                                 EUR / ZAR
+                            </button>
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-eurusd" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="circle-dollar-sign" style="width: 13px; height: 13px;"></i>
+                                EUR / USD
                             </button>
                             <!-- Commodities -->
                             <button type="button" class="macro-toggle-btn" id="btn-macro-gold" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
@@ -2013,7 +2037,7 @@
                                         <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Generate Similarity Report
                                     </button>
                                     <a href="/overlap_report.pdf" target="_blank" class="ai-download-btn universe-pdf-btn" id="portfolio-full-overlap-pdf-btn" title="Open / Download the Full 36-ETF Overlap & Correlation Network PDF Report" style="text-decoration: none;">
-                                        <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF (36 ETFs)
+                                        <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF
                                     </a>
                                     <button type="button" class="ai-download-btn hide" id="portfolio-ai-download-btn" title="Export complete multi-page PDF dossier">
                                         <i data-lucide="download" style="width: 13px; height: 13px;"></i> Download PDF Dossier
@@ -3001,7 +3025,7 @@
                                     <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Detailed AI Report (Gemini 3.6)
                                 </button>
                                 <a href="/overlap_report.pdf" target="_blank" class="ai-download-btn universe-pdf-btn" id="optimizer-full-overlap-pdf-btn" title="Open / Download the Full 36-ETF Overlap & Correlation Network PDF Report" style="text-decoration: none;">
-                                    <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF (36 ETFs)
+                                    <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF
                                 </a>
                                 <button type="button" class="ai-download-btn hide" id="optimizer-download-simplified-btn" title="Download Simplified Overlap PDF">
                                     <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Download Report
@@ -3576,6 +3600,35 @@
         };
       })();
     </script>
+    <!-- Floating Comparison Dock (Mini-PIP when scrolled down) -->
+    <div id="floating-compare-dock" class="floating-compare-dock hide">
+        <div class="floating-dock-inner">
+            <div class="floating-dock-header">
+                <span class="floating-dock-title" style="display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--text-primary);">
+                    <i data-lucide="layers" style="width: 13px; height: 13px; color: var(--accent);"></i>
+                    Active Comparison (<span id="dock-count">0</span>)
+                </span>
+                <div style="display: flex; align-items: center; gap: 4px;">
+                    <button class="floating-dock-btn" id="dock-btn-clear" title="Clear selection">Clear</button>
+                    <button class="floating-dock-btn" id="dock-btn-close" title="Dismiss dock">✕</button>
+                </div>
+            </div>
+            <div class="floating-dock-chips" id="floating-dock-chips"></div>
+            <div class="floating-dock-actions">
+                <div style="display: flex; gap: 4px;" id="floating-dock-modes">
+                    <button class="floating-dock-btn active" data-mode="returns" title="Returns Curve">📈</button>
+                    <button class="floating-dock-btn" data-mode="radar" title="Radar Fingerprint">🕸️</button>
+                    <button class="floating-dock-btn" data-mode="scatter" title="Risk/Return">⚖️</button>
+                    <button class="floating-dock-btn" data-mode="drawdown" title="Drawdown">🌊</button>
+                    <button class="floating-dock-btn" data-mode="correlation" title="Matrix">🔥</button>
+                </div>
+                <a class="floating-dock-link" id="dock-btn-jump">
+                    Jump to Chart <i data-lucide="arrow-up-right" style="width: 12px; height: 12px;"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
     <script type="module" src="js/app.js"></script>
     <script type="module" src="js/modules/sens.js"></script>
 </body>

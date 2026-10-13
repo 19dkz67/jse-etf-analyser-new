@@ -518,6 +518,7 @@ function initMacroCardToggle() {
     const nasdaqBtn = document.getElementById("btn-macro-nasdaq");
     const dowBtn = document.getElementById("btn-macro-dow");
     const usdBtn = document.getElementById("btn-macro-usdzar");
+    const eurUsdBtn = document.getElementById("btn-macro-eurusd");
     const eurBtn = document.getElementById("btn-macro-eurzar");
     const goldBtn = document.getElementById("btn-macro-gold");
     const silverBtn = document.getElementById("btn-macro-silver");
@@ -526,7 +527,7 @@ function initMacroCardToggle() {
     const btn1y = document.getElementById("btn-macro-1y");
     const btn3y = document.getElementById("btn-macro-3y");
 
-    const allBtns = [jseBtn, nasdaqBtn, dowBtn, usdBtn, eurBtn, goldBtn, silverBtn, cpiBtn].filter(Boolean);
+    const allBtns = [jseBtn, nasdaqBtn, dowBtn, usdBtn, eurUsdBtn, eurBtn, goldBtn, silverBtn, cpiBtn].filter(Boolean);
     if (allBtns.length === 0) return;
 
     if (!allBtns[0].dataset.listenerAttached) {
@@ -562,6 +563,7 @@ function initMacroCardToggle() {
         attach(nasdaqBtn, "NASDAQ");
         attach(dowBtn, "DOW");
         attach(usdBtn, "USDZAR");
+        attach(eurUsdBtn, "EURUSD");
         attach(eurBtn, "EURZAR");
         attach(goldBtn, "GOLD");
         attach(silverBtn, "SILVER");
@@ -638,6 +640,10 @@ async function renderUsdZar12mChart() {
                 macroIcon.setAttribute("data-lucide", "euro");
                 macroIcon.setAttribute("class", "lucide lucide-euro");
                 macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-euro"><path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12a7.9 7.9 0 0 0 7.8 8 7.7 7.7 0 0 0 5.2-2"/></svg>`;
+            } else if (currentMacroMode === "EURUSD") {
+                macroIcon.setAttribute("data-lucide", "circle-dollar-sign");
+                macroIcon.setAttribute("class", "lucide lucide-circle-dollar-sign");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dollar-sign"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>`;
             } else if (currentMacroMode === "USDZAR") {
                 macroIcon.setAttribute("data-lucide", "dollar-sign");
                 macroIcon.setAttribute("class", "lucide lucide-dollar-sign");
@@ -670,15 +676,15 @@ async function renderUsdZar12mChart() {
 
         if (currentMacroMode === "NASDAQ") {
             indexName = "NASDAQ COMPOSITE INDEX";
-            indexSub = "Global tech & growth benchmark index of 3,000+ equities (NASDAQCOM) — FRED St. Louis Database Feed";
-            sourceBadge = "FRED Database Feed";
+            indexSub = "Global tech & growth benchmark index of 3,000+ equities (^IXIC) — Yahoo Finance Daily Data";
+            sourceBadge = "Yahoo Finance";
         } else if (currentMacroMode === "DOW") {
             indexName = "DOW JONES INDUSTRIAL AVERAGE";
-            indexSub = "30 major blue-chip US industrial enterprise equities (DJIA) — FRED St. Louis Database Feed";
-            sourceBadge = "FRED Database Feed";
+            indexSub = "30 major blue-chip US industrial enterprise equities (^DJI) — Yahoo Finance Daily Data";
+            sourceBadge = "Yahoo Finance";
         }
 
-        const tfLabel = currentMacroTimeframe === "3Y" ? "3-YEAR FRED DAILY" : "12-MONTH DAILY";
+        const tfLabel = currentMacroTimeframe === "3Y" ? "3-YEAR DAILY" : "12-MONTH DAILY";
         if (titleEl) titleEl.textContent = `${indexName} ${tfLabel} PERFORMANCE`;
         if (subtitleEl) subtitleEl.textContent = indexSub;
 
@@ -842,9 +848,170 @@ async function renderUsdZar12mChart() {
         return;
     }
 
+    if (currentMacroMode === "EURUSD") {
+        if (titleEl) titleEl.textContent = "EUR/USD 12-MONTH DAILY EXCHANGE RATE PERFORMANCE";
+        if (subtitleEl) subtitleEl.textContent = "Euro per US Dollar (EUR/USD) — Global FX Benchmark / ECB Reference Fix";
+
+        if (labelSpot) labelSpot.textContent = "Current Spot Rate";
+        if (labelDiff) labelDiff.textContent = "12-Month Daily Change ($)";
+        if (labelPct) labelPct.textContent = "12-Month Daily Change (%)";
+        if (labelDirection) labelDirection.textContent = "12M Euro Movement";
+
+        let fxData = null;
+        try {
+            const res = await fetch('/api/exchange-rate?currency=EURUSD');
+            if (res.ok) fxData = await res.json();
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/exchange-rate?currency=EURUSD:", e);
+        }
+
+        const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
+            ? fxData.history12m
+            : [
+                { date: "2025-10-02", rate: 1.0860 },
+                { date: "2026-01-15", rate: 1.1020 },
+                { date: "2026-05-15", rate: 1.1150 },
+                { date: "2026-10-02", rate: 1.1280 }
+            ];
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 3) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 1.1280);
+        if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
+
+        if (typeof state !== "undefined") state.eurUsdRate = latestRate;
+        if (window.state) window.state.eurUsdRate = latestRate;
+
+        const startRate = dataPoints[0];
+        const diffVal = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+
+        const isGain = diffVal >= 0;
+        const trendText = isGain ? "Euro Strengthening ▲" : "Euro Weakening ▼";
+        const trendColor = isGain ? "#34d399" : "#f87171";
+        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffVal >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        if (spotBadge) spotBadge.textContent = `Spot: $${latestRate.toFixed(4)} / EUR`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}$${diffVal.toFixed(4)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = trendText;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `$${latestRate.toFixed(4)}`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}$${diffVal.toFixed(4)}`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = trendText;
+            statDirection.style.color = trendColor;
+        }
+
+        if (typeof Chart === "undefined") return;
+        if (usdZarChartInstance) usdZarChartInstance.destroy();
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, isGain ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const pointRadius = history.length > 100 ? 1.5 : 2.5;
+        const minRate = Math.min(...dataPoints);
+        const maxRate = Math.max(...dataPoints);
+        const padding = (maxRate - minRate) * 0.12 || 0.01;
+        const yMin = parseFloat((minRate - padding).toFixed(3));
+        const yMax = parseFloat((maxRate + padding).toFixed(3));
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "EUR/USD Daily Spot Rate",
+                    data: dataPoints,
+                    borderColor: isGain ? "#34d399" : "#f87171",
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.08,
+                    spanGaps: true,
+                    pointRadius: pointRadius,
+                    pointHoverRadius: 6,
+                    pointHitRadius: 8,
+                    pointBackgroundColor: isGain ? "#34d399" : "#f87171",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const pctFromStart = ((val - startRate) / startRate) * 100;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` EUR/USD: $${val.toFixed(4)} (${sign}$${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: { color: "#94a3b8", font: { size: 10 }, autoSkip: true, maxTicksLimit: 14 }
+                    },
+                    y: {
+                        min: yMin,
+                        max: yMax,
+                        grid: { color: "rgba(255, 255, 255, 0.06)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(value) { return "$" + value.toFixed(3); }
+                        }
+                    }
+                }
+            }
+        });
+        return;
+    }
+
     if (currentMacroMode === "EURZAR") {
         if (titleEl) titleEl.textContent = "EUR/ZAR 12-Month Daily Exchange Rate Performance";
-        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per Euro (EUR) — FRED Daily Cross Rate (DEXSFUS * DEXUSEU)";
+        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per Euro (EUR) — ECB Frankfurt Daily Reference Fix (EXR/D.ZAR.EUR.SP00.A)";
 
         if (labelSpot) labelSpot.textContent = "Current Spot Rate";
         if (labelDiff) labelDiff.textContent = "12-Month Daily Change (ZAR)";
@@ -865,7 +1032,7 @@ async function renderUsdZar12mChart() {
                 ? fxData.history5y.slice(-250)
                 : [
                     { date: "2025-08-07", rate: 19.5000 },
-                    { date: "2026-08-07", rate: 18.6958 }
+                    { date: "2026-10-02", rate: 18.7377 }
                 ]);
 
         const labels = history.map(item => {
@@ -880,7 +1047,7 @@ async function renderUsdZar12mChart() {
         });
 
         const dataPoints = history.map(item => item.rate);
-        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 18.6958);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 18.7377);
         if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
 
         const startRate = dataPoints[0];
@@ -1029,8 +1196,8 @@ async function renderUsdZar12mChart() {
         const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
             ? fxData.history12m
             : [
-                { date: "2025-08-07", rate: 2700.50 },
-                { date: "2026-08-07", rate: 3350.50 }
+                { date: "2025-10-02", rate: 2700.50 },
+                { date: "2026-10-02", rate: 4209.20 }
             ];
 
         const labels = history.map(item => {
@@ -1045,7 +1212,7 @@ async function renderUsdZar12mChart() {
         });
 
         const dataPoints = history.map(item => item.rate);
-        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 3350.50);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 4209.20);
         if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
 
         const startRate = dataPoints[0];
@@ -1186,8 +1353,8 @@ async function renderUsdZar12mChart() {
         const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
             ? fxData.history12m
             : [
-                { date: "2025-08-07", rate: 29.35 },
-                { date: "2026-08-07", rate: 37.85 }
+                { date: "2025-10-02", rate: 29.35 },
+                { date: "2026-10-02", rate: 61.66 }
             ];
 
         const labels = history.map(item => {
@@ -1202,7 +1369,7 @@ async function renderUsdZar12mChart() {
         });
 
         const dataPoints = history.map(item => item.rate);
-        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 37.85);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 61.66);
         if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
 
         const startRate = dataPoints[0];
@@ -1325,7 +1492,7 @@ async function renderUsdZar12mChart() {
 
     if (currentMacroMode === "USDZAR") {
         if (titleEl) titleEl.textContent = "USD/ZAR 12-Month Daily Exchange Rate Performance";
-        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per US Dollar (USD) — FRED Daily Spot Rate (DEXSFUS)";
+        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per US Dollar (USD) — ECB Frankfurt Daily Reference Fix (EXR/D.ZAR.USD.SP00.A)";
 
         if (labelSpot) labelSpot.textContent = "Current Spot Rate";
         if (labelDiff) labelDiff.textContent = "12-Month Daily Change (ZAR)";
@@ -1403,7 +1570,7 @@ async function renderUsdZar12mChart() {
                 { date: "2026-07-14", rate: 16.3858 },
                 { date: "2026-07-15", rate: 16.3249 },
                 { date: "2026-07-16", rate: 16.3976 },
-                { date: "2026-07-17", rate: 16.4972 }
+                { date: "2026-10-02", rate: 16.6203 }
             ];
 
         const labels = history.map(item => {
@@ -1420,7 +1587,7 @@ async function renderUsdZar12mChart() {
         const dataPoints = history.map(item => item.rate);
         const latestRate = (fxData && fxData.rate)
             ? parseFloat(fxData.rate)
-            : ((typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 16.4972));
+            : ((typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 16.6203));
         
         if (dataPoints.length > 0) {
             dataPoints[dataPoints.length - 1] = latestRate;
@@ -1565,7 +1732,7 @@ async function renderUsdZar12mChart() {
     } else {
         // SA CPI MODE
         if (titleEl) titleEl.textContent = "South Africa CPI Inflation Rate (12-Month Trajectory)";
-        if (subtitleEl) subtitleEl.textContent = "Consumer Price Index Annual Growth Rate (%) — FRED Benchmark (CPALTT01ZAM659N)";
+        if (subtitleEl) subtitleEl.textContent = "Consumer Price Index Annual Growth Rate (%) — OECD SDMX / Stats SA (DSD_PRICES@DF_PRICES_ALL)";
 
         if (labelSpot) labelSpot.textContent = "Current CPI Rate";
         if (labelDiff) labelDiff.textContent = "12-Month CPI Delta";

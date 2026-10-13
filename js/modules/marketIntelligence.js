@@ -50,10 +50,10 @@ export function getMarketOverviewData() {
             ? window.etfs
             : (window.JSE_DATA?.etfs || []);
 
-    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.1319;
+    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.6203;
     const eurZar = (typeof state !== "undefined" && typeof state.eurZarRate === "number" && !isNaN(state.eurZarRate))
         ? state.eurZarRate
-        : (window.state?.eurZarRate || 18.7195);
+        : (window.state?.eurZarRate || 18.7377);
 
     // Helpers to extract price series from ETF
     const getEtfMetric = (ticker, fallbackPrice, scaleFactor = 1) => {
@@ -231,7 +231,7 @@ export function getMarketOverviewData() {
             changePct: usdChangePct,
             history: usdHistory,
             status: "LIVE",
-            source: "FRED / SARB Spot",
+            source: "ECB Frankfurt",
             timestamp: nowStr,
             tab: "currencies"
         },
@@ -287,10 +287,10 @@ export function getIndexHistorySeries(indexId, len = 250) {
             ? window.etfs
             : (window.JSE_DATA?.etfs || []);
 
-    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.1319;
+    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.6203;
     const eurZar = (typeof state !== "undefined" && typeof state.eurZarRate === "number" && !isNaN(state.eurZarRate))
         ? state.eurZarRate
-        : (window.state?.eurZarRate || 18.7195);
+        : (window.state?.eurZarRate || 18.7377);
 
     const getEtfSeries = (ticker, fallbackPrice, scaleFactor = 1) => {
         const etf = allEtfs.find(e => (e.ticker || '').toUpperCase() === ticker.toUpperCase());
@@ -514,7 +514,7 @@ export function renderMarketOverviewGridHtml() {
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--text-muted);">
                     <span>${renderDataStatusPill("DELAYED", "JSE EOD 17:00 SAST")}</span>
-                    <span>${renderDataStatusPill("LIVE", "FRED / Spot FX")}</span>
+                    <span>${renderDataStatusPill("LIVE", "ECB Frankfurt")}</span>
                     <button type="button" onclick="window.openDataQualityModal && window.openDataQualityModal()" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                         <i data-lucide="shield" style="width: 10px; height: 10px; color: var(--accent);"></i> Data Status
                     </button>
@@ -677,10 +677,10 @@ export function openDataQualityModal() {
                 <div style="padding:10px 14px; border-radius:6px; background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <div style="display:flex; align-items:center; gap:6px;">
-                            ${renderDataStatusPill("LIVE", "FRED / Spot FX")}
+                            ${renderDataStatusPill("LIVE", "ECB Frankfurt")}
                             <span style="font-weight:700; font-size:12px; color:var(--text-primary);">Spot Exchange Rates (USD/ZAR &amp; EUR/ZAR)</span>
                         </div>
-                        <span style="font-size:10px; color:var(--text-muted);">Federal Reserve Economic Data (FRED) API / SARB Benchmark Spot. Frequency: 15-minute polling.</span>
+                        <span style="font-size:10px; color:var(--text-muted);">ECB Frankfurt Statistical Data Warehouse (SDW) — daily reference fix ~16:00 CET. Refreshed every 30 minutes.</span>
                     </div>
                     <span style="font-size:11px; font-weight:700; color:#10b981;">Active</span>
                 </div>

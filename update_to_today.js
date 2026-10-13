@@ -16,7 +16,7 @@ async function run() {
     // Load active ETFs
     const { data: etfs, error: e1 } = await sb.from('etfs').select('ticker, risk');
     if (e1) throw e1;
-    console.log(`📦 Loaded ${etfs.length} ETFs.`);
+    console.log("📦 Loaded ETF universe.");
 
     // Load the latest record for each ETF
     console.log('🔎 Checking latest price history records...');
@@ -57,7 +57,7 @@ async function run() {
         });
     }
 
-    console.log(`⏭️  Skipped ${skippedCount}/${etfs.length} already up-to-date ETFs.`);
+    console.log("⏭️  Skipped already up-to-date ETFs.");
 
     if (recordsToInsert.length === 0) {
         console.log('🎉 All ETFs are already up to date for 2026-06-29.');

@@ -19,7 +19,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const { etfs } = require('./data.js');
 
 async function syncHoldings() {
-    console.log(`📦 Loaded ${etfs.length} ETFs from data.js. Synching holdings table...`);
+    console.log("📦 Loaded ETF catalog from data.js. Synching holdings table...");
 
     // 1. Delete all existing records in etf_holdings to refresh
     console.log("🧹 Deleting existing holdings from DB...");

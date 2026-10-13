@@ -53,19 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
             console.log("[info] Could not load config API, using default database credentials.", e);
         }
 
-        const count = 142; // Exactly 142 South African ETFs listed on JSE
-
-        const statEl = document.getElementById("stat-etfs-count");
-        const explorerEl = document.getElementById("explorer-etfs-count");
-
-        // Set target to 142 South African ETFs
-        if (statEl) {
-            statEl.setAttribute("data-target", count.toString());
-            statEl.textContent = count.toString();
-        }
-        if (explorerEl) {
-            explorerEl.textContent = count.toString();
-        }
+        // Dynamic statistics are animated via data-target attributes
 
         try {
             if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {

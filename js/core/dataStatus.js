@@ -89,7 +89,7 @@ export function openDataStatusModal() {
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 6px; padding: 10px 14px;">
                     <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">ETF Universe</span>
                     <div style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">
-                        ${s.etfUniverseCount} Funds <span style="font-size: 11px; font-weight: 500; color: var(--text-secondary);">(${s.passiveEtfCount} ETF + ${s.ametfCount} AMETF)</span>
+                        Full Universe <span style="font-size: 11px; font-weight: 500; color: var(--text-secondary);">(Passive ETF + AMETF)</span>
                     </div>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 6px; padding: 10px 14px;">
@@ -150,7 +150,7 @@ export function initDataStatusUI() {
     // 1. Sidebar Footer Badge
     const sidebarStatus = document.getElementById("sidebar-etf-count-status");
     if (sidebarStatus) {
-        sidebarStatus.innerHTML = `${s.etfUniverseCount} ETFs (${s.passiveEtfCount} ETF + ${s.ametfCount} AMETF) &middot; EOD: ${s.latestPriceDate}`;
+        sidebarStatus.innerHTML = `JSE ETF Universe &middot; EOD: ${s.latestPriceDate}`;
     }
 
     // 2. Data Engine Header Badge

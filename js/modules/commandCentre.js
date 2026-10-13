@@ -23,6 +23,61 @@ import { openResearchCopilotModal } from "./researchCopilot.js";
 import { renderResearchWorkspaceModal } from "./researchWorkspace.js";
 import { calculateYtdReturn } from "../core/utils.js";
 import { renderTop10ReportHtml, initTop10Report, renderTop10Report } from "./top10Report.js";
+import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport, renderMonthlyValueTradedReport } from "./monthlyValueTradedReport.js";
+
+export function switchExecutiveTop10Report(mode) {
+    const btnPerf = document.getElementById("btn-top10-view-performance");
+    const btnTurnover = document.getElementById("btn-top10-view-turnover");
+    const panelPerf = document.getElementById("panel-top10-performance");
+    const panelTurnover = document.getElementById("panel-top10-turnover");
+    const hint = document.getElementById("top10-view-mode-hint");
+
+    if (mode === "turnover") {
+        if (btnPerf) {
+            btnPerf.classList.remove("active");
+            btnPerf.style.background = "transparent";
+            btnPerf.style.color = "var(--text-muted)";
+        }
+        if (btnTurnover) {
+            btnTurnover.classList.add("active");
+            btnTurnover.style.background = "var(--accent)";
+            btnTurnover.style.color = "#000";
+        }
+        if (panelPerf) panelPerf.style.display = "none";
+        if (panelTurnover) panelTurnover.style.display = "block";
+        if (hint) hint.textContent = "Showing month-by-month JSE ETF trading turnover, market shares & capital flows";
+        try {
+            initMonthlyValueTradedReport();
+            renderMonthlyValueTradedReport();
+        } catch (e) {
+            console.warn("[commandCentre] turnover switch init:", e);
+        }
+        if (typeof window.initMonthlyValueTradedReport === "function") {
+            window.initMonthlyValueTradedReport();
+        }
+    } else {
+        if (btnTurnover) {
+            btnTurnover.classList.remove("active");
+            btnTurnover.style.background = "transparent";
+            btnTurnover.style.color = "var(--text-muted)";
+        }
+        if (btnPerf) {
+            btnPerf.classList.add("active");
+            btnPerf.style.background = "var(--accent)";
+            btnPerf.style.color = "#000";
+        }
+        if (panelTurnover) panelTurnover.style.display = "none";
+        if (panelPerf) panelPerf.style.display = "block";
+        if (hint) hint.textContent = "Showing historical performance returns across 1Y, 3Y, and 5Y horizons";
+        if (typeof window.renderTop10Report === "function") {
+            window.renderTop10Report();
+        }
+    }
+    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+}
+if (typeof window !== "undefined") {
+    window.switchExecutiveTop10Report = switchExecutiveTop10Report;
+}
 
 let commandChartInstance = null;
 let activeTimeframeDays = 250;
@@ -164,8 +219,34 @@ export function renderCommandCentreView() {
             <!-- ── ANALYTICAL MARKET REGIME MODEL ──────────────── -->
             ${renderMarketRegimePanelHtml()}
 
-            <!-- ── TOP 10 PERFORMING ETFS REPORT (LEADERBOARD) ─── -->
-            ${renderTop10ReportHtml()}
+            <!-- ── EXECUTIVE TOP 10 REPORT SUITE ─────────────────── -->
+            <div id="executive-top10-suite-container" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                <!-- Segmented Switcher -->
+                <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 12px; flex-wrap: wrap; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">EXECUTIVE REPORTS:</span>
+                        <div class="top10-view-mode-group" style="display: inline-flex; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 6px; padding: 2px;">
+                            <button type="button" id="btn-top10-view-performance" class="active" onclick="window.switchExecutiveTop10Report && window.switchExecutiveTop10Report('performance')" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+                                <i data-lucide="trophy" style="width: 13px; height: 13px;"></i> Top 10 Performance (1Y • 3Y • 5Y)
+                            </button>
+                            <button type="button" id="btn-top10-view-turnover" onclick="window.switchExecutiveTop10Report && window.switchExecutiveTop10Report('turnover')" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+                                <i data-lucide="flame" style="width: 13px; height: 13px;"></i> Top 10 by Value Traded (Monthly Flows)
+                            </button>
+                        </div>
+                    </div>
+                    <span style="font-size: 10.5px; color: var(--text-secondary);"><span id="top10-view-mode-hint">Showing historical performance returns across 1Y, 3Y, and 5Y horizons</span></span>
+                </div>
+
+                <!-- Panel 1: Performance Report -->
+                <div id="panel-top10-performance" style="display: block; width: 100%;">
+                    ${renderTop10ReportHtml()}
+                </div>
+
+                <!-- Panel 2: Monthly Value Traded Report -->
+                <div id="panel-top10-turnover" style="display: none; width: 100%;">
+                    ${renderMonthlyValueTradedReportHtml()}
+                </div>
+            </div>
 
             <!-- ── 1. PORTFOLIO KPI SUMMARY CARDS (Top Strip) ────────────────── -->
             <section class="command-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; width: 100%; box-sizing: border-box;">
@@ -471,10 +552,11 @@ export function renderCommandCentreView() {
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-    // Initialize Top 10 Leaderboard in Command Centre
+    // Initialize Top 10 Leaderboard & Monthly Value Traded Reports in Command Centre
     try {
         initTop10Report();
         renderTop10Report();
+        initMonthlyValueTradedReport();
     } catch (e) {
         console.warn("[commandCentre] Top 10 report init:", e);
     }

@@ -878,7 +878,7 @@ function attachCompareEventListeners(activeEtfs = []) {
             });
 
             if (typeof showToast === 'function') {
-                showToast(`Sent ${activeTickers.length} funds to Portfolio Optimizer (${activeTickers.join(', ')}).`, 'success');
+                showToast(`Sent selected funds to Portfolio Optimizer (${activeTickers.join(', ')}).`, 'success');
             }
 
             if (typeof switchTabTo === 'function') {
@@ -908,7 +908,7 @@ function attachCompareEventListeners(activeEtfs = []) {
             }
 
             if (typeof showToast === 'function') {
-                showToast(`Loaded ${activeTickers.length} funds into Overlap & Exposure analysis.`, 'success');
+                showToast("Loaded selected funds into Overlap & Exposure analysis.", 'success');
             }
 
             if (typeof switchTabTo === 'function') {
@@ -966,7 +966,7 @@ function attachCompareEventListeners(activeEtfs = []) {
                 return;
             }
             if (watchedTickers.length > 5 && typeof showToast === 'function') {
-                showToast(`Loaded first 5 of ${watchedTickers.length} watchlisted funds into comparison.`, "info");
+                showToast("Loaded watchlisted funds into comparison.", "info");
             }
             window.selectedEtfs = watchedTickers.slice(0, 5);
             saveCompareList(window.selectedEtfs);
@@ -1095,7 +1095,7 @@ export function exportCompareToCsv(activeEtfs) {
     URL.revokeObjectURL(url);
 
     if (typeof showToast === 'function') {
-        showToast(`Exported comparison table for ${etfsToExport.length} funds to CSV.`, "success");
+        showToast("Exported comparison table to CSV.", "success");
     }
 }
 

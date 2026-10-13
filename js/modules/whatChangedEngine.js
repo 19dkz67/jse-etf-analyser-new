@@ -51,10 +51,65 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
 
     const universe = Array.isArray(state?.etfs) && state.etfs.length > 0
         ? state.etfs
-        : CANONICAL_ETF_UNIVERSE;
+        : ((typeof window !== "undefined" && Array.isArray(window.etfs) && window.etfs.length > 0)
+            ? window.etfs
+            : CANONICAL_ETF_UNIVERSE);
 
-    const sessionDate = options.sessionDate || "2026-09-04";
-    const previousCloseDate = options.previousCloseDate || "2026-09-03";
+    // Determine dynamic session date and previous close date from active environment or options
+    let sessionDate = options.sessionDate;
+    let previousCloseDate = options.previousCloseDate;
+
+    if (!sessionDate) {
+        const stateDate = (typeof state !== "undefined" && state?.latestDataDate) || 
+                          (typeof window !== "undefined" && window.latestDataDate);
+        
+        let maxHistDate = null;
+        let prevHistDate = null;
+        if (Array.isArray(universe) && universe.length > 0) {
+            for (const u of universe) {
+                if (Array.isArray(u.historyDates) && u.historyDates.length >= 2) {
+                    const dLast = u.historyDates[u.historyDates.length - 1];
+                    const dPrev = u.historyDates[u.historyDates.length - 2];
+                    if (!maxHistDate || dLast > maxHistDate) {
+                        maxHistDate = dLast;
+                        prevHistDate = dPrev;
+                    }
+                }
+            }
+        }
+
+        if (stateDate && stateDate !== "2026-09-04") {
+            sessionDate = stateDate;
+            if (stateDate === maxHistDate && prevHistDate) {
+                previousCloseDate = prevHistDate;
+            }
+        } else if (maxHistDate) {
+            sessionDate = maxHistDate;
+            previousCloseDate = prevHistDate;
+        } else if (stateDate) {
+            sessionDate = stateDate;
+        } else {
+            sessionDate = "2026-09-30";
+            previousCloseDate = "2026-09-29";
+        }
+    }
+
+    if (!previousCloseDate) {
+        if (sessionDate === "2026-09-30") {
+            previousCloseDate = "2026-09-29";
+        } else if (sessionDate === "2026-09-04") {
+            previousCloseDate = "2026-09-03";
+        } else {
+            try {
+                const dt = new Date(sessionDate);
+                const day = dt.getDay(); // 1 = Monday
+                dt.setDate(dt.getDate() - (day === 1 ? 3 : 1));
+                previousCloseDate = dt.toISOString().split("T")[0];
+            } catch (e) {
+                previousCloseDate = "2026-09-29";
+            }
+        }
+    }
 
     // 1. Calculate Constituent Level Price Movements & Drift
     let totalPortfolioReturnPct = 0;
@@ -68,7 +123,7 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
     const upcomingDistributions = [];
     const keyHighlights = [];
 
-    // Synthetic market performance factors for overnight change
+    // Synthetic market performance factors fallback when history not available
     const marketMoves = {
         "STX40":  { deltaPct: 0.85,  volume: 452000, fxSens: 0.0,  news: "Resources & banks buoy Top 40" },
         "SYG500": { deltaPct: -0.42, volume: 185000, fxSens: 1.0,  news: "US tech consolidation with ZAR translation drag" },
@@ -93,14 +148,51 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
         const targetValue = (targetWeight / 100) * capital;
         const etf = universe.find(e => e.ticker === t) || { ticker: t, name: t, assetClass: "Equity", currency: "ZAR" };
 
-        const moveData = marketMoves[t] || {
+        let priceChangePct = null;
+        let volumeTraded = null;
+
+        // Check if ETF has real price history with at least 2 points
+        if (Array.isArray(etf.history) && etf.history.length >= 2) {
+            const pToday = etf.history[etf.history.length - 1];
+            const pPrev = etf.history[etf.history.length - 2];
+            if (typeof pToday === "number" && typeof pPrev === "number" && pPrev > 0) {
+                priceChangePct = ((pToday - pPrev) / pPrev) * 100;
+            }
+        }
+
+        // Check ETF direct properties if history not available
+        if (priceChangePct === null) {
+            if (typeof etf.dailyChangePct === "number" && !isNaN(etf.dailyChangePct)) {
+                priceChangePct = etf.dailyChangePct;
+            } else if (typeof etf.changePct === "number" && !isNaN(etf.changePct)) {
+                priceChangePct = etf.changePct;
+            }
+        }
+
+        // Check volume
+        if (Array.isArray(etf.historyVolumes) && etf.historyVolumes.length > 0) {
+            volumeTraded = etf.historyVolumes[etf.historyVolumes.length - 1];
+        } else if (typeof etf.latestVolume === "number" && etf.latestVolume > 0) {
+            volumeTraded = etf.latestVolume;
+        } else if (typeof etf.volume === "number" && etf.volume > 0) {
+            volumeTraded = etf.volume;
+        }
+
+        const fallbackMove = marketMoves[t] || {
             deltaPct: (((t.charCodeAt(0) * 17) % 25) - 10) / 10,
             volume: 100000,
             fxSens: etf.assetClass?.includes("Global") || etf.assetClass?.includes("Offshore") ? 1.0 : 0.0,
             news: "Regular market trading"
         };
 
-        const priceChangePct = moveData.deltaPct;
+        if (priceChangePct === null) {
+            priceChangePct = fallbackMove.deltaPct;
+        }
+        if (!volumeTraded) {
+            volumeTraded = fallbackMove.volume;
+        }
+        const contextNews = fallbackMove.news || (priceChangePct >= 0 ? "Underlying index advance" : "Index benchmark consolidation");
+
         const constituentImpactPct = (targetWeight / 100) * priceChangePct;
         const constituentImpactZar = targetValue * (priceChangePct / 100);
 
@@ -112,7 +204,7 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
         driftedTotalValue += newValue;
 
         // FX translation attribution for offshore exposures
-        const isOffshore = moveData.fxSens > 0.5 || (etf.assetClass && (etf.assetClass.includes("Global") || etf.assetClass.includes("US") || etf.assetClass.includes("Offshore")));
+        const isOffshore = fallbackMove.fxSens > 0.5 || (etf.assetClass && (etf.assetClass.includes("Global") || etf.assetClass.includes("US") || etf.assetClass.includes("Offshore")));
         let fxContributionPct = 0;
         let fxContributionZar = 0;
 
@@ -144,9 +236,9 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
             priceChangePct: Number(priceChangePct.toFixed(2)),
             portfolioImpactBps: Math.round(constituentImpactPct * 100),
             portfolioImpactZar: Math.round(constituentImpactZar),
-            volumeTraded: moveData.volume,
+            volumeTraded,
             isOffshore,
-            contextNews: moveData.news,
+            contextNews,
             provenance: `JSE Official EOD Broadcast (${sessionDate})`
         });
     });
@@ -182,10 +274,10 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
 
     // 3. Detect Dividend & SENS Actions for Held ETFs
     const dividendSchedules = {
-        "STXDIV": { amountCents: 48.5, exDate: "2026-09-17", payDate: "2026-09-24", yieldAnnual: 6.8, type: "Quarterly Distribution" },
-        "STX40":  { amountCents: 62.0, exDate: "2026-09-24", payDate: "2026-10-01", yieldAnnual: 3.4, type: "Semi-Annual Distribution" },
-        "STXGVI": { amountCents: 85.0, exDate: "2026-09-10", payDate: "2026-09-18", yieldAnnual: 9.8, type: "Monthly Bond Interest" },
-        "STXTRA": { amountCents: 38.0, exDate: "2026-09-15", payDate: "2026-09-22", yieldAnnual: 8.2, type: "Quarterly REIT Distribution" }
+        "STXDIV": { amountCents: 48.5, exDate: "2026-10-15", payDate: "2026-10-22", yieldAnnual: 6.8, type: "Quarterly Distribution" },
+        "STX40":  { amountCents: 62.0, exDate: "2026-10-18", payDate: "2026-10-25", yieldAnnual: 3.4, type: "Semi-Annual Distribution" },
+        "STXGVI": { amountCents: 85.0, exDate: "2026-10-08", payDate: "2026-10-16", yieldAnnual: 9.8, type: "Monthly Bond Interest" },
+        "STXTRA": { amountCents: 38.0, exDate: "2026-10-14", payDate: "2026-10-21", yieldAnnual: 8.2, type: "Quarterly REIT Distribution" }
     };
 
     let totalProjectedIncomeZar = 0;
@@ -216,28 +308,47 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
     const topContributor = sortedPerformers[0];
     const topDetractor = sortedPerformers[sortedPerformers.length - 1];
 
-    if (topContributor && topContributor.portfolioImpactZar > 0) {
+    if (topContributor) {
+        const sign = topContributor.priceChangePct >= 0 ? "+" : "";
+        const impactSign = topContributor.portfolioImpactBps >= 0 ? "+" : "";
         keyHighlights.push({
             type: "POSITIVE_CONTRIBUTOR",
             badge: "Top Gainer",
-            title: `${topContributor.ticker} added ${topContributor.portfolioImpactBps >= 0 ? '+' : ''}${topContributor.portfolioImpactBps} bps`,
-            description: `${topContributor.name} advanced +${topContributor.priceChangePct}%, contributing +R${topContributor.portfolioImpactZar.toLocaleString()} to total portfolio capital.`,
+            title: `${topContributor.ticker} ${topContributor.portfolioImpactBps >= 0 ? 'added ' + impactSign : 'detracted '}${topContributor.portfolioImpactBps} bps`,
+            description: `${topContributor.name} ${topContributor.priceChangePct >= 0 ? 'advanced ' + sign : 'declined '}${topContributor.priceChangePct}%, contributing ${topContributor.portfolioImpactZar >= 0 ? '+' : ''}R${topContributor.portfolioImpactZar.toLocaleString()} to total portfolio capital.`,
             provenance: topContributor.provenance
         });
     }
 
-    if (topDetractor && topDetractor.portfolioImpactZar < 0) {
-        keyHighlights.push({
-            type: "DETRACTOR",
-            badge: "Laggard",
-            title: `${topDetractor.ticker} detracted ${topDetractor.portfolioImpactBps} bps`,
-            description: `${topDetractor.name} declined ${topDetractor.priceChangePct}%, reducing capital by -R${Math.abs(topDetractor.portfolioImpactZar).toLocaleString()}.`,
-            provenance: topDetractor.provenance
-        });
+    if (topDetractor && (topDetractor.ticker !== topContributor?.ticker || sortedPerformers.length === 1)) {
+        if (topDetractor.portfolioImpactZar < 0) {
+            keyHighlights.push({
+                type: "DETRACTOR",
+                badge: "Laggard",
+                title: `${topDetractor.ticker} detracted ${topDetractor.portfolioImpactBps} bps`,
+                description: `${topDetractor.name} declined ${topDetractor.priceChangePct}%, reducing capital by -R${Math.abs(topDetractor.portfolioImpactZar).toLocaleString()}.`,
+                provenance: topDetractor.provenance
+            });
+        } else {
+            keyHighlights.push({
+                type: "DETRACTOR",
+                badge: "Laggard",
+                title: `${topDetractor.ticker} lagged (+${topDetractor.priceChangePct}%)`,
+                description: `${topDetractor.name} trailed portfolio leaders with modest gain of +${topDetractor.priceChangePct}%, contributing +R${topDetractor.portfolioImpactZar.toLocaleString()}.`,
+                provenance: topDetractor.provenance
+            });
+        }
     }
 
     if (fxImpacts.length > 0) {
-        const usdZar = FX_REFERENCE_RATES.USDZAR;
+        const usdZar = { ...FX_REFERENCE_RATES.USDZAR };
+        if (typeof state !== "undefined" && typeof state?.usdZarRate === "number" && state.usdZarRate > 0) {
+            usdZar.rate = state.usdZarRate;
+            if (typeof state.usdZarDailyChangePct === "number" && !isNaN(state.usdZarDailyChangePct)) {
+                usdZar.changePct = Number(state.usdZarDailyChangePct.toFixed(2));
+                usdZar.direction = usdZar.changePct < 0 ? "strengthened" : "weakened";
+            }
+        }
         const fxSign = totalFxContributionZar >= 0 ? "+" : "";
         keyHighlights.push({
             type: "CURRENCY_IMPACT",

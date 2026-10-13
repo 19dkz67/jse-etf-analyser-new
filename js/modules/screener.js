@@ -218,7 +218,7 @@ export function renderScreenerView() {
                     <div style="font-weight: 600; color: var(--text-primary); line-height: 1.2;">${e.name}</div>
                     <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">${e.issuer}</div>
                 </td>
-                <td style="padding: 10px 12px;"><span class="badge" style="background: rgba(0,242,254,0.08); color: var(--accent); border: 1px solid rgba(0,242,254,0.2); font-size: 10px;">${e.assetClass || 'Equity'}</span></td>
+                <td style="padding: 10px 12px; white-space: nowrap;"><span class="badge" style="background: rgba(0,242,254,0.08); color: var(--accent); border: 1px solid rgba(0,242,254,0.2); font-size: 10px; white-space: nowrap; display: inline-flex; align-items: center;">${e.assetClass || 'Equity'}</span></td>
                 <td style="padding: 10px 12px;" title="Daily Volume: ${(e.volume || 0).toLocaleString('en-ZA')} shares (Turnover: ${fmtVolZar})">
                     <span style="font-weight: 700; color: #38bdf8; display: block;">${fmtVol}</span>
                     <span style="font-size: 9.5px; color: var(--text-muted);">${fmtVolZar}</span>
@@ -381,7 +381,7 @@ export function renderScreenerView() {
                     <tr style="border-bottom: 2px solid var(--border-color); font-size: 10px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; background: rgba(0,0,0,0.2);">
                         <th style="padding: 10px 12px;">Ticker</th>
                         <th style="padding: 10px 12px;">Fund Name &amp; Issuer</th>
-                        <th style="padding: 10px 12px;">Asset Class</th>
+                        <th style="padding: 10px 12px; white-space: nowrap; min-width: 105px;">Asset Class</th>
                         <th style="padding: 10px 12px;">Daily Volume</th>
                         <th style="padding: 10px 12px;">Net TER</th>
                         <th style="padding: 10px 12px;">1M Ret</th>
@@ -621,7 +621,7 @@ function attachScreenerEventListeners() {
             if (typeof saveCompareList === 'function') saveCompareList(top5);
             if (typeof state !== 'undefined') state.compareList = [...top5];
             if (typeof showToast === 'function') {
-                showToast(`Loaded ${top5.length} screened ETFs into Compare view (${top5.join(', ')}).`, 'success');
+                showToast(`Loaded screened ETFs into Compare view (${top5.join(', ')}).`, 'success');
             }
             if (typeof switchTabTo === 'function') {
                 switchTabTo('compare');
@@ -667,7 +667,7 @@ function attachScreenerEventListeners() {
             if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
 
             if (typeof showToast === 'function') {
-                showToast(`Loaded ${top5.length} screened funds into Portfolio Builder (${top5.join(', ')}).`, 'success');
+                showToast(`Loaded screened funds into Portfolio Builder (${top5.join(', ')}).`, 'success');
             }
 
             if (typeof switchTabTo === 'function') {
@@ -802,7 +802,7 @@ export function exportScreenerToCsv(filteredEtfs) {
     URL.revokeObjectURL(url);
 
     if (typeof showToast === 'function') {
-        showToast(`Exported ${list.length} screened ETFs to CSV spreadsheet.`, "success");
+        showToast("Exported screened ETFs to CSV spreadsheet.", "success");
     }
 }
 

@@ -409,7 +409,7 @@
                 const supabase = window.supabase.createClient(url, key);
 
                 const etfs = window.JSE_DATA.etfs;
-                log(`📂 Successfully loaded local registry containing ${etfs.length} JSE ETFs.`, "info");
+                log("📂 Successfully loaded local JSE ETF registry.", "info");
 
                 const tradingDates = generateTradingDates(250);
                 log(`📅 Aligned 250 JSE trading dates (starting ${tradingDates[0]} ➔ ${tradingDates[249]}).`, "info");
@@ -422,7 +422,7 @@
                     currentStep = i;
                     const pct = Math.round((currentStep / totalSteps) * 100);
                     
-                    progressLabel.textContent = `Processing [${i + 1}/${etfs.length}] Ticker: ${etf.ticker}`;
+                    progressLabel.textContent = `Processing Ticker: ${etf.ticker}`;
                     progressPercent.textContent = `${pct}%`;
                     progressBarFill.style.width = `${pct}%`;
 

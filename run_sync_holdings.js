@@ -24,7 +24,7 @@ async function syncHoldings() {
     
     const rawData = fs.readFileSync(jsonPath, 'utf8');
     const parsedData = JSON.parse(rawData);
-    console.log(`Loaded ${parsedData.length} parsed ETF factsheet records.`);
+    console.log("Loaded parsed ETF factsheet records.");
     
     // Create local backup file in the root directory for local client-side fallback
     const fallbackPath = path.join(__dirname, 'local_historical_holdings.json');

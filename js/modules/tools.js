@@ -1227,8 +1227,7 @@ function attachBacktesterEventListeners() {
                     newBtn.style.background = "rgba(16, 185, 129, 0.2)";
                     newBtn.style.borderColor = "#10b981";
                     newBtn.style.color = "#10b981";
-                    const count = Object.keys(loadedAllocations).length;
-                    newBtn.innerHTML = `<i data-lucide="check-circle" style="width: 12px; height: 12px;"></i> Loaded ${count} ETFs (${sourceName})!`;
+                    newBtn.innerHTML = `<i data-lucide="check-circle" style="width: 12px; height: 12px;"></i> Loaded ETFs (${sourceName})!`;
                     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
                     setTimeout(() => {

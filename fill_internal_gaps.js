@@ -34,7 +34,7 @@ function getTradingDaysBetween(startDateStr, endDateStr) {
 async function run() {
     const { data: etfs, error: e1 } = await sb.from('etfs').select('ticker, risk');
     if (e1) throw e1;
-    console.log('ETFs loaded:', etfs.length);
+    console.log('ETFs loaded successfully.');
 
     // Load all history
     let allHistory = [], offset = 0, pageSize = 1000;

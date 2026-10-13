@@ -1,7 +1,7 @@
 // JSE ETFs Database - 50 exchange traded funds across sectors
 // Seedable pseudo-random generator is used to generate realistic deterministic daily pricing for backtesting
 
-window.etfs = [
+var etfs = [
     {
         ticker: "27FGMF",
         name: "27four Global Multi-Factor Equity AMETF ()",
@@ -9,7 +9,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.7,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 27four Global Multi-Factor Equity AMETF ()."
@@ -21,7 +21,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 27four Global Shariah Equity AMETF ()."
@@ -33,7 +33,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.1,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 27four Large Cap Equity AMETF ()."
@@ -45,7 +45,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 27four SA Multi-Factor Equity AMETF ()."
@@ -57,7 +57,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Ninety One Diversified Income Prescient Feeder AMETF ()."
@@ -69,7 +69,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 5.4,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Ninety One Global Diversified Income Prescient Feeder AMETF ()."
@@ -81,7 +81,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.4,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Anchor EasyETFs Aspirant Global Equity Actively Managed ETF."
@@ -93,7 +93,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.9,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Anchor EasyETFs Aspirant SA Equity Actively Managed ETF."
@@ -105,7 +105,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Adviceworx Worldwide Equity Prescient AMETF ()."
@@ -117,7 +117,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Allan Gray-Orbis Global Balanced Feeder AMETF ()."
@@ -129,7 +129,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Allan Gray-Orbis Global Equity Feeder AMETF ()."
@@ -141,7 +141,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.7,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Amplify Strategic Income Satrix Feeder AMETF ()."
@@ -153,7 +153,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 10X All Asia Actively Managed ETF."
@@ -165,7 +165,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.2,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Numoro AQUA Global Multi-Asset Actively Managed ETF."
@@ -177,7 +177,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.4,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Arysteq Short Term Income Actively Managed ETF."
@@ -189,7 +189,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Cartesian EasyETFs Balanced Actively Managed ETF."
@@ -201,7 +201,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Coronation Global Capital Plus Prescient Feeder AMETF ()."
@@ -213,7 +213,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.1,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Coronation Global Emerging Markets Prescient Feeder AMETF ()."
@@ -225,7 +225,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Coronation Global Equity Select Prescient Feeder AMETF ()."
@@ -237,7 +237,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.7,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Coronation Global Managed Prescient Feeder AMETF ()."
@@ -249,7 +249,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Coronation Global Opportunitie Equity Prescient Feeder AMETF ()."
@@ -261,7 +261,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Coronation Global Optimum Growth Prescient Feeder AMETF ()."
@@ -273,7 +273,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 5.2,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Coronation Global Strategic USD Inc Prescient Feeder AMETF ()."
@@ -297,7 +297,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 1.2,
+        yield: 1.3,
         inception: "2021-06-30",
         startPrice: 115.00,
         description: "Tracks the index performance of 10X S&P 500 ETF."
@@ -309,7 +309,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "High",
         ter: 0.35,
-        yield: 7.9,
+        yield: 7.8,
         inception: "2019-10-30",
         startPrice: 14.15,
         description: "Tracks the Capped Property Co-Weight Index. Specifically targets JSE property shares selected for consistent distribution yields."
@@ -321,7 +321,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 9.5,
+        yield: 9.4,
         inception: "2021-06-30",
         startPrice: 12.30,
         description: "Tracks the index performance of 10X Yield Selected Bond ETF."
@@ -345,7 +345,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of FNB 2YR Dollar Custodial Certificates."
@@ -357,7 +357,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of FRB Dollar Custodial Certificates."
@@ -417,7 +417,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of EasyETFs Balanced Actively Managed ETF."
@@ -429,7 +429,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of EasyETFs Global Equity Actively Managed ETF."
@@ -453,7 +453,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.35,
-        yield: 0.4,
+        yield: 0.7,
         inception: "2022-03-01",
         startPrice: 28.50,
         description: "Tracks the S&P 500 Information Technology Index, offering concentrated exposure to US tech titans like Microsoft, Apple, and Nvidia."
@@ -513,7 +513,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.1,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 1NVEST Global REIT Index Feeder ETF."
@@ -561,7 +561,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.9,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of ETFSA Balanced Foundation Prescient AMETF ()."
@@ -573,7 +573,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.1,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 1NVEST SA Property ETF."
@@ -585,7 +585,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.3,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of 1NVEST MSCI World SRI Index Feeder ETF."
@@ -645,7 +645,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.3,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of FNB S&P 500 Feeder ETF."
@@ -657,7 +657,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.4,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of FNB MSCI EM Feeder ETF."
@@ -669,7 +669,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of FNB Global 1200 Equity Fund of Funds ETF."
@@ -681,7 +681,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.7,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of FNB Government Inflation Linked Bond ETF."
@@ -777,7 +777,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.2,
         inception: "2021-06-30",
         startPrice: 47.40,
         description: "Tracks the index performance of 10X S&P Global Property ETF."
@@ -789,7 +789,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.9,
         inception: "2021-06-30",
         startPrice: 10.66,
         description: "Tracks the index performance of 10X Income Actively Managed ETF."
@@ -849,7 +849,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of ETFSA Oyster Global Balanced Prescient AMETF ()."
@@ -861,7 +861,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.2,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Prescient China Balanced Feeder Actively Managed ETF."
@@ -873,7 +873,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.7,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Prescient Balanced Feeder AMETF ()."
@@ -897,7 +897,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Prescient Income Provider Feeder Actively Managed ETF."
@@ -909,7 +909,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of PortfolioMetrix Active Income Prescient Actively Managed ETF."
@@ -921,7 +921,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 5.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Prescient Global Income Provider Feeder AMETF ()."
@@ -933,7 +933,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.7,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of RealFin Fixed Income AMETF ()."
@@ -945,7 +945,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Reitway Global Property Actively Managed Prescient ETF."
@@ -957,7 +957,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Reitway Global Property Diversified Prescient ETF."
@@ -969,7 +969,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.4,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Reitway Global Property ESG Prescient ETF."
@@ -981,7 +981,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Reitway Global Property Prescient ETF."
@@ -993,7 +993,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 5.4,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of REITWAY Global Property Income Prescient ETF."
@@ -1005,7 +1005,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Alsi Index Fund (A2)."
@@ -1029,7 +1029,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "Medium",
         ter: 0.25,
-        yield: 1.2,
+        yield: 1.3,
         inception: "2017-07-25",
         startPrice: 58.10,
         description: "A JSE-listed feeder fund investing directly into the S&P 500 ETF. Simple ZAR gateway to the United States economy."
@@ -1041,7 +1041,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix MSCI ACWI Feeder ETF."
@@ -1053,7 +1053,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Capped All Share ETF."
@@ -1089,7 +1089,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.3,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix MSCI EM ESG Enhanced Feeder ETF."
@@ -1125,7 +1125,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Stoxx Europe 600 Feeder ETF."
@@ -1149,7 +1149,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Global Aggregate Bond Feeder ETF."
@@ -1161,7 +1161,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Global Balanced Fund of Funds ETF."
@@ -1173,7 +1173,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.0,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Global Property Feeder ETF."
@@ -1185,7 +1185,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 9.2,
+        yield: 9.5,
         inception: "2020-02-28",
         startPrice: 86.80,
         description: "Invests in South African government bonds. Tracks the S&P South Africa Sovereign Bond 1+ Year Index for high-income yield."
@@ -1197,7 +1197,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 9.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix GOVI ETF."
@@ -1209,7 +1209,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.2,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Inclusion and Diversity ETF."
@@ -1221,7 +1221,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 3.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Global Infrastructure Feeder ETF."
@@ -1233,7 +1233,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 5.1,
+        yield: 4.6,
         inception: "2019-09-08",
         startPrice: 62.40,
         description: "Tracks the FTSE/JSE Inflation-Linked Government Bond Index. Principal values and coupon distributions are adjusted for CPI, hedging inflation."
@@ -1245,7 +1245,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Income Actively Managed Feeder ETF."
@@ -1257,7 +1257,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "High",
         ter: 0.43,
-        yield: 1.8,
+        yield: 2.2,
         inception: "2002-11-08",
         startPrice: 98.40,
         description: "Tracks the FTSE/JSE Capped Industrial 25 Index. Highly concentrated in South Africa"
@@ -1269,7 +1269,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.9,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix JSE Global Equity ETF."
@@ -1281,7 +1281,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix MSCI Japan Feeder ETF."
@@ -1293,7 +1293,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.2,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Low Volatility ETF."
@@ -1305,7 +1305,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Momentum ETF (A)."
@@ -1317,7 +1317,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 10.2,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix S&P Namibia Bond ETF."
@@ -1341,7 +1341,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.48,
-        yield: 0.0,
+        yield: 0.6,
         inception: "2018-09-25",
         startPrice: 110.00,
         description: "Tracks the Nasdaq 100 Index, representing the 100 largest non-financial US companies. Highly focused on technology and growth giants."
@@ -1377,7 +1377,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium",
         ter: 0.38,
-        yield: 4.2,
+        yield: 3.8,
         inception: "2008-10-16",
         startPrice: 32.50,
         description: "Tracks the FTSE/JSE RAFI 40 Index, weighting JSE blue chips based on fundamental metrics (sales, dividends, book value)."
@@ -1389,7 +1389,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "High",
         ter: 0.43,
-        yield: 4.2,
+        yield: 4.1,
         inception: "2002-11-08",
         startPrice: 48.70,
         description: "Tracks the FTSE/JSE Capped Resources 10 Index. Volatile exposure to SA"
@@ -1401,7 +1401,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.25,
-        yield: 0.0,
+        yield: 8.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix SA Income Actively Managed ETF."
@@ -1413,7 +1413,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.7,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Shariah Top 40 ETF."
@@ -1425,7 +1425,7 @@ window.etfs = [
         assetClass: "Fixed Income",
         risk: "Low",
         ter: 0.12,
-        yield: 8.2,
+        yield: 8.4,
         inception: "2015-11-20",
         startPrice: 10.40,
         description: "Tracks the Three-Month Asset Class Short-Term Interest Rate Index (TRACI). Offers cash-like yields and near-zero volatility, compounding steadily."
@@ -1437,7 +1437,7 @@ window.etfs = [
         assetClass: "SA Equity",
         risk: "Medium-High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 4.6,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Satrix Value Equity ETF."
@@ -1497,7 +1497,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "Medium",
         ter: 0.20,
-        yield: 1.1,
+        yield: 1.3,
         inception: "2017-10-30",
         startPrice: 58.50,
         description: "Invests directly in the 500 largest US companies listed on the S&P 500 index. Highly liquid, representing broad US corporate strength."
@@ -1509,7 +1509,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.51,
-        yield: 0.0,
+        yield: 0.8,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the S&P New China Sectors Index, providing focused exposure to Chinese consumer, healthcare, technology and service sectors."
@@ -1521,7 +1521,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 2.2,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Sygnia Itrix MSCI Emerging Markets 50 ETF."
@@ -1533,7 +1533,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.4,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Sygnia Itrix S&P Global 1200 ESG ETF."
@@ -1545,7 +1545,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "Medium",
         ter: 0.48,
-        yield: 2.9,
+        yield: 2.8,
         inception: "2008-04-01",
         startPrice: 84.50,
         description: "Tracks the Euro Stoxx 50 Index, capturing the performance of Europe"
@@ -1581,7 +1581,7 @@ window.etfs = [
         assetClass: "Real Estate",
         risk: "Medium",
         ter: 0.43,
-        yield: 3.2,
+        yield: 6.2,
         inception: "2017-10-30",
         startPrice: 31.80,
         description: "Tracks the S&P Global Property 40 Index, representing a basket of 40 of the largest and most liquid global real estate corporations."
@@ -1665,7 +1665,7 @@ window.etfs = [
         assetClass: "Global Equity",
         risk: "High",
         ter: 0.25,
-        yield: 0.0,
+        yield: 1.5,
         inception: "2021-06-30",
         startPrice: 50.00,
         description: "Tracks the index performance of Vunani Global Equity Prescient Feeder AMETF ()."
@@ -1695,6 +1695,10 @@ window.etfs = [
         description: "Tracks the index performance of 10X Wealth Top 20 Capped ETF."
     }
 ];
+
+if (typeof window !== "undefined") {
+    window.etfs = etfs;
+}
 
 // Seedable pseudo-random number generator
 // Ensures the generated prices are 100% deterministic based on the ETF ticker string
@@ -2243,7 +2247,7 @@ if (typeof window !== "undefined") {
 }
 
 // Predefined investment portfolios
-window.portfolios = [
+var portfolios = [
     {
         id: "aggressive",
         name: "Aggressive Portfolio",
@@ -2305,6 +2309,10 @@ window.portfolios = [
         }
     }
 ];
+
+if (typeof window !== "undefined") {
+    window.portfolios = portfolios;
+}
 
 // Programmatically compile the AI portfolio using Markowitz Efficient Frontier Optimizer
 function computeAiPortfolio() {

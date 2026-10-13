@@ -21,7 +21,7 @@ export const PRICING_CONFIG = {
             annualPrice: 0,
             description: "Essential research and single-portfolio building for individual retail investors.",
             features: [
-                "ETF Explorer (141 JSE funds)",
+                "ETF Explorer (Full JSE Universe)",
                 "Basic Multi-Factor Screener",
                 "Basic Comparison (up to 3 ETFs)",
                 "Single ETF Overview & Facts",
@@ -364,8 +364,8 @@ export const FEATURE_CATEGORIES_MATRIX = [
         features: [
             {
                 name: "JSE Universe Access",
-                tooltip: "Coverage across all 141 primary JSE-listed ETFs and AMETFs",
-                values: ["141 Funds", "141 Funds", "141 Funds", "141 Funds", "141 Funds"]
+                tooltip: "Coverage across all primary JSE-listed ETFs and AMETFs",
+                values: ["Full Universe", "Full Universe", "Full Universe", "Full Universe", "Full Universe"]
             },
             {
                 name: "Screener Filters",
@@ -549,7 +549,7 @@ export const FAQ_ITEMS = [
     },
     {
         q: "What data sources power the JSE ETF Intelligence Platform?",
-        a: "The platform ingests audited End-of-Day (EOD) closing prices, distributions, and SENS disclosures for all 141 active JSE-listed ETFs and AMETFs. Factor scores and covariances are recomputed daily."
+        a: "The platform ingests audited End-of-Day (EOD) closing prices, distributions, and SENS disclosures for all active JSE-listed ETFs and AMETFs. Factor scores and covariances are recomputed daily."
     },
     {
         q: "Is this platform compliant with the South African FAIS Act?",

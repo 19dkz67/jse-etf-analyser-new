@@ -237,7 +237,7 @@ async function triggerDailyUpdate() {
             return;
         }
 
-        console.log(`📦 Loaded ${etfs.length} ETFs. Appending new JSE closing prices...`);
+        console.log("📦 Loaded active ETF catalog. Appending new JSE closing prices...");
 
         // Compute local date in Johannesburg time
         const joburgDate = new Date(new Date().toLocaleString("en-US", {timeZone: "Africa/Johannesburg"}));
@@ -472,7 +472,7 @@ async function fetchAlphaVantageCompact(ticker) {
             }
         }
 
-        console.log(`[scheduler] Skipped ${skippedCount}/${etfs.length} already up-to-date ETFs.`);
+        console.log("[scheduler] Skipped ETFs that are already up to date.");
 
         // Bulk insert new records in batches of 200
         if (recordsToInsert.length > 0) {

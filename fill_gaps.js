@@ -36,7 +36,7 @@ function getMissingTradingDays(startDateStr, endDateStr) {
 async function run() {
     const { data: etfs, error: e1 } = await sb.from('etfs').select('ticker, risk');
     if (e1) throw e1;
-    console.log('ETFs loaded:', etfs.length);
+    console.log('ETFs loaded successfully.');
 
     const joburgNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Johannesburg' }));
     let targetDate = new Date(joburgNow);

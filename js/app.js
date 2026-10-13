@@ -345,7 +345,75 @@ window.sqlChevron = sqlChevron;
 window.btnCopyTrackerSql = btnCopyTrackerSql;
 window.trackerSqlCode = trackerSqlCode;
 
+/**
+ * Loads actual market prices, exact share volumes, turnovers, and calendar-YTD returns
+ * from Yahoo Finance (/api/yahoo-market-data) across the active JSE ETF universe.
+ */
+export async function syncYahooMarketData() {
+    try {
+        const res = await fetch('/api/yahoo-market-data');
+        if (!res.ok) return;
+        const json = await res.json();
+        const yahooData = json.data || {};
+        const tickers = Object.keys(yahooData);
+        if (tickers.length === 0) return;
 
+        const etfLists = [window.etfs, state.etfs].filter(Boolean);
+        etfLists.forEach(list => {
+            list.forEach(etf => {
+                const y = yahooData[etf.ticker];
+                if (y) {
+                    etf.price = y.latestPrice;
+                    etf.volume = y.latestVolume;
+                    etf.dailyVolume = y.latestVolume;
+                    etf.dailyVolumeZar = y.turnoverZar;
+                    etf.adtvZar = y.turnoverZar;
+                    etf.rYtd = y.ytdReturn;
+                    etf.r30 = y.r30;
+                    etf.r90 = y.r90;
+                    etf.r180 = y.r180;
+                    etf.r250 = y.r250;
+                    if (y.history && y.history.length > 0) {
+                        etf.history = y.history;
+                        etf.historyDates = y.historyDates;
+                        etf.historyVolumes = y.historyVolumes;
+                    }
+                    etf.isActualYahooData = true;
+                }
+            });
+        });
+        console.log("[yahoo-market] Hydrated ETFs with actual Yahoo Finance prices, volumes, and returns.");
+
+        try {
+            if (typeof sessionStorage !== "undefined" && window.etfs && window.etfs.length > 0) {
+                sessionStorage.setItem('jse_cached_etfs', JSON.stringify(window.etfs));
+            }
+        } catch (_) {}
+
+        // Force cache bust on daily briefing so Command Centre shows actual Yahoo gainers
+        if (window.bustBriefingCache) window.bustBriefingCache();
+        if (window.renderDailyBriefingWidget) {
+            try { window.renderDailyBriefingWidget(); } catch(e) {}
+        }
+        if (window.renderCommandCentreView) {
+            try { window.renderCommandCentreView(); } catch(e) {}
+        }
+        if (window.refreshCommandCentreYtd) {
+            try { window.refreshCommandCentreYtd(); } catch(e) {}
+        }
+        if (window.renderEtfRegistry) {
+            try { window.renderEtfRegistry(); } catch(e) {}
+        }
+        if (window.showEtfDetails && window.activeDetailTicker) {
+            try { window.showEtfDetails(window.activeDetailTicker); } catch(e) {}
+        }
+    } catch (e) {
+        console.warn('[yahoo-market] Sync notice:', e.message);
+    }
+}
+if (typeof window !== "undefined") {
+    window.syncYahooMarketData = syncYahooMarketData;
+}
 
     async function init() {
         window.init = init;
@@ -385,6 +453,7 @@ window.trackerSqlCode = trackerSqlCode;
         try { if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(); } catch(e) {}
         try { if (window.initTickerTape) window.initTickerTape(); } catch(e) {}
         try { updateJseMarketStatus(); setInterval(updateJseMarketStatus, 30000); } catch(e) {}
+        try { syncYahooMarketData(); } catch(e) {}
 
         // ── PHASE 3: BACKGROUND SUPABASE SYNC (non-blocking) ─────────────────
         // All Supabase network calls run here, after UI is already interactive.
@@ -433,13 +502,14 @@ window.trackerSqlCode = trackerSqlCode;
                     window.etfHoldings = parsedHoldings;
                     state.etfs = parsedEtfs;
                     window.__databaseLoaded = true;
-                    console.log(`[db-init] Restored ${parsedEtfs.length} ETFs instantly from sessionStorage.`);
+                    console.log("[db-init] Restored ETFs instantly from sessionStorage.");
                     const dbBadge = document.getElementById("db-status-badge");
                     if (dbBadge) {
                         dbBadge.innerHTML = '<span class="pulse-dot" style="background-color: #10b981;"></span> Cloud Synced';
                         dbBadge.style.color = '#10b981';
                     }
                     if (window.renderEtfRegistry) window.renderEtfRegistry();
+                    try { syncYahooMarketData(); } catch(e) {}
                     return;
                 }
             }
@@ -542,7 +612,7 @@ window.trackerSqlCode = trackerSqlCode;
                                                 etf.r1250 = parseFloat(((current - old1250) / old1250 * 100).toFixed(2));
                                             }
                                         });
-                                        console.log(`[db-init] Successfully inline patched 1Y, 3Y, and 5Y returns from 5-year price history for ${etfsData.length} ETFs.`);
+                                        console.log("[db-init] Successfully inline patched 1Y, 3Y, and 5Y returns from 5-year price history.");
                                     }
                                 }
                             }
@@ -578,7 +648,7 @@ window.trackerSqlCode = trackerSqlCode;
                         });
                         if (priceRes.ok) {
                             pricesData = await priceRes.json();
-                            console.log(`[sync] Loaded ${pricesData.length} price records across ${queryTickers.length} startup ETFs.`);
+                            console.log(`[sync] Loaded ${pricesData.length} price records across startup ETFs.`);
                         }
                     } catch (priceErr) {
                         console.warn('[sync] Initial price history batch notice (will lazy load on demand):', priceErr.message);
@@ -759,6 +829,13 @@ window.trackerSqlCode = trackerSqlCode;
                                 || (canonicalEtf && canonicalEtf.aum)
                                 || 0;
 
+                        const rawYield = etf.yield ?? etf.dividend_yield ?? etf.dividendYield;
+                        const realYield = (rawYield !== undefined && rawYield !== null && !isNaN(rawYield) && parseFloat(rawYield) > 0)
+                            ? parseFloat(rawYield)
+                            : ((localEtfMatch && localEtfMatch.yield !== undefined && localEtfMatch.yield !== null && !isNaN(localEtfMatch.yield) && parseFloat(localEtfMatch.yield) > 0)
+                                ? parseFloat(localEtfMatch.yield)
+                                : (canonicalEtf && canonicalEtf.dividendYield ? canonicalEtf.dividendYield : (parseFloat(rawYield) || 0.0)));
+
                         const obj = {
                             ticker: etf.ticker,
                             name: cleanName,
@@ -766,7 +843,8 @@ window.trackerSqlCode = trackerSqlCode;
                             assetClass: etf.asset_class || (localEtfMatch ? localEtfMatch.assetClass : 'SA Equity'),
                             risk: etf.risk || (localEtfMatch ? localEtfMatch.risk : 'Medium'),
                             ter: realTer,
-                            yield: parseFloat(etf.yield) || 0.0,
+                            yield: realYield,
+                            dividendYield: realYield,
                             inception: etf.inception,
                             description: etf.description || (localEtfMatch ? localEtfMatch.description : ''),
                             payoutFrequency: etf.payout_frequency || (localEtfMatch ? localEtfMatch.payoutFrequency : 'Quarterly'),
@@ -850,19 +928,20 @@ window.trackerSqlCode = trackerSqlCode;
                             console.error(`[db-init] ❌ Failed to map ETF ${etf ? etf.ticker : '?'}:`, etfMapErr.message);
                         }
                     }
-                    console.log(`[db-init] ✅ Mapped ${mappedEtfs.length}/${etfsData.length} ETFs from Supabase.`);
+                    console.log("[db-init] ✅ Mapped ETFs from Supabase.");
                     window.etfs = mappedEtfs;
                     state.etfs = mappedEtfs;
+                    try { syncYahooMarketData(); } catch(e) {}
 
-                    // Immediately re-render Command Centre & Briefing with live Supabase ETF prices
+                    // Immediately re-render Command Centre & Briefing with live Supabase ETF prices.
+                    // Bust the briefing session cache FIRST so the re-render ranks leaders from
+                    // confirmed DB prices, not stale synthetic data.js returns.
+                    if (window.bustBriefingCache) window.bustBriefingCache();
                     if (window.renderCommandCentreView) {
                         try { window.renderCommandCentreView(); } catch(e) { console.warn('[db-init] CC view render:', e); }
                     }
                     if (window.refreshCommandCentreYtd) {
                         try { window.refreshCommandCentreYtd(); } catch(e) {}
-                    }
-                    if (window.renderDailyBriefingWidget) {
-                        try { window.renderDailyBriefingWidget(); } catch(e) {}
                     }
                     if (window.renderCurrencyScoreReport && document.getElementById("currency-score-report-container")) {
                         try { window.renderCurrencyScoreReport(); } catch(e) {}
@@ -941,12 +1020,13 @@ window.trackerSqlCode = trackerSqlCode;
             });
             window.etfs = localEtfs;
             state.etfs = localEtfs;
+            try { syncYahooMarketData(); } catch(e) {}
             window.portfolios = (window.JSE_DATA && window.JSE_DATA.portfolios) || [];
             loadCustomLocalRegistryEtfs();
 
             // Fail-safe: If window.etfs is still empty, load direct fallback from JSE_DATA window object
             if ((!window.etfs || window.etfs.length === 0) && window.JSE_DATA && window.JSE_DATA.etfs) {
-                console.warn("[init] Utilizing ultimate JSE_DATA offline fallback for 142 ETFs.");
+                console.warn("[init] Utilizing ultimate JSE_DATA offline fallback for ETF universe.");
                 window.etfs = window.JSE_DATA.etfs;
                 state.etfs = window.JSE_DATA.etfs;
                 window.portfolios = window.JSE_DATA.portfolios || [];
@@ -1008,11 +1088,9 @@ window.trackerSqlCode = trackerSqlCode;
             || requestedTicker 
             || "STX40";
         if (window.showEtfDetails) window.showEtfDetails(activeTicker, false);
+        if (window.bustBriefingCache) window.bustBriefingCache();
         if (window.renderCommandCentreView) {
             try { window.renderCommandCentreView(); } catch(e) {}
-        }
-        if (window.renderDailyBriefingWidget) {
-            try { window.renderDailyBriefingWidget(); } catch(e) {}
         }
 
         // Pre-load chart on startup: if an ETF was requested/active, graph that ETF; otherwise top 3 performers
@@ -2873,7 +2951,7 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (etfsList.length === 0) return;
 
         const isUsd = (window.state && window.state.currencyMode === "USD") || (typeof state !== "undefined" && state.currencyMode === "USD");
-        const rate = (window.state && window.state.usdZarRate) || (typeof state !== "undefined" && state.usdZarRate) || 16.47;
+        const rate = (window.state && window.state.usdZarRate) || (typeof state !== "undefined" && state.usdZarRate) || 16.6203;
         const prefix = isUsd ? "$" : "R";
 
         // Display the top 20 performing ETFs by 1-year return (r250) for readable, smooth speed
@@ -3083,6 +3161,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.remove("chart-expanded");
             dashContainer.classList.add("full-width-mode");
         }
+        if (window.bustBriefingCache) window.bustBriefingCache();
         if (window.renderCommandCentreView) window.renderCommandCentreView();
     } else if (cleanTab === 'registry' || cleanTab === 'explorer') {
         if (chartAside) chartAside.classList.remove("hide");
@@ -3304,6 +3383,123 @@ function setupNavigationRouter() {
 }
 
 
+/**
+ * refreshFxRates() — Fetches live ZAR/USD and ZAR/EUR exchange rates.
+ * Pipeline: Yahoo Finance USDZAR=X (intraday, primary) → ECB Frankfurt (daily fix, secondary) → FRED (fallback).
+ * Updates all period FX change state variables (30d, 90d, 180d, YTD, 1Y) and
+ * triggers a full recalculation of all ETF USD returns across the registry.
+ *
+ * Called once at startup and then every 30 minutes so USD return figures stay
+ * current throughout the trading day with intraday Yahoo Finance spot rates.
+ */
+async function refreshFxRates() {
+    console.log('[FX] Refreshing exchange rates from ECB Frankfurt...');
+    try {
+        const [usdData, eurData] = await Promise.all([
+            fetch('/api/exchange-rate').then(r => r.ok ? r.json() : null).catch(() => null),
+            fetch('/api/exchange-rate?currency=EUR').then(r => r.ok ? r.json() : null).catch(() => null)
+        ]);
+
+        let fxUpdated = false;
+
+        // ── USD/ZAR ──────────────────────────────────────────────────────────────
+        if (usdData && usdData.rate) {
+            const liveFx = parseFloat(usdData.rate);
+            if (!isNaN(liveFx)) {
+                const setS = (k, v) => {
+                    if (typeof state !== 'undefined') state[k] = v;
+                    if (window.state) window.state[k] = v;
+                };
+
+                setS('usdZarRate', liveFx);
+
+                const hist = usdData.history12m || [];
+                if (hist.length > 0) {
+                    // 1-year FX change
+                    const startFx = parseFloat(hist[0].rate);
+                    if (!isNaN(startFx) && startFx > 0) {
+                        setS('fxChange1y', (liveFx - startFx) / startFx);
+                    }
+
+                    // Period-matched FX changes — aligned to calendar trading days
+                    const histLen = hist.length;
+                    const currentYear = new Date().getFullYear();
+
+                    const ytdEntry  = hist.find(x => x.date >= `${currentYear}-01-01`);
+                    const fxYtdRate = ytdEntry
+                        ? parseFloat(ytdEntry.rate)
+                        : (hist[Math.max(0, histLen - 140)]?.rate ?? liveFx);
+                    setS('fxChangeYtd',  fxYtdRate  > 0 ? (liveFx - fxYtdRate)  / fxYtdRate  : -0.0111);
+
+                    const r180Entry = hist[Math.max(0, histLen - 127)];
+                    setS('fxChange180d', r180Entry?.rate > 0 ? (liveFx - r180Entry.rate) / r180Entry.rate : -0.035);
+
+                    const r90Entry  = hist[Math.max(0, histLen - 64)];
+                    setS('fxChange90d',  r90Entry?.rate  > 0 ? (liveFx - r90Entry.rate)  / r90Entry.rate  : -0.015);
+
+                    const r30Entry  = hist[Math.max(0, histLen - 22)];
+                    setS('fxChange30d',  r30Entry?.rate  > 0 ? (liveFx - r30Entry.rate)  / r30Entry.rate  : -0.005);
+
+                    // Daily change (last close → today)
+                    if (hist.length > 1) {
+                        const prev = parseFloat(hist[hist.length - 2].rate);
+                        setS('usdZarDailyChange',    liveFx - prev);
+                        setS('usdZarDailyChangePct', ((liveFx - prev) / prev) * 100);
+                        setS('usdZarHistory', hist.slice(-21).map(x => x.rate));
+                    }
+
+                    fxUpdated = true;
+                    console.log(`[FX] USD/ZAR: ${liveFx.toFixed(4)} (${usdData.lastDate}) | src: ${usdData.source}`);
+                }
+            }
+        }
+
+        // ── EUR/ZAR ──────────────────────────────────────────────────────────────
+        if (eurData && eurData.rate) {
+            const liveEur = parseFloat(eurData.rate);
+            if (!isNaN(liveEur)) {
+                const setS = (k, v) => {
+                    if (typeof state !== 'undefined') state[k] = v;
+                    if (window.state) window.state[k] = v;
+                };
+
+                setS('eurZarRate', liveEur);
+
+                const hist = eurData.history12m || eurData.history5y || [];
+                if (hist.length > 1) {
+                    const prev = parseFloat(hist[hist.length - 2].rate);
+                    setS('eurZarDailyChange',    liveEur - prev);
+                    setS('eurZarDailyChangePct', ((liveEur - prev) / prev) * 100);
+                    setS('eurZarHistory', hist.slice(-21).map(x => x.rate));
+                    fxUpdated = true;
+                    console.log(`[FX] EUR/ZAR: ${liveEur.toFixed(4)} (${eurData.lastDate}) | src: ${eurData.source}`);
+                }
+            }
+        }
+
+        // ── Re-render all FX-dependent panels ───────────────────────────────────
+        if (fxUpdated) {
+            // ETF Registry — recalculates all USD return columns
+            if (window.renderEtfRegistry) window.renderEtfRegistry();
+            // Ticker tape — shows live USD/ZAR spot
+            if (window.initTickerTape) window.initTickerTape();
+            // Market overview grid — currency cycle widgets
+            const overviewContainer = document.getElementById('cmd-market-overview-container');
+            if (overviewContainer && window.renderMarketOverviewGridHtml) {
+                overviewContainer.innerHTML = window.renderMarketOverviewGridHtml();
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            }
+            // Bust the daily briefing cache so next render picks up fresh FX-adjusted leaders
+            if (window.bustBriefingCache) window.bustBriefingCache();
+        }
+
+    } catch (err) {
+        console.warn('[FX] refreshFxRates error:', err.message);
+    }
+}
+
+if (typeof window !== 'undefined') window.refreshFxRates = refreshFxRates;
+
 function startDashboard() {
   init();
   initGlobalSearch();
@@ -3317,89 +3513,11 @@ function startDashboard() {
   const initialTab = getTabFromPath(initialPath);
   activateTabAndPanel(initialTab);
 
-  // Fetch live FRED spot rates (USD/ZAR and EUR/ZAR) to keep global state in 100% sync
-  fetch('/api/exchange-rate')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-          if (data && data.rate) {
-              const liveFx = parseFloat(data.rate);
-              if (!isNaN(liveFx)) {
-                  if (typeof state !== "undefined") state.usdZarRate = liveFx;
-                  if (window.state) window.state.usdZarRate = liveFx;
-
-                  if (data.history12m && data.history12m.length > 0) {
-                      const startFx = parseFloat(data.history12m[0].rate);
-                      if (!isNaN(startFx) && startFx > 0) {
-                          const fxChg = (liveFx - startFx) / startFx;
-                          if (typeof state !== "undefined") state.fxChange1y = fxChg;
-                          if (window.state) window.state.fxChange1y = fxChg;
-                      }
-                      if (data.history12m.length > 1) {
-                          const prev = parseFloat(data.history12m[data.history12m.length - 2].rate);
-                          const dailyChg = liveFx - prev;
-                          const dailyPct = (dailyChg / prev) * 100;
-                          if (typeof state !== "undefined") {
-                              state.usdZarDailyChange = dailyChg;
-                              state.usdZarDailyChangePct = dailyPct;
-                              state.usdZarHistory = data.history12m.slice(-21).map(x => x.rate);
-                          }
-                          if (window.state) {
-                              window.state.usdZarDailyChange = dailyChg;
-                              window.state.usdZarDailyChangePct = dailyPct;
-                              window.state.usdZarHistory = data.history12m.slice(-21).map(x => x.rate);
-                          }
-                      }
-                  }
-
-                  if (window.initTickerTape) window.initTickerTape();
-                  if (window.renderEtfRegistry) window.renderEtfRegistry();
-                  if (window.initHelpModule) window.initHelpModule();
-
-                  const overviewContainer = document.getElementById("cmd-market-overview-container");
-                  if (overviewContainer && window.renderMarketOverviewGridHtml) {
-                      overviewContainer.innerHTML = window.renderMarketOverviewGridHtml();
-                      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
-                  }
-              }
-          }
-      })
-      .catch(e => console.warn('[app.js] USD FX sync error:', e));
-
-  fetch('/api/exchange-rate?currency=EUR')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-          if (data && data.rate) {
-              const liveEur = parseFloat(data.rate);
-              if (!isNaN(liveEur)) {
-                  if (typeof state !== "undefined") state.eurZarRate = liveEur;
-                  if (window.state) window.state.eurZarRate = liveEur;
-
-                  const hist = data.history12m || data.history5y;
-                  if (hist && hist.length > 1) {
-                      const prev = parseFloat(hist[hist.length - 2].rate);
-                      const dailyChg = liveEur - prev;
-                      const dailyPct = (dailyChg / prev) * 100;
-                      if (typeof state !== "undefined") {
-                          state.eurZarDailyChange = dailyChg;
-                          state.eurZarDailyChangePct = dailyPct;
-                          state.eurZarHistory = hist.slice(-21).map(x => x.rate);
-                      }
-                      if (window.state) {
-                          window.state.eurZarDailyChange = dailyChg;
-                          window.state.eurZarDailyChangePct = dailyPct;
-                          window.state.eurZarHistory = hist.slice(-21).map(x => x.rate);
-                      }
-                  }
-
-                  const overviewContainer = document.getElementById("cmd-market-overview-container");
-                  if (overviewContainer && window.renderMarketOverviewGridHtml) {
-                      overviewContainer.innerHTML = window.renderMarketOverviewGridHtml();
-                      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
-                  }
-              }
-          }
-      })
-      .catch(e => console.warn('[app.js] EUR FX sync error:', e));
+  // ── Live ECB Frankfurt FX rates: fetch immediately on startup, then refresh every 30 minutes.
+  // ECB publishes a daily reference fix at ~16:00 CET; the 30-min poll ensures the rate and all
+  // USD-adjusted ETF return columns are updated the moment the new fix becomes available.
+  refreshFxRates();
+  setInterval(refreshFxRates, 30 * 60 * 1000); // 30-minute intraday refresh
 
   // Check for shared portfolio deep link
   checkAndApplySharedPortfolioUrl();
@@ -3640,7 +3758,7 @@ export function updateSidebarDataStatus(customDate) {
 
     const secondaryEl = badge.querySelector(".status-secondary, #sidebar-etf-count-status");
     if (secondaryEl) {
-        secondaryEl.textContent = `${count} ETFs · Updated: ${formattedDate}`;
+        secondaryEl.textContent = `JSE Universe · Updated: ${formattedDate}`;
     }
 }
 window.formatDataDate = formatDataDate;

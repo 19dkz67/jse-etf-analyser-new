@@ -129,7 +129,7 @@ console.log("===================================================================
 async function runPhase3Tests() {
     const { queryResearchCopilot } = await import("../js/modules/researchCopilot.js");
     const { METRIC_KNOWLEDGE_BASE } = await import("../js/modules/explainMetric.js");
-    const { generateDailyBriefing } = await import("../js/modules/dailyBriefing.js");
+    const { generateDailyBriefing, renderDailyBriefingWidget } = await import("../js/modules/dailyBriefing.js");
     const { 
         generatePortfolioReportData, 
         generateSingleEtfTearSheet 
@@ -221,6 +221,16 @@ async function runPhase3Tests() {
     assert(Array.isArray(briefing.topGainers), "Briefing includes top gainers array");
     assert(Array.isArray(briefing.topLosers), "Briefing includes top losers array");
     assert(briefing.activeTickerCount >= 0, "Calculates active constituent count");
+    assert(briefing.detailedPortfolio !== undefined, "Briefing includes detailedPortfolio object");
+    assert(Array.isArray(briefing.detailedPortfolio.holdings), "Detailed portfolio contains holdings look-through list");
+    assert(typeof briefing.detailedPortfolio.weightedYtdReturn === "number", "Calculates composite weighted YTD return");
+    assert(typeof briefing.detailedPortfolio.weightedYield === "number", "Calculates weighted dividend yield");
+    assert(typeof briefing.detailedPortfolio.weightedTer === "number", "Calculates weighted TER fee drag");
+    assert(typeof briefing.detailedPortfolio.effectiveConstituents === "number", "Calculates inverse HHI effective constituent count");
+    assert(briefing.detailedPortfolio.reg28 && typeof briefing.detailedPortfolio.reg28.isCompliant === "boolean", "Evaluates Regulation 28 statutory compliance");
+
+    const briefingHtml = renderDailyBriefingWidget();
+    assert(typeof briefingHtml === "string" && briefingHtml.includes("daily-briefing-card"), "Renders rich daily briefing widget HTML card");
 
     // ========================================================================
     // 4. INSTITUTIONAL PORTFOLIO REPORT & SINGLE-ETF TEAR SHEET (§30, §31, §34, §35)

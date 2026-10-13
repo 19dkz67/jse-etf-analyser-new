@@ -935,7 +935,7 @@ function attachOptimizerEventListeners() {
                 activeCandidateTickers = [...candidates];
                 saveOptimizerSessionState();
                 runOptimizationEngine();
-                optimizerToastMessage = `Loaded ${candidates.length} candidate ETFs from your Portfolio Builder!`;
+                optimizerToastMessage = "Loaded candidate ETFs from your Portfolio Builder!";
                 renderOptimizerView();
             } else {
                 alert("Your Portfolio Builder must contain at least 2 ETFs to load as candidate universe.");

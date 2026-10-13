@@ -183,11 +183,11 @@
 
                     <!-- SECTION 1: DISCOVER -->
                     <div class="nav-section-header">DISCOVER</div>
-                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
+                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse the JSE ETF universe">
                         <i data-lucide="search"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Explorer</span>
-                            <span class="nav-tab-sub">Browse and analyse 142+ JSE ETFs</span>
+                            <span class="nav-tab-sub">Browse and analyse the JSE ETF universe</span>
                         </span>
                     </a>
                     <a href="compare.html" class="nav-tab " data-tab="compare" data-tooltip="Compare ETFs — Compare funds side by side">
@@ -341,7 +341,7 @@
                         <span class="eod-dot" style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); display: inline-block;"></span>
                         <div class="status-text-group">
                             <span class="status-primary" style="font-weight: 700; color: #10b981; font-size: 11px; display: flex; align-items: center; gap: 4px;">Latest EOD Data</span>
-                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">141 ETFs (91 ETF + 50 AMETF) &middot; EOD: 04 Sep 2026</span>
+                            <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">JSE ETF Universe &middot; EOD: 04 Sep 2026</span>
                         </div>
                     </div>
                 </div>
@@ -650,6 +650,8 @@
                             <select id="sort-select">
                                 <option value="ticker-asc">Ticker (A-Z)</option>
                                 <option value="ticker-desc">Ticker (Z-A)</option>
+                                <option value="volume-desc">Daily Volume (High-Low)</option>
+                                <option value="volume-asc">Daily Volume (Low-High)</option>
                                 <option value="yield-desc">Dividend Yield (High-Low)</option>
                                 <option value="yield-asc">Dividend Yield (Low-High)</option>
                                 <option value="ter-asc">TER Fee (Low-High)</option>
@@ -694,9 +696,10 @@
                                 <table class="etf-registry-table">
                                     <thead>
                                         <tr>
-                                            <th data-sort-key="ticker" style="width: 6.5%;">Ticker<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th data-sort-key="name" style="width: 17%;">Fund Name & Issuer<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th style="width: 9%;">Asset Class</th>
+                                            <th data-sort-key="ticker" style="width: 6%;">Ticker<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                                            <th data-sort-key="name" style="width: 16%;">Fund Name & Issuer<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                                            <th style="width: 8.5%;">Asset Class</th>
+                                            <th data-sort-key="volume" style="width: 7.5%;" title="Average Daily Trading Volume &amp; ZAR Turnover">Daily Vol<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="ter" style="width: 4.5%;" title="Total Expense Ratio — annual cost of holding the fund">TER <span class="help-metric-badge" data-term-id="ter" title="Learn more about TER">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
                                             <th data-sort-key="yield" style="width: 4.5%;" title="Dividend Yield — annualised income distribution as % of NAV">Div Yield <span class="help-metric-badge" data-term-id="dividend-yield" title="Learn more about Dividend Yield">?</span><span class="sort-indicator" style="opacity: 0.3; margin-left: 2px;">↕</span></th>
                                             <th data-sort-key="r30" style="width: 5.5%;" class="col-optional" title="1-Month Price Return">1-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
@@ -704,8 +707,8 @@
                                             <th data-sort-key="r180" style="width: 5.5%;" class="col-optional" title="6-Month Price Return">6-Mo<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="rYtd" style="width: 5.5%;" class="col-optional" title="Year-to-Date Price Return">YTD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
                                             <th data-sort-key="r250" style="width: 5.5%;" class="col-optional" title="1-Year Price Return">1-Yr<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th data-sort-key="fxImpact" style="width: 21%; text-align: center;" class="col-optional" title="USD/ZAR Currency Impact — performance difference between ZAR and USD pricing">FX Impact / USD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
-                                            <th style="width: 6.5%; text-align: right; padding-right: 8px;">Risk</th>
+                                            <th data-sort-key="fxImpact" style="width: 14.5%; text-align: center;" class="col-optional" title="USD/ZAR Currency Impact — performance difference between ZAR and USD pricing">FX Impact / USD<span class="sort-indicator" style="opacity: 0.3; margin-left: 4px;">↕</span></th>
+                                            <th style="width: 6%; text-align: right; padding-right: 8px;">Risk</th>
                                         </tr>
                                     </thead>
                                     <tbody id="etf-table-body">
@@ -1583,10 +1586,10 @@
                         </div>
 
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" id="sens-usdzar-badges">
-                            <!-- Time Horizon Toggle (1Y vs 3Y FRED) -->
+                            <!-- Time Horizon Toggle (1Y vs 3Y) -->
                             <div style="display: flex; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);" id="macro-timeframe-group">
                                 <button type="button" class="macro-time-btn" id="btn-macro-1y" data-time="1Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">1Y Daily</button>
-                                <button type="button" class="macro-time-btn active" id="btn-macro-3y" data-time="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">3Y FRED Feed</button>
+                                <button type="button" class="macro-time-btn active" id="btn-macro-3y" data-time="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">3Y History</button>
                             </div>
                             <span class="badge" id="usdzar-spot-badge" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-weight: 700; font-size: 11px; padding: 4px 10px;">Level: Loading...</span>
                             <span class="badge" id="usdzar-change-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; color: #34d399; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3);">--</span>
@@ -1601,7 +1604,7 @@
                                 <i data-lucide="layers" style="width: 12px; height: 12px; color: var(--accent);"></i>
                                 Market Benchmarks &amp; Macro Indicators Hub
                             </span>
-                            <span style="font-size: 9.5px; color: var(--text-muted);">Switch indices &amp; toggle 1Y / 3Y FRED daily history</span>
+                            <span style="font-size: 9.5px; color: var(--text-muted);">Switch indices &amp; toggle 1Y / 3Y daily history</span>
                         </div>
 
                         <!-- Selector Pills Grid -->
@@ -1627,6 +1630,10 @@
                             <button type="button" class="macro-toggle-btn" id="btn-macro-eurzar" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
                                 <i data-lucide="euro" style="width: 13px; height: 13px;"></i>
                                 EUR / ZAR
+                            </button>
+                            <button type="button" class="macro-toggle-btn" id="btn-macro-eurusd" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+                                <i data-lucide="circle-dollar-sign" style="width: 13px; height: 13px;"></i>
+                                EUR / USD
                             </button>
                             <!-- Commodities -->
                             <button type="button" class="macro-toggle-btn" id="btn-macro-gold" style="padding: 7px 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;">
@@ -2022,7 +2029,7 @@
                                         <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Generate Similarity Report
                                     </button>
                                     <a href="/overlap_report.pdf" target="_blank" class="ai-download-btn universe-pdf-btn" id="portfolio-full-overlap-pdf-btn" title="Open / Download the Full 36-ETF Overlap & Correlation Network PDF Report" style="text-decoration: none;">
-                                        <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF (36 ETFs)
+                                        <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF
                                     </a>
                                     <button type="button" class="ai-download-btn hide" id="portfolio-ai-download-btn" title="Export complete multi-page PDF dossier">
                                         <i data-lucide="download" style="width: 13px; height: 13px;"></i> Download PDF Dossier
@@ -2128,7 +2135,7 @@
                             <div style="display:flex; flex-direction:column; gap:10px;">
                                 <div style="display:flex; gap:10px; align-items:flex-start;">
                                     <div style="width:22px; height:22px; border-radius:50%; background:rgba(124,58,237,0.25); border:1px solid rgba(168,85,247,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#a855f7;">1</div>
-                                    <div><p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;"><strong style="color:var(--text-primary);">ML Pre-Screening</strong> — All 142 JSE ETFs are ranked on multi-horizon returns, Sharpe ratios, TER fees, yields, and interest cycle sensitivity.</p></div>
+                                    <div><p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;"><strong style="color:var(--text-primary);">ML Pre-Screening</strong> — All listed JSE ETFs are ranked on multi-horizon returns, Sharpe ratios, TER fees, yields, and interest cycle sensitivity.</p></div>
                                 </div>
                                 <div style="display:flex; gap:10px; align-items:flex-start;">
                                     <div style="width:22px; height:22px; border-radius:50%; background:rgba(124,58,237,0.25); border:1px solid rgba(168,85,247,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#a855f7;">2</div>
@@ -3010,7 +3017,7 @@
                                     <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Detailed AI Report (Gemini 3.6)
                                 </button>
                                 <a href="/overlap_report.pdf" target="_blank" class="ai-download-btn universe-pdf-btn" id="optimizer-full-overlap-pdf-btn" title="Open / Download the Full 36-ETF Overlap & Correlation Network PDF Report" style="text-decoration: none;">
-                                    <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF (36 ETFs)
+                                    <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Full Universe PDF
                                 </a>
                                 <button type="button" class="ai-download-btn hide" id="optimizer-download-simplified-btn" title="Download Simplified Overlap PDF">
                                     <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Download Report
