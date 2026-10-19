@@ -193,3 +193,232 @@ function computeAverageCorrelation(corrMatrix, n) {
     }
     return count > 0 ? (sum / count) : 1.0;
 }
+
+/**
+ * Computes Spearman Rank Correlation Matrix (Spec §9.2)
+ * Robust non-parametric correlation measuring monotonic relationships.
+ * @param {Object} inputs
+ * @param {number[][]} inputs.returnSeries - Array of N return series: [returns_1, ..., returns_N]
+ * @param {string[]} [inputs.tickers] - Array of N tickers
+ * @returns {Object} Standardized Quant Result
+ */
+export function runSpearmanCorrelation(inputs) {
+    const series = inputs?.returnSeries;
+    const tickers = inputs?.tickers || [];
+
+    if (!Array.isArray(series) || series.length === 0 || !Array.isArray(series[0]) || series[0].length < 2) {
+        return createQuantResult({
+            modelId: "cov.spearman",
+            status: MODEL_STATUS.INSUFFICIENT_DATA,
+            warnings: ["At least 1 asset with >= 2 return observations required to compute Spearman correlation"]
+        });
+    }
+
+    const n = series.length;
+    const t = series[0].length;
+
+    // Check synchronized lengths
+    for (let i = 1; i < n; i++) {
+        if (series[i].length !== t) {
+            return createQuantResult({
+                modelId: "cov.spearman",
+                status: MODEL_STATUS.ERROR,
+                warnings: [`Asset return series lengths are not synchronized (${series[i].length} vs ${t})`]
+            });
+        }
+    }
+
+    // Convert each return series to fractional rank vector
+    const ranks = series.map(s => rankArray(s));
+
+    // Compute Pearson correlation on ranks
+    const rankMeans = ranks.map(r => r.reduce((a, b) => a + b, 0) / t);
+    const corrMatrix = Array.from({ length: n }, () => new Array(n).fill(0));
+
+    for (let i = 0; i < n; i++) {
+        for (let j = i; j < n; j++) {
+            if (i === j) {
+                corrMatrix[i][j] = 1.0;
+                continue;
+            }
+            let num = 0;
+            let denomI = 0;
+            let denomJ = 0;
+            const rI = ranks[i];
+            const rJ = ranks[j];
+            const mI = rankMeans[i];
+            const mJ = rankMeans[j];
+
+            for (let k = 0; k < t; k++) {
+                const diffI = rI[k] - mI;
+                const diffJ = rJ[k] - mJ;
+                num += diffI * diffJ;
+                denomI += diffI * diffI;
+                denomJ += diffJ * diffJ;
+            }
+
+            const denom = Math.sqrt(denomI * denomJ);
+            const r = denom > 0 ? (num / denom) : 0;
+            corrMatrix[i][j] = Number(r.toFixed(4));
+            corrMatrix[j][i] = Number(r.toFixed(4));
+        }
+    }
+
+    const avgCorr = computeAverageCorrelation(corrMatrix, n);
+
+    return createQuantResult({
+        modelId: "cov.spearman",
+        inputs: { assetCount: n, observationCount: t },
+        outputs: {
+            corrMatrix,
+            tickers: tickers.length === n ? tickers : Array.from({ length: n }, (_, i) => `Asset_${i + 1}`)
+        },
+        metrics: {
+            averageRankCorrelation: Number(avgCorr.toFixed(4)),
+            isNonLinearRobust: true
+        },
+        assumptions: {
+            rankingMethod: "Fractional average ranks for tied observations",
+            monotonicity: "Evaluates monotonic relationships independent of bivariate normality"
+        },
+        methodology: "Spearman rank correlation r_s = cov(rg_X, rg_Y) / (sigma_rg_X * sigma_rg_Y)."
+    });
+}
+
+/**
+ * Computes Exponentially Weighted Moving Average (EWMA) Covariance Matrix (Spec §10.3)
+ * Gives greater weight to recent observations using decay factor lambda (RiskMetrics convention: 0.94).
+ * @param {Object} inputs
+ * @param {number[][]} inputs.returnSeries - Array of N return series
+ * @param {string[]} [inputs.tickers] - Array of N tickers
+ * @param {number} [inputs.decayFactor=0.94] - Lambda decay parameter in (0, 1)
+ * @param {number} [inputs.tradingDays=250] - Annualization factor
+ * @returns {Object} Standardized Quant Result
+ */
+export function runEwmaCovariance(inputs) {
+    const series = inputs?.returnSeries;
+    const tickers = inputs?.tickers || [];
+    const lambda = Math.max(0.5, Math.min(0.999, inputs?.decayFactor || 0.94));
+    const tradingDays = inputs?.tradingDays || 250;
+
+    if (!Array.isArray(series) || series.length === 0 || !Array.isArray(series[0]) || series[0].length < 2) {
+        return createQuantResult({
+            modelId: "cov.ewma",
+            status: MODEL_STATUS.INSUFFICIENT_DATA,
+            warnings: ["At least 1 asset with >= 2 observations required for EWMA covariance"]
+        });
+    }
+
+    const n = series.length;
+    const t = series[0].length;
+
+    for (let i = 1; i < n; i++) {
+        if (series[i].length !== t) {
+            return createQuantResult({
+                modelId: "cov.ewma",
+                status: MODEL_STATUS.ERROR,
+                warnings: [`Asset return series lengths are not synchronized (${series[i].length} vs ${t})`]
+            });
+        }
+    }
+
+    // Exponential weights: w_k = lambda^(t - 1 - k)
+    const rawWeights = new Array(t);
+    let weightSum = 0;
+    for (let k = 0; k < t; k++) {
+        const w = Math.pow(lambda, t - 1 - k);
+        rawWeights[k] = w;
+        weightSum += w;
+    }
+    const weights = rawWeights.map(w => w / weightSum);
+
+    // Weighted means
+    const weightedMeans = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) {
+        for (let k = 0; k < t; k++) {
+            weightedMeans[i] += weights[k] * series[i][k];
+        }
+    }
+
+    // EWMA Covariance and Correlation
+    const covMatrix = Array.from({ length: n }, () => new Array(n).fill(0));
+    const corrMatrix = Array.from({ length: n }, () => new Array(n).fill(0));
+    const volatilities = new Array(n);
+
+    for (let i = 0; i < n; i++) {
+        for (let j = i; j < n; j++) {
+            let cov = 0;
+            const rI = series[i];
+            const rJ = series[j];
+            const mI = weightedMeans[i];
+            const mJ = weightedMeans[j];
+
+            for (let k = 0; k < t; k++) {
+                cov += weights[k] * (rI[k] - mI) * (rJ[k] - mJ);
+            }
+
+            const annualizedCov = cov * tradingDays;
+            covMatrix[i][j] = Number(annualizedCov.toFixed(6));
+            covMatrix[j][i] = Number(annualizedCov.toFixed(6));
+        }
+        volatilities[i] = Number(Math.sqrt(Math.max(0, covMatrix[i][i])).toFixed(4));
+    }
+
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+            if (i === j) {
+                corrMatrix[i][j] = 1.0;
+            } else {
+                const denom = volatilities[i] * volatilities[j];
+                corrMatrix[i][j] = denom > 0 ? Number((covMatrix[i][j] / denom).toFixed(4)) : 0;
+            }
+        }
+    }
+
+    const halfLifeDays = Number((-Math.log(2) / Math.log(lambda)).toFixed(1));
+    const isPsd = isPositiveSemiDefinite(covMatrix);
+
+    return createQuantResult({
+        modelId: "cov.ewma",
+        inputs: { assetCount: n, observationCount: t, decayFactor: lambda, annualizationFactor: tradingDays },
+        outputs: {
+            covMatrix,
+            corrMatrix,
+            volatilities,
+            decayFactor: lambda,
+            halfLifeDays,
+            tickers: tickers.length === n ? tickers : Array.from({ length: n }, (_, i) => `Asset_${i + 1}`)
+        },
+        metrics: {
+            isPositiveSemiDefinite: isPsd,
+            halfLifeDays,
+            averageCorrelation: Number(computeAverageCorrelation(corrMatrix, n).toFixed(4))
+        },
+        assumptions: {
+            decayFactor: `RiskMetrics lambda = ${lambda}`,
+            halfLife: `${halfLifeDays} trading days`,
+            annualization: `${tradingDays} JSE trading days`
+        },
+        methodology: "Exponentially Weighted Moving Average (EWMA) covariance: S_ij = sum w_k (r_ik - mu_i)(r_jk - mu_j) * 250 with w_k = lambda^(T-1-k)."
+    });
+}
+
+function rankArray(arr) {
+    const indexed = arr.map((val, idx) => ({ val, idx }));
+    indexed.sort((a, b) => a.val - b.val);
+    const ranks = new Array(arr.length);
+    let i = 0;
+    while (i < indexed.length) {
+        let j = i;
+        while (j + 1 < indexed.length && indexed[j + 1].val === indexed[i].val) {
+            j++;
+        }
+        const avgRank = (i + 1 + j + 1) / 2;
+        for (let k = i; k <= j; k++) {
+            ranks[indexed[k].idx] = avgRank;
+        }
+        i = j + 1;
+    }
+    return ranks;
+}
+

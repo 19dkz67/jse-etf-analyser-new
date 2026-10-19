@@ -195,3 +195,48 @@ export function runJensenAlpha(inputs) {
         methodology: "Jensen's Alpha = R_p - [R_f + beta * (R_b - R_f)]"
     });
 }
+
+/**
+ * Sterling Ratio: (R_p - R_f) / (|MaxDrawdown| - threshold) (Spec §6.4)
+ */
+export function runSterling(inputs) {
+    const { annualReturn, maxDrawdown, riskFreeRate = 0.075, threshold = 0.10 } = inputs || {};
+    const absMdd = Math.abs(maxDrawdown || 0);
+    const denominator = Math.max(0.01, absMdd - threshold);
+    const excessReturn = (annualReturn || 0) - riskFreeRate;
+    const sterling = excessReturn / denominator;
+
+    return createQuantResult({
+        modelId: "ratio.sterling",
+        inputs: { annualReturn, maxDrawdown: absMdd, riskFreeRate, threshold },
+        outputs: { sterling, excessReturn, effectiveDenominator: denominator },
+        methodology: "Sterling Ratio = (R_p - R_f) / (|Max Drawdown| - 10% threshold)",
+        assumptions: { drawdownThreshold: threshold }
+    });
+}
+
+/**
+ * Burke Ratio: (R_p - R_f) / sqrt(sum(DD_t^2) / N) (Spec §6.5)
+ */
+export function runBurke(inputs) {
+    const { annualReturn, ulcerIndex, riskFreeRate = 0.075 } = inputs || {};
+    const ui = Number(ulcerIndex || 0);
+    if (ui <= 0) {
+        return createQuantResult({
+            modelId: "ratio.burke",
+            status: MODEL_STATUS.INSUFFICIENT_DATA,
+            warnings: ["Ulcer Index must be positive to compute Burke Ratio"]
+        });
+    }
+    const excessReturn = (annualReturn || 0) - riskFreeRate;
+    const burke = excessReturn / ui;
+
+    return createQuantResult({
+        modelId: "ratio.burke",
+        inputs: { annualReturn, ulcerIndex: ui, riskFreeRate },
+        outputs: { burke, excessReturn },
+        methodology: "Burke Ratio = (R_p - R_f) / sqrt(1/N * sum(DD_t^2)) = Excess Return / Ulcer Index",
+        assumptions: { riskFreeRate }
+    });
+}
+

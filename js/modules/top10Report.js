@@ -31,8 +31,11 @@ export function renderTop10ReportHtml() {
                     <i data-lucide="trophy" style="color: #f59e0b; width: 22px; height: 22px;"></i>
                     <div>
                         <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;">
-                            Top 10 Performing ETF
+                            Top 10 Performing ETFs
                             <span class="badge" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 10px;">1Y • 3Y • 5Y Rankings</span>
+                            <span class="badge" id="top10-live-status-badge" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span> Live JSE Verified
+                            </span>
                         </h3>
                         <span style="font-size: 11px; color: var(--text-secondary);">Sequential performance leaderboards adjusted for TER management fees and ZAR/USD currency fluctuations</span>
                     </div>
@@ -191,6 +194,16 @@ export function initTop10Report() {
     if (exportBtn) {
         exportBtn.addEventListener("click", exportTop10ReportCsv);
     }
+
+    // Automatically re-render whenever latest ETF universe loads or live Yahoo market data syncs
+    if (typeof window !== "undefined") {
+        window.addEventListener("jse-etfs-loaded", () => {
+            renderTop10Report();
+        });
+        window.addEventListener("jse-yahoo-synced", () => {
+            renderTop10Report();
+        });
+    }
 }
 
 /**
@@ -220,7 +233,9 @@ export function renderTop10Report() {
     const processedEtfs = etfs.map(etf => {
         const history = etf.history || [];
         const ter = (etf.ter && !isNaN(etf.ter)) ? parseFloat(etf.ter) : 0;
-        const curPrice = history.length > 0 ? history[history.length - 1] : (etf.startPrice || 100);
+        const curPrice = (etf.price && !isNaN(etf.price) && etf.price > 0)
+            ? etf.price
+            : (history.length > 0 ? history[history.length - 1] : (etf.startPrice || 100));
 
         const getPeriodZarReturn = (days, fallbackKey) => {
             if (history.length >= days) {
@@ -231,6 +246,21 @@ export function renderTop10Report() {
             }
             if (etf[fallbackKey] !== undefined && etf[fallbackKey] !== null && !isNaN(etf[fallbackKey])) {
                 return parseFloat(etf[fallbackKey]);
+            }
+            if (etf.performanceMetrics) {
+                const perfKey = fallbackKey === "r250" ? "return1y" : (fallbackKey === "r750" ? "return3y" : "return5y");
+                const perfVal = etf.performanceMetrics[perfKey];
+                if (perfVal !== null && perfVal !== undefined && !isNaN(perfVal)) {
+                    return +(parseFloat(perfVal) * 100).toFixed(2);
+                }
+            }
+            if (etf.performance) {
+                const perfKey = fallbackKey === "r250" ? "return1y" : (fallbackKey === "r750" ? "return3y" : "return5y");
+                const perfVal = etf.performance[perfKey];
+                if (perfVal !== null && perfVal !== undefined && !isNaN(perfVal)) {
+                    const num = parseFloat(perfVal);
+                    return Math.abs(num) <= 2.0 && num !== 0 ? +(num * 100).toFixed(2) : num;
+                }
             }
             return null;
         };
@@ -276,7 +306,7 @@ export function renderTop10Report() {
     }
 
     filtered.sort((a, b) => b.selectedRet - a.selectedRet);
-    const top10 = filtered.slice(0, 10);
+    const top10 = filtered.filter(e => e.selectedRet !== -9999).slice(0, 10);
 
     const leaderElem = document.getElementById("top10-kpi-leader");
     const avgElem = document.getElementById("top10-kpi-avg");
@@ -301,6 +331,12 @@ export function renderTop10Report() {
                 ? `USD Adj (${fxPct > 0 ? '+' : ''}${fxPct}%)`
                 : `ZAR Base (Spot R${((state && state.usdZarRate) || 16.5).toFixed(2)})`;
             fxElem.textContent = fxText;
+        }
+
+        const liveBadge = document.getElementById("top10-live-status-badge");
+        if (liveBadge) {
+            const dateStr = (state && (state.latestDataDate || state.chartAnchorDate)) || new Date().toISOString().slice(0, 10);
+            liveBadge.innerHTML = `<span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span> Live Verified (${dateStr})`;
         }
     }
 

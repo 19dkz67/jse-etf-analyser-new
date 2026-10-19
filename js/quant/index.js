@@ -34,22 +34,49 @@ import {
     runTreynor,
     runInformationRatio,
     runOmega,
-    runJensenAlpha
+    runJensenAlpha,
+    runSterling,
+    runBurke
 } from "./models/ratios/ratios.js";
+
+import { runWinLoss } from "./models/performance/winLoss.js";
+import { runRollingCagr } from "./models/performance/rollingCagr.js";
+import { runTailRisk } from "./models/risk/tailRisk.js";
+import { runOverlap } from "./models/portfolio/overlapModel.js";
+import { runLookthrough } from "./models/portfolio/lookthroughModel.js";
+import { runMonteCarlo } from "./models/simulation/monteCarloModel.js";
+import { runStressScenario } from "./models/stress/stressModel.js";
+import { runDrift } from "./models/rebalancing/driftModel.js";
+import { runCostAnalytics } from "./models/costs/costModel.js";
+import { runModelDisagreement } from "./models/meta/disagreementModel.js";
 
 import { runConcentration } from "./models/portfolio/concentration.js";
 import { runRiskContribution } from "./models/portfolio/riskContribution.js";
-import { runSampleCovariance, runShrinkageCovariance } from "./models/covariance/covariance.js";
+import {
+    runSampleCovariance,
+    runShrinkageCovariance,
+    runSpearmanCorrelation,
+    runEwmaCovariance
+} from "./models/covariance/covariance.js";
 import {
     runMinVarianceOptimizer,
     runMaxSharpeOptimizer,
     runRiskParityOptimizer,
     runMaxDiversificationOptimizer
 } from "./models/optimization/optimizers.js";
+import { runBlackLitterman } from "./models/optimization/blackLittermanModel.js";
 import { runHierarchicalRiskParityOptimizer, runCvarOptimizer } from "./models/optimization/hrp.js";
 import { evaluateRegimePerformance, evaluateAllRegimes } from "./models/regime/regimeAnalysis.js";
 import { calculatePortfolioFactorExposures, calculateEtfFactorExposures } from "./models/factors/factorAnalysis.js";
+import { runPCA } from "./models/factors/pcaModel.js";
 import { calculatePortfolioAttribution } from "./models/attribution/portfolioAttribution.js";
+import { runGarch } from "./models/research/garchModel.js";
+import { runHmm } from "./models/research/hmmModel.js";
+import { runSequenceRisk } from "./models/simulation/sequenceRiskModel.js";
+import { runFxHedgingAnalytics } from "./models/risk/fxHedgingModel.js";
+import { runFactorCrowding } from "./models/factors/factorCrowdingModel.js";
+import * as quantExport from "./core/export.js";
+
 
 
 // ============================================================================
@@ -122,6 +149,34 @@ quantRegistry.registerModel({
     dependencies: []
 }, runExcessReturn);
 
+quantRegistry.registerModel({
+    modelId: "perf.win_loss",
+    name: "Win/Loss Analytics & Payoff Ratio",
+    category: "performance",
+    tier: MODEL_TIER.MVP,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Evaluates win/loss rates, average gains vs losses, expectancy payoff ratio, and streaks.",
+    requiredInputs: ["returns"],
+    outputMetrics: ["winRate", "lossRate", "averageGain", "averageLoss", "gainLossRatio", "payoffRatio", "profitFactor"],
+    methodology: "Calculates proportion of positive vs negative periods, average gain / loss magnitude, and expectancy payoff ratio.",
+    dependencies: []
+}, runWinLoss);
+
+quantRegistry.registerModel({
+    modelId: "perf.rolling_cagr",
+    name: "Rolling CAGR Consistency",
+    category: "performance",
+    tier: MODEL_TIER.MVP,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Computes rolling multi-year annualized growth rates to eliminate point-in-time endpoint bias.",
+    requiredInputs: ["prices"],
+    optionalInputs: ["window", "annualizationFactor"],
+    outputMetrics: ["averageRollingCagr", "medianRollingCagr", "bestRollingCagr", "worstRollingCagr", "pctPositive"],
+    methodology: "Rolling CAGR = (V_t / V_{t - window})^(250 / window) - 1 across overlapping observation windows.",
+    dependencies: []
+}, runRollingCagr);
+
+
 // ============================================================================
 // 2. REGISTER RISK MODELS
 // ============================================================================
@@ -193,6 +248,20 @@ quantRegistry.registerModel({
     methodology: "CVaR = E[-R | R <= -VaR_alpha].",
     dependencies: ["risk.var"]
 }, runCVaR);
+
+quantRegistry.registerModel({
+    modelId: "risk.tail_risk",
+    name: "Tail Risk & Higher Moments (Skew/Kurtosis)",
+    category: "risk",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Evaluates empirical 1%, 5%, 10% tail percentiles, average tail loss, Fisher-Pearson skewness, and excess kurtosis.",
+    requiredInputs: ["returns"],
+    outputMetrics: ["worst1Pct", "worst5Pct", "worst10Pct", "averageTailLoss", "skewness", "excessKurtosis"],
+    methodology: "Calculates empirical lower tail percentiles, conditional tail expectation, sample skewness, and excess kurtosis.",
+    dependencies: ["risk.volatility"]
+}, runTailRisk);
+
 
 // ============================================================================
 // 3. REGISTER RATIOS
@@ -293,6 +362,35 @@ quantRegistry.registerModel({
     dependencies: []
 }, runJensenAlpha);
 
+quantRegistry.registerModel({
+    modelId: "ratio.sterling",
+    name: "Sterling Ratio",
+    category: "ratios",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Excess return relative to average/maximum drawdown minus 10% threshold.",
+    requiredInputs: ["annualReturn", "maxDrawdown"],
+    optionalInputs: ["riskFreeRate", "threshold"],
+    outputMetrics: ["sterling", "excessReturn"],
+    methodology: "Sterling Ratio = (R_p - R_f) / (|Max Drawdown| - 10%).",
+    dependencies: ["risk.max_drawdown"]
+}, runSterling);
+
+quantRegistry.registerModel({
+    modelId: "ratio.burke",
+    name: "Burke Ratio",
+    category: "ratios",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Excess return divided by the quadratic Ulcer Index downside drawdown severity.",
+    requiredInputs: ["annualReturn", "ulcerIndex"],
+    optionalInputs: ["riskFreeRate"],
+    outputMetrics: ["burke", "excessReturn"],
+    methodology: "Burke = (R_p - R_f) / sqrt(1/N * sum(DD_t^2)).",
+    dependencies: ["risk.ulcer_index"]
+}, runBurke);
+
+
 // ============================================================================
 // 4. REGISTER PORTFOLIO CONCENTRATION & RISK DECOMPOSITION
 // ============================================================================
@@ -324,6 +422,33 @@ quantRegistry.registerModel({
     dependencies: ["cov.sample"]
 }, runRiskContribution);
 
+quantRegistry.registerModel({
+    modelId: "port.overlap",
+    name: "ETF Holdings Overlap & Duplication Engine",
+    category: "portfolio",
+    tier: MODEL_TIER.MVP,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Weight intersection holdings overlap Overlap(A, B) = sum_i min(w_Ai, w_Bi) and duplicated holdings.",
+    requiredInputs: ["holdingsA", "holdingsB"],
+    outputMetrics: ["overlapPercentage", "duplicatedConstituentsCount", "largestDuplicatedExposure", "topDuplicatedHoldings"],
+    methodology: "Weight Intersection Overlap: Overlap(A, B) = sum_i min(w_Ai, w_Bi) across look-through constituents.",
+    dependencies: []
+}, runOverlap);
+
+quantRegistry.registerModel({
+    modelId: "port.lookthrough",
+    name: "Look-Through Exposure Aggregation Model",
+    category: "portfolio",
+    tier: MODEL_TIER.MVP,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Aggregates constituent company weights through multiple ETFs down to underlying single-stock exposures.",
+    requiredInputs: ["etfWeights", "etfConstituents"],
+    outputMetrics: ["uniqueSecuritiesCount", "top10LookthroughHoldings", "top10WeightSum", "lookthroughHhi", "effectiveNumberSecurities"],
+    methodology: "Effective Exposure(Security_k) = sum_j [w(ETF_j) * w(Security_k in ETF_j)].",
+    dependencies: []
+}, runLookthrough);
+
+
 // ============================================================================
 // 5. REGISTER COVARIANCE & CORRELATION
 // ============================================================================
@@ -354,6 +479,34 @@ quantRegistry.registerModel({
     methodology: "Sigma_shrunk = delta * F + (1 - delta) * S.",
     dependencies: ["cov.sample"]
 }, runShrinkageCovariance);
+
+quantRegistry.registerModel({
+    modelId: "cov.spearman",
+    name: "Spearman Rank Correlation Matrix",
+    category: "covariance",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Non-parametric monotonic rank correlation matrix, robust against outliers and non-linear dependencies (Spec §9.2).",
+    requiredInputs: ["returnSeries"],
+    optionalInputs: ["tickers"],
+    outputMetrics: ["corrMatrix", "averageRankCorrelation"],
+    methodology: "Pearson correlation on fractional rank vectors: r_s = cov(rg_X, rg_Y) / (sigma_rg_X * sigma_rg_Y).",
+    dependencies: []
+}, runSpearmanCorrelation);
+
+quantRegistry.registerModel({
+    modelId: "cov.ewma",
+    name: "EWMA Exponentially Weighted Covariance",
+    category: "covariance",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Exponentially weighted moving average covariance giving higher importance to recent market volatility shocks (Spec §10.3).",
+    requiredInputs: ["returnSeries"],
+    optionalInputs: ["tickers", "decayFactor", "tradingDays"],
+    outputMetrics: ["covMatrix", "corrMatrix", "volatilities", "halfLifeDays"],
+    methodology: "S_ij = sum w_k (r_ik - mu_i)(r_jk - mu_j) * 250 with exponential decay w_k = lambda^(T-1-k) (RiskMetrics lambda=0.94).",
+    dependencies: []
+}, runEwmaCovariance);
 
 // ============================================================================
 // 6. REGISTER OPTIMIZATION SOLVERS
@@ -414,19 +567,19 @@ quantRegistry.registerModel({
     dependencies: ["cov.sample"]
 }, runMaxDiversificationOptimizer);
 
-// ============================================================================
-// 7. REGISTER PHASE 3 & ADVANCED SPECIFICATION ENTRIES (CATALOG ONLY)
-// ============================================================================
 quantRegistry.registerModel({
     modelId: "opt.black_litterman",
-    name: "Black-Litterman Asset Allocation",
+    name: "Black-Litterman Asset Allocation Solver",
     category: "optimization",
     tier: MODEL_TIER.PHASE_3,
-    status: MODEL_LIFECYCLE.EXPERIMENTAL,
-    description: "Bayesian combination of market equilibrium expected returns with investor views and confidence intervals.",
-    requiredInputs: ["marketEquilibriumReturns", "covMatrix", "views", "viewConfidences"],
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Bayesian combination of CAPM equilibrium returns with subjective investor views and confidence scaling (Spec §30).",
+    requiredInputs: ["covMatrix", "marketWeights"],
+    optionalInputs: ["views", "riskAversion", "tau", "constraints", "tickers"],
+    outputMetrics: ["posteriorReturns", "posteriorWeights", "priorReturns", "marketWeights", "activeTilts", "portfolioReturn", "portfolioVolatility"],
+    methodology: "E[R] = [(tau*Sigma)^-1 + P^T*Omega^-1*P]^-1 * [(tau*Sigma)^-1*Pi + P^T*Omega^-1*Q] and optimal Bayesian weights.",
     dependencies: ["cov.sample"]
-});
+}, runBlackLitterman);
 
 quantRegistry.registerModel({
     modelId: "opt.hrp",
@@ -473,6 +626,21 @@ quantRegistry.registerModel({
 }, calculatePortfolioFactorExposures);
 
 quantRegistry.registerModel({
+    modelId: "factor.pca",
+    name: "Principal Component Analysis & Effective Dimensionality",
+    category: "factors",
+    tier: MODEL_TIER.PHASE_3,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Spectral decomposition of asset return covariance into orthogonal risk drivers and effective dimensionality N_eff (Spec §64-66).",
+    requiredInputs: ["corrMatrix"],
+    optionalInputs: ["covMatrix", "tickers"],
+    outputMetrics: ["effectiveDimensions", "totalVariance", "conditionNumber", "dominantRiskShare", "components"],
+    methodology: "Spectral decomposition via Jacobi rotations: N_eff = (sum lambda_i)^2 / sum(lambda_i^2).",
+    dependencies: ["cov.sample"]
+}, runPCA);
+
+
+quantRegistry.registerModel({
     modelId: "attr.brinson",
     name: "Portfolio Return & Risk Attribution",
     category: "attribution",
@@ -483,43 +651,178 @@ quantRegistry.registerModel({
     dependencies: ["perf.total_return", "risk.volatility"]
 }, calculatePortfolioAttribution);
 
+quantRegistry.registerModel({
+    modelId: "sim.monte_carlo",
+    name: "Monte Carlo Wealth & Goal Simulator",
+    category: "simulation",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Multi-trial parametric Geometric Brownian Motion (GBM) simulation with percentile fan curves and goal achievement odds.",
+    requiredInputs: [],
+    optionalInputs: ["initialCapital", "monthlyContribution", "years", "annualReturn", "annualVolatility", "targetGoal", "numSimulations"],
+    outputMetrics: ["medianOutcome", "percentile10", "percentile25", "percentile75", "percentile90", "probabilityOfGoalSuccess", "probabilityOfCapitalPreservation"],
+    methodology: "Parametric Geometric Brownian Motion (GBM) with deterministic Box-Muller normal sampling and monthly DCA contributions.",
+    dependencies: []
+}, runMonteCarlo);
+
+quantRegistry.registerModel({
+    modelId: "stress.scenarios",
+    name: "Macroeconomic Stress Testing Engine",
+    category: "stress",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Factor-shock stress testing under 6 historical/hypothetical macro regimes (SA crash, Global crash, ZAR drop, ZAR rally, Rate hike, Commodity slump).",
+    requiredInputs: ["allocations"],
+    optionalInputs: ["scenarioId", "etfCatalog"],
+    outputMetrics: ["scenarioName", "portfolioImpactPercentage", "estimatedPortfolioDrawdown", "assetBreakdown"],
+    methodology: "Factor-shock stress testing mapping portfolio constituents to macroeconomic asset class shock vectors.",
+    dependencies: []
+}, runStressScenario);
+
+quantRegistry.registerModel({
+    modelId: "rebalance.drift",
+    name: "Portfolio Drift & Rebalance Engine",
+    category: "rebalancing",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Evaluates constituent weight drift against target allocations and computes required two-way turnover.",
+    requiredInputs: ["targetWeights", "currentWeights"],
+    optionalInputs: ["threshold"],
+    outputMetrics: ["maxDrift", "maxDriftTicker", "totalAbsDrift", "turnoverPct", "rebalanceRequired"],
+    methodology: "Constituent weight drift D_i = w_{current, i} - w_{target, i} and two-way turnover = 0.5 * sum(|D_i|).",
+    dependencies: []
+}, runDrift);
+
+quantRegistry.registerModel({
+    modelId: "cost.analytics",
+    name: "ETF Cost Analytics & Fee Drag Engine",
+    category: "costs",
+    tier: MODEL_TIER.MVP,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Calculates weighted Total Expense Ratio (TER), annual Rand drag, and multi-year cumulative lost compounding returns.",
+    requiredInputs: ["allocations", "etfs"],
+    optionalInputs: ["investmentAmount", "horizonYears", "grossReturn"],
+    outputMetrics: ["weightedTerPercentage", "annualFeeDragRands", "netEstimatedReturn", "cumulativeFeeDragRands"],
+    methodology: "Weighted TER calculation and multi-year compounded cost drag: V_gross(T) - V_net(T).",
+    dependencies: []
+}, runCostAnalytics);
+
+quantRegistry.registerModel({
+    modelId: "meta.disagreement",
+    name: "Optimization Model Disagreement Engine",
+    category: "meta",
+    tier: MODEL_TIER.PHASE_3,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Cross-model allocation dispersion analysis: evaluates min-max spreads, divergence index, and consensus weights without black-box bias.",
+    requiredInputs: ["modelAllocations"],
+    outputMetrics: ["divergenceIndex", "modelsCompared", "assetAnalysis", "consensusPortfolio"],
+    methodology: "Cross-model allocation dispersion analysis evaluating min-max spreads, pairwise Euclidean distance, and variance across solver specifications (Spec §86).",
+    dependencies: []
+}, runModelDisagreement);
+
+
 
 quantRegistry.registerModel({
     modelId: "research.garch",
     name: "GARCH(1,1) Volatility Forecasting",
     category: "forecasting",
-    tier: MODEL_TIER.ADVANCED,
-    status: MODEL_LIFECYCLE.RESEARCH,
-    description: "Generalized autoregressive conditional heteroskedasticity modeling time-varying volatility clustering.",
+    tier: MODEL_TIER.RESEARCH,
+    status: MODEL_LIFECYCLE.EXPERIMENTAL,
+    description: "Generalized autoregressive conditional heteroskedasticity modeling time-varying volatility clustering and multi-step forward volatility term structures.",
     requiredInputs: ["returns"],
+    optionalInputs: ["annualizationFactor", "forecastHorizon"],
+    outputMetrics: ["currentConditionalVolAnnualized", "longRunVolAnnualized", "parameters", "shockHalfLifeTradingDays", "termStructureForecast"],
+    methodology: "GARCH(1,1) quasi-maximum likelihood estimation: sigma_t^2 = omega + alpha * eps_{t-1}^2 + beta * sigma_{t-1}^2.",
     dependencies: ["risk.volatility"]
-});
+}, runGarch);
 
 quantRegistry.registerModel({
     modelId: "research.hmm",
     name: "Hidden Markov Model Regime Detection",
     category: "regimes",
-    tier: MODEL_TIER.ADVANCED,
-    status: MODEL_LIFECYCLE.RESEARCH,
-    description: "Latent state market regime identification (Bull, Bear, Crisis, High-Vol) with transition matrix.",
-    requiredInputs: ["returns", "volatility"],
+    tier: MODEL_TIER.RESEARCH,
+    status: MODEL_LIFECYCLE.EXPERIMENTAL,
+    description: "2-state Gaussian Hidden Markov Model estimating latent market regimes (Calm/Low-Vol vs Turbulent/High-Vol) with transition matrix and expected durations.",
+    requiredInputs: ["returns"],
+    optionalInputs: ["maxIterations", "tolerance", "annualizationFactor"],
+    outputMetrics: ["currentRegime", "currentProbabilities", "transitionMatrix", "expectedDurationTradingDays", "regimeParameters"],
+    methodology: "2-State Gaussian Hidden Markov Model with Baum-Welch Forward-Backward algorithm, state transition probabilities, and expected regime persistence duration.",
     dependencies: ["risk.volatility"]
-});
+}, runHmm);
+
+quantRegistry.registerModel({
+
+    modelId: "sim.sequence_risk",
+    name: "Sequence-of-Returns Risk & Decumulation Engine",
+    category: "simulation",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Evaluates retirement decumulation portfolios subject to periodic inflation-adjusted withdrawals and early-sequence drawdown shocks (Spec §34).",
+    requiredInputs: ["initialCapital"],
+    optionalInputs: ["annualWithdrawalRate", "inflationRate", "horizonYears", "annualReturn", "annualVolatility", "numTrials"],
+    outputMetrics: ["depletionProbability", "survivalProbability", "medianTerminalWealth", "medianLongevityYears", "sequenceDivergence"],
+    methodology: "Parametric Monte Carlo decumulation simulation modeling inflation-escalating monthly withdrawals against stochastic returns with sequence-of-returns divergence diagnostics.",
+    dependencies: ["sim.monte_carlo"]
+}, runSequenceRisk);
+
+quantRegistry.registerModel({
+    modelId: "risk.fx_hedging",
+    name: "Currency Decomposition & FX Hedging Analytics",
+    category: "risk",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Decomposes dual-currency ETF returns into local asset performance, ZAR exchange rate movement, and Interest Rate Parity synthetic hedging (Spec §37, §38).",
+    requiredInputs: ["localReturns", "fxReturns"],
+    optionalInputs: ["localRf", "zarRf", "annualizationFactor"],
+    outputMetrics: ["unhedgedZarReturnAnnualized", "hedgedZarReturnAnnualized", "fxContributionReturn", "volatilityReductionPct", "correlationAssetVsCurrency"],
+    methodology: "Dual-currency performance decomposition comparing unhedged ZAR total return against covered interest rate parity synthetic hedging.",
+    dependencies: []
+}, runFxHedgingAnalytics);
+
+quantRegistry.registerModel({
+    modelId: "factor.crowding",
+    name: "Factor Crowding & Concentration Engine",
+    category: "factors",
+    tier: MODEL_TIER.PHASE_2,
+    status: MODEL_LIFECYCLE.PRODUCTION,
+    description: "Detects hidden portfolio factor concentration where ostensibly diversified ETFs share overlapping bets on the same systematic risk factors (Spec §60).",
+    requiredInputs: ["allocations"],
+    optionalInputs: ["etfFactorProfiles"],
+    outputMetrics: ["portfolioFactorTilt", "crowdedFactors", "effectiveFactorBets", "factorCrowdingScore", "crowdingDiagnosis"],
+    methodology: "Computes constituent-weighted net portfolio factor exposures, factor concentration Herfindahl index, and effective number of independent factor bets.",
+    dependencies: ["factor.multi_factor"]
+}, runFactorCrowding);
+
+// Top-level ergonomic runner function
+export const run = (modelId, inputs = {}, options = {}) => quantRegistry.run(modelId, inputs, options);
+
 
 // Browser window exposure
 if (typeof window !== "undefined") {
     window.QuantRegistry = quantRegistry;
     window.QuantOrchestrator = quantOrchestrator;
     window.QuantMatrix = matrix;
+    window.QuantExport = quantExport;
+    window.QuantEngine = {
+        run,
+        executeModel: (modelId, inputs, options) => quantRegistry.executeModel(modelId, inputs, options),
+        registry: quantRegistry,
+        matrix,
+        orchestrator: quantOrchestrator,
+        export: quantExport
+    };
 }
 
 export {
     quantRegistry,
     quantOrchestrator,
     matrix,
+    quantExport,
     createQuantResult,
     MODEL_TIER,
     MODEL_LIFECYCLE,
     MODEL_STATUS,
     DATA_CONFIDENCE
 };
+
+

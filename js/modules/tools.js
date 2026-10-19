@@ -11,6 +11,15 @@ import {
     calculateDrawdowns,
     DEFAULT_SA_RISK_FREE_RATE
 } from "../core/calcEngine.js";
+import {
+    renderSubWorkbench,
+    renderSubModelComparison,
+    renderSubPCA,
+    renderSubCorrelation,
+    renderSubMonteCarlo
+} from "./quantWorkbenchUi.js";
+import { getQuantModelExplanation, renderQuantExplanationCard } from "./quantExplanation.js";
+
 
 // Active states
 let activeBacktestAllocations = null;
@@ -25,8 +34,10 @@ let activeFrontierTickers = ["STX40", "STX500", "STXWDM", "GLD", "STXGOV", "STXD
 let activeFrontierMaxWeight = 35;
 let frontierSelectedPoint = null;
 
-let activeQuantSubTool = "landing"; // "landing" | "mpt" | "black-litterman" | "correlation" | "covariance" | "monte-carlo"
+let activeQuantSubTool = "landing"; // "landing" | "workbench" | "compare" | "pca" | "mpt" | "black-litterman" | "correlation" | "covariance" | "monte-carlo"
+let activeWorkbenchModelId = "risk.cvar";
 let activeQuantCategory = "all"; // category tab filter
+
 
 // ─── Quantitative Model Catalog ─────────────────────────────────────────────
 // Single source of truth mirroring js/quant/index.js — kept in sync here so
@@ -38,12 +49,16 @@ const QUANT_MODEL_CATALOG = [
     { modelId: "perf.capture_ratios", name: "Upside & Downside Capture Ratios",     category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Measures benchmark participation asymmetry during benchmark up and down cycles.",                             requiredInputs: ["assetReturns", "benchmarkReturns"],             optionalInputs: [],                             outputMetrics: ["upsideCapture", "downsideCapture", "captureRatio"],                                 methodology: "Upside = ΣR_asset(R_bench>0) / ΣR_bench(R_bench>0).",                                                         dependencies: [],                            hasRunner: true,  action: null },
     { modelId: "perf.rolling_return", name: "Rolling Period Returns & Consistency", category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Analyzes return distribution, persistence, and positive periods over rolling trading windows.",                requiredInputs: ["prices"],                                       optionalInputs: ["window"],                     outputMetrics: ["average", "median", "best", "worst", "pctPositive"],                                 methodology: "Overlapping window holding-period returns.",                                                                    dependencies: [],                            hasRunner: true,  action: null },
     { modelId: "perf.excess_return",  name: "Excess Return & Tracking Difference",  category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Calculates active return over benchmark, cumulative tracking difference, and tracking error.",                 requiredInputs: ["assetReturns", "benchmarkReturns"],             optionalInputs: [],                             outputMetrics: ["trackingDifference", "annualizedExcessReturn", "trackingError"],                    methodology: "R_excess = R_asset − R_benchmark; TE = AnnStdDev(R_excess).",                                                  dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "perf.win_loss",       name: "Win/Loss Analytics & Payoff Ratio",    category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Evaluates win/loss rates, average gains vs losses, expectancy payoff ratio, and streaks.",                    requiredInputs: ["returns"],                                      optionalInputs: [],                             outputMetrics: ["winRate", "lossRate", "averageGain", "averageLoss", "gainLossRatio", "payoffRatio", "profitFactor"], methodology: "Calculates proportion of positive vs negative periods, average gain / loss magnitude, and payoff ratio.", dependencies: [], hasRunner: true, action: null },
+    { modelId: "perf.rolling_cagr",   name: "Rolling CAGR Consistency",             category: "performance",  tier: "MVP",     status: "PRODUCTION",    description: "Computes rolling multi-year annualized growth rates to eliminate point-in-time endpoint bias.",               requiredInputs: ["prices"],                                       optionalInputs: ["window", "annualizationFactor"], outputMetrics: ["averageRollingCagr", "medianRollingCagr", "bestRollingCagr", "worstRollingCagr", "pctPositive"], methodology: "Rolling CAGR = (V_t / V_{t - window})^(250 / window) - 1 across overlapping observation windows.", dependencies: [], hasRunner: true, action: null },
     // ── Risk ─────────────────────────────────────────────────────────────────
     { modelId: "risk.volatility",     name: "Annualized Volatility & Semi-Deviation", category: "risk",        tier: "MVP",     status: "PRODUCTION",    description: "Sample std-dev scaled by 250 JSE trading days and downside semi-deviation below threshold.",                  requiredInputs: ["returns"],                                      optionalInputs: ["targetReturn", "tradingDays"], outputMetrics: ["annualizedVolatility", "dailyVolatility", "downsideDeviation", "skewness", "excessKurtosis"], methodology: "σ_annual = StdDev(daily returns) × √250.",                                                                     dependencies: [],                            hasRunner: true,  action: null },
     { modelId: "risk.max_drawdown",   name: "Maximum Drawdown & Underwater Profile", category: "risk",        tier: "MVP",     status: "PRODUCTION",    description: "Peak-to-trough drop, duration, underwater curve, and recovery analysis.",                                    requiredInputs: ["prices"],                                       optionalInputs: [],                             outputMetrics: ["maxDrawdown", "currentDrawdown", "pctTimeUnderwater", "underwaterSeries"],           methodology: "MDD = min_t (V_t / max_{s≤t} V_s) − 1.",                                                                      dependencies: [],                            hasRunner: true,  action: "monte-carlo" },
     { modelId: "risk.ulcer_index",    name: "Ulcer Index Downside Stress",          category: "risk",        tier: "PHASE 2", status: "PRODUCTION",    description: "Quadratic underwater duration weighting measuring downside persistence and stress.",                          requiredInputs: ["prices"],                                       optionalInputs: ["cagr", "riskFreeRate"],       outputMetrics: ["ulcerIndex", "ulcerIndexPercent", "martinRatio"],                                   methodology: "UI = √(1/N × Σ DD_t²). Martin = (CAGR − R_f) / UI.",                                                         dependencies: ["perf.cagr"],                 hasRunner: true,  action: null },
     { modelId: "risk.var",            name: "Value-at-Risk (Historical & Parametric)", category: "risk",     tier: "MVP",     status: "PRODUCTION",    description: "Percentile loss threshold at 95% and 99% confidence levels across configurable horizons.",                   requiredInputs: ["returns"],                                      optionalInputs: ["confidence", "horizonDays"],  outputMetrics: ["historicalVaR", "parametricVaR"],                                                   methodology: "Empirical percentile & Gaussian Z_α × σ.",                                                                     dependencies: ["risk.volatility"],           hasRunner: true,  action: null },
     { modelId: "risk.cvar",           name: "Conditional VaR (Expected Shortfall)", category: "risk",        tier: "MVP",     status: "PRODUCTION",    description: "Expected tail loss beyond the VaR threshold — a coherent risk measure.",                                     requiredInputs: ["returns"],                                      optionalInputs: ["confidence", "horizonDays"],  outputMetrics: ["cvar", "varThreshold", "tailMeanReturn"],                                           methodology: "CVaR = E[−R | R ≤ −VaR_α].",                                                                                  dependencies: ["risk.var"],                  hasRunner: true,  action: null },
+    { modelId: "risk.tail_risk",      name: "Tail Risk & Higher Moments (Skew/Kurt)", category: "risk",       tier: "PHASE 2", status: "PRODUCTION",    description: "Evaluates empirical 1%, 5%, 10% tail percentiles, average tail loss, Fisher-Pearson skewness, and excess kurtosis.", requiredInputs: ["returns"],                              optionalInputs: [],                             outputMetrics: ["worst1Pct", "worst5Pct", "worst10Pct", "averageTailLoss", "skewness", "excessKurtosis"], methodology: "Calculates empirical lower tail percentiles, conditional tail expectation, sample skewness, and excess kurtosis.", dependencies: ["risk.volatility"], hasRunner: true, action: null },
+    { modelId: "risk.fx_hedging",     name: "Currency Decomposition & FX Hedging",  category: "risk",        tier: "PHASE 2", status: "PRODUCTION",    description: "Decomposes dual-currency ETF returns into local asset performance, ZAR exchange rate movement, and Interest Rate Parity synthetic hedging (Spec §37, §38).", requiredInputs: ["localReturns", "fxReturns"], optionalInputs: ["localRf", "zarRf", "annualizationFactor"], outputMetrics: ["unhedgedZarReturnAnnualized", "hedgedZarReturnAnnualized", "fxContributionReturn", "volatilityReductionPct", "correlationAssetVsCurrency"], methodology: "Dual-currency performance decomposition comparing unhedged ZAR total return against covered interest rate parity synthetic hedging.", dependencies: [], hasRunner: true, action: null },
     // ── Ratios ───────────────────────────────────────────────────────────────
     { modelId: "ratio.sharpe",        name: "Sharpe Ratio",                         category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "Excess return per unit of total risk calibrated against SARB 7.50% Rf.",                                     requiredInputs: ["annualReturn", "annualVolatility"],             optionalInputs: ["riskFreeRate"],               outputMetrics: ["sharpe", "excessReturn"],                                                           methodology: "Sharpe = (R_p − R_f) / σ_p.",                                                                                 dependencies: ["perf.cagr", "risk.volatility"], hasRunner: true, action: null },
     { modelId: "ratio.sortino",       name: "Sortino Ratio",                        category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "Excess return per unit of downside semi-deviation.",                                                          requiredInputs: ["annualReturn", "downsideDeviation"],            optionalInputs: ["riskFreeRate"],               outputMetrics: ["sortino", "excessReturn"],                                                          methodology: "Sortino = (R_p − R_f) / σ_downside.",                                                                         dependencies: ["risk.volatility"],           hasRunner: true,  action: null },
@@ -52,27 +67,44 @@ const QUANT_MODEL_CATALOG = [
     { modelId: "ratio.info_ratio",    name: "Information Ratio",                    category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "Active return generated per unit of benchmark tracking error.",                                              requiredInputs: ["excessReturn", "trackingError"],                optionalInputs: [],                             outputMetrics: ["informationRatio"],                                                                 methodology: "IR = (R_p − R_b) / TE.",                                                                                      dependencies: ["perf.excess_return"],        hasRunner: true,  action: null },
     { modelId: "ratio.omega",         name: "Omega Ratio",                          category: "ratios",       tier: "PHASE 2", status: "PRODUCTION",    description: "Probability-weighted gains versus losses above a target threshold.",                                          requiredInputs: ["returns"],                                      optionalInputs: ["threshold"],                  outputMetrics: ["omega", "gainsSum", "lossesSum"],                                                   methodology: "Ω = Σmax(0, R−τ) / Σmax(0, τ−R).",                                                                           dependencies: [],                            hasRunner: true,  action: null },
     { modelId: "ratio.jensen_alpha",  name: "Jensen's Alpha",                       category: "ratios",       tier: "MVP",     status: "PRODUCTION",    description: "CAPM risk-adjusted excess performance over benchmark.",                                                      requiredInputs: ["portfolioReturn", "benchmarkReturn", "beta"],   optionalInputs: ["riskFreeRate"],               outputMetrics: ["alpha", "expectedReturn"],                                                          methodology: "α = R_p − [R_f + β(R_b − R_f)].",                                                                             dependencies: [],                            hasRunner: true,  action: null },
+    { modelId: "ratio.sterling",      name: "Sterling Ratio",                       category: "ratios",       tier: "PHASE 2", status: "PRODUCTION",    description: "Excess return relative to average/maximum drawdown minus 10% threshold.",                                    requiredInputs: ["annualReturn", "maxDrawdown"],                  optionalInputs: ["riskFreeRate", "threshold"],  outputMetrics: ["sterling", "excessReturn"],                                                         methodology: "Sterling Ratio = (R_p - R_f) / (|Max Drawdown| - 10%).",                                                      dependencies: ["risk.max_drawdown"],         hasRunner: true,  action: null },
+    { modelId: "ratio.burke",         name: "Burke Ratio",                          category: "ratios",       tier: "PHASE 2", status: "PRODUCTION",    description: "Excess return divided by the quadratic Ulcer Index downside drawdown severity.",                             requiredInputs: ["annualReturn", "ulcerIndex"],                   optionalInputs: ["riskFreeRate"],               outputMetrics: ["burke", "excessReturn"],                                                            methodology: "Burke = (R_p - R_f) / sqrt(1/N * sum(DD_t^2)).",                                                             dependencies: ["risk.ulcer_index"],          hasRunner: true,  action: null },
     // ── Portfolio ────────────────────────────────────────────────────────────
     { modelId: "port.concentration",  name: "Portfolio Concentration & HHI",        category: "portfolio",    tier: "MVP",     status: "PRODUCTION",    description: "HHI, Effective Number of Assets (N_eff), and Top-N weight concentration.",                                   requiredInputs: ["weights"],                                      optionalInputs: ["tickers"],                    outputMetrics: ["hhi", "effectiveAssets", "top1Weight", "top3Weight"],                               methodology: "HHI = Σw_i²; N_eff = 1/HHI.",                                                                                 dependencies: [],                            hasRunner: true,  action: null },
     { modelId: "port.risk_contrib",   name: "Risk Decomposition & Euler Waterfall", category: "portfolio",    tier: "MVP",     status: "PRODUCTION",    description: "MCR and CTR with Euler decomposition identity.",                                                             requiredInputs: ["weights", "covMatrix"],                         optionalInputs: ["tickers"],                    outputMetrics: ["portfolioVolatility", "marginalRisk", "componentRisk", "percentageRisk", "waterfall"], methodology: "MCR_i = (Σ·w)_i / σ_p; CTR_i = w_i × MCR_i.",                                                                dependencies: ["cov.sample"],                hasRunner: true,  action: null },
+    { modelId: "port.overlap",        name: "ETF Holdings Overlap & Duplication",   category: "portfolio",    tier: "MVP",     status: "PRODUCTION",    description: "Weight intersection holdings overlap Overlap(A, B) = sum_i min(w_Ai, w_Bi) and duplicated holdings.",       requiredInputs: ["holdingsA", "holdingsB"],                       optionalInputs: [],                             outputMetrics: ["overlapPercentage", "duplicatedConstituentsCount", "largestDuplicatedExposure"],     methodology: "Weight Intersection Overlap: Overlap(A, B) = sum_i min(w_Ai, w_Bi) across look-through constituents.",          dependencies: [],                            hasRunner: true,  action: "overlap" },
+    { modelId: "port.lookthrough",    name: "Look-Through Exposure Aggregation",    category: "portfolio",    tier: "MVP",     status: "PRODUCTION",    description: "Aggregates constituent company weights through multiple ETFs down to underlying single-stock exposures.",      requiredInputs: ["etfWeights", "etfConstituents"],               optionalInputs: [],                             outputMetrics: ["uniqueSecuritiesCount", "top10LookthroughHoldings", "top10WeightSum", "lookthroughHhi"], methodology: "Effective Exposure(Security_k) = sum_j [w(ETF_j) * w(Security_k in ETF_j)].",                                  dependencies: [],                            hasRunner: true,  action: "xray" },
     // ── Covariance ───────────────────────────────────────────────────────────
     { modelId: "cov.sample",          name: "Sample Covariance & Correlation Matrix", category: "covariance",  tier: "MVP",     status: "PRODUCTION",    description: "Annualized sample covariance matrix and Pearson correlation matrix with PSD verification.",                   requiredInputs: ["returnSeries"],                                 optionalInputs: ["tickers", "tradingDays"],     outputMetrics: ["covMatrix", "corrMatrix", "volatilities"],                                          methodology: "S = 1/(T-1)·(R−μ)ᵀ(R−μ)·250; ρ_ij = S_ij/(σ_i·σ_j).",                                                       dependencies: [],                            hasRunner: true,  action: "correlation" },
     { modelId: "cov.shrinkage",       name: "Ledoit-Wolf Shrinkage Covariance",     category: "covariance",   tier: "PHASE 2", status: "PRODUCTION",    description: "Shrinks empirical covariance toward constant-correlation target to ensure invertibility.",                    requiredInputs: ["covMatrix", "corrMatrix"],                      optionalInputs: ["shrinkageIntensity"],         outputMetrics: ["shrunkCovMatrix", "shrinkageIntensity"],                                            methodology: "Σ_shrunk = δ·F + (1−δ)·S.",                                                                                   dependencies: ["cov.sample"],                hasRunner: true,  action: null },
+    { modelId: "cov.spearman",        name: "Spearman Rank Correlation Matrix",     category: "covariance",   tier: "PHASE 2", status: "PRODUCTION",    description: "Non-parametric monotonic rank correlation matrix, robust against outliers and non-linear dependencies (Spec §9.2).", requiredInputs: ["returnSeries"], optionalInputs: ["tickers"], outputMetrics: ["corrMatrix", "averageRankCorrelation"], methodology: "Pearson correlation on fractional rank vectors: r_s = cov(rg_X, rg_Y) / (sigma_rg_X * sigma_rg_Y).", dependencies: [], hasRunner: true, action: "correlation" },
+    { modelId: "cov.ewma",            name: "EWMA Exponentially Weighted Covariance", category: "covariance", tier: "PHASE 2", status: "PRODUCTION",   description: "Exponentially weighted moving average covariance giving higher importance to recent market volatility shocks (Spec §10.3).", requiredInputs: ["returnSeries"], optionalInputs: ["tickers", "decayFactor", "tradingDays"], outputMetrics: ["covMatrix", "corrMatrix", "volatilities", "halfLifeDays"], methodology: "S_ij = sum w_k (r_ik - mu_i)(r_jk - mu_j) * 250 with exponential decay w_k = lambda^(T-1-k) (RiskMetrics lambda=0.94).", dependencies: [], hasRunner: true, action: "correlation" },
     // ── Optimization ─────────────────────────────────────────────────────────
     { modelId: "opt.min_variance",    name: "Global Minimum Variance Optimizer",    category: "optimization", tier: "MVP",     status: "PRODUCTION",    description: "Solves for weights minimizing portfolio variance under long-only regulatory constraints.",                     requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility"],                                                   methodology: "argmin wᵀΣw s.t. Σw=1, w≥0.",                                                                                 dependencies: ["cov.sample"],                hasRunner: true,  action: "mpt" },
     { modelId: "opt.max_sharpe",      name: "Tangency Portfolio (Max Sharpe)",      category: "optimization", tier: "MVP",     status: "PRODUCTION",    description: "Solves for the tangency portfolio maximizing Sharpe ratio at SARB 7.50% Rf.",                                 requiredInputs: ["expectedReturns", "covMatrix"],                 optionalInputs: ["riskFreeRate", "constraints", "tickers"], outputMetrics: ["weights", "portfolioReturn", "portfolioVolatility", "sharpeRatio"],                   methodology: "argmax (wᵀμ − R_f) / √(wᵀΣw).",                                                                               dependencies: ["cov.sample", "ratio.sharpe"], hasRunner: true,  action: "mpt" },
     { modelId: "opt.risk_parity",     name: "Equal Risk Contribution (Risk Parity)", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Solves for allocations where each asset contributes identically to portfolio volatility.",                    requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "pctRiskContributions"],                           methodology: "Equal Risk Contribution: CTR_i = CTR_j ∀i,j.",                                                                 dependencies: ["cov.sample", "port.risk_contrib"], hasRunner: true, action: null },
     { modelId: "opt.max_diversification", name: "Maximum Diversification Optimizer", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",   description: "Maximizes the Choueifaty Diversification Ratio (weighted vol / portfolio vol).",                              requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "diversificationRatio"],                           methodology: "argmax (wᵀσ) / √(wᵀΣw).",                                                                                      dependencies: ["cov.sample"],                hasRunner: true,  action: null },
+    { modelId: "opt.black_litterman", name: "Black-Litterman Asset Allocation Solver", category: "optimization", tier: "PHASE 3", status: "PRODUCTION", description: "Bayesian combination of CAPM equilibrium returns with subjective investor views and confidence scaling (Spec §30).", requiredInputs: ["covMatrix", "marketWeights"], optionalInputs: ["views", "riskAversion", "tau", "constraints", "tickers"], outputMetrics: ["posteriorReturns", "posteriorWeights", "priorReturns", "marketWeights", "activeTilts", "portfolioReturn", "portfolioVolatility"], methodology: "E[R] = [(tau*Sigma)^-1 + P^T*Omega^-1*P]^-1 * [(tau*Sigma)^-1*Pi + P^T*Omega^-1*Q] and optimal Bayesian weights.", dependencies: ["cov.sample"], hasRunner: true, action: "black-litterman" },
+    { modelId: "opt.hrp",             name: "Hierarchical Risk Parity (HRP)",       category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Tree-clustering covariance allocation bypassing matrix inversion using quasi-diagonalization and recursive bisection.", requiredInputs: ["covMatrix"], optionalInputs: ["tickers"], outputMetrics: ["weights", "portfolioVolatility"], methodology: "Hierarchical clustering + bisection-based weight allocation from correlation structure.", dependencies: ["cov.sample"], hasRunner: true, action: null },
+    { modelId: "opt.cvar",            name: "CVaR Tail-Risk Optimization",          category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Portfolio allocation minimizing 95% Expected Shortfall (tail loss).",                                         requiredInputs: ["assetReturns"],                                 optionalInputs: ["tickers"],                    outputMetrics: ["weights", "cvar"],                                                                  methodology: "argmin CVaR_alpha(w) subject to long-only constraints.",                                                        dependencies: ["risk.cvar"],                 hasRunner: true,  action: null },
     // ── Factors & Institutional Exposure ─────────────────────────────────────
     { modelId: "factor.multi_factor", name: "Multi-Factor Institutional Exposure Model", category: "factors", tier: "PHASE 2", status: "PRODUCTION", description: "Standardised 6-factor exposure analysis across Value, Momentum, Quality, Size, Growth, and Low Volatility with cross-sectional Z-scores.", requiredInputs: ["allocations"], optionalInputs: ["tickers"], outputMetrics: ["portfolioFactors", "zScores", "constituentFactors"], methodology: "Fama-French & MSCI factor scoring normalized to Z-scores (-2.5 to +2.5) across JSE universe.", dependencies: [], hasRunner: true, action: "factor-modal" },
+    { modelId: "factor.pca",          name: "Principal Component Analysis & Dimensions", category: "factors", tier: "PHASE 3", status: "PRODUCTION", description: "Spectral decomposition of asset return covariance into orthogonal risk drivers and effective dimensionality N_eff (Spec §64-66).", requiredInputs: ["corrMatrix"], optionalInputs: ["covMatrix", "tickers"], outputMetrics: ["effectiveDimensions", "totalVariance", "conditionNumber", "dominantRiskShare", "components"], methodology: "Spectral decomposition via Jacobi rotations: N_eff = (sum lambda_i)^2 / sum(lambda_i^2).", dependencies: ["cov.sample"], hasRunner: true, action: "pca" },
+    { modelId: "factor.crowding",     name: "Factor Crowding & Concentration Engine", category: "factors",   tier: "PHASE 2", status: "PRODUCTION",    description: "Detects hidden portfolio factor concentration where ostensibly diversified ETFs share overlapping bets on the same systematic risk factors (Spec §60).", requiredInputs: ["allocations"], optionalInputs: ["etfFactorProfiles"], outputMetrics: ["portfolioFactorTilt", "crowdedFactors", "effectiveFactorBets", "factorCrowdingScore", "crowdingDiagnosis"], methodology: "Computes constituent-weighted net portfolio factor exposures, factor concentration Herfindahl index, and effective number of independent factor bets.", dependencies: ["factor.multi_factor"], hasRunner: true, action: null },
     { modelId: "regime.analysis", name: "Historical Macro Regime Analysis", category: "regimes", tier: "PHASE 2", status: "PRODUCTION", description: "10-regime macroeconomic performance and risk simulation (Bull/Bear, Inflation, Rates, ZAR, Commodities).", requiredInputs: ["allocations"], optionalInputs: ["regimeKey"], outputMetrics: ["regimeReturns", "drawdowns", "sharpeByRegime"], methodology: "Historical macro scenario filtering with conditional return distributions.", dependencies: ["perf.total_return"], hasRunner: true, action: null },
     { modelId: "attr.brinson", name: "Portfolio Return & Risk Attribution", category: "attribution", tier: "PHASE 2", status: "PRODUCTION", description: "Decomposes portfolio returns (asset, sector, ETF, currency) and Euler risk contribution.", requiredInputs: ["allocations"], optionalInputs: ["benchmark"], outputMetrics: ["allocationEffect", "selectionEffect", "interactionEffect", "totalActiveReturn"], methodology: "Brinson-Fachler active return attribution and Euler margin risk decomposition.", dependencies: ["perf.total_return", "risk.volatility"], hasRunner: true, action: null },
-    // ── Experimental ─────────────────────────────────────────────────────────
-    { modelId: "opt.black_litterman", name: "Black-Litterman Asset Allocation",     category: "optimization", tier: "PHASE 3", status: "EXPERIMENTAL",  description: "Bayesian combination of market equilibrium expected returns with investor views and confidence intervals.",   requiredInputs: ["marketEquilibriumReturns", "covMatrix", "views", "viewConfidences"], optionalInputs: [], outputMetrics: ["posteriorReturns", "posteriorWeights"],               methodology: "μ_BL = [(τΣ)⁻¹ + PᵀΩ⁻¹P]⁻¹[(τΣ)⁻¹Π + PᵀΩ⁻¹Q].",                                                            dependencies: ["cov.sample"],                hasRunner: true,  action: "black-litterman" },
-    { modelId: "opt.hrp",             name: "Hierarchical Risk Parity (HRP)",       category: "optimization", tier: "PHASE 3", status: "EXPERIMENTAL",  description: "Tree-clustering covariance allocation bypassing matrix inversion using quasi-diagonalization.",               requiredInputs: ["covMatrix"],                                    optionalInputs: [],                             outputMetrics: [],                                                                                   methodology: "Hierarchical clustering + bisection-based weight allocation from correlation structure.",                         dependencies: ["cov.sample"],                hasRunner: false, action: null },
+    // ── Simulation & Stress Testing ──────────────────────────────────────────
+    { modelId: "sim.monte_carlo",     name: "Monte Carlo Wealth & Goal Simulator",  category: "simulation",   tier: "PHASE 2", status: "PRODUCTION",    description: "Multi-trial parametric Geometric Brownian Motion (GBM) simulation with percentile fan curves and goal achievement odds.", requiredInputs: [],                                optionalInputs: ["initialCapital", "monthlyContribution", "years", "annualReturn", "annualVolatility", "targetGoal", "numSimulations"], outputMetrics: ["medianOutcome", "percentile10", "percentile25", "percentile75", "percentile90", "probabilityOfGoalSuccess"], methodology: "Parametric Geometric Brownian Motion (GBM) with deterministic Box-Muller normal sampling.", dependencies: [], hasRunner: true, action: "monte-carlo" },
+    { modelId: "sim.sequence_risk",   name: "Sequence-of-Returns Risk & Decumulation", category: "simulation", tier: "PHASE 2", status: "PRODUCTION", description: "Evaluates retirement decumulation portfolios subject to periodic inflation-adjusted withdrawals and early-sequence drawdown shocks (Spec §34).", requiredInputs: ["initialCapital"], optionalInputs: ["annualWithdrawalRate", "inflationRate", "horizonYears", "annualReturn", "annualVolatility", "numTrials"], outputMetrics: ["depletionProbability", "survivalProbability", "medianTerminalWealth", "medianLongevityYears", "sequenceDivergence"], methodology: "Parametric Monte Carlo decumulation simulation modeling inflation-escalating monthly withdrawals against stochastic returns with sequence-of-returns divergence diagnostics.", dependencies: ["sim.monte_carlo"], hasRunner: true, action: null },
+    { modelId: "stress.scenarios",    name: "Macroeconomic Stress Testing Engine",  category: "stress",       tier: "PHASE 2", status: "PRODUCTION",    description: "Factor-shock stress testing under 6 historical/hypothetical macro regimes (SA crash, Global crash, ZAR drop, ZAR rally, Rate hike, Commodity slump).", requiredInputs: ["allocations"], optionalInputs: ["scenarioId", "etfCatalog"], outputMetrics: ["scenarioName", "portfolioImpactPercentage", "estimatedPortfolioDrawdown", "assetBreakdown"], methodology: "Factor-shock stress testing mapping portfolio constituents to macroeconomic asset class shock vectors.", dependencies: [], hasRunner: true, action: "scenarios" },
+    // ── Rebalancing & Costs ──────────────────────────────────────────────────
+    { modelId: "rebalance.drift",     name: "Portfolio Drift & Rebalance Engine",   category: "rebalancing",  tier: "PHASE 2", status: "PRODUCTION",    description: "Evaluates constituent weight drift against target allocations and computes required two-way turnover.",        requiredInputs: ["targetWeights", "currentWeights"],              optionalInputs: ["threshold"],                  outputMetrics: ["maxDrift", "maxDriftTicker", "totalAbsDrift", "turnoverPct", "rebalanceRequired"], methodology: "Constituent weight drift D_i = w_{current, i} - w_{target, i} and two-way turnover = 0.5 * sum(|D_i|).", dependencies: [], hasRunner: true, action: "drift" },
+    { modelId: "cost.analytics",      name: "ETF Cost Analytics & Fee Drag Engine", category: "costs",        tier: "MVP",     status: "PRODUCTION",    description: "Calculates weighted Total Expense Ratio (TER), annual Rand drag, and multi-year cumulative lost compounding returns.", requiredInputs: ["allocations", "etfs"],       optionalInputs: ["investmentAmount", "horizonYears", "grossReturn"], outputMetrics: ["weightedTerPercentage", "annualFeeDragRands", "netEstimatedReturn", "cumulativeFeeDragRands"], methodology: "Weighted TER calculation and multi-year compounded cost drag: V_gross(T) - V_net(T).", dependencies: [], hasRunner: true, action: "cost-drag" },
+    // ── Meta-Analytics ───────────────────────────────────────────────────────
+    { modelId: "meta.disagreement",   name: "Optimization Model Disagreement Engine", category: "meta",       tier: "PHASE 3", status: "PRODUCTION",    description: "Cross-model allocation dispersion analysis: evaluates min-max spreads, divergence index, and consensus weights without black-box bias.", requiredInputs: ["modelAllocations"], optionalInputs: [], outputMetrics: ["divergenceIndex", "modelsCompared", "assetAnalysis", "consensusPortfolio"], methodology: "Cross-model allocation dispersion analysis evaluating min-max spreads, pairwise Euclidean distance, and variance across solver specifications (Spec §86).", dependencies: [], hasRunner: true, action: "disagreement" },
     // ── Research ─────────────────────────────────────────────────────────────
-    { modelId: "research.garch",      name: "GARCH(1,1) Volatility Forecasting",    category: "research",     tier: "ADVANCED", status: "RESEARCH",     description: "Generalized autoregressive conditional heteroskedasticity modeling time-varying volatility clustering.",       requiredInputs: ["returns"],                                      optionalInputs: [],                             outputMetrics: [],                                                                                   methodology: "σ²_t = ω + α·ε²_{t-1} + β·σ²_{t-1}.",                                                                        dependencies: ["risk.volatility"],           hasRunner: false, action: null },
-    { modelId: "research.hmm",        name: "Hidden Markov Model Regime Detection", category: "research",     tier: "ADVANCED", status: "RESEARCH",     description: "Latent state market regime identification (Bull/Bear/Crisis/High-Vol) with transition matrix.",              requiredInputs: ["returns", "volatility"],                        optionalInputs: [],                             outputMetrics: [],                                                                                   methodology: "EM algorithm estimating emission & transition probabilities over latent market states.",                          dependencies: ["risk.volatility"],           hasRunner: false, action: null },
+    { modelId: "research.garch",      name: "GARCH(1,1) Volatility Forecasting",    category: "research",     tier: "RESEARCH", status: "EXPERIMENTAL", description: "Generalized autoregressive conditional heteroskedasticity modeling time-varying volatility clustering and forward term structures.", requiredInputs: ["returns"], optionalInputs: ["annualizationFactor", "forecastHorizon"], outputMetrics: ["currentConditionalVolAnnualized", "longRunVolAnnualized", "parameters", "shockHalfLifeTradingDays", "termStructureForecast"], methodology: "GARCH(1,1) quasi-maximum likelihood estimation: sigma_t^2 = omega + alpha * eps_{t-1}^2 + beta * sigma_{t-1}^2.", dependencies: ["risk.volatility"], hasRunner: true, action: null },
+    { modelId: "research.hmm",        name: "Hidden Markov Model Regime Detection", category: "research",     tier: "RESEARCH", status: "EXPERIMENTAL", description: "2-state Gaussian Hidden Markov Model estimating latent market regimes (Calm/Low-Vol vs Turbulent/High-Vol) with transition matrix.", requiredInputs: ["returns"], optionalInputs: ["maxIterations", "tolerance"], outputMetrics: ["currentRegime", "currentProbabilities", "transitionMatrix", "expectedDurationTradingDays", "regimeParameters"], methodology: "2-State Gaussian Hidden Markov Model with Baum-Welch Forward-Backward algorithm.", dependencies: ["risk.volatility"], hasRunner: true, action: null },
 ];
 
 const QUANT_CATEGORY_META = {
@@ -84,8 +116,12 @@ const QUANT_CATEGORY_META = {
     risk:         { label: "Risk",         icon: "shield-alert",  color: "#ef4444" },
     ratios:       { label: "Ratios",       icon: "bar-chart-2",   color: "#f59e0b" },
     portfolio:    { label: "Portfolio",    icon: "pie-chart",     color: "#a855f7" },
-    covariance:   { label: "Covariance",   icon: "grid",          color: "#34d399" },
     optimization: { label: "Optimization", icon: "sliders",       color: "#3b82f6" },
+    simulation:   { label: "Simulation",   icon: "sparkles",      color: "#8b5cf6" },
+    stress:       { label: "Stress Tests", icon: "zap",           color: "#f43f5e" },
+    rebalancing:  { label: "Rebalancing",  icon: "repeat",        color: "#06b6d4" },
+    costs:        { label: "Fee Drag",     icon: "wallet",        color: "#eab308" },
+    meta:         { label: "Meta Models",  icon: "compass",       color: "#a855f7" },
     research:     { label: "R&D / Exp.",   icon: "flask-conical", color: "#64748b" },
 };
 
@@ -1683,22 +1719,55 @@ function attachFrontierEventListeners() {
 // 3. ADVANCED QUANT MASTER WORKSPACE
 // -------------------------------------------------------------
 
+/**
+ * Resets the Quant Lab tool back to its default state:
+ * - activeQuantSubTool = "landing" (51-model catalog hub)
+ * - activeWorkbenchModelId = "risk.cvar"
+ * - activeQuantCategory = "all"
+ */
+export function resetQuantLabToDefault() {
+    activeQuantSubTool = "landing";
+    activeWorkbenchModelId = "risk.cvar";
+    activeQuantCategory = "all";
+    renderAdvancedQuantView();
+}
+window.resetQuantLabToDefault = resetQuantLabToDefault;
+
 export function renderAdvancedQuantView() {
     const container = document.getElementById("quant-tool-panel");
     if (!container) return;
 
-    if (activeQuantSubTool === "black-litterman") {
-        // Render Black-Litterman model view
-        return renderSubBlackLitterman(container);
+    if (activeQuantSubTool === "workbench") {
+        return renderSubWorkbench(container, activeWorkbenchModelId, () => {
+            resetQuantLabToDefault();
+        });
+    } else if (activeQuantSubTool === "compare" || activeQuantSubTool === "disagreement") {
+        return renderSubModelComparison(container, () => {
+            resetQuantLabToDefault();
+        });
+    } else if (activeQuantSubTool === "pca") {
+        return renderSubPCA(container, () => {
+            resetQuantLabToDefault();
+        });
+    } else if (activeQuantSubTool === "black-litterman") {
+        // Render Black-Litterman model view with return to default callback
+        return renderSubBlackLitterman(container, () => {
+            resetQuantLabToDefault();
+        });
     } else if (activeQuantSubTool === "correlation") {
-        return renderSubCorrelation(container);
+        return renderSubCorrelation(container, () => {
+            resetQuantLabToDefault();
+        });
     } else if (activeQuantSubTool === "monte-carlo") {
-        return renderSubMonteCarlo(container);
+        return renderSubMonteCarlo(container, () => {
+            resetQuantLabToDefault();
+        });
     }
 
     // Default: Full Model Catalog Hub
     _renderQuantCatalogHub(container);
 }
+
 
 function _renderQuantCatalogHub(container) {
     // ── Stats ──────────────────────────────────────────────────────────────
@@ -1763,10 +1832,19 @@ function _renderQuantCatalogHub(container) {
             actionBtn = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#64748b;padding:6px 12px;border:1px dashed rgba(100,116,139,0.35);border-radius:6px;">
                 <i data-lucide="flask-conical" style="width:11px;height:11px;"></i> Research Roadmap
             </span>`;
-        } else if (isExp && !m.action) {
+        } else if (isExp && !m.hasRunner && !m.action) {
             actionBtn = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#f59e0b;padding:6px 12px;border:1px dashed rgba(245,158,11,0.35);border-radius:6px;">
                 <i data-lucide="construction" style="width:11px;height:11px;"></i> Coming Soon
             </span>`;
+        } else if (m.hasRunner) {
+            actionBtn = `<div style="display:flex;gap:5px;align-items:center;">
+                <button type="button" class="qmodel-run-btn" data-model-id="${m.modelId}" style="padding:6px 12px;background:rgba(0,242,254,0.12);border:1px solid rgba(0,242,254,0.35);color:var(--accent);border-radius:6px;font-size:10.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;font-family:inherit;" title="Run in Quant Workbench">
+                    <i data-lucide="play" style="width:10px;height:10px;"></i> Run Model
+                </button>
+                ${m.action ? `<button type="button" class="qmodel-open-btn" data-action="${m.action}" style="padding:6px 9px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:var(--text-secondary);border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all 0.2s;font-family:inherit;" title="Open Dedicated Tool">
+                    <i data-lucide="external-link" style="width:10px;height:10px;"></i>
+                </button>` : ""}
+            </div>`;
         } else if (m.action) {
             const btnCol = isExp ? "#c084fc" : col;
             actionBtn = `<button type="button" class="qmodel-open-btn" data-action="${m.action}" style="padding:6px 13px;background:${btnCol}18;border:1px solid ${btnCol}44;color:${btnCol};border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;font-family:inherit;">
@@ -1777,6 +1855,7 @@ function _renderQuantCatalogHub(container) {
                 <i data-lucide="cpu" style="width:11px;height:11px;"></i> API Ready
             </span>`;
         }
+
 
         return `<div class="qmodel-card glass-box" data-model-id="${m.modelId}" style="padding:0;border-radius:10px;transition:all 0.2s;border:1px solid var(--border-color);overflow:hidden;display:flex;flex-direction:column;">
             <!-- Colour strip -->
@@ -1848,7 +1927,7 @@ function _renderQuantCatalogHub(container) {
                     <i data-lucide="cpu" style="width:22px;height:22px;color:var(--accent);"></i>
                     <h2 style="margin:0;font-size:17px;font-weight:800;color:var(--text-primary);">Advanced Quantitative Models</h2>
                 </div>
-                <p style="margin:0;font-size:11.5px;color:var(--text-secondary);max-width:540px;">Institutional-grade deterministic calculation engine — 29 registered models across performance, risk, ratios, portfolio, covariance, and optimization.</p>
+                <p style="margin:0;font-size:11.5px;color:var(--text-secondary);max-width:560px;">Institutional-grade deterministic calculation engine — ${total} registered models across the 10-tier quantitative stack (performance, risk, ratios, covariance, portfolio, optimization, factors, attribution, simulation, and research).</p>
             </div>
             <!-- Stats strip -->
             <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;flex-wrap:wrap;">
@@ -1875,16 +1954,25 @@ function _renderQuantCatalogHub(container) {
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:8px; padding:10px 14px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Engines:</span>
-                <button type="button" id="btn-quant-open-mpt" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); cursor:pointer;">
+                <button type="button" id="btn-quant-open-workbench" style="padding:6px 14px; font-size:11px; font-weight:800; border-radius:6px; background:linear-gradient(135deg, rgba(0,242,254,0.22), rgba(0,198,255,0.12)); border:1px solid var(--accent); color:#fff; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 10px rgba(0,242,254,0.2);">
+                    <i data-lucide="play" style="width:12px;height:12px;color:var(--accent);"></i> Quant Workbench
+                </button>
+                <button type="button" id="btn-quant-open-disagreement" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.35); color:#d8b4fe; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                    <i data-lucide="compass" style="width:12px;height:12px;"></i> Model Disagreement
+                </button>
+                <button type="button" id="btn-quant-open-pca" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(236,72,153,0.12); border:1px solid rgba(236,72,153,0.35); color:#f472b6; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                    <i data-lucide="activity" style="width:12px;height:12px;"></i> PCA Dimensions
+                </button>
+                <button type="button" id="btn-quant-open-mpt" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); cursor:pointer;">
                     MPT &amp; Frontier
                 </button>
-                <button type="button" id="btn-quant-open-bl" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); color:#d8b4fe; cursor:pointer;">
+                <button type="button" id="btn-quant-open-bl" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); color:#d8b4fe; cursor:pointer;">
                     Black-Litterman
                 </button>
-                <button type="button" id="btn-quant-open-corr" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.3); color:#34d399; cursor:pointer;">
+                <button type="button" id="btn-quant-open-corr" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.3); color:#34d399; cursor:pointer;">
                     Correlation Matrix
                 </button>
-                <button type="button" id="btn-quant-open-mc" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:#f59e0b; cursor:pointer;">
+                <button type="button" id="btn-quant-open-mc" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:#f59e0b; cursor:pointer;">
                     Monte Carlo
                 </button>
             </div>
@@ -1917,7 +2005,7 @@ function _renderQuantCatalogHub(container) {
         <div style="margin-top:20px;padding:12px 16px;background:rgba(0,242,254,0.03);border:1px solid rgba(0,242,254,0.1);border-radius:8px;display:flex;align-items:center;gap:10px;">
             <i data-lucide="info" style="width:14px;height:14px;color:var(--accent);flex-shrink:0;"></i>
             <span style="font-size:10.5px;color:var(--text-muted);line-height:1.5;">
-                <strong style="color:var(--text-secondary);">Quant Engine v1.0</strong> — All production models are deterministic, institutional-grade calculation routines. Models marked <em>API Ready</em> are invoked programmatically by the Optimizer, Backtester, Analytics, and X-Ray tools. Experimental and Research entries are registered in the model catalog but do not yet have runner functions.
+                <strong style="color:var(--text-secondary);">Quant Engine v1.0</strong> — All production models are deterministic, institutional-grade calculation routines. Models marked <em>Run Model</em> execute interactively in the Quant Workbench or are invoked programmatically by the Optimizer, Backtester, Analytics, and X-Ray tools.
             </span>
         </div>
     `;
@@ -1925,6 +2013,27 @@ function _renderQuantCatalogHub(container) {
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     // ── Subtool action button listeners ───────────────────────────────────
+    const btnWb = container.querySelector("#btn-quant-open-workbench");
+    if (btnWb) {
+        btnWb.addEventListener("click", () => {
+            activeQuantSubTool = "workbench";
+            renderAdvancedQuantView();
+        });
+    }
+    const btnDisagree = container.querySelector("#btn-quant-open-disagreement");
+    if (btnDisagree) {
+        btnDisagree.addEventListener("click", () => {
+            activeQuantSubTool = "compare";
+            renderAdvancedQuantView();
+        });
+    }
+    const btnPca = container.querySelector("#btn-quant-open-pca");
+    if (btnPca) {
+        btnPca.addEventListener("click", () => {
+            activeQuantSubTool = "pca";
+            renderAdvancedQuantView();
+        });
+    }
     const btnMpt = container.querySelector("#btn-quant-open-mpt");
     if (btnMpt) {
         btnMpt.addEventListener("click", () => {
@@ -1960,6 +2069,15 @@ function _renderQuantCatalogHub(container) {
         });
     }
 
+    // ── Run model in workbench buttons ────────────────────────────────────
+    container.querySelectorAll(".qmodel-run-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeWorkbenchModelId = btn.dataset.modelId;
+            activeQuantSubTool = "workbench";
+            renderAdvancedQuantView();
+        });
+    });
+
     // ── Category tab listeners ────────────────────────────────────────────
     container.querySelectorAll(".qcat-tab").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -1973,19 +2091,25 @@ function _renderQuantCatalogHub(container) {
         btn.addEventListener("click", () => {
             const action = btn.dataset.action;
             if (action === "mpt") {
-                // Navigate to Efficient Frontier tab
                 const frontierTab = document.querySelector('.nav-tab[data-tab="frontier"]');
                 if (frontierTab) frontierTab.click();
             } else if (action === "factor-modal") {
                 if (window.openFactorAnalysisModal) {
                     window.openFactorAnalysisModal();
                 }
+            } else if (action === "pca") {
+                activeQuantSubTool = "pca";
+                renderAdvancedQuantView();
+            } else if (action === "disagreement") {
+                activeQuantSubTool = "compare";
+                renderAdvancedQuantView();
             } else if (action === "black-litterman" || action === "correlation" || action === "monte-carlo") {
                 activeQuantSubTool = action;
                 renderAdvancedQuantView();
             }
         });
     });
+
 
     // ── Detail drawer buttons ─────────────────────────────────────────────
     container.querySelectorAll(".qmodel-detail-btn").forEach(btn => {
@@ -2032,6 +2156,9 @@ function _openQuantModelDetailDrawer(modelId) {
             </div>
 
             <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.6;margin-bottom:20px;">${model.description}</p>
+
+            <!-- Plain English & Portfolio Impact Analysis -->
+            ${renderQuantExplanationCard(getQuantModelExplanation(model.modelId, {}, {}, {}))}
 
             <div style="padding:12px 14px;background:rgba(0,0,0,0.3);border-radius:8px;border:1px solid rgba(255,255,255,0.07);margin-bottom:20px;">
                 <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:${col};margin-bottom:6px;">Methodology / Formula</div>
@@ -2090,7 +2217,7 @@ function _openQuantModelDetailDrawer(modelId) {
     }
 }
 
-function renderSubBlackLitterman(container) {
+function renderSubBlackLitterman(container, onBack = null) {
     const BL_TICKERS = ["STX40", "SYG500", "SYG4IR", "STXRES", "STXIND", "GLD", "STXDIV", "STXTRA"];
     const BL_NAMES   = { STX40:"SA Top 40", SYG500:"US S&P 500", SYG4IR:"Tech 4IR", STXRES:"Resources", STXIND:"Industrials", GLD:"Gold Bullion", STXDIV:"Dividend+", STXTRA:"Fixed Income" };
     const PRESETS    = window.BL_PORTFOLIO_PRESETS || {};
@@ -2210,8 +2337,8 @@ function renderSubBlackLitterman(container) {
             <!-- Back + Title Header -->
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
                 <div style="display:flex;align-items:center;gap:12px;">
-                    <button type="button" id="qbl-back-btn" style="padding:6px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--text-secondary);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;">
-                        <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Quant Hub
+                    <button type="button" id="qbl-back-btn" class="btn-quant-return-default" style="padding:6px 14px;background:rgba(0,242,254,0.08);border:1px solid rgba(0,242,254,0.25);color:var(--accent);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;">
+                        <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Back to Quant Hub (Default)
                     </button>
                     <div>
                         <h2 style="margin:0;font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;">
@@ -2414,10 +2541,14 @@ function renderSubBlackLitterman(container) {
         // ── Event Bindings ──────────────────────────────────────────────────
 
         // Back button
+        const handleBlBack = () => {
+            if (typeof onBack === "function") onBack();
+            else resetQuantLabToDefault();
+        };
         const backBtn = container.querySelector("#qbl-back-btn");
-        if (backBtn) backBtn.addEventListener("click", () => {
-            activeQuantSubTool = "landing";
-            renderAdvancedQuantView();
+        if (backBtn) backBtn.addEventListener("click", handleBlBack);
+        container.querySelectorAll(".btn-quant-return-default").forEach(btn => {
+            btn.addEventListener("click", handleBlBack);
         });
 
         // Preset tabs
@@ -2540,85 +2671,6 @@ function renderSubBlackLitterman(container) {
     _renderQuantBL();
 }
 
-function renderSubCorrelation(container) {
-    const allEtfs = window.etfs || [];
-    const sample = ["STX40", "STX500", "STXWDM", "GLD", "STXGOV", "STXDIV"];
-    
-    container.innerHTML = `
-        <div style="margin-bottom: 12px;">
-            <button type="button" id="btn-quant-back-hub" style="padding: 4px 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-                &larr; Back to Quantitative Hub
-            </button>
-        </div>
-        <div class="glass-box" style="padding: 18px; border-radius: 10px;">
-            <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 800; color: #fff;">Pearson Correlation Matrix (12-Month Daily Returns)</h3>
-            <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: center;">
-                <thead>
-                    <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
-                        <th style="padding: 8px; text-align: left;">Ticker</th>
-                        ${sample.map(t => `<th style="padding: 8px;">${t}</th>`).join("")}
-                    </tr>
-                </thead>
-                <tbody>
-                    ${sample.map(tA => `
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
-                            <td style="padding: 8px; font-weight: 800; color: #00f2fe; text-align: left;">${tA}</td>
-                            ${sample.map(tB => {
-                                if (tA === tB) return `<td style="padding: 8px; font-weight: 800; color: #64748b;">1.00</td>`;
-                                const r = (tA.includes("GLD") || tB.includes("GLD")) ? 0.12 : ((tA.includes("GOV") || tB.includes("GOV")) ? 0.35 : 0.68);
-                                return `<td style="padding: 8px; font-weight: 700; color: ${r > 0.6 ? '#ef4444' : (r > 0.3 ? '#f59e0b' : '#34d399')};">${r.toFixed(2)}</td>`;
-                            }).join("")}
-                        </tr>
-                    `).join("")}
-                </tbody>
-            </table>
-        </div>
-    `;
-    const backBtn = document.getElementById("btn-quant-back-hub");
-    if (backBtn) {
-        backBtn.addEventListener("click", () => {
-            activeQuantSubTool = "landing";
-            renderAdvancedQuantView();
-        });
-    }
-}
-
-function renderSubMonteCarlo(container) {
-    container.innerHTML = `
-        <div style="margin-bottom: 12px;">
-            <button type="button" id="btn-quant-back-hub" style="padding: 4px 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-                &larr; Back to Quantitative Hub
-            </button>
-        </div>
-        <div class="glass-box" style="padding: 18px; border-radius: 10px;">
-            <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 800; color: #fff;">Monte Carlo Simulated Wealth Bands (10-Year Horizon, 1,000 Iterations)</h3>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;">
-                <div style="padding: 12px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: 6px; text-align: center;">
-                    <span style="font-size: 9.5px; font-weight: 700; color: #ef4444; text-transform: uppercase;">10th Percentile (Pessimistic)</span>
-                    <div style="font-size: 16px; font-weight: 800; color: #fff; margin-top: 2px;">R 420,000</div>
-                </div>
-                <div style="padding: 12px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); border-radius: 6px; text-align: center;">
-                    <span style="font-size: 9.5px; font-weight: 700; color: #00f2fe; text-transform: uppercase;">Median (50th Percentile)</span>
-                    <div style="font-size: 16px; font-weight: 800; color: #00f2fe; margin-top: 2px;">R 780,000</div>
-                </div>
-                <div style="padding: 12px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); border-radius: 6px; text-align: center;">
-                    <span style="font-size: 9.5px; font-weight: 700; color: #10b981; text-transform: uppercase;">90th Percentile (Optimistic)</span>
-                    <div style="font-size: 16px; font-weight: 800; color: #10b981; margin-top: 2px;">R 1,420,000</div>
-                </div>
-            </div>
-            <div style="font-size: 10.5px; color: var(--text-muted); line-height: 1.4;">
-                <strong>Simulation Disclaimer:</strong> Outcomes represent probabilistic geometric Brownian motion iterations and are not forecasts or guarantees.
-            </div>
-        </div>
-    `;
-    const backBtn = document.getElementById("btn-quant-back-hub");
-    if (backBtn) {
-        backBtn.addEventListener("click", () => {
-            activeQuantSubTool = "landing";
-            renderAdvancedQuantView();
-        });
-    }
-}
 
 function attachQuantLandingListeners() {
     document.querySelectorAll(".quant-model-card").forEach(card => {
@@ -2639,6 +2691,7 @@ function attachQuantLandingListeners() {
 window.renderBacktesterView = renderBacktesterView;
 window.renderFrontierView = renderFrontierView;
 window.renderAdvancedQuantView = renderAdvancedQuantView;
+window.resetQuantLabToDefault = resetQuantLabToDefault;
 window.initToolsModule = initToolsModule;
 
 // ============================================================================

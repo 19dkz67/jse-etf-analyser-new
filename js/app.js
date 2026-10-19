@@ -23,7 +23,7 @@ import { initAnalyticsModule, renderAnalyticsView, selectAnalyticsTicker } from 
 import { initXrayModule, renderXrayView, setXrayPortfolio } from "./modules/xray.js";
 import { initOverlapModule, renderOverlapView, setOverlapTickers } from "./modules/overlap.js";
 import { initOptimizerViewModule, renderOptimizerView } from "./modules/optimizer-view.js";
-import { initToolsModule, renderBacktesterView, renderFrontierView, renderAdvancedQuantView } from "./modules/tools.js";
+import { initToolsModule, renderBacktesterView, renderFrontierView, renderAdvancedQuantView, resetQuantLabToDefault } from "./modules/tools.js";
 import { renderCommandCentreView } from "./modules/commandCentre.js";
 import { openGoalBuilderWizard } from "./modules/goalBuilder.js";
 import { initGlobalSearch, openPalette } from "./modules/globalSearch.js";
@@ -404,9 +404,13 @@ export async function syncYahooMarketData() {
         if (window.renderEtfRegistry) {
             try { window.renderEtfRegistry(); } catch(e) {}
         }
+        if (window.renderTop10Report && document.getElementById("top10-report-card")) {
+            try { window.renderTop10Report(); } catch(e) {}
+        }
         if (window.showEtfDetails && window.activeDetailTicker) {
             try { window.showEtfDetails(window.activeDetailTicker); } catch(e) {}
         }
+        window.dispatchEvent(new CustomEvent('jse-yahoo-synced'));
     } catch (e) {
         console.warn('[yahoo-market] Sync notice:', e.message);
     }
@@ -913,14 +917,25 @@ if (typeof window !== "undefined") {
                         }
 
                         calculateEtfMetrics(obj);
+                        const perfSource = canonicalEtf?.performanceMetrics || canonicalEtf?.performance;
                         if (obj.rYtd === undefined || obj.rYtd === null || isNaN(obj.rYtd)) {
-                            if (canonicalEtf && canonicalEtf.performance?.returnYtd !== undefined) {
-                                obj.rYtd = +(canonicalEtf.performance.returnYtd * 100).toFixed(2);
+                            if (perfSource?.returnYtd !== undefined) {
+                                obj.rYtd = +(perfSource.returnYtd * 100).toFixed(2);
                             }
                         }
                         if (obj.r250 === undefined || obj.r250 === null || isNaN(obj.r250)) {
-                            if (canonicalEtf && canonicalEtf.performance?.return1y !== undefined) {
-                                obj.r250 = +(canonicalEtf.performance.return1y * 100).toFixed(2);
+                            if (perfSource?.return1y !== undefined) {
+                                obj.r250 = +(perfSource.return1y * 100).toFixed(2);
+                            }
+                        }
+                        if (obj.r750 === undefined || obj.r750 === null || isNaN(obj.r750)) {
+                            if (perfSource?.return3y !== undefined) {
+                                obj.r750 = +(perfSource.return3y * 100).toFixed(2);
+                            }
+                        }
+                        if (obj.r1250 === undefined || obj.r1250 === null || isNaN(obj.r1250)) {
+                            if (perfSource?.return5y !== undefined) {
+                                obj.r1250 = +(perfSource.return5y * 100).toFixed(2);
                             }
                         }
                         mappedEtfs.push(obj);
@@ -1437,7 +1452,8 @@ if (typeof window !== "undefined") {
                     chartModeToggle.classList.add("hide");
                     setChartExpanded(true);
 
-                    if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
+                    if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
+                    else if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
                 } else if (targetTab === "currencies-indexes") {
                     // TOOLS -> Currencies & Indexes
                     explorerPanel.classList.add("hide");
@@ -3273,7 +3289,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (chartAside) chartAside.classList.remove("hide");
         if (quantToolPanel) quantToolPanel.classList.remove("hide");
         if (dashContainer) dashContainer.classList.add("chart-expanded");
-        if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
+        if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
+        else if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
     } else if (cleanTab === 'currencies-indexes' || cleanTab === 'currencies') {
         if (chartAside) chartAside.classList.remove("hide");
         if (currenciesIndexesPanel) currenciesIndexesPanel.classList.remove("hide");
@@ -3314,6 +3331,9 @@ function activateTabAndPanel(targetTab, queryParams = '') {
 window.activateTabAndPanel = activateTabAndPanel;
 
 window.switchTabTo = function(tabName, queryParams = '') {
+    if (tabName === 'quant') {
+        if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
+    }
     const targetFile = TAB_PAGE_MAP[tabName] || `${tabName}.html`;
     const targetUrl = targetFile + (queryParams ? (queryParams.startsWith('?') ? queryParams : '?' + queryParams) : '');
     history.pushState({ tab: tabName }, '', targetUrl);
@@ -3336,6 +3356,10 @@ function setupNavigationRouter() {
             if ((targetTab === 'dashboard' || targetTab === 'command-centre' || targetTab === 'command') && !document.getElementById('command-centre-panel')) {
                 window.location.href = targetHref;
                 return;
+            }
+
+            if (targetTab === 'quant') {
+                if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
             }
 
             e.preventDefault();
@@ -3366,6 +3390,10 @@ function setupNavigationRouter() {
             if (targetTab === 'dashboard' && !document.getElementById('command-centre-panel')) {
                 window.location.href = targetHref;
                 return;
+            }
+
+            if (targetTab === 'quant') {
+                if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
             }
 
             e.preventDefault();

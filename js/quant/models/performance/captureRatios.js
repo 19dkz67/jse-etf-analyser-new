@@ -13,7 +13,19 @@ import { createQuantResult, MODEL_STATUS } from "../../core/resultStandard.js";
  * @returns {Object} Standardized Quant Result
  */
 export function runCaptureRatios(inputs) {
-    const { assetReturns, benchmarkReturns } = inputs || {};
+    let { assetReturns, benchmarkReturns } = inputs || {};
+    if (!assetReturns && (inputs?.returns || inputs?.returnSeries?.[0])) {
+        assetReturns = inputs.returns || inputs.returnSeries[0];
+    }
+    if (Array.isArray(assetReturns) && Array.isArray(assetReturns[0])) {
+        assetReturns = assetReturns[0];
+    }
+    if (!benchmarkReturns && inputs?.returnSeries?.[1]) {
+        benchmarkReturns = inputs.returnSeries[1];
+    }
+    if (Array.isArray(benchmarkReturns) && Array.isArray(benchmarkReturns[0])) {
+        benchmarkReturns = benchmarkReturns[0];
+    }
 
     if (!Array.isArray(assetReturns) || !Array.isArray(benchmarkReturns) || assetReturns.length !== benchmarkReturns.length || assetReturns.length < 5) {
         return createQuantResult({

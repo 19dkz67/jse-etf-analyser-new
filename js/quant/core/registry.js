@@ -103,6 +103,15 @@ class QuantitativeModelRegistry {
     }
 
     /**
+     * Alias for getModel to retrieve complete model metadata
+     * @param {string} modelId
+     * @returns {Object|null}
+     */
+    getModelMetadata(modelId) {
+        return this.getModel(modelId);
+    }
+
+    /**
      * Lists registered models with optional category, tier, or status filtering
      * @param {Object} [filter={}]
      * @returns {Object[]}
@@ -211,6 +220,18 @@ class QuantitativeModelRegistry {
             });
         }
     }
+
+    /**
+     * Executes a registered quantitative model (ergonomic alias for executeModel)
+     * @param {string} modelId 
+     * @param {Object} [inputs={}] 
+     * @param {Object} [options={}] 
+     * @returns {Object} QuantResultStandard
+     */
+    run(modelId, inputs = {}, options = {}) {
+        return this.executeModel(modelId, inputs, options);
+    }
+
 
     /**
      * Traverses declared dependencies for a given model

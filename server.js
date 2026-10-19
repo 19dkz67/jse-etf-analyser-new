@@ -32,6 +32,16 @@ const SUPABASE_URL = process.env.SUPABASE_URL || "https://swkwxeobnxgfhmvjwcmm.s
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
 const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
+// Central Quantitative Model Registry Loader (Spec §79, §111)
+let quantEngine = null;
+import('./js/quant/index.js').then(mod => {
+    quantEngine = mod.quantRegistry;
+    console.log(`[quant-engine] Successfully loaded ${quantEngine.listModels().length} quantitative models into server.`);
+}).catch(err => {
+    console.warn('[quant-engine] Notice loading ES module quant engine:', err.message);
+});
+
+
 /**
  * Normalizes any string user ID (including mock/local session IDs) into a valid 36-char PostgreSQL UUID.
  */
@@ -375,15 +385,19 @@ async function fetchYahooEtfChart(ticker) {
     const turnoverZar = Math.round(latestPrice * latestVolume);
 
     // Trailing returns
-    const d30 = history[Math.max(0, history.length - 21)] || history[0];
-    const d90 = history[Math.max(0, history.length - 63)] || history[0];
-    const d180 = history[Math.max(0, history.length - 126)] || history[0];
-    const d250 = history[Math.max(0, history.length - 250)] || history[0];
+    const d30 = history.length >= 21 ? history[history.length - 21] : history[0];
+    const d90 = history.length >= 63 ? history[history.length - 63] : (history.length >= 21 ? history[0] : null);
+    const d180 = history.length >= 126 ? history[history.length - 126] : null;
+    const d250 = history.length >= 250 ? history[history.length - 250] : null;
+    const d750 = history.length >= 750 ? history[history.length - 750] : null;
+    const d1250 = history.length >= 1250 ? history[history.length - 1250] : null;
 
-    const r30 = parseFloat(((latestPrice - d30) / d30 * 100).toFixed(2));
-    const r90 = parseFloat(((latestPrice - d90) / d90 * 100).toFixed(2));
-    const r180 = parseFloat(((latestPrice - d180) / d180 * 100).toFixed(2));
-    const r250 = parseFloat(((latestPrice - d250) / d250 * 100).toFixed(2));
+    const r30 = d30 ? parseFloat(((latestPrice - d30) / d30 * 100).toFixed(2)) : null;
+    const r90 = d90 ? parseFloat(((latestPrice - d90) / d90 * 100).toFixed(2)) : null;
+    const r180 = d180 ? parseFloat(((latestPrice - d180) / d180 * 100).toFixed(2)) : null;
+    const r250 = d250 ? parseFloat(((latestPrice - d250) / d250 * 100).toFixed(2)) : null;
+    const r750 = d750 ? parseFloat(((latestPrice - d750) / d750 * 100).toFixed(2)) : null;
+    const r1250 = d1250 ? parseFloat(((latestPrice - d1250) / d1250 * 100).toFixed(2)) : null;
 
     // Exact calendar YTD return from first trading day of current year
     const currentYear = new Date().getFullYear();
@@ -411,6 +425,8 @@ async function fetchYahooEtfChart(ticker) {
         r90,
         r180,
         r250,
+        r750,
+        r1250,
         dataPoints: history.length,
         history,
         historyDates,
@@ -686,8 +702,180 @@ const server = http.createServer(async (req, res) => {
         }
     }
     
+    // ========================================================================
+    // QUANTITATIVE MODEL DISCOVERY & EXECUTION API (Spec §79, §102, §103, §129)
+    // ========================================================================
+    if (safeUrl.startsWith('/api/quant/')) {
+        // GET /api/quant/benchmarks
+        if (safeUrl === '/api/quant/benchmarks' && req.method === 'GET') {
+            sendJson(req, res, 200, {
+                success: true,
+                benchmarks: [
+                    { id: "JSE_TOP40", name: "FTSE/JSE Top 40 Index", proxyTicker: "STX40", currency: "ZAR", assetClass: "SA Equity", source: "JSE / FTSE" },
+                    { id: "JSE_ALLSHARE", name: "FTSE/JSE All Share Index (ALSI)", proxyTicker: "SWX40", currency: "ZAR", assetClass: "SA Equity", source: "JSE / FTSE" },
+                    { id: "GLOBAL_SP500", name: "S&P 500 Net Total Return Index", proxyTicker: "SYG500", currency: "USD", assetClass: "Global Equity", source: "S&P Dow Jones" },
+                    { id: "GLOBAL_MSCI_WORLD", name: "MSCI World Net TR Index", proxyTicker: "STXWDM", currency: "USD", assetClass: "Global Equity", source: "MSCI" },
+                    { id: "SA_GOV_BONDS", name: "JSE Government Bond Index (GOVI)", proxyTicker: "STXGOV", currency: "ZAR", assetClass: "Fixed Income", source: "JSE" },
+                    { id: "GOLD_COMMODITY", name: "Spot Gold ZAR / 1oz Rhodium", proxyTicker: "GLD", currency: "ZAR", assetClass: "Commodities", source: "Absa Capital" }
+                ],
+                timestamp: new Date().toISOString()
+            });
+            return;
+        }
+
+        // GET /api/quant/risk-free-rate
+        if (safeUrl === '/api/quant/risk-free-rate' && req.method === 'GET') {
+            sendJson(req, res, 200, {
+                success: true,
+                riskFreeRate: 0.075,
+                riskFreeRatePercentage: 7.50,
+                benchmarkName: "SARB Policy Repo Rate",
+                stefiRate: 0.0825,
+                currency: "ZAR",
+                effectiveDate: "2026-10-15",
+                source: "South African Reserve Bank (SARB)",
+                convention: "Annualized simple money market discount rate",
+                timestamp: new Date().toISOString()
+            });
+            return;
+        }
+
+        // Ensure quant engine is loaded
+        if (!quantEngine) {
+            try {
+                const mod = await import('./js/quant/index.js');
+                quantEngine = mod.quantRegistry;
+            } catch (e) {
+                sendJson(req, res, 503, { error: "Quant engine is initializing, please retry shortly." });
+                return;
+            }
+        }
+
+        // GET /api/quant/models
+        if (safeUrl === '/api/quant/models' && req.method === 'GET') {
+            const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+            const category = urlObj.searchParams.get('category');
+            const tier = urlObj.searchParams.get('tier');
+            const status = urlObj.searchParams.get('status');
+
+            const filter = {};
+            if (category) filter.category = category;
+            if (tier) filter.tier = tier;
+            if (status) filter.status = status;
+
+            const models = quantEngine.listModels(filter);
+            sendJson(req, res, 200, {
+                success: true,
+                count: models.length,
+                timestamp: new Date().toISOString(),
+                models
+            });
+            return;
+        }
+
+        // GET /api/quant/models/:id
+        if (safeUrl.startsWith('/api/quant/models/') && req.method === 'GET') {
+            const modelId = safeUrl.replace('/api/quant/models/', '').trim();
+            const model = quantEngine.getModel(modelId);
+            if (!model) {
+                sendJson(req, res, 404, { error: `Model '${modelId}' not found in registry.` });
+                return;
+            }
+            sendJson(req, res, 200, {
+                success: true,
+                model,
+                dependencies: quantEngine.getDependencyGraph(modelId)
+            });
+            return;
+        }
+
+        // POST /api/quant/run
+        if (safeUrl === '/api/quant/run' && req.method === 'POST') {
+            try {
+                const body = await readJsonBody(req);
+                const { modelId, inputs, options } = body || {};
+                if (!modelId) {
+                    sendJson(req, res, 400, { error: "Missing required parameter 'modelId'." });
+                    return;
+                }
+                const result = quantEngine.executeModel(modelId, inputs || {}, options || {});
+                sendJson(req, res, 200, {
+                    success: result.status === "success",
+                    result
+                });
+            } catch (err) {
+                sendJson(req, res, 400, { error: `Execution failed: ${err.message}` });
+            }
+            return;
+        }
+
+        // GET /api/quant/snapshot (Spec §97)
+        if (safeUrl === '/api/quant/snapshot' && req.method === 'GET') {
+            const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+            const universeParam = urlObj.searchParams.get('universe');
+            const universe = universeParam ? universeParam.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : undefined;
+            const startDate = urlObj.searchParams.get('startDate') || '2020-01-01';
+            const endDate = urlObj.searchParams.get('endDate');
+
+            try {
+                const mod = await import('./js/quant/index.js');
+                const snapshot = mod.quantExport.createQuantSnapshot({
+                    universe,
+                    startDate,
+                    endDate
+                });
+                sendJson(req, res, 200, {
+                    success: true,
+                    snapshot
+                });
+            } catch (err) {
+                sendJson(req, res, 500, { error: `Snapshot creation failed: ${err.message}` });
+            }
+            return;
+        }
+
+        // POST /api/quant/export (Spec §110)
+        if (safeUrl === '/api/quant/export' && req.method === 'POST') {
+            try {
+                const body = await readJsonBody(req);
+                const { format = 'csv', type = 'matrix', data = {}, filename = 'quant_export' } = body || {};
+                const mod = await import('./js/quant/index.js');
+
+                let content = '';
+                let mimeType = 'text/plain';
+
+                if (format === 'json') {
+                    content = mod.quantExport.exportQuantResultJson(data);
+                    mimeType = 'application/json';
+                } else if (type === 'matrix') {
+                    content = mod.quantExport.exportMatrixToCsv(data.matrix || [], data.labels || [], data.title || 'Matrix');
+                    mimeType = 'text/csv';
+                } else if (type === 'allocations') {
+                    content = mod.quantExport.exportAllocationsToCsv(data.allocations || {}, data.metrics || {});
+                    mimeType = 'text/csv';
+                } else {
+                    content = mod.quantExport.exportTableToCsv(data.rows || [], data.headers || null);
+                    mimeType = 'text/csv';
+                }
+
+                res.writeHead(200, {
+                    'Content-Type': `${mimeType}; charset=utf-8`,
+                    'Content-Disposition': `attachment; filename="${filename}.${format}"`,
+                    'Access-Control-Allow-Origin': '*'
+                });
+                res.end(content);
+                return;
+            } catch (err) {
+                sendJson(req, res, 400, { error: `Export failed: ${err.message}` });
+                return;
+            }
+        }
+    }
+
+
     // Handle dynamic api configuration endpoint
     if (safeUrl === '/api/config') {
+
         res.writeHead(200, {
             'Content-Type': 'application/json',
             'Access-Control-Allow-Origin': '*'

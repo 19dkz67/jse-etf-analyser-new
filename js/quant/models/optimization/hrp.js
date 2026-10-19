@@ -212,7 +212,11 @@ export function runHierarchicalRiskParityOptimizer(inputs) {
  * @returns {Object} Optimized CVaR result
  */
 export function runCvarOptimizer(inputs) {
-    const { assetReturns = [], tickers = [] } = inputs || {};
+    const rawReturns = inputs?.assetReturns || inputs?.returnSeries || [];
+    const assetReturns = (Array.isArray(rawReturns) && Array.isArray(rawReturns[0]))
+        ? rawReturns
+        : (inputs?.returnSeries || (Array.isArray(inputs?.returns) ? [inputs.returns] : []));
+    const { tickers = [] } = inputs || {};
     const n = assetReturns.length;
     if (n === 0 || !Array.isArray(assetReturns[0]) || assetReturns[0].length < 10) {
         return createQuantResult({

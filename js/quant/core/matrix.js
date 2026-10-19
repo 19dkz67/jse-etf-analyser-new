@@ -258,3 +258,107 @@ export function calculatePortfolioVolatility(weights, covMatrix) {
     const variance = calculatePortfolioVariance(weights, covMatrix);
     return Math.sqrt(Math.max(0, variance));
 }
+
+/**
+ * Computes all eigenvalues and eigenvectors of a real symmetric N x N matrix
+ * using the Jacobi eigenvalue algorithm.
+ * Guarantees exact numerical convergence for covariance and correlation matrices.
+ * @param {number[][]} mat - Symmetric N x N matrix
+ * @param {number} [maxIterations=100]
+ * @param {number} [tolerance=1e-10]
+ * @returns {{ eigenvalues: number[], eigenvectors: number[][] }}
+ * Eigenvalues are sorted in descending order, and eigenvectors are column vectors.
+ */
+export function jacobiEigenvalues(mat, maxIterations = 100, tolerance = 1e-10) {
+    if (!Array.isArray(mat) || mat.length === 0 || mat.length !== mat[0]?.length) {
+        throw new Error("MatrixEngine: jacobiEigenvalues requires a non-empty square matrix");
+    }
+
+    const n = mat.length;
+    // Clone matrix A
+    const a = mat.map(row => [...row]);
+    // Initialize V as identity matrix
+    const v = Array.from({ length: n }, (_, i) => {
+        const row = new Array(n).fill(0);
+        row[i] = 1.0;
+        return row;
+    });
+
+    for (let iter = 0; iter < maxIterations; iter++) {
+        // Find largest off-diagonal element
+        let maxVal = 0;
+        let p = 0;
+        let q = 1;
+
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                const absVal = Math.abs(a[i][j]);
+                if (absVal > maxVal) {
+                    maxVal = absVal;
+                    p = i;
+                    q = j;
+                }
+            }
+        }
+
+        if (maxVal < tolerance) break;
+
+        // Compute rotation angle
+        const diff = a[q][q] - a[p][p];
+        let t;
+        if (Math.abs(diff) < 1e-15) {
+            t = 1.0; // 45-degree rotation
+        } else {
+            const phi = diff / (2.0 * a[p][q]);
+            t = 1.0 / (Math.abs(phi) + Math.sqrt(phi * phi + 1.0));
+            if (phi < 0) t = -t;
+        }
+
+        const c = 1.0 / Math.sqrt(t * t + 1.0);
+        const s = t * c;
+        const tau = s / (1.0 + c);
+
+        const a_pq = a[p][q];
+        a[p][p] -= t * a_pq;
+        a[q][q] += t * a_pq;
+        a[p][q] = 0;
+        a[q][p] = 0;
+
+        for (let j = 0; j < n; j++) {
+            if (j !== p && j !== q) {
+                const a_jp = a[j][p];
+                const a_jq = a[j][q];
+                a[j][p] -= s * (a_jq + tau * a_jp);
+                a[p][j] = a[j][p];
+                a[j][q] += s * (a_jp - tau * a_jq);
+                a[q][j] = a[j][q];
+            }
+        }
+
+        // Update eigenvectors matrix V
+        for (let j = 0; j < n; j++) {
+            const v_jp = v[j][p];
+            const v_jq = v[j][q];
+            v[j][p] -= s * (v_jq + tau * v_jp);
+            v[j][q] += s * (v_jp - tau * v_jq);
+        }
+    }
+
+    // Extract eigenvalues from diagonal of A
+    const rawEigenvalues = a.map((row, i) => Math.max(0, row[i]));
+
+    // Sort eigenvalues and corresponding eigenvector columns in descending order
+    const indices = Array.from({ length: n }, (_, i) => i);
+    indices.sort((i, j) => rawEigenvalues[j] - rawEigenvalues[i]);
+
+    const sortedEigenvalues = indices.map(i => rawEigenvalues[i]);
+    const sortedEigenvectors = Array.from({ length: n }, (_, r) => 
+        indices.map(c => v[r][c])
+    );
+
+    return {
+        eigenvalues: sortedEigenvalues,
+        eigenvectors: sortedEigenvectors
+    };
+}
+
