@@ -1,354 +1,552 @@
 # JSE ETF INVESTMENT INTELLIGENCE PLATFORM
-## INSTITUTIONAL QUANTITATIVE MODEL CATALOGUE & ARCHITECTURE SPECIFICATION
+## INSTITUTIONAL QUANTITATIVE MODEL CATALOGUE & ARCHITECTURE SPECIFICATION (SECTIONS 4 – 142)
 
-**Document Version:** 2.0.0  
-**Status:** Approved for Institutional Production  
+**Document Version:** 3.0.0  
+**Status:** Approved for Institutional Production & Long-Term Roadmap  
 **Annualisation Factor:** 250 JSE trading days  
-**Baseline Risk-Free Rate ($R_f$):** 7.50% (South African Reserve Bank Official Repo Rate)  
+**Baseline Risk-Free Rate ($R_f$):** 7.50% (South African Reserve Bank Official Repo Rate; SteFI Reference: 8.25%)  
 **Regulatory Provenance:** CISCA Section 90, Regulation 28 of the Pension Funds Act, FAIS Code of Conduct  
-**Model Catalogue Size:** 51 Active Registered Quantitative Models (100% Deterministic Runners)
+**Active Registered Models:** 51 Core Production & Research Models  
+**Architectural Maxim:** *"Build the quantitative core once. Make every future model a plug-in to that core."*
 
 ---
 
-### 1. Architectural Philosophy: The Layered Model Stack
+# TABLE OF CONTENTS
+1. [Architectural Overview & Model Stack](#1-architectural-overview--model-stack)
+2. [Performance & Return Models (§4)](#2-performance--return-models-4)
+3. [Risk Models (§5)](#3-risk-models-5)
+4. [Risk-Adjusted Performance Models (§6)](#4-risk-adjusted-performance-models-6)
+5. [Benchmark & Relative Performance Engine (§7)](#5-benchmark--relative-performance-engine-7)
+6. [Modern Portfolio Theory (§8)](#6-modern-portfolio-theory-8)
+7. [Covariance & Correlation Models (§9)](#7-covariance--correlation-models-9)
+8. [Advanced Covariance Estimation (§10)](#8-advanced-covariance-estimation-10)
+9. [Portfolio Risk Decomposition (§11)](#9-portfolio-risk-decomposition-11)
+10. [Concentration & Diversification Models (§12 – §13)](#10-concentration--diversification-models-12--13)
+11. [ETF Overlap & Look-Through Exposure Models (§14 – §16)](#11-etf-overlap--look-through-exposure-models-14--16)
+12. [Factor Models, CAPM & Attribution (§17 – §22)](#12-factor-models-capm--attribution-17--22)
+13. [Mathematical Optimisation Solvers (§23 – §31)](#13-mathematical-optimisation-solvers-23--31)
+14. [Simulation, Goal Probability & Sequence Risk (§32 – §35)](#14-simulation-goal-probability--sequence-risk-32--35)
+15. [Inflation, Currency & FX Hedging Analytics (§36 – §38)](#15-inflation-currency--fx-hedging-analytics-36--38)
+16. [Regime Detection, HMM & Time-Series Research (§39 – §43)](#16-regime-detection-hmm--time-series-research-39--43)
+17. [Stress Testing, Scenarios & What-If Engine (§44 – §47)](#17-stress-testing-scenarios--what-if-engine-44--47)
+18. [Rebalancing, Costs & Fee Drag Models (§48 – §51, §57 – §58)](#18-rebalancing-costs--fee-drag-models-48--51-57--58)
+19. [Income, Liquidity & Tracking Analytics (§52 – §56, §59 – §63)](#19-income-liquidity--tracking-analytics-52--56-59--63)
+20. [Dimensionality, PCA & Outliers (§64 – §67)](#20-dimensionality-pca--outliers-64--67)
+21. [Data Quality, Standards & Result Schema (§68 – §73)](#21-data-quality-standards--result-schema-68--73)
+22. [Software Architecture, Pipeline & APIs (§74 – §82)](#22-software-architecture-pipeline--apis-74--82)
+23. [Frontend UX, Quant Workbench & Disagreement (§83 – §91)](#23-frontend-ux-quant-workbench--disagreement-83--91)
+24. [Machine Learning & AI Explanation Layer (§92 – §94)](#24-machine-learning--ai-explanation-layer-92--94)
+25. [Audit Trail, Entities & Numerical Engine (§95 – §104)](#25-audit-trail-entities--numerical-engine-95--104)
+26. [Dashboards, Rules, Alerts & Reporting (§105 – §110)](#26-dashboards-rules-alerts--reporting-105--110)
+27. [Governance, Anti-Overfitting & Invariants (§111 – §125)](#27-governance-anti-overfitting--invariants-111--125)
+28. [Technical Stack, Security & Operations (§126 – §136)](#28-technical-stack-security--operations-126--136)
+29. [Roadmap, Definition of Done & Target Vision (§137 – §142)](#29-roadmap-definition-of-done--target-vision-137--142)
 
-> *"Build the quantitative core once. Make every future model a plug-in to that core."*
+---
 
-The platform organizes its mathematical calculations into a strict 10-tier unidirectional dependency pipeline:
+# 1. ARCHITECTURAL OVERVIEW & MODEL STACK
+
+The platform organizes its mathematical calculations into a strict unidirectional dependency pipeline:
 
 ```text
-[Tier 1: Descriptive Analytics & Returns]
-                  │
-                  ▼
-[Tier 2: Volatility, Drawdowns & Tail Risk]
-                  │
-                  ▼
-[Tier 3: Risk-Adjusted Ratios (Sharpe/Sortino/Ulcer)]
-                  │
-                  ▼
-[Tier 4: Covariance Matrices (Sample/Shrinkage/Spearman/EWMA)]
-                  │
-                  ▼
-[Tier 5: Portfolio Construction & Look-Through Decompositions]
-                  │
-                  ▼
-[Tier 6: Mathematical Optimisation Solvers (Markowitz/BL/RP/HRP/CVaR)]
-                  │
-                  ▼
-[Tier 7: Systematic Factors & PCA Dimensionality]
-                  │
-                  ▼
-[Tier 8: Performance Attribution & Macro Regimes]
-                  │
-                  ▼
-[Tier 9: Stochastic Simulation, Sequence Risk & Macro Stress Testing]
-                  │
-                  ▼
-[Tier 10: Drift, Fee Drag, Meta-Disagreement & Non-Linear Research (GARCH/HMM)]
+[Raw Market Data: Prices, Dividends, Holdings, FX, Benchmark]
+                              │
+                              ▼
+[Tier 1: Descriptive Analytics & Returns (§4)]
+                              │
+                              ▼
+[Tier 2: Volatility, Drawdowns & Tail Risk (§5)]
+                              │
+                              ▼
+[Tier 3: Risk-Adjusted Ratios & Benchmarking (§6, §7)]
+                              │
+                              ▼
+[Tier 4: Covariance Matrices (Sample, Shrinkage, EWMA, Spearman) (§9, §10)]
+                              │
+                              ▼
+[Tier 5: Portfolio Concentration, Overlap & Look-Through (§11, §12, §14, §15)]
+                              │
+                              ▼
+[Tier 6: Mathematical Optimisation Solvers (Markowitz, Risk Parity, BL, HRP, CVaR) (§8, §23–§30)]
+                              │
+                              ▼
+[Tier 7: Systematic Factors, PCA Dimensionality & Crowding (§17, §60, §64)]
+                              │
+                              ▼
+[Tier 8: Performance Attribution & Macro Regimes (§21, §39, §40)]
+                              │
+                              ▼
+[Tier 9: Stochastic Simulation, Sequence Risk & Macro Stress Testing (§32–§34, §44)]
+                              │
+                              ▼
+[Tier 10: Drift, Fee Drag, Meta-Disagreement & Non-Linear Research (GARCH, HMM) (§48, §57, §86)]
 ```
-
-Every model executes deterministically in JavaScript (Node.js & modern browser runtime) with zero external server roundtrips or black-box dependencies.
 
 ---
 
-### 2. Quant Result Standard (Spec §73 Schema)
+# 2. PERFORMANCE & RETURN MODELS (§4)
 
-Every model in the platform returns an immutable, deterministic result conforming to the standard Section 73 schema:
+### 4.1 Total Return vs Price Return
+- **Price Return:**
+  $$R_{\text{price}, t} = \frac{P_t - P_{t-1}}{P_{t-1}}$$
+- **Total Return (with cash distribution add-back):**
+  $$R_{\text{total}, t} = \frac{P_t - P_{t-1} + D_t}{P_{t-1}}$$
+- **Cumulative Wealth Index:**
+  $$W_t = W_{t-1} \times (1 + R_t), \quad W_0 = 1.0$$
+- **Rule of Separation:** Never mix Price Return, Total Return, Distribution-adjusted Return, and Benchmark-relative Return. All reporting must explicitly state the methodology used.
+
+### 4.2 Compound Annual Growth Rate (CAGR)
+- **Formula:**
+  $$\text{CAGR} = \left(\frac{V_T}{V_0}\right)^{\frac{250}{T}} - 1 = \left(\frac{V_T}{V_0}\right)^{\frac{1}{n}} - 1$$
+- **Standard Horizons:** 1Y (250 days), 3Y (750 days), 5Y (1250 days), 10Y (2500 days), MAX, and custom date spans.
+
+### 4.3 Rolling Returns
+- **Evaluation Windows:** 1-month (21d), 3-month (63d), 6-month (126d), 12-month (250d), 3-year (750d), 5-year (1250d).
+- **Statistical Outputs:** Average, median, best, worst, standard deviation, interquartile range, percentage positive, and percentage negative.
+
+### 4.4 Rolling CAGR
+- **Formula:** Overlapping windows of length $W$:
+  $$\text{CAGR}_{t, W} = \left(\frac{P_t}{P_{t-W}}\right)^{\frac{250}{W}} - 1$$
+- **Diagnostic Purpose:** Eliminates arbitrary start/end endpoint bias and reveals temporal return persistence across market cycles.
+
+### 4.5 Excess Return & Tracking Metrics
+- **Excess Return:**
+  $$R_{\text{excess}, t} = R_{\text{portfolio}, t} - R_{\text{benchmark}, t}$$
+- **Cumulative Tracking Difference (TD):**
+  $$\text{TD}_T = R_{\text{portfolio}, T} - R_{\text{benchmark}, T}$$
+- **Annualised Tracking Error (TE):**
+  $$\text{TE} = \sqrt{\frac{250}{N-1} \sum_{t=1}^N (R_{\text{excess}, t} - \bar{R}_{\text{excess}})^2}$$
+
+### 4.6 Upside / Downside Capture
+- **Upside Capture (UC):**
+  $$\text{UC} = \frac{\sum_{t \in \{t \mid R_{b,t} > 0\}} R_{p,t}}{\sum_{t \in \{t \mid R_{b,t} > 0\}} R_{b,t}}$$
+- **Downside Capture (DC):**
+  $$\text{DC} = \frac{\sum_{t \in \{t \mid R_{b,t} < 0\}} R_{p,t}}{\sum_{t \in \{t \mid R_{b,t} < 0\}} R_{b,t}}$$
+- **Capture Ratio:** $\text{CR} = \frac{\text{UC}}{\text{DC}}$. Ratios $>1.20$ indicate convex asymmetric alpha.
+
+### 4.7 Win / Loss Analysis
+- **Win Rate:** $W_r = \frac{N_{\text{positive}}}{N_{\text{total}}}$
+- **Payoff Ratio:** $\text{PR} = \frac{\bar{G}}{|\bar{L}|} = \frac{\text{Average Gain}}{|\text{Average Loss}|}$
+- **Profit Factor:** $\text{PF} = \frac{\sum \text{Gains}}{\sum |\text{Losses}|}$
+
+---
+
+# 3. RISK MODELS (§5)
+
+### 5.1 Volatility
+- **Daily Volatility:** Sample standard deviation $s = \sqrt{\frac{1}{N-1} \sum (r_t - \bar{r})^2}$.
+- **Annualised Volatility:** $\sigma_{\text{ann}} = s \times \sqrt{250}$ (JSE statutory convention).
+- **Periodic Volatility:** Weekly ($\times \sqrt{52}$), Monthly ($\times \sqrt{12}$), Rolling 63d, 126d, 250d.
+
+### 5.2 Downside Volatility & Semi-Deviation
+- **Downside Semi-Deviation:**
+  $$\delta_{\text{downside}} = \sqrt{\frac{1}{N-1} \sum_{t=1}^N \min(0, r_t - r_{\text{target}})^2} \times \sqrt{250}$$
+- Configurable thresholds: Zero ($0\%$), Target return, Risk-free rate ($7.50\%$), or Benchmark return.
+
+### 5.3 Maximum Drawdown (MDD)
+- **Drawdown Series:**
+  $$\text{DD}_t = \frac{V_t}{\max_{0 \le s \le t} V_s} - 1$$
+- **Metrics:** MDD $=\min_t \text{DD}_t$, Peak Date, Trough Date, Recovery Date, Recovery Duration (trading days).
+
+### 5.4 Drawdown Duration & Underwater Profile
+- **Underwater Metrics:** Longest drawdown duration, average drawdown recovery time, current drawdown, percentage of time underwater ($\frac{N_{\text{underwater}}}{N_{\text{total}}}$).
+
+### 5.5 Ulcer Index (UI)
+- **Downside Persistence Measure:**
+  $$\text{UI} = \sqrt{\frac{1}{N} \sum_{t=1}^N (\text{DD}_t \times 100)^2}$$
+- **Martin Ratio:** $\text{Martin} = \frac{\text{CAGR} - R_f}{\text{UI}}$.
+
+### 5.6 Value at Risk (VaR)
+- **Historical VaR:** Empirical percentile $q_\alpha$ of return distribution (95% and 99%).
+- **Parametric VaR:** $\text{VaR}_\alpha = -(\mu - Z_\alpha \sigma)$.
+- **Monte Carlo VaR:** Simulated quantile from 10,000 stochastic trials.
+- **Horizons:** 1-day, 5-day, 10-day, and custom horizons scaled by $\sqrt{h}$.
+
+### 5.7 Conditional Value at Risk (CVaR / Expected Shortfall)
+- **Coherent Risk Measure:** Mean expected loss beyond the VaR cutoff:
+  $$\text{CVaR}_\alpha = -\mathbb{E}[R \mid R \le -\text{VaR}_\alpha]$$
+
+### 5.8 Tail Risk & Higher Moments
+- **Fisher-Pearson Skewness:** Measures distributional asymmetry.
+- **Excess Kurtosis:** Measures fat-tail hazard relative to Gaussian distribution ($K > 0$ indicates fat tails).
+- **Tail Severity:** Worst 1%, 5%, and 10% empirical loss expectations.
+
+---
+
+# 4. RISK-ADJUSTED PERFORMANCE MODELS (§6)
+
+| Ratio | Formula | Denominator Risk Metric | Target Standard |
+|---|---|---|---|
+| **Sharpe Ratio** | $\frac{\text{CAGR} - R_f}{\sigma_{\text{ann}}}$ | Total Annualised Volatility | $> 1.0$ Good, $> 1.5$ Superior |
+| **Sortino Ratio** | $\frac{\text{CAGR} - R_f}{\delta_{\text{downside}}}$ | Downside Semi-Deviation | $> 1.5$ Good |
+| **Calmar Ratio** | $\frac{\text{CAGR}}{\vert \text{MDD} \vert}$ | Maximum Drawdown Severity | $> 0.5$ Stable |
+| **Sterling Ratio** | $\frac{\text{CAGR} - R_f}{\vert \text{MDD} \vert - 0.10}$ | Drawdown minus 10% Floor | $> 1.0$ Institutional |
+| **Burke Ratio** | $\frac{\text{CAGR} - R_f}{\sqrt{\frac{1}{N} \sum \text{DD}_t^2}}$ | Ulcer Index Downside Stress | $> 2.0$ Robust |
+| **Omega Ratio** | $\frac{\sum \max(0, R_t - \tau)}{\sum \max(0, \tau - R_t)}$ | Probability-Weighted Losses | $> 1.25$ Favourable |
+| **Treynor Ratio** | $\frac{\text{CAGR} - R_f}{\beta}$ | Systematic Beta Risk | Scaled against market |
+| **Information Ratio**| $\frac{\bar{R}_{\text{excess}}}{\text{TE}}$ | Active Tracking Error | $> 0.5$ Strong Alpha |
+| **Jensen's Alpha** | $R_p - [R_f + \beta (R_b - R_f)]$ | CAPM Expected Return | $> 0\%$ Outperformance |
+
+*Note: All ratios calibrate $R_f$ dynamically from the centralized Risk-Free Rate Service (§102).*
+
+---
+
+# 5. BENCHMARK & RELATIVE PERFORMANCE ENGINE (§7)
+
+The centralized Benchmark Service maps every fund to its regulatory and economic benchmark without silent substitution:
+
+| Benchmark ID | Name | Proxy ETF | Asset Class | Currency |
+|---|---|---|---|---|
+| `JSE_TOP40` | FTSE/JSE Top 40 Index | STX40 | SA Equity | ZAR |
+| `JSE_ALLSHARE` | FTSE/JSE All Share Index (ALSI) | SWX40 | SA Equity | ZAR |
+| `GLOBAL_SP500` | S&P 500 Net Total Return Index | SYG500 | Global Equity | USD / ZAR |
+| `GLOBAL_MSCI_WORLD` | MSCI World Net Total Return Index | STXWDM | Global Equity | USD / ZAR |
+| `SA_GOV_BONDS` | JSE Government Bond Index (GOVI) | STXGOV | Fixed Income | ZAR |
+| `GOLD_COMMODITY` | Spot Gold ZAR / 1oz Rhodium | GLD | Commodities | ZAR |
+
+**Computed Analytics:** Beta ($\beta$), Alpha ($\alpha$), Tracking Error ($\text{TE}$), Tracking Difference ($\text{TD}$), Information Ratio ($\text{IR}$), Active Return, Active Risk, Correlation ($\rho$), and Capture Ratios.
+
+---
+
+# 6. MODERN PORTFOLIO THEORY (§8)
+
+### 8.1 Mean-Variance Optimisation
+- **Formulation:**
+  $$\min_w \frac{1}{2} w^T \Sigma w - \lambda w^T \mu \quad \text{s.t.} \quad \sum_{i=1}^N w_i = 1, \quad 0 \le w_i \le w_{\max}$$
+- **Supported Objectives:** Global Minimum Variance, Tangency Portfolio (Max Sharpe), Target Return, Target Volatility.
+- **Constraints:** Long-only, fully invested, maximum individual weight, Regulation 28 asset class limits (75% equity, 45% offshore).
+
+### 8.2 Efficient Frontier, CML & SML
+- **Portfolio Variance:** $\sigma_p^2 = w^T \Sigma w$.
+- **Portfolio Expected Return:** $\mathbb{E}[R_p] = w^T \mu$.
+- **Capital Market Line (CML):** $\mathbb{E}[R] = R_f + \frac{\mathbb{E}[R_{\text{tangency}}] - R_f}{\sigma_{\text{tangency}}} \sigma$.
+- **Security Market Line (SML):** $\mathbb{E}[R_i] = R_f + \beta_i (\mathbb{E}[R_m] - R_f)$.
+
+---
+
+# 7. COVARIANCE & CORRELATION MODELS (§9)
+
+- **Pearson Correlation:** Standard linear co-movement $\rho_{ij} = \frac{\text{Cov}(i, j)}{\sigma_i \sigma_j}$.
+- **Spearman Rank Correlation:** Monotonic rank-order correlation, immune to non-linear anomalies and single-day outliers.
+- **Kendall Tau:** Pairwise concordance correlation.
+- **Rolling Correlation:** Sliding 63d, 126d, 250d windows to detect diversification breakdown during liquidity shocks.
+- **Correlation Regimes:** Categorization into Low ($\rho < 0.2$), Normal ($0.2 \le \rho \le 0.6$), High ($0.6 < \rho \le 0.85$), and Crisis ($\rho > 0.85$) regimes.
+
+---
+
+# 8. ADVANCED COVARIANCE ESTIMATION (§10)
+
+1. **Sample Covariance:** Baseline unbiased sample estimator.
+2. **Ledoit-Wolf Shrinkage:** Optimal convex combination $\Sigma_{\text{shrunk}} = \delta F + (1 - \delta) S$ where $F$ is a constant-correlation target. Guarantees invertibility and well-conditioned eigenvalues.
+3. **EWMA Exponentially Weighted Covariance:** RiskMetrics standard with decay $\lambda = 0.94$ (half-life $11.2$ days). Emphasizes recent volatility innovations.
+4. **Diagnostic Attributes:** Every estimator returns Estimator Type, Lookback Days, Decay Factor ($\lambda$), Condition Number $\kappa(\Sigma)$, and Missing Data Treatment.
+
+---
+
+# 9. PORTFOLIO RISK DECOMPOSITION (§11)
+
+- **Marginal Contribution to Risk (MCR):**
+  $$\text{MCR}_i = \frac{\partial \sigma_p}{\partial w_i} = \frac{(\Sigma w)_i}{\sigma_p}$$
+- **Component Contribution to Risk (CTR):**
+  $$\text{CTR}_i = w_i \times \text{MCR}_i$$
+- **Euler Risk Allocation Identity:**
+  $$\sum_{i=1}^N \text{CTR}_i = \sigma_p, \quad \sum_{i=1}^N \frac{\text{CTR}_i}{\sigma_p} = 100\%$$
+- **Risk Waterfall:** Exposes capital weight vs percentage risk contribution. Identifies assets that consume risk out of proportion to capital.
+
+---
+
+# 10. CONCENTRATION & DIVERSIFICATION MODELS (§12 – §13)
+
+- **Herfindahl-Hirschman Index (HHI):**
+  $$\text{HHI} = \sum_{i=1}^N w_i^2 \in \left[\frac{1}{N}, 1.0\right]$$
+- **Effective Number of Assets ($N_{\text{eff}}$):**
+  $$N_{\text{eff}} = \frac{1}{\sum_{i=1}^N w_i^2}$$
+- **Effective Diversification:** Evaluates independent risk sources across asset classes, geographies, sectors, issuers, and factor tilts.
+- **Golden Axiom:** *Number of ETFs $\ne$ Number of Independent Risks.*
+
+---
+
+# 11. ETF OVERLAP & LOOK-THROUGH EXPOSURE MODELS (§14 – §16)
+
+### 14. Weight Intersection Overlap
+$$\text{Overlap}(A, B) = \sum_{k \in A \cap B} \min(w_{A, k}, w_{B, k})$$
+Outputs overlap percentage, duplicated constituent count, largest shared single exposure, and sector/geographic duplication.
+
+### 15. Look-Through Exposure Aggregation
+For underlying security $k$ across portfolio ETFs:
+$$\text{Exposure}_k = \sum_{j=1}^M w_{\text{ETF}, j} \times w_{j, k}$$
+Reveals true single-stock concentration (e.g. Naspers, Apple, Anglo American) hidden across multiple funds.
+
+### 16. Multi-Dimensional Exposure
+Nested aggregation across Countries, Currencies, Sectors, Asset Classes, and Statutory Regulation 28 tiers.
+
+---
+
+# 12. FACTOR MODELS, CAPM & ATTRIBUTION (§17 – §22)
+
+- **Factor Analytics Engine:** 6 core standardized style factors: Value, Growth, Momentum, Quality, Size, Low Volatility.
+- **CAPM Regression:** $R_i - R_f = \alpha_i + \beta_i (R_m - R_f) + \epsilon_i$.
+- **Multi-Factor Regression:** Fama-French 3-factor and 5-factor specifications with $t$-statistics, $p$-values, and $R^2$.
+- **Brinson-Fachler Attribution:**
+  - Allocation Effect: $A_i = (w_{p, i} - w_{b, i}) \times (R_{b, i} - R_b)$
+  - Selection Effect: $S_i = w_{b, i} \times (R_{p, i} - R_{b, i})$
+  - Interaction Effect: $I_i = (w_{p, i} - w_{b, i}) \times (R_{p, i} - R_{b, i})$
+- **Return-Based Style Analysis (RBSA):** Constrained quadratic programming estimating exposures to benchmark style indices.
+
+---
+
+# 13. MATHEMATICAL OPTIMISATION SOLVERS (§23 – §31)
+
+1. **Equal Risk Contribution / Risk Parity (§23):**
+   $$\text{CTR}_i = \text{CTR}_j = \frac{\sigma_p}{N} \quad \forall i, j$$
+   Solved via cyclical coordinate descent.
+2. **Hierarchical Risk Parity (HRP) (§24):**
+   Tree-clustering covariance allocation using correlation distance $d_{i,j} = \sqrt{\frac{1 - \rho_{i,j}}{2}}$, quasi-diagonalisation, and recursive bisection. Avoids matrix inversion completely.
+3. **Maximum Diversification (§26):**
+   $$\max_w \frac{w^T \sigma}{\sqrt{w^T \Sigma w}}$$
+4. **Minimum CVaR Portfolio (§28):**
+   Direct linear programming tail-risk allocation minimizing 95% Expected Shortfall.
+5. **Black-Litterman Model (§30):**
+   Combines CAPM equilibrium prior $\Pi = \lambda \Sigma w_{\text{mkt}}$ with subjective investor views $P \mu = Q + \epsilon$:
+   $$\mathbb{E}[R] = [(\tau \Sigma)^{-1} + P^T \Omega^{-1} P]^{-1} [(\tau \Sigma)^{-1} \Pi + P^T \Omega^{-1} Q]$$
+   Prevents extreme, unstable corner solutions.
+
+---
+
+# 14. SIMULATION, GOAL PROBABILITY & SEQUENCE RISK (§32 – §35)
+
+- **Geometric Brownian Motion (GBM) Monte Carlo (§32):**
+  $$S_{t+\Delta t} = S_t \exp\left( (\mu - \tfrac{1}{2}\sigma^2)\Delta t + \sigma \sqrt{\Delta t} Z \right)$$
+  Generates 10th, 25th, 50th (median), 75th, and 90th percentile fan curves across 5 to 30-year horizons.
+- **Goal Probability Engine (§33):** Calculates the empirical probability of achieving target real terminal capital or income.
+- **Sequence-of-Returns Risk (§34):** Models retirement decumulation with inflation-linked monthly withdrawals. Evaluates early-sequence crash scenarios and computes capital depletion probabilities.
+- **Dynamic Withdrawal Models (§35):** Fixed percentage, inflation-adjusted, and Guyton-Klinger guardrail spending.
+
+---
+
+# 15. INFLATION, CURRENCY & FX HEDGING ANALYTICS (§36 – §38)
+
+- **Real Return:**
+  $$R_{\text{real}} = \frac{1 + R_{\text{nominal}}}{1 + \text{Inflation}} - 1$$
+- **Dual-Currency Decomposition (§37):**
+  $$1 + R_{\text{unhedged, ZAR}} = (1 + R_{\text{local}}) \times (1 + R_{\text{USD/ZAR}})$$
+- **Synthetic FX Hedging via Interest Rate Parity (§38):**
+  $$R_{\text{hedged, ZAR}} = R_{\text{local}} + \frac{R_{f, \text{ZAR}} - R_{f, \text{USD}}}{250}$$
+- **Currency Shock Absorber Diagnosis:** Evaluates $\rho(R_{\text{local}}, R_{\text{USD/ZAR}})$. A negative correlation indicates the Rand acts as a natural shock absorber buffering offshore equity drawdowns during global risk-off events.
+
+---
+
+# 16. REGIME DETECTION, HMM & TIME-SERIES RESEARCH (§39 – §43)
+
+- **Historical Macro Regimes (§39):** Pre-calibrated regimes (2008 GFC, 2013 Taper Tantrum, 2015 NeneGate, 2020 COVID Crash, 2022 Rate Hikes, 2024 GNU Rally).
+- **2-State Hidden Markov Model (HMM) (§40):** Latent state estimation (State 0: Calm/Low Volatility vs State 1: Turbulent/High Volatility) via Baum-Welch expectation-maximization and Viterbi decoding.
+- **GARCH(1,1) Volatility Forecasting (§41, §42):**
+  $$\sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2 \quad (\alpha + \beta < 1.0)$$
+  Produces forward conditional volatility term structures and shock half-life estimates.
+- **Dynamic Conditional Correlation (DCC) (§43):** Research model tracking time-varying cross-asset diversification.
+
+---
+
+# 17. STRESS TESTING, SCENARIOS & WHAT-IF ENGINE (§44 – §47)
+
+### 44. Predefined Macroeconomic Stress Scenarios
+1. **SA Equity Market Crash:** $-28\%$ domestic equity, $+15\%$ gold, $+8\%$ USD/ZAR.
+2. **Global Liquidity Shock:** $-35\%$ global equity, $+12\%$ USD/ZAR, $-5\%$ domestic bonds.
+3. **Rand Depreciation Crisis:** $+25\%$ USD/ZAR, $-10\%$ domestic bonds, $+18\%$ offshore equity in ZAR.
+4. **Commodity Super-Slump:** $-30\%$ resources, $-12\%$ ZAR, $-15\%$ Top 40.
+5. **Aggressive SARB Rate Hike:** $+300$ bps repo rate, $-8\%$ domestic bonds, $+4\%$ ZAR.
+6. **Sovereign Debt Downgrade Shock:** $-18\%$ domestic equity, $-15\%$ bonds, $+20\%$ USD/ZAR.
+
+### 45. Custom Scenario & What-If Engines
+Enables user-defined shocks across assets and currencies, comparing Current Portfolio vs Alternative Portfolio across all risk, return, and fee metrics.
+
+---
+
+# 18. REBALANCING, COSTS & FEE DRAG MODELS (§48 – §51, §57 – §58)
+
+- **Constituent Drift:** $D_i = w_{\text{current}, i} - w_{\text{target}, i}$.
+- **Two-Way Portfolio Turnover:**
+  $$\text{Turnover} = \frac{1}{2} \sum_{i=1}^N |D_i|$$
+- **Rebalance Triggers:** Calendar (monthly, quarterly, annual) and Threshold (drift $> 5\%$).
+- **Weighted Total Expense Ratio (TER):** $\text{TER}_{\text{weighted}} = \sum w_i \times \text{TER}_i$.
+- **Compounding Wealth Drag:** Evaluates lost wealth $V_{\text{gross}}(T) - V_{\text{net}}(T)$ over 5, 10, 15, and 20-year horizons.
+
+---
+
+# 19. INCOME, LIQUIDITY & TRACKING ANALYTICS (§52 – §56, §59 – §63)
+
+- **Dividend Stability & Income Concentration:** Historical yields, distribution cuts/increases, and top-3 ETF income concentration.
+- **Tracking Difference (TD) & Tracking Error (TE):** Rolling ETF deviation from benchmark index.
+- **Replication Method Classification:** Physical full replication, physical sampling, synthetic swap-backed.
+- **Factor Crowding Engine (§60):** Aggregates factor bets to compute factor concentration HHI and effective number of independent factor bets ($N_{\text{factors}}$).
+- **Correlation Network & Graph Analytics (§61 – §63):** Graphical clustering of ETFs by return co-movement, overlap, and sector exposure.
+
+---
+
+# 20. DIMENSIONALITY, PCA & OUTLIERS (§64 – §67)
+
+- **Principal Component Analysis (PCA):** Spectral decomposition of correlation matrix $\Sigma = V \Lambda V^T$ via Jacobi rotations.
+- **Effective Dimensionality ($N_{\text{eff}}$):**
+  $$N_{\text{eff}} = \frac{(\sum_{i=1}^N \lambda_i)^2}{\sum_{i=1}^N \lambda_i^2}$$
+- **Outlier Detection (§67):** Flags statistical anomalies, price jumps, and stale data without unrecorded modifications.
+
+---
+
+# 21. DATA QUALITY, STANDARDS & RESULT SCHEMA (§68 – §73)
+
+### 73. Quant Result Standard Schema
+Every model returns an immutable, deterministic JSON envelope:
 
 ```typescript
 interface QuantResultStandard {
     modelId: string;                     // e.g. "opt.black_litterman"
-    modelVersion: string;                // Semantic version, e.g. "1.0.0"
+    modelVersion: string;                // e.g. "1.0.0"
     status: "success" | "insufficient_data" | "convergence_failure" | "error";
-    inputs: Record<string, any>;         // Validated inputs
-    outputs: Record<string, any>;        // Primary quantitative outputs (scalars, arrays, matrices)
-    metrics: Record<string, any>;        // Secondary risk/diagnostic metrics
-    assumptions: Record<string, any>;    // e.g. { annualizationFactor: 250, riskFreeRate: 0.075 }
-    warnings: string[];                  // Explicit statutory and mathematical notices
+    inputs: Record<string, any>;         // Validated input parameters
+    outputs: Record<string, any>;        // Primary quantitative outputs (scalars, vectors, matrices)
+    metrics: Record<string, any>;        // Diagnostic and secondary metrics
+    assumptions: {
+        annualizationFactor: number;     // Default: 250
+        riskFreeRate: number;            // Default: 0.075
+        benchmark: string;               // e.g. "JSE_TOP40"
+        returnConvention: "simple" | "log";
+    };
+    warnings: string[];                  // Explicit mathematical and statutory notices
     dataQuality: {
         score: number;                   // 0.0 to 1.0
         confidence: "HIGH" | "MEDIUM" | "LOW" | "INSUFFICIENT";
         observationsUsed: number;
+        missingCount: number;
     };
     methodology: string;                 // Transparent formula and mathematical definition
-    calculatedAt: string;                // ISO 8601 timestamp UTC
+    calculatedAt: string;                // ISO 8601 UTC timestamp
 }
 ```
 
 ---
 
-### 3. Complete Quantitative Model Catalogue (51 Models)
+# 22. SOFTWARE ARCHITECTURE, PIPELINE & APIS (§74 – §82)
 
-#### Tier 1: Performance & Descriptive Analytics
+### 74. Modular Directory Architecture
+```text
+js/quant/
+├── core/
+│   ├── matrix.js            // Numerical matrix operations & decomposition
+│   ├── registry.js          // Model registration, validation, dependency graph
+│   ├── orchestrator.js      // Pipeline execution, covariance caching
+│   ├── export.js            // CSV, JSON, table serialization
+│   └── resultStandard.js    // Result standard envelope builder
+├── models/
+│   ├── performance/         // Total return, CAGR, rolling returns, win/loss
+│   ├── risk/                // Volatility, drawdown, ulcer, VaR, CVaR, tail, FX
+│   ├── ratios/              // Sharpe, Sortino, Calmar, Sterling, Burke, Omega
+│   ├── portfolio/           // Concentration, Euler risk waterfall, overlap, lookthrough
+│   ├── covariance/          // Sample, shrinkage, Spearman, EWMA
+│   ├── optimization/        // MinVar, MaxSharpe, RiskParity, MaxDiv, BL, HRP, MinCVaR
+│   ├── factors/             // Multi-factor, PCA, factor crowding
+│   ├── attribution/         // Brinson-Fachler active attribution
+│   ├── simulation/          // Monte Carlo, sequence-of-returns risk
+│   ├── stress/              // Macro shock scenarios
+│   ├── rebalancing/         // Drift and turnover engine
+│   ├── costs/               // TER and compounding fee drag
+│   ├── meta/                // Model disagreement engine
+│   └── research/            // GARCH(1,1), Hidden Markov Models
+└── index.js                 // Unified Quant Platform entry point
+```
 
-##### 1.1 Total Return & Price Return (`perf.total_return`)
-- **Discrete Return:** $R_t = \frac{P_t - P_{t-1} + D_t}{P_{t-1}}$ where $D_t$ is cash distribution add-back.
-- **Cumulative Wealth Index:** $W_t = W_{t-1} \times (1 + R_t), \quad W_0 = 1.0$.
-- **Provenance Rule:** Never mix price returns and total returns. Always explicitly disclose distribution reinvestment assumptions.
-
-##### 1.2 Compound Annual Growth Rate (`perf.cagr`)
-- **Formula:**
-  $$\text{CAGR} = \left(\frac{V_T}{V_0}\right)^{\frac{250}{T}} - 1$$
-- **Horizons:** 1Y, 3Y, 5Y, 10Y, MAX, and custom calendar dates.
-
-##### 1.3 Upside & Downside Capture Ratios (`perf.capture_ratios`)
-- **Upside Capture:** $\text{UC} = \frac{\sum_{t \in \{t \mid R_{b,t} > 0\}} R_{a,t}}{\sum_{t \in \{t \mid R_{b,t} > 0\}} R_{b,t}}$
-- **Downside Capture:** $\text{DC} = \frac{\sum_{t \in \{t \mid R_{b,t} < 0\}} R_{a,t}}{\sum_{t \in \{t \mid R_{b,t} < 0\}} R_{b,t}}$
-- **Capture Ratio:** $\text{CR} = \frac{\text{UC}}{\text{DC}}$. High values ($>1.2$) denote asymmetric alpha.
-
-##### 1.4 Rolling Period Returns (`perf.rolling_return`)
-- **Formula:** Overlapping windows of length $W \in \{21, 63, 126, 250, 750\}$ trading days.
-- **Metrics:** Min, Max, Median, Interquartile Range, and Percentage of Positive Rolling Periods.
-
-##### 1.5 Excess Return & Tracking Metrics (`perf.excess_return`)
-- **Tracking Difference (TD):** $\text{TD}_T = R_{\text{ETF}, T} - R_{\text{Benchmark}, T}$
-- **Tracking Error (TE):** $\text{TE} = \sqrt{\frac{250}{N-1} \sum_{t=1}^N (R_{\text{excess}, t} - \bar{R}_{\text{excess}})^2}$
-
-##### 1.6 Win/Loss Analytics & Payoff Ratio (`perf.win_loss`)
-- **Win Rate:** $W_r = \frac{N_{\text{pos}}}{N_{\text{total}}}$
-- **Payoff Ratio:** $\text{PR} = \frac{\bar{G}}{\bar{L}} = \frac{\text{Average Positive Return}}{|\text{Average Negative Return}|}$
-- **Profit Factor:** $\text{PF} = \frac{\sum \text{Gains}}{\sum |\text{Losses}|}$
-
-##### 1.7 Rolling CAGR Consistency (`perf.rolling_cagr`)
-- **Formula:** Evaluates $\text{CAGR}_{t, W} = \left(\frac{P_t}{P_{t-W}}\right)^{\frac{250}{W}} - 1$ over sliding 250d, 750d, 1250d horizons to eliminate point-in-time endpoint bias.
-
----
-
-#### Tier 2: Risk, Volatility & Tail Loss Models
-
-##### 2.1 Annualised Volatility & Downside Deviation (`risk.volatility`)
-- **Annualised Volatility:** $\sigma_{\text{ann}} = s \times \sqrt{250}$
-- **Downside Semi-Deviation:**
-  $$\delta_{\text{downside}} = \sqrt{\frac{1}{N-1} \sum_{t=1}^N \min(0, r_t - r_{\text{target}})^2} \times \sqrt{250}$$
-
-##### 2.2 Maximum Drawdown & Underwater Profile (`risk.max_drawdown`)
-- **Drawdown Series:** $\text{DD}_t = \frac{P_t}{\max_{0 \le s \le t} P_s} - 1$
-- **Metrics:** $\text{MDD} = \min_t \text{DD}_t$, Peak Date, Trough Date, Recovery Days, and % Time Underwater.
-
-##### 2.3 Ulcer Index & Martin Ratio (`risk.ulcer_index`)
-- **Ulcer Index (UI):** Quadratic underwater duration weighting:
-  $$\text{UI} = \sqrt{\frac{1}{N} \sum_{t=1}^N (\text{DD}_t \times 100)^2}$$
-- **Martin Ratio:** $\text{Martin} = \frac{\text{CAGR} - R_f}{\text{UI}}$.
-
-##### 2.4 Value-at-Risk (`risk.var`)
-- **Historical VaR 95% / 99%:** Empirical percentile threshold $q_\alpha$ of daily returns.
-- **Parametric VaR:** $\text{VaR}_\alpha = -(\mu - Z_\alpha \sigma)$.
-
-##### 2.5 Conditional Value-at-Risk / Expected Shortfall (`risk.cvar`)
-- **Formula:** Coherent risk measure computing mean loss beyond the VaR threshold:
-  $$\text{CVaR}_\alpha = -\mathbb{E}[R \mid R \le -\text{VaR}_\alpha]$$
-
-##### 2.6 Tail Risk & Higher Moments (`risk.tail_risk`)
-- **Fisher-Pearson Skewness:** $S = \frac{N}{(N-1)(N-2)} \sum \left(\frac{r_i - \bar{r}}{\sigma}\right)^3$
-- **Excess Kurtosis:** $K = \frac{N(N+1)}{(N-1)(N-2)(N-3)} \sum \left(\frac{r_i - \bar{r}}{\sigma}\right)^4 - \frac{3(N-1)^2}{(N-2)(N-3)}$
-- **Tail Severity:** Worst 1%, 5%, 10% empirical loss expectations.
-
-##### 2.7 Currency Decomposition & FX Hedging Analytics (`risk.fx_hedging`)
-- **Dual-Currency Decomposition:** $1 + R_{\text{unhedged, ZAR}} = (1 + R_{\text{local}}) \times (1 + R_{\text{USD/ZAR}})$
-- **Synthetic Interest Rate Parity Hedging:** $R_{\text{hedged, ZAR}} = R_{\text{local}} + \frac{R_{f, \text{ZAR}} - R_{f, \text{USD}}}{250}$
-- **Shock Absorber Diagnosis:** Evaluates $\rho(R_{\text{local}}, R_{\text{USD/ZAR}})$. In South Africa, negative correlation indicates the ZAR acts as a natural shock absorber buffering offshore equity drawdowns.
+### 79. REST API Endpoints
+- `GET /api/quant/benchmarks` — Benchmark catalog and proxy tickers.
+- `GET /api/quant/risk-free-rate` — Official SARB repo rate ($7.50\%$) and SteFI rate ($8.25\%$).
+- `GET /api/quant/models` — List registered models with category/tier/status filters.
+- `GET /api/quant/models/:id` — Model metadata and dependency graph.
+- `POST /api/quant/run` — Deterministic model execution.
+- `GET /api/quant/snapshot` — Reproducible data snapshots.
+- `POST /api/quant/export` — Download CSV/JSON exports.
 
 ---
 
-#### Tier 3: Risk-Adjusted Ratios & Performance Benchmarking
+# 23. FRONTEND UX, QUANT WORKBENCH & DISAGREEMENT (§83 – §91)
 
-##### 3.1 Sharpe Ratio (`ratio.sharpe`)
-- **Formula:** $\text{Sharpe} = \frac{\text{CAGR} - 0.075}{\sigma_{\text{ann}}}$
-
-##### 3.2 Sortino Ratio (`ratio.sortino`)
-- **Formula:** $\text{Sortino} = \frac{\text{CAGR} - 0.075}{\delta_{\text{downside}}}$
-
-##### 3.3 Calmar Ratio (`ratio.calmar`)
-- **Formula:** $\text{Calmar} = \frac{\text{CAGR}}{|\text{MDD}|}$
-
-##### 3.4 Treynor Ratio (`ratio.treynor`)
-- **Formula:** $\text{Treynor} = \frac{\text{CAGR} - 0.075}{\beta}$
-
-##### 3.5 Information Ratio (`ratio.info_ratio`)
-- **Formula:** $\text{IR} = \frac{\bar{R}_{\text{excess}}}{\text{Tracking Error}}$
-
-##### 3.6 Omega Ratio (`ratio.omega`)
-- **Formula:** $\Omega(\tau) = \frac{\sum \max(0, R_t - \tau)}{\sum \max(0, \tau - R_t)}$ evaluated at $\tau = \frac{0.075}{250}$.
-
-##### 3.7 Jensen's Alpha (`ratio.jensen_alpha`)
-- **Formula:** $\alpha = R_p - [R_f + \beta (R_b - R_f)]$
-
-##### 3.8 Sterling Ratio (`ratio.sterling`)
-- **Formula:** $\text{Sterling} = \frac{\text{CAGR} - 0.075}{|\text{MDD}| - 0.10}$
-
-##### 3.9 Burke Ratio (`ratio.burke`)
-- **Formula:** $\text{Burke} = \frac{\text{CAGR} - 0.075}{\sqrt{\sum_{k=1}^m \text{DD}_k^2}}$
+- **Progressive Disclosure (§83):** Basic $\rightarrow$ Intermediate $\rightarrow$ Advanced $\rightarrow$ Research tiers.
+- **Quant Workbench (§84):** Configurable interactive workspace (Universe, Horizon, Benchmark, $R_f$, Solver, Constraints, Run, Compare, Export).
+- **Model Disagreement Engine (§86):** Transparently highlights divergence across optimizers (Max Sharpe vs Risk Parity vs Min CVaR vs Black-Litterman) without black-box favoritism.
+- **Lookback Analysis (§88):** Compares 1Y, 3Y, 5Y, 10Y, MAX horizons side-by-side.
 
 ---
 
-#### Tier 4: Covariance & Correlation Structures
+# 24. MACHINE LEARNING & AI EXPLANATION LAYER (§92 – §94)
 
-##### 4.1 Sample Covariance & Correlation (`cov.sample`)
-- **Annualized Covariance:** $\Sigma = \frac{1}{T-1} (R - \bar{R})^T (R - \bar{R}) \times 250$
-- **Positive Semi-Definite (PSD) Verification:** Checks $\lambda_{\min}(\Sigma) \ge 0$.
-
-##### 4.2 Ledoit-Wolf Shrinkage Covariance (`cov.shrinkage`)
-- **Formula:** $\Sigma_{\text{shrunk}} = \delta F + (1 - \delta) S$ where $F$ is constant correlation target and $\delta \in [0, 1]$ is optimal analytical shrinkage intensity. Ensures numerical stability and invertibility.
-
-##### 4.3 Spearman Rank Correlation (`cov.spearman`)
-- **Formula:** Pearson correlation on fractional rank vectors:
-  $$r_s = \frac{\text{Cov}(\text{rank}(X), \text{rank}(Y))}{\sigma_{\text{rank}(X)} \sigma_{\text{rank}(Y)}}$$
-- **Robustness:** Immune to non-linear monotonicity and extreme single-day market outliers.
-
-##### 4.4 EWMA Exponentially Weighted Covariance (`cov.ewma`)
-- **Formula:**
-  $$\Sigma_{t} = (1 - \lambda) \sum_{k=0}^\infty \lambda^k (r_{t-k} - \mu)(r_{t-k} - \mu)^T \times 250$$
-- **Calibration:** RiskMetrics decay factor $\lambda = 0.94$ (Half-life = 11.2 trading days).
+- **Architecture:** Market Data $\rightarrow$ Quantitative Engine $\rightarrow$ Validated Metrics $\rightarrow$ Portfolio Intelligence Rules $\rightarrow$ AI Explanation.
+- **Absolute Boundary:** The LLM never calculates financial metrics that the quantitative engine calculates deterministically.
+- **Explanation Phrasing (§125):** Always uses objective terminology (*"The model estimates..."*, *"Historically..."*, *"Based on the selected period..."*). Avoids deterministic buy/sell advice.
 
 ---
 
-#### Tier 5: Portfolio Construction & Look-Through Decompositions
+# 25. AUDIT TRAIL, ENTITIES & NUMERICAL ENGINE (§95 – §104)
 
-##### 5.1 Portfolio Concentration & HHI (`port.concentration`)
-- **Herfindahl-Hirschman Index:** $\text{HHI} = \sum_{i=1}^N w_i^2$
-- **Effective Number of Assets:** $N_{\text{eff}} = \frac{1}{\text{HHI}} \in [1, N]$
-
-##### 5.2 Euler Risk Contribution Waterfall (`port.risk_contrib`)
-- **Marginal Contribution to Risk (MCR):** $\text{MCR}_i = \frac{(\Sigma w)_i}{\sigma_p}$
-- **Component Contribution to Risk (CTR):** $\text{CTR}_i = w_i \times \text{MCR}_i$
-- **Euler Identity:** $\sum_{i=1}^N \text{CTR}_i = \sigma_p$ (Percentage risk contributions sum to 100%).
-
-##### 5.3 ETF Holdings Overlap & Duplication (`port.overlap`)
-- **Weight Intersection:**
-  $$\text{Overlap}(A, B) = \sum_{k \in A \cap B} \min(w_{A, k}, w_{B, k})$$
-
-##### 5.4 Look-Through Single-Stock Aggregation (`port.lookthrough`)
-- **True Exposure:** For underlying security $k$:
-  $$\text{Exposure}_k = \sum_{j=1}^M w_{\text{ETF}, j} \times w_{j, k}$$
-- Deconstructs multi-ETF portfolios down to underlying JSE/global single stocks (e.g. Naspers, Anglo American, Apple, Microsoft).
+- **Audit Trail & Provenance (§95, §97):** Every calculation records timestamp, model version, data version, and input parameters.
+- **Numerical Robustness (§98, §99):** Inversion via Gauss-Jordan elimination with partial pivoting, condition number checking, Cholesky decomposition, and Jacobi eigenvalue solvers. Matrix singularities produce graceful warnings rather than silent NaN errors.
 
 ---
 
-#### Tier 6: Mathematical Optimisation Solvers
+# 26. DASHBOARDS, RULES, ALERTS & REPORTING (§105 – §110)
 
-##### 6.1 Global Minimum Variance (`opt.min_variance`)
-- **Solver:** $\min_w w^T \Sigma w$ subject to $\sum w_i = 1, w_i \ge 0$ (and Regulation 28 asset class caps).
-
-##### 6.2 Tangency Portfolio / Max Sharpe (`opt.max_sharpe`)
-- **Solver:** $\max_w \frac{w^T \mu - R_f}{\sqrt{w^T \Sigma w}}$ subject to $\sum w_i = 1, w_i \ge 0$.
-
-##### 6.3 Equal Risk Contribution / Risk Parity (`opt.risk_parity`)
-- **Objective:** $\text{CTR}_i = \text{CTR}_j = \frac{\sigma_p}{N} \quad \forall i, j$. Solved via cyclical coordinate descent.
-
-##### 6.4 Maximum Diversification (`opt.max_diversification`)
-- **Diversification Ratio:** $\text{DR}(w) = \frac{w^T \sigma}{\sqrt{w^T \Sigma w}}$. Maximizes diversification benefit of asset correlations $<1.0$.
-
-##### 6.5 Black-Litterman Bayesian Asset Allocation (`opt.black_litterman`)
-- **CAPM Equilibrium Prior:** $\Pi = \lambda \Sigma w_{\text{mkt}}$ where $\lambda = \frac{E[R_{\text{mkt}}] - R_f}{\sigma_{\text{mkt}}^2}$.
-- **Master Posterior Formula:**
-  $$\mathbb{E}[R] = [(\tau \Sigma)^{-1} + P^T \Omega^{-1} P]^{-1} [(\tau \Sigma)^{-1} \Pi + P^T \Omega^{-1} Q]$$
-- Combines market priors with subjective views $P \mu = Q + \epsilon$ to prevent unstable corner solutions.
-
-##### 6.6 Hierarchical Risk Parity (`opt.hrp`)
-- **Methodology:** Tree-clustering covariance allocation using quasi-diagonalization and recursive bisection. Bypasses matrix inversion entirely, eliminating numerical instability in ill-conditioned covariance matrices.
-
-##### 6.7 CVaR Tail Risk Optimization (`opt.cvar`)
-- **Objective:** $\min_w \text{CVaR}_{0.95}(w)$ subject to $\sum w_i = 1, w_i \ge 0$. Direct linear programming tail-risk allocation.
+- **Portfolio Health 2.0 (§106):** Multi-dimensional radar profile (Diversification, Risk, Concentration, Cost, Liquidity, Factor Tilt, Currency, Drawdown, Income, Data Quality).
+- **Rule Engine (§107):** Evaluates deterministic findings on concentration thresholds, overlap limits, tail risk, and tracking error spikes.
+- **Institutional Export (§110):** Full CSV and JSON export of metrics, allocations, and covariance matrices.
 
 ---
 
-#### Tier 7: Systematic Factors & Dimensionality
+# 27. GOVERNANCE, ANTI-OVERFITTING & INVARIANTS (§111 – §125)
 
-##### 7.1 Multi-Factor Institutional Exposure Model (`factor.multi_factor`)
-- **6-Factor MSCI/Barra Standard:** Value, Momentum, Quality, Size, Growth, Low Volatility.
-- **Cross-Sectional Scoring:** Standardized Z-scores across all 141 canonical JSE ETFs.
-
-##### 7.2 Principal Component Analysis & Effective Dimensions (`factor.pca`)
-- **Spectral Decomposition:** $\Sigma = V \Lambda V^T$ via Jacobi rotations.
-- **Effective Dimensionality ($N_{\text{eff}}$):**
-  $$N_{\text{eff}} = \frac{(\sum_{i=1}^N \lambda_i)^2}{\sum_{i=1}^N \lambda_i^2}$$
-- Quantifies how many truly independent macroeconomic drivers explain portfolio variance.
-
-##### 7.3 Factor Crowding & Concentration Engine (`factor.crowding`)
-- **Factor Tilt Aggregation:** $F_k = \sum_i w_i f_{i, k}$.
-- **Factor Herfindahl Concentration:** $\text{HHI}_{\text{factor}} = \sum_k F_k^2$.
-- **Effective Independent Factor Bets:** $N_{\text{factors}} = \frac{(\sum |F_k|)^2}{\sum F_k^2}$. Uncovers hidden factor concentration where seemingly diverse ETFs hold correlated factor tilts.
+- **Model Lifecycle (§118):** `PROPOSED` $\rightarrow$ `DEVELOPMENT` $\rightarrow$ `VALIDATION` $\rightarrow$ `EXPERIMENTAL` $\rightarrow$ `PRODUCTION` $\rightarrow$ `DEPRECATED`.
+- **Anti-Overfitting Rules (§120):** No look-ahead bias, strict out-of-sample testing, explicit transaction cost modeling, and survivorship bias disclosures.
+- **Cross-Model Consistency Invariants (§122):**
+  $$\sum w_i = 100\%, \quad \sum \text{CTR}_i = \sigma_p, \quad \text{Overlap} \le 100\%, \quad \text{Probabilities} \in [0, 1]$$
 
 ---
 
-#### Tier 8: Performance Attribution & Macro Regimes
+# 28. TECHNICAL STACK, SECURITY & OPERATIONS (§126 – §136)
 
-##### 8.1 Brinson-Fachler Performance Attribution (`attr.brinson`)
-- **Allocation Effect:** $A_i = (w_{p, i} - w_{b, i}) \times (R_{b, i} - R_b)$
-- **Selection Effect:** $S_i = w_{b, i} \times (R_{p, i} - R_{b, i})$
-- **Interaction Effect:** $I_i = (w_{p, i} - w_{b, i}) \times (R_{p, i} - R_{b, i})$
-
-##### 8.2 Historical Macro Regime Analysis (`regime.analysis`)
-- **10 Historical Regimes:** 2008 GFC, 2013 Taper Tantrum, 2015 NeneGate Shock, 2020 COVID Crash, 2021 Post-COVID Rebound, 2022 Global Rate Hikes, 2024 GNU Rally, Commodity Supercycle, Commodity Slump, Persistent ZAR Depreciation.
+- **Zero Heavy Dependencies:** Core calculations execute natively in vanilla JavaScript ES modules.
+- **Security & Validation (§130):** Server-side schema sanitization, CORS restrictions, rate limiting, and parameter boundary checking.
+- **Observability (§131):** Numerical failure logging, latency monitoring, and calculation condition warnings.
+- **Financial Disclaimer (§136):** Explicit disclosures that quantitative models are based on historical estimates, simulations are hypothetical, and outputs do not constitute personalized financial advice.
 
 ---
 
-#### Tier 9: Simulation, Sequence Risk & Macro Stress Testing
+# 29. ROADMAP, DEFINITION OF DONE & TARGET VISION (§137 – §142)
 
-##### 9.1 Monte Carlo Wealth & Goal Simulator (`sim.monte_carlo`)
-- **Stochastic Process:** Geometric Brownian Motion (GBM):
-  $$S_{t+\Delta t} = S_t \exp\left( (\mu - \tfrac{1}{2}\sigma^2)\Delta t + \sigma \sqrt{\Delta t} Z \right)$$
-- **Percentile Fan Curves:** 10th, 25th, 50th (median), 75th, 90th percentiles.
+### 137. 8-Step Implementation Sequence
+1. **Audit:** Comprehensive audit of existing calculations, data feeds, and frontends.
+2. **Identification:** Map existing calculations and eliminate duplication.
+3. **Foundation:** Construct Quant Core, Model Registry, and Matrix Engine.
+4. **Migration:** Route all page calculations through the centralized engine.
+5. **Tier 1 MVP:** Production verification of return, volatility, Sharpe, and drawdown models.
+6. **Model Registry:** Enforce declarative registration across all analytical modules.
+7. **Quant Workbench:** Deliver interactive multi-model testing environment.
+8. **Progressive Advanced Models:** Roll out CVaR, Risk Parity, Monte Carlo, Black-Litterman, HRP, PCA, GARCH, and HMM.
 
-##### 9.2 Sequence-of-Returns Risk & Decumulation (`sim.sequence_risk`)
-- **Retirement Decumulation:** Models periodic inflation-escalating withdrawals against stochastic returns.
-- **Capital Depletion Probability:** Empirical odds of capital exhaustion before year 15, 20, 25, 30.
-- **Sequence Divergence Ratio:** Compares adverse early crash vs delayed crash with identical geometric mean return.
+### 138. Definition of Done
+A model is production-ready only when it is deterministic, centrally registered, versioned, inputs are validated, data provenance is attached, unit tests pass, and methodology is documented.
 
-##### 9.3 Macroeconomic Stress Testing Engine (`stress.scenarios`)
-- **6 Factor Shock Regimes:**
-  1. *SA Equity Market Crash* (-28% domestic equity, +15% gold)
-  2. *Global Liquidity Shock* (-35% global equity, +12% USD/ZAR)
-  3. *Rand Depreciation Crisis* (+25% USD/ZAR, -10% domestic bonds)
-  4. *Commodity Super-Slump* (-30% resources, -12% ZAR)
-  5. *Aggressive SARB Rate Hike* (+300 bps repo, -8% domestic bonds)
-  6. *Sovereign Debt Downgrade Shock* (-18% domestic equity, -15% bonds, +20% USD/ZAR)
+### 140. Ultimate Product Vision
+```text
+DISCOVER      → What JSE ETFs exist?
+UNDERSTAND    → What does this ETF actually own?
+COMPARE       → How does it compare with alternatives?
+BUILD         → How can I construct a portfolio?
+QUANTIFY      → What return and risk characteristics does it have?
+DECOMPOSE     → Where is my portfolio risk actually coming from?
+OPTIMISE      → How do different portfolio construction models allocate capital?
+SIMULATE      → What range of outcomes could occur?
+STRESS        → What happens under adverse scenarios?
+ATTRIBUTE     → Why did performance happen?
+MONITOR       → What changed?
+ALERT         → What requires attention?
+EXPLAIN       → Can the platform explain the result using evidence?
+REPORT        → Can the analysis be reproduced and professionally documented?
+```
 
----
-
-#### Tier 10: Rebalancing, Costs, Meta-Models & Research
-
-##### 10.1 Portfolio Drift & Rebalance Engine (`rebalance.drift`)
-- **Constituent Drift:** $D_i = w_{\text{current}, i} - w_{\text{target}, i}$
-- **Two-Way Turnover:** $\text{Turnover} = \frac{1}{2} \sum_{i=1}^N |D_i|$
-
-##### 10.2 ETF Cost Analytics & Fee Drag Engine (`cost.analytics`)
-- **Weighted Total Expense Ratio:** $\text{TER}_{\text{weighted}} = \sum w_i \times \text{TER}_i$
-- **Lost Compounding Wealth:** $V_{\text{gross}}(T) - V_{\text{net}}(T)$ over 5, 10, 15, 20 years.
-
-##### 10.3 Model Disagreement Engine (`meta.disagreement`)
-- **Multi-Solver Allocation Spread:** Evaluates allocation dispersion across Markowitz, Risk Parity, Min Variance, and Black-Litterman models.
-- **Divergence Index:** Quantifies structural optimizer disagreement without black-box model bias.
-
-##### 10.4 GARCH(1,1) Volatility Forecasting (`research.garch`)
-- **Specification:**
-  $$\sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2$$
-- **Stationarity Condition:** $\alpha + \beta < 1.0$.
-- **Long-Run Unconditional Variance:** $V_L = \frac{\omega}{1 - \alpha - \beta}$.
-- **Forward Term Structure:** Multi-horizon conditional volatility projections.
-
-##### 10.5 2-State Hidden Markov Model Regime Detection (`research.hmm`)
-- **States:** Latent Regime 0 (Calm / Low Volatility) vs Latent Regime 1 (Turbulent / High Volatility).
-- **Inference:** Gaussian HMM with transition probability matrix $\mathbf{A}$, emission distributions $\mathcal{N}(\mu_s, \sigma_s^2)$, and state duration forecasts.
-
----
-
-### 4. Data Quality, Governance & Provenance (Section 7 Matrix)
-
-The platform evaluates an 11-dimension quantitative data governance audit across the complete canonical universe:
-
-- **Canonical JSE ETF Universe:** 141 Total ETFs (91 Passive Index, 50 AMETFs).
-- **Price History Coverage:** 138 mature funds with $\ge 250$ trading days; 3 recent AMETF IPOs tracked with statutory young-history tags.
-- **Holdings Transparency:** 127 funds with verified full constituent look-through; 14 funds with statutory quarterly disclosure lag under CISCA Section 90.
-- **Statutory TER Auditing:** 100.0% of all 141 funds audited against official FSCA/CISCA MDD factsheets.
-- **Issuer Institutional Distribution:** 11 active JSE ETF issuers (Satrix, Sygnia, 1nvest, CoreShares, FNB, Ashburton, Stanlib, Prescient, Nedgroup, UBS, 10X).
-- **Overall Data Governance Score:** **97.5% (EXCELLENT)**.
-
----
-
-### 5. Architectural Invariants
-
-1. **Deterministic Execution:** No AI or probabilistic hallucinations replace core financial mathematics.
-2. **Standard Assumptions:** All annualized models default to 250 JSE trading days and SARB 7.50% repo rate unless explicitly overridden with options.
-3. **Immutable Output Schema:** Every runner returns the Section 73 envelope with validated inputs, outputs, diagnostic metrics, and statutory warnings.
-4. **Universal Availability:** All 51 models are available simultaneously in Node.js server pipelines and browser clients via `window.QuantEngine.run(modelId, inputs, options)`.
+### 141. Core Principle
+> **"Build the quantitative core once. Make every future model a plug-in to that core."**
