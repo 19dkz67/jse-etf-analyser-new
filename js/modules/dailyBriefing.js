@@ -787,10 +787,10 @@ export function renderDailyBriefingWidget() {
           </div>
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
-          ${(briefing.whatChanged?.keyHighlights || []).slice(0, 3).map(h => `
-            <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:6px; padding:8px 10px;">
+          ${(briefing.whatChanged?.keyHighlights || []).slice(0, 4).map(h => `
+            <div style="background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0, 242, 254, 0.04)' : 'rgba(255,255,255,0.02)'}; border:1px solid ${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0, 242, 254, 0.25)' : 'rgba(255,255,255,0.05)'}; border-radius:6px; padding:8px 10px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-                <span style="font-size:9px; font-weight:800; color:var(--accent); text-transform:uppercase;">${h.badge}</span>
+                <span style="font-size:9px; font-weight:800; color:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? '#00f2fe' : 'var(--accent)'}; text-transform:uppercase;">${h.badge}</span>
                 <span style="font-size:8.5px; color:var(--text-muted); font-style:italic;">${h.provenance}</span>
               </div>
               <div style="font-size:11px; font-weight:700; color:var(--text-primary); margin-bottom:2px;">${h.title}</div>

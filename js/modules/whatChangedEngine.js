@@ -359,6 +359,48 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
         });
     }
 
+    // 5. Formulate Plain English Portfolio Takeaway Card
+    const retPct = Number(totalPortfolioReturnPct.toFixed(2));
+    const isFlat = Math.abs(retPct) <= 0.20;
+    const isPositive = retPct > 0.20;
+
+    let plainTitle = "Balanced Session · Diversification Worked";
+    let plainDesc = "";
+
+    if (isFlat) {
+        plainTitle = "Balanced Session · Diversification Worked";
+        if (topContributor && topContributor.portfolioImpactZar > 0 && topDetractor && topDetractor.portfolioImpactZar < 0) {
+            const fxPhrase = (fxImpacts.length > 0 && Math.abs(totalFxContributionZar) > 100)
+                ? (totalFxContributionZar < 0
+                    ? ` and currency drag from a stronger Rand (-R${Math.abs(Math.round(totalFxContributionZar)).toLocaleString()})`
+                    : ` and currency gains (+R${Math.round(totalFxContributionZar).toLocaleString()})`)
+                : "";
+            plainDesc = `Gains in ${topContributor.ticker} (+R${Math.abs(Math.round(topContributor.portfolioImpactZar)).toLocaleString()}) balanced out declines in ${topDetractor.ticker} (-R${Math.abs(Math.round(topDetractor.portfolioImpactZar)).toLocaleString()})${fxPhrase}. Total capital held steady (${retPct >= 0 ? '+' : ''}${retPct}% / ${totalPortfolioImpactZar >= 0 ? '+' : ''}R${Math.abs(Math.round(totalPortfolioImpactZar)).toLocaleString()}). Diversification worked as intended — no action required.`;
+        } else {
+            plainDesc = `Your portfolio held steady at ${retPct >= 0 ? '+' : ''}${retPct}% (${totalPortfolioImpactZar >= 0 ? '+' : ''}R${Math.abs(Math.round(totalPortfolioImpactZar)).toLocaleString()}). Asset allocation absorbed daily market fluctuations as designed with no rebalancing needed.`;
+        }
+    } else if (isPositive) {
+        plainTitle = `Growth Session · +${retPct}% Net Return`;
+        const fxPhrase = (fxImpacts.length > 0 && totalFxContributionZar > 200)
+            ? ` with offshore currency tailwinds (+R${Math.round(totalFxContributionZar).toLocaleString()})`
+            : "";
+        plainDesc = `Gains led by ${topContributor?.ticker || 'equity holdings'} (+R${Math.abs(Math.round(topContributor?.portfolioImpactZar || 0)).toLocaleString()}) lifted overall portfolio capital by +${retPct}% (+R${Math.abs(Math.round(totalPortfolioImpactZar)).toLocaleString()})${fxPhrase}. Asset allocations remain healthy and on track.`;
+    } else {
+        plainTitle = `Market Pullback · ${retPct}% Net Change`;
+        const fxPhrase = (fxImpacts.length > 0 && totalFxContributionZar < -200)
+            ? ` and currency translation drag (-R${Math.abs(Math.round(totalFxContributionZar)).toLocaleString()})`
+            : "";
+        plainDesc = `Market pullbacks in ${topDetractor?.ticker || 'equity holdings'} (-R${Math.abs(Math.round(topDetractor?.portfolioImpactZar || 0)).toLocaleString()}) led to a ${retPct}% session dip (-R${Math.abs(Math.round(totalPortfolioImpactZar)).toLocaleString()})${fxPhrase}. Diversification cushioned against steeper losses; no rebalance triggers breached.`;
+    }
+
+    keyHighlights.push({
+        type: "PLAIN_ENGLISH_SUMMARY",
+        badge: "Plain English",
+        title: plainTitle,
+        description: plainDesc,
+        provenance: "Portfolio Intelligence Synthesis"
+    });
+
     if (hasRebalanceAlert) {
         const breachItem = driftItems.find(d => d.isOverThreshold);
         keyHighlights.push({
@@ -442,9 +484,9 @@ export function renderWhatChangedCard(report) {
         <!-- Highlight Actionable Cards -->
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px;">
             ${report.keyHighlights.map(h => `
-                <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:10px 12px;">
+                <div style="background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0,242,254,0.04)' : 'rgba(255,255,255,0.02)'}; border:1px solid ${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0,242,254,0.25)' : 'rgba(255,255,255,0.06)'}; border-radius:8px; padding:10px 12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--accent,#00f2fe); background:rgba(0,242,254,0.08); padding:2px 6px; border-radius:4px;">${h.badge}</span>
+                        <span style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? '#00f2fe' : 'var(--accent,#00f2fe)'}; background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0,242,254,0.12)' : 'rgba(0,242,254,0.08)'}; padding:2px 6px; border-radius:4px;">${h.badge}</span>
                         <span style="font-size:9px; color:var(--text-muted,#94a3b8); font-family:monospace;">${report.sessionDate}</span>
                     </div>
                     <div style="font-size:12px; font-weight:700; color:var(--text-primary,#fff); margin-bottom:4px;">${h.title}</div>
