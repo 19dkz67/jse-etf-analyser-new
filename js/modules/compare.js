@@ -469,6 +469,23 @@ export function renderCompareView() {
                             }).join("")}
                         </tr>
                         <tr>
+                            <td class="metric-label-cell">Gross TER / TIC (Est.)</td>
+                            ${activeEtfs.map(e => {
+                                const gross = (typeof e.grossTer === 'number') ? e.grossTer : (parseFloat(e.ter || 0) + (e.assetClass === 'Commodity' ? 0.08 : 0.05));
+                                return `<td style="font-weight: 600; color: var(--text-secondary); font-size: 12px;">${gross.toFixed(2)}%</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">52-Week Price Range</td>
+                            ${activeEtfs.map(e => {
+                                const hist = e.history || [];
+                                let min = e.low52 || (hist.length ? Math.min(...hist) : 0);
+                                let max = e.high52 || (hist.length ? Math.max(...hist) : 0);
+                                if (!min && !max) return `<td style="color: var(--text-muted); font-size: 11px;">–</td>`;
+                                return `<td style="font-weight: 600; font-size: 11.5px; color: var(--text-primary);">R ${min.toFixed(2)} — R ${max.toFixed(2)}</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
                             <td class="metric-label-cell">Current Price (ZAR)</td>
                             ${activeEtfs.map(e => {
                                 const p = getEtfDisplayPrice(e);
@@ -585,6 +602,25 @@ export function renderCompareView() {
                                 const label = isForeign ? "Offshore (45% Bucket)" : "Domestic Core (Compliant)";
                                 const color = isForeign ? "#38bdf8" : "#10b981";
                                 return `<td style="font-weight: 700; color: ${color}; font-size: 11px;">${label}</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">CISCA Look-Through Status</td>
+                            ${activeEtfs.map(e => {
+                                const isPending = e.holdingsStatus === "PENDING_DISCLOSURE" || (e.holdings && e.holdings.length === 0 && e.fundType === 'AMETF');
+                                const label = isPending ? "CISCA Sec 90 Pending" : "Verified Look-Through";
+                                const color = isPending ? "#f59e0b" : "#10b981";
+                                const icon = isPending ? "clock" : "shield-check";
+                                return `<td style="font-weight: 700; color: ${color}; font-size: 11px;"><i data-lucide="${icon}" style="width: 11px; height: 11px; vertical-align: middle; margin-right: 3px;"></i>${label}</td>`;
+                            }).join("")}
+                        </tr>
+                        <tr>
+                            <td class="metric-label-cell">Data History Status</td>
+                            ${activeEtfs.map(e => {
+                                const isShort = (e.dataQualityStatus && e.dataQualityStatus.includes("<250D")) || ((e.history || []).length < 250);
+                                const label = isShort ? "Recent IPO (<250D)" : "Mature History (≥250D)";
+                                const color = isShort ? "#f59e0b" : "#34d399";
+                                return `<td style="font-weight: 600; color: ${color}; font-size: 11px;">${label}</td>`;
                             }).join("")}
                         </tr>
 

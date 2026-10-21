@@ -183,11 +183,11 @@
 
                     <!-- SECTION 1: DISCOVER -->
                     <div class="nav-section-header">DISCOVER</div>
-                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
+                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse the JSE ETF universe">
                         <i data-lucide="search"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Explorer</span>
-                            <span class="nav-tab-sub">Browse and analyse 142+ JSE ETFs</span>
+                            <span class="nav-tab-sub">Browse and analyse the JSE ETF universe</span>
                         </span>
                     </a>
                     <a href="compare.html" class="nav-tab " data-tab="compare" data-tooltip="Compare ETFs — Compare funds side by side">
@@ -245,16 +245,6 @@
                             <span class="nav-tab-sub">Find hidden concentration and duplicated holdings</span>
                         </span>
                     </a>
-                    <a href="dashboard.html" class="nav-tab" data-tab="intelligence" onclick="if(window.openHealthModal) { window.openHealthModal(); return false; }" data-tooltip="Portfolio Intelligence — Unified portfolio health, attribution &amp; diagnostics">
-                        <i data-lucide="shield-check"></i>
-                        <span class="nav-tab-text-group">
-                            <span class="nav-tab-label">Portfolio Intelligence</span>
-                            <span class="nav-tab-sub">Health scorecard, attribution &amp; diagnostics</span>
-                        </span>
-                    </a>
-
-                    <!-- SECTION 4: TOOLS -->
-                    <div class="nav-section-header">TOOLS</div>
                     <a href="backtester.html" class="nav-tab nav-tab-secondary " data-tab="backtester" data-tooltip="Backtester — Test historical portfolio performance">
                         <i data-lucide="history"></i>
                         <span class="nav-tab-text-group">
@@ -283,8 +273,15 @@
                             <span class="nav-tab-sub">Stress-test portfolios &amp; macro shocks</span>
                         </span>
                     </button>
+                    <a href="dashboard.html" class="nav-tab" data-tab="intelligence" onclick="if(window.openHealthModal) { window.openHealthModal(); return false; }" data-tooltip="Portfolio Intelligence — Unified portfolio health, attribution &amp; diagnostics">
+                        <i data-lucide="shield-check"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Portfolio Intelligence</span>
+                            <span class="nav-tab-sub">Health scorecard, attribution &amp; diagnostics</span>
+                        </span>
+                    </a>
 
-                    <!-- SECTION 5: MONITOR -->
+                    <!-- SECTION 4: MONITOR -->
                     <div class="nav-section-header">MONITOR</div>
                     <a href="tracker.html" class="nav-tab " data-tab="tracker" data-tooltip="Portfolio Tracker — Track positions, P&amp;L and performance">
                         <i data-lucide="wallet"></i>
@@ -316,22 +313,27 @@
                         </span>
                     </a>
 
-                    <!-- SECTION 6: LEARN -->
-                    <div class="nav-section-header">LEARN</div>
+                    <!-- SECTION 5: MY WORKSPACE -->
+                    <div class="nav-section-header">MY WORKSPACE</div>
+                    <a href="institutional.html" class="nav-tab nav-tab-secondary " data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
+                        <i data-lucide="building-2"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Institutional &amp; API</span>
+                            <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
+                        </span>
+                    </a>
+                    <a href="pricing.html" class="nav-tab nav-tab-secondary " data-tab="pricing" id="nav-tab-pricing" data-tooltip="Pricing &amp; Plans — Pro &amp; Institutional Tiers">
+                        <i data-lucide="credit-card"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Pricing &amp; Plans</span>
+                            <span class="nav-tab-sub">Pro &amp; Institutional Tiers</span>
+                        </span>
+                    </a>
                     <a href="help.html" class="nav-tab nav-tab-secondary " data-tab="help" id="nav-tab-help" data-tooltip="Help &amp; Learn — Guides, tutorials, formulas and glossary">
                         <i data-lucide="help-circle"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Help &amp; Learn</span>
                             <span class="nav-tab-sub">Guides, tutorials, formulas &amp; glossary</span>
-                        </span>
-                    </a>
-                    <!-- SECTION 7: INSTITUTIONAL -->
-                    <div class="nav-section-header">INSTITUTIONAL</div>
-                    <a href="institutional.html" class="nav-tab nav-tab-secondary" data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
-                        <i data-lucide="building-2"></i>
-                        <span class="nav-tab-text-group">
-                            <span class="nav-tab-label">Institutional &amp; API</span>
-                            <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
                         </span>
                     </a>
                 </nav>
@@ -538,7 +540,7 @@
         <div class="dashboard-split-grid">
             
             <!-- LEFT PANEL: ETF EXPLORER & SEARCH -->
-            <section class="panel explorer-panel">
+            <section class="panel explorer-panel hide">
                 <div class="panel-header">
                     <div class="panel-title-group">
                         <i data-lucide="search" class="panel-title-icon"></i>
@@ -1539,9 +1541,8 @@
             </section>
 
             <!-- BUILD: PORTFOLIO OPTIMIZER PANEL -->
-            <section class="panel optimizer-panel hide" id="optimizer-panel">
-                <!-- Injected dynamically by js/modules/optimizer-view.js -->
-            </section>
+            <!-- Placeholder for optimizer-view -->
+            <div id="guided-optimizer-placeholder" class="hide"></div>
 
             <!-- TOOLS: BACKTESTER PANEL -->
             <section class="panel backtester-tool-panel hide" id="backtester-tool-panel">
@@ -2822,7 +2823,7 @@
             </section>
 
             <!-- THIRD PANEL: MARKOWITZ FRONTIER OPTIMIZER -->
-            <section class="panel optimizer-panel hide">
+            <section class="panel optimizer-panel" id="optimizer-panel">
                 <div class="panel-header">
                     <div class="panel-title-group">
                         <i data-lucide="cpu" class="panel-title-icon" style="color: var(--purple);"></i>
@@ -2896,8 +2897,48 @@
                         <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin-bottom: 4px;">Optimization Settings</h4>
                         
                         <div class="select-wrapper">
+                            <label for="opt-objective-function" style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Optimization Objective Function</label>
+                            <select id="opt-objective-function" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); border-color: var(--border-color); outline: none;">
+                                <option value="sharpe" selected>Max Sharpe Ratio (Tangency)</option>
+                                <option value="sortino">Max Sortino Ratio (Downside Protection)</option>
+                                <option value="calmar">Max Calmar Ratio (Drawdown Minimization)</option>
+                                <option value="cvar">Min CVaR 95% (Tail Risk Minimization)</option>
+                                <option value="min_vol">Global Minimum Volatility</option>
+                                <option value="risk_parity">Equal Risk Contribution (Risk Parity)</option>
+                                <option value="max_div">Maximum Diversification (Choueifaty)</option>
+                            </select>
+                        </div>
+
+                        <div class="select-wrapper">
+                            <label for="opt-cov-method" style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Covariance Estimator &amp; Regularization</label>
+                            <select id="opt-cov-method" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); border-color: var(--border-color); outline: none;">
+                                <option value="ledoit_wolf" selected>Ledoit-Wolf Shrinkage (Robust PSD)</option>
+                                <option value="ridge">Ridge Regularization (λ = 1e-4)</option>
+                                <option value="sample">Empirical Sample Covariance</option>
+                            </select>
+                        </div>
+
+                        <div class="select-wrapper">
                             <label for="opt-rf-rate" style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Annual Risk-Free Rate (%)</label>
                             <input type="number" id="opt-rf-rate" step="0.1" min="0" max="20" value="7.0" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); border-color: var(--border-color); outline: none;">
+                        </div>
+
+                        <div class="select-wrapper">
+                            <label for="opt-max-weight-cap" style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Single ETF Weight Ceiling</label>
+                            <select id="opt-max-weight-cap" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); border-color: var(--border-color); outline: none;">
+                                <option value="1.0" selected>No Ceiling (100% max)</option>
+                                <option value="0.40">Max 40% per ETF</option>
+                                <option value="0.30">Max 30% per ETF</option>
+                                <option value="0.25">Max 25% per ETF</option>
+                            </select>
+                        </div>
+
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:rgba(0,242,254,0.03); border:1px solid rgba(0,242,254,0.15); border-radius:var(--radius-sm);">
+                            <div style="display:flex; flex-direction:column;">
+                                <span style="font-size:11px; font-weight:700; color:var(--text-primary);">SA Reg 28 Statutory Caps</span>
+                                <span style="font-size:9.5px; color:var(--text-muted);">Max 75% Equity, 45% Offshore, 25% Property</span>
+                            </div>
+                            <input type="checkbox" id="opt-reg28-toggle" style="cursor:pointer; accent-color:var(--accent); width:16px; height:16px;">
                         </div>
 
                         <div class="select-wrapper">
@@ -2931,10 +2972,13 @@
                                     <span style="font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Tangent Portfolio</span>
                                     <span class="portfolio-badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); font-size: 9px; padding: 2px 6px; border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 50px; font-weight: 700;">Max Sharpe Ratio</span>
                                 </div>
-                                <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom: 8px;">
+                                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; font-size:10.5px; margin-bottom: 8px; background:rgba(0,0,0,0.2); padding:6px 8px; border-radius:4px;">
                                     <div>Return: <strong style="color:var(--text-primary);" id="opt-ms-return">--</strong></div>
-                                    <div>Risk (Vol): <strong style="color:var(--text-primary);" id="opt-ms-vol">--</strong></div>
+                                    <div>Vol: <strong style="color:var(--text-primary);" id="opt-ms-vol">--</strong></div>
                                     <div>Sharpe: <strong style="color:var(--accent);" id="opt-ms-sharpe">--</strong></div>
+                                    <div>Sortino: <strong style="color:#10b981;" id="opt-ms-sortino">--</strong></div>
+                                    <div>Calmar: <strong style="color:#f59e0b;" id="opt-ms-calmar">--</strong></div>
+                                    <div>CVaR 95%: <strong style="color:#ec4899;" id="opt-ms-cvar">--</strong></div>
                                 </div>
                                 <div id="opt-ms-weights-container" style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;"></div>
                                 <div style="display:flex; gap:6px; margin-top:8px;">
@@ -2947,16 +2991,38 @@
                                 </div>
                             </div>
 
+                            <!-- 1-Click Allocation Handoff Card -->
+                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(0, 242, 254, 0.25); background: rgba(0, 242, 254, 0.03); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent);">
+                                        <i data-lucide="share-2" style="width: 12px; height: 12px; vertical-align: middle; margin-right: 4px;"></i>
+                                        1-Click Allocation Handoff
+                                    </span>
+                                    <span style="font-size: 10px; color: var(--text-muted);">Transfer active weights</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <button type="button" class="action-btn" id="btn-opt-handoff-builder" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                        <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Send to Builder
+                                    </button>
+                                    <button type="button" class="action-btn" id="btn-opt-handoff-backtester" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                        <i data-lucide="line-chart" style="width: 12px; height: 12px;"></i> Send to Backtester
+                                    </button>
+                                </div>
+                            </div>
+
                             <!-- Minimum Variance Card -->
                             <div class="glass-box" style="padding: 12px; border: 1px solid rgba(168, 85, 247, 0.2); background: rgba(168, 85, 247, 0.02); border-radius: var(--radius-sm);">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
                                     <span style="font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Minimum Risk Portfolio</span>
                                     <span class="portfolio-badge" style="background: rgba(168, 85, 247, 0.1); color: #a855f7; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 50px; font-weight: 700;">Min Variance</span>
                                 </div>
-                                <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom: 8px;">
+                                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; font-size:10.5px; margin-bottom: 8px; background:rgba(0,0,0,0.2); padding:6px 8px; border-radius:4px;">
                                     <div>Return: <strong style="color:var(--text-primary);" id="opt-mv-return">--</strong></div>
-                                    <div>Risk (Vol): <strong style="color:var(--text-primary);" id="opt-mv-vol">--</strong></div>
+                                    <div>Vol: <strong style="color:var(--text-primary);" id="opt-mv-vol">--</strong></div>
                                     <div>Sharpe: <strong style="color:#a855f7;" id="opt-mv-sharpe">--</strong></div>
+                                    <div>Sortino: <strong style="color:#10b981;" id="opt-mv-sortino">--</strong></div>
+                                    <div>Calmar: <strong style="color:#f59e0b;" id="opt-mv-calmar">--</strong></div>
+                                    <div>CVaR 95%: <strong style="color:#ec4899;" id="opt-mv-cvar">--</strong></div>
                                 </div>
                                 <div id="opt-mv-weights-container" style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;"></div>
                                 <div style="display:flex; gap:6px; margin-top:8px;">

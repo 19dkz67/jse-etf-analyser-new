@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node tests/canonicalUniverse.test.js && node tests/phase2Intelligence.test.js && node tests/phase3Intelligence.test.js && node tests/quantMatrix.test.js && node tests/quantRegistry.test.js && node tests/quantConsistency.test.js && node tests/calcEngine.test.js && node tests/portfolioIntelligence.test.js && node tests/mvpJourney.test.js && node tests/postMvp1.test.js && node tests/currencyReport.test.js && node tests/mvpAcceptance.test.js && node tests/phase2Quant.test.js && node tests/phase3Workspace.test.js && node tests/phase4Institutional.test.js && node tests/phase4Monetization.test.js && node tests/dataQuality.test.js && node tests/periodFxConversion.test.js",
+    "test": "node tests/canonicalUniverse.test.js && node tests/phase2Intelligence.test.js && node tests/phase3Intelligence.test.js && node tests/quantMatrix.test.js && node tests/quantRegistry.test.js && node tests/quantConsistency.test.js && node tests/calcEngine.test.js && node tests/portfolioIntelligence.test.js && node tests/mvpJourney.test.js && node tests/postMvp1.test.js && node tests/currencyReport.test.js && node tests/mvpAcceptance.test.js && node tests/phase2Quant.test.js && node tests/phase3Workspace.test.js && node tests/phase4Institutional.test.js && node tests/phase4Monetization.test.js && node tests/dataQuality.test.js && node tests/periodFxConversion.test.js && node tests/phase3QuantIntegration.test.js && node tests/phase4ReportingAndReadiness.test.js",
     "scheduler": "node daily_updater.js",
     "seed": "node seed_database.js",
     "seed:holdings": "node seed_holdings.js"

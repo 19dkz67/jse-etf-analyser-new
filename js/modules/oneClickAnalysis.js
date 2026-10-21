@@ -60,10 +60,20 @@ export function runOneClickPortfolioAnalysis(customAllocations = null, portfolio
     let weightedYield = 0;
     let weighted1yReturn = 0;
     let weightedVol = 0;
+    const assetClassMap = {
+        "SA Equity": 0,
+        "Global Equity": 0,
+        "Fixed Income": 0,
+        "Commodities": 0,
+        "Real Estate": 0
+    };
 
     tickers.forEach(t => {
         const w = (parseFloat(allocations[t]) || 0) / (totalAlloc || 100);
         const etf = allEtfs.find(e => (e.ticker || "").toUpperCase() === t.toUpperCase());
+        const cls = etf?.assetClass || (t.includes("500") || t.includes("WDM") ? "Global Equity" : t.includes("GLD") ? "Commodities" : "SA Equity");
+        assetClassMap[cls] = (assetClassMap[cls] || 0) + (w * 100);
+
         if (etf) {
             weightedTer += w * (parseFloat(etf.ter) || 0.35);
             weightedYield += w * (parseFloat(etf.yield || etf.divYield) || 2.5);
@@ -94,31 +104,34 @@ export function runOneClickPortfolioAnalysis(customAllocations = null, portfolio
     const fvNet = portfolioValueZar * Math.pow(1 + (0.10 - (weightedTer / 100)), 10);
     const tenYearDragZar = Math.max(0, fvGross - fvNet);
 
-    // 6. Macro Stress Shocks
+    // 6. Macro Stress Shocks (Spec Task 3.3)
+    const curExp = concentration.currencyExposure || {};
+    const secConc = concentration.sectorConcentration || {};
+
     const stressShocks = [
         {
-            name: "ZAR Currency Crash (-20%)",
-            description: "Rand falls 20% vs USD / EUR; inflation spikes.",
-            impactPct: (concentration.currencyExposure.USD * 0.20) - (concentration.currencyExposure.ZAR * 0.05),
-            verdict: concentration.currencyExposure.USD > 40 ? "Positive Hedge (Offshore Gains)" : "Negative Drag"
+            name: "SARB Rate Shock (±100 bps)",
+            description: "Policy repo rate moves 100 bps; duration and interest margin effects.",
+            impactPct: -1 * (((secConc.Financials || 0) * 0.05) + ((secConc["Fixed Income / Cash"] || 0) * 0.04) + ((assetClassMap["Fixed Income"] || 0) * 0.04)),
+            verdict: ((secConc["Fixed Income / Cash"] || 0) + (assetClassMap["Fixed Income"] || 0)) > 25 ? "Duration Drag" : "Mild Sensitivity"
         },
         {
-            name: "Global Tech Correction (-20%)",
-            description: "Nasdaq and global mega-cap tech sell-off.",
-            impactPct: -1 * ((concentration.sectorConcentration.Technology || 0) * 0.20),
-            verdict: (concentration.sectorConcentration.Technology || 0) > 25 ? "Vulnerable" : "Resilient"
+            name: "Rand Depreciation (-10%)",
+            description: "Rand weakens 10% vs USD/EUR; offshore currency tailwind with local drag.",
+            impactPct: ((curExp.USD || 0) * 0.10) - ((curExp.ZAR || 0) * 0.02),
+            verdict: (curExp.USD || 0) > 35 ? "Positive Hedge (+Offshore)" : "Net FX Drag"
         },
         {
-            name: "SARB Rate Hike (+150 bps)",
-            description: "Bond yields rise; domestic banks & bonds compress.",
-            impactPct: -1 * (((concentration.sectorConcentration.Financials || 0) * 0.08) + ((concentration.sectorConcentration["Fixed Income / Cash"] || 0) * 0.06)),
-            verdict: "Moderate Pressure"
+            name: "Global Equity Drawdown (-20%)",
+            description: "Worldwide recession fears trigger a synchronized 20% equity drawdown.",
+            impactPct: -1 * (((assetClassMap["Global Equity"] || 0) * 0.20) + ((assetClassMap["SA Equity"] || 0) * 0.15)),
+            verdict: ((assetClassMap["Global Equity"] || 0) + (assetClassMap["SA Equity"] || 0)) > 60 ? "High Equity Exposure" : "Defensively Buffered"
         },
         {
-            name: "Commodity Supercycle Boom (+25%)",
-            description: "Gold, Platinum, and Iron Ore surge.",
-            impactPct: ((concentration.sectorConcentration.Resources || 0) * 0.25) + ((concentration.sectorConcentration.Commodities || 0) * 0.25),
-            verdict: "Strong Tailwind"
+            name: "Commodity Bullion Spike (+15%)",
+            description: "Flight to safety drives gold and precious metals up 15%.",
+            impactPct: ((assetClassMap.Commodities || 0) * 0.15) + ((secConc.Resources || 0) * 0.10),
+            verdict: ((assetClassMap.Commodities || 0) + (secConc.Resources || 0)) > 8 ? "Strong Safe Haven" : "Under-Hedged"
         }
     ];
 
@@ -312,9 +325,14 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; margin-bottom: 24px;">
                 <!-- Column 1: Macro Stress Shock Scenarios -->
                 <div style="padding: 16px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 10px;">
-                    <div style="font-size: 12px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
-                        <i data-lucide="zap" style="width: 14px; height: 14px; color: #f59e0b;"></i>
-                        Macro Shock Simulation
+                    <div style="font-size: 12px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+                        <span style="display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="zap" style="width: 14px; height: 14px; color: #f59e0b;"></i>
+                            Macro Shock Simulation
+                        </span>
+                        <button type="button" onclick="if(window.renderScenarioBuilderModal) window.renderScenarioBuilderModal();" style="padding: 3px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; cursor: pointer;">
+                            Scenario Studio
+                        </button>
                     </div>
                     ${stressRowsHtml}
                 </div>

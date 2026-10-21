@@ -18,7 +18,9 @@ import {
     calculateDrawdowns,
     calculateVaR,
     calculateRollingReturns,
-    evaluatePortfolioPerformance
+    evaluatePortfolioPerformance,
+    calculateCovarianceMatrix,
+    calculatePortfolioVariance
 } from '../js/core/calcEngine.js';
 
 let passed = 0;
@@ -108,6 +110,38 @@ const pRes = evaluatePortfolioPerformance({ "STX40": 40, "SYG500": 40, "GLD": 20
 assert(pRes !== null, 'Portfolio performance object evaluated successfully');
 assert(pRes.totalReturn > 0, 'Portfolio return is positive for ascending assets');
 assert(pRes.wealthCurve[0] === 10000, 'Wealth curve starts at R10,000 baseline');
+
+// 10. Covariance Matrix & Portfolio Variance
+const s1 = [0.01, -0.01, 0.02, -0.005];
+const s2 = [0.015, -0.008, 0.018, -0.003];
+const covMat = calculateCovarianceMatrix([s1, s2]);
+assert(covMat.length === 2 && covMat[0].length === 2, '2x2 Covariance matrix generated');
+assert(covMat[0][0] > 0 && covMat[1][1] > 0, 'Asset variances on diagonal are positive');
+assertClose(covMat[0][1], covMat[1][0], 0.00001, 'Covariance matrix is symmetric');
+
+const pVar = calculatePortfolioVariance([0.6, 0.4], covMat);
+assert(pVar > 0, 'Portfolio variance with positive weights is positive');
+
+// Test Calmar Ratio
+const { calculateCalmarRatio, regularizeCovarianceMatrix, shrinkCovarianceMatrix } = await import('../js/core/calcEngine.js');
+const calmar = calculateCalmarRatio(0.15, -0.10);
+assertClose(calmar, 1.5, 0.01, 'Calmar ratio (15% return / 10% max DD) is 1.5');
+
+// Test Ridge Regularization
+const regCov = regularizeCovarianceMatrix(covMat, 1e-4);
+assertClose(regCov[0][0], covMat[0][0] + 1e-4, 1e-6, 'Ridge regularization adds lambda to diagonal');
+assertClose(regCov[0][1], covMat[0][1], 1e-6, 'Ridge regularization preserves off-diagonal covariance');
+
+// Test Ledoit-Wolf Shrinkage
+const shrunkCov = shrinkCovarianceMatrix(covMat, 0.20);
+assert(shrunkCov.length === 2 && shrunkCov[0].length === 2, 'Shrunk covariance matrix has correct dimensions');
+assert(shrunkCov[0][0] === covMat[0][0], 'Diagonal variances preserved in constant-correlation shrinkage');
+
+// Test Collinear Pair Covariance with Regularization
+const s3Collinear = s1.map(v => v * 1.001); // near identical to s1 (rho > 0.999)
+const collinearCov = calculateCovarianceMatrix([s1, s3Collinear], false, 250, { regularize: true, regularizeLambda: 1e-4 });
+assert(collinearCov[0][0] > 0 && collinearCov[1][1] > 0, 'Collinear covariance with regularization has positive diagonals');
+assert(collinearCov[0][0] !== collinearCov[0][1], 'Diagonal is strictly greater than off-diagonal preventing zero pivot');
 
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

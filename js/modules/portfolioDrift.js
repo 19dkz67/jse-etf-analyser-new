@@ -48,7 +48,7 @@ export function calculatePortfolioDrift(targetAllocations, actualAllocations = n
     // If no actual allocations provided, generate realistic market drift based on recent 1Y ETF performance
     const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0)
         ? state.etfs
-        : (Array.isArray(window.etfs) && window.etfs.length > 0 ? window.etfs : []);
+        : (typeof window !== "undefined" && Array.isArray(window.etfs) && window.etfs.length > 0 ? window.etfs : (globalThis.etfs || []));
 
     let actuals = actualAllocations;
     if (!actuals) {

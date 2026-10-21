@@ -20,6 +20,22 @@ import {
     MANDATE_WEIGHTS,
     SARB_RISK_FREE_RATE,
 } from "./ml-scorer.js";
+import {
+    calculateVolatility,
+    calculateCagr,
+    calculateDrawdowns,
+    calculateDailyReturns,
+    calculatePortfolioVariance,
+    calculateCovarianceMatrix,
+    calculateSharpeRatio,
+    calculateSortinoRatio,
+    calculateCalmarRatio,
+    calculateDownsideDeviation,
+    calculateVaR,
+    calculateBeta,
+    calculateAlpha,
+    DEFAULT_SA_RISK_FREE_RATE
+} from "../core/calcEngine.js";
 
 
 
@@ -1341,7 +1357,7 @@ Schema:
         window.drawdownChartInstance = drawdownChartInstance;
     }
 
-    function calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, isCustom = false) {
+    function calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, isCustom = false, allocations = {}, benchmarkCurve = null) {
         if (!portfolioCurve || portfolioCurve.length === 0) return { drawdowns: [], maxDrawdown: 0 };
         
         const startingCapital = 10000;
@@ -1383,14 +1399,8 @@ Schema:
             avgReturn = dailyReturns.reduce((sum, val) => sum + val, 0) / dailyReturns.length;
         }
         
-        let variance = 0;
-        if (dailyReturns.length > 1) {
-            const sumSqDiff = dailyReturns.reduce((sum, val) => sum + Math.pow(val - avgReturn, 2), 0);
-            variance = sumSqDiff / (dailyReturns.length - 1);
-        }
-        
-        const dailyVol = Math.sqrt(variance);
-        const annVolatility = dailyVol * Math.sqrt(250) * 100;
+        const annVolatility = calculateVolatility(dailyReturns, 250) * 100;
+        const dailyVol = annVolatility / (Math.sqrt(250) * 100);
         
         // 5. Best & Worst calendar months
         const monthlyValues = {};
@@ -1441,19 +1451,97 @@ Schema:
 
         const prefix = isCustom ? "builder" : "portfolio";
         
+        // Multi-objective institutional ratios via calcEngine
+        const downsideDev = calculateDownsideDeviation(dailyReturns, 0, 250);
+        const sharpe = annVolatility > 0 ? calculateSharpeRatio(cagr / 100, annVolatility / 100, DEFAULT_SA_RISK_FREE_RATE) : 0;
+        const sortino = downsideDev > 0 ? calculateSortinoRatio(cagr / 100, downsideDev, DEFAULT_SA_RISK_FREE_RATE) : 0;
+        const calmar = Math.abs(maxDrawdown) > 0 ? calculateCalmarRatio(cagr / 100, Math.abs(maxDrawdown) / 100) : 0;
+        const varStats = calculateVaR(dailyReturns, 0.95);
+        const var95 = (varStats.historicalVaR * 100).toFixed(2);
+
+        // Benchmark comparison vs STX40
+        let alphaVal = 0;
+        let betaVal = 1.0;
+        if (Array.isArray(benchmarkCurve) && benchmarkCurve.length === portfolioCurve.length && benchmarkCurve.length > 2) {
+            const benchDailyReturns = [];
+            for (let i = 1; i < benchmarkCurve.length; i++) {
+                const bRet = benchmarkCurve[i - 1] !== 0 ? (benchmarkCurve[i] - benchmarkCurve[i - 1]) / benchmarkCurve[i - 1] : 0;
+                benchDailyReturns.push(bRet);
+            }
+            const benchFinal = benchmarkCurve[benchmarkCurve.length - 1];
+            const benchCagr = totalTradingDays > 0 ? (Math.pow((benchFinal / startingCapital), (250 / totalTradingDays)) - 1) : 0;
+            betaVal = calculateBeta(dailyReturns, benchDailyReturns);
+            alphaVal = calculateAlpha(cagr / 100, benchCagr, betaVal, DEFAULT_SA_RISK_FREE_RATE);
+        }
+
+        // Regulation 28 Compliance check
+        const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (globalThis.etfs || []);
+        let totalAllocWeight = 0;
+        let totalEquity = 0;
+        let totalOffshore = 0;
+        let totalProperty = 0;
+
+        const allocKeys = allocations ? Object.keys(allocations).filter(t => (allocations[t] || 0) > 0) : [];
+        allocKeys.forEach(t => {
+            const w = parseFloat(allocations[t]) || 0;
+            totalAllocWeight += w;
+            const etf = allEtfs.find(e => (e.ticker || "").toUpperCase() === t.toUpperCase());
+            const cls = etf ? (etf.assetClass || "") : "SA Equity";
+            const isOffshore = etf ? Boolean(etf.isOffshore || cls.includes("Global") || ["SYG500", "STXWDM", "SYGEU", "STXEMG", "GLD"].includes(t)) : false;
+
+            if (cls.includes("Equity")) totalEquity += w;
+            if (isOffshore) totalOffshore += w;
+            if (cls.includes("Property") || cls.includes("Real Estate")) totalProperty += w;
+        });
+
+        const normEq = totalAllocWeight > 0 ? (totalEquity / totalAllocWeight) * 100 : 0;
+        const normOff = totalAllocWeight > 0 ? (totalOffshore / totalAllocWeight) * 100 : 0;
+        const normProp = totalAllocWeight > 0 ? (totalProperty / totalAllocWeight) * 100 : 0;
+        const isReg28 = normEq <= 75.01 && normOff <= 45.01 && normProp <= 25.01;
+
+        // Populate DOM elements
         const cagrEl = document.getElementById(`${prefix}-cagr-val`);
         const volEl = document.getElementById(`${prefix}-vol-val`);
+        const sharpeEl = document.getElementById(`${prefix}-sharpe-val`);
+        const sortinoEl = document.getElementById(`${prefix}-sortino-val`);
+        const maxDdEl = document.getElementById(`${prefix}-max-dd-val`);
+        const calmarEl = document.getElementById(`${prefix}-calmar-val`);
+        const varEl = document.getElementById(`${prefix}-var-val`);
         const bestEl = document.getElementById(`${prefix}-best-month-val`);
         const worstEl = document.getElementById(`${prefix}-worst-month-val`);
+        const alphaEl = document.getElementById(`${prefix}-alpha-val`);
+        const betaEl = document.getElementById(`${prefix}-beta-val`);
+        const regBadge = document.getElementById(`${prefix}-reg28-badge`);
         
         if (cagrEl) cagrEl.textContent = `${cagr >= 0 ? "+" : ""}${cagr.toFixed(2)}%`;
         if (volEl) volEl.textContent = `${annVolatility.toFixed(2)}%`;
+        if (sharpeEl) sharpeEl.textContent = sharpe.toFixed(2);
+        if (sortinoEl) sortinoEl.textContent = sortino.toFixed(2);
+        if (maxDdEl) maxDdEl.textContent = `${maxDrawdown.toFixed(2)}%`;
+        if (calmarEl) calmarEl.textContent = calmar.toFixed(2);
+        if (varEl) varEl.textContent = `-${var95}%`;
         if (bestEl) bestEl.textContent = `${bestMonth.ret >= 0 ? "+" : ""}${bestMonth.ret.toFixed(2)}% (${formatMonthName(bestMonth.month)})`;
         if (worstEl) worstEl.textContent = `${worstMonth.ret >= 0 ? "+" : ""}${worstMonth.ret.toFixed(2)}% (${formatMonthName(worstMonth.month)})`;
+        if (alphaEl) alphaEl.textContent = `${alphaVal >= 0 ? "+" : ""}${(alphaVal * 100).toFixed(2)}%`;
+        if (betaEl) betaEl.textContent = betaVal.toFixed(2);
+
+        if (regBadge) {
+            if (isReg28) {
+                regBadge.textContent = "Reg 28 Pass";
+                regBadge.style.color = "#10b981";
+                regBadge.style.background = "rgba(16,185,129,0.1)";
+                regBadge.style.borderColor = "rgba(16,185,129,0.3)";
+            } else {
+                regBadge.textContent = "Reg 28 Breach";
+                regBadge.style.color = "#f59e0b";
+                regBadge.style.background = "rgba(245,158,11,0.1)";
+                regBadge.style.borderColor = "rgba(245,158,11,0.3)";
+            }
+        }
         
         renderMonthlyReturnsGrid(monthlyValues, prefix);
         
-        return { drawdowns, maxDrawdown, cumReturn, cagr, annVolatility };
+        return { drawdowns, maxDrawdown, cumReturn, cagr, annVolatility, sharpe, sortino, calmar, var95, alpha: alphaVal, beta: betaVal, isReg28 };
     }
 
     function renderMonthlyReturnsGrid(monthlyValues, prefix) {
@@ -1713,7 +1801,7 @@ Schema:
         }
 
         // Calculate advanced metrics and draw drawdowns
-        const { drawdowns } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, false);
+        const { drawdowns } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, false, portfolio.allocations, benchmarkCurve);
         if (typeof renderDrawdownChart === 'function') {
             try { renderDrawdownChart(dateLabels, drawdowns); } catch(e) {}
         }
@@ -2297,31 +2385,13 @@ Schema:
             const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
             universe.forEach((etf) => {
                 const prices = etf.history.slice(-minLen);
-                const returns = [];
-                let sum = 0;
-                for (let i = 1; i < prices.length; i++) {
-                    const r = (prices[i] - prices[i - 1]) / prices[i - 1];
-                    returns.push(r);
-                    sum += r;
-                }
+                const returns = calculateDailyReturns(prices);
                 dailyReturns.push(returns);
-                meanReturns.push(sum / returns.length);
+                const sum = returns.reduce((a, b) => a + b, 0);
+                meanReturns.push(returns.length > 0 ? sum / returns.length : 0);
             });
 
-            const covMatrix = [];
-            const len = dailyReturns[0].length;
-            for (let i = 0; i < universe.length; i++) {
-                covMatrix[i] = [];
-                for (let j = 0; j < universe.length; j++) {
-                    let covSum = 0;
-                    const meanI = meanReturns[i];
-                    const meanJ = meanReturns[j];
-                    for (let t = 0; t < len; t++) {
-                        covSum += (dailyReturns[i][t] - meanI) * (dailyReturns[j][t] - meanJ);
-                    }
-                    covMatrix[i][j] = covSum / (len - 1);
-                }
-            }
+            const covMatrix = calculateCovarianceMatrix(dailyReturns, false);
 
             // Calculate current allocation weights (normalized to 1)
             let currentWeights = universe.map(etf => (customAllocations[etf.ticker] || 0) / 100);
@@ -2338,12 +2408,7 @@ Schema:
             }
             const currentPortReturnAnnual = currentPortDailyReturn * 250;
 
-            let currentPortVariance = 0;
-            for (let i = 0; i < universe.length; i++) {
-                for (let j = 0; j < universe.length; j++) {
-                    currentPortVariance += currentWeights[i] * currentWeights[j] * covMatrix[i][j];
-                }
-            }
+            const currentPortVariance = calculatePortfolioVariance(currentWeights, covMatrix);
             const currentPortVolDaily = Math.sqrt(Math.max(0, currentPortVariance));
             const currentPortVolAnnual = currentPortVolDaily * Math.sqrt(250);
 
@@ -2374,7 +2439,7 @@ Schema:
     }
 
     // Inline MPT Monte Carlo Solver (Fallback when Web Workers are blocked or unavailable)
-    function runInlineMpt(meanReturns, covMatrix, rfVal = 0.07, simCount = 3000, n = 2) {
+    function runInlineMpt(meanReturns, covMatrix, rfVal = DEFAULT_SA_RISK_FREE_RATE, simCount = 3000, n = 2) {
         let bestSharpe = -Infinity;
         let msWeights = null;
         let msReturn = 0;
@@ -2409,15 +2474,10 @@ Schema:
             }
             const portReturnAnnual = portDailyReturn * 250;
 
-            let portVariance = 0;
-            for (let i = 0; i < n; i++) {
-                for (let j = 0; j < n; j++) {
-                    portVariance += weights[i] * weights[j] * covMatrix[i][j];
-                }
-            }
+            const portVariance = calculatePortfolioVariance(weights, covMatrix);
             const portVolDaily = Math.sqrt(Math.max(0, portVariance));
             const portVolAnnual = portVolDaily * Math.sqrt(250);
-            const sharpe = portVolAnnual > 0.0001 ? (portReturnAnnual - rfVal) / portVolAnnual : -99;
+            const sharpe = portVolAnnual > 0.0001 ? calculateSharpeRatio(portReturnAnnual, portVolAnnual, rfVal) : -99;
 
             const xVal = parseFloat((portVolAnnual * 100).toFixed(2));
             const yVal = parseFloat((portReturnAnnual * 100).toFixed(2));
@@ -2907,7 +2967,7 @@ Schema:
             builderPerfSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
 
-        const { drawdowns, annVolatility } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, true);
+        const { drawdowns, annVolatility } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, true, allocations, benchmarkCurve);
         
         // Calculate annualized CAGR return for MPT axis parity (250 trading days/year)
         const lengthYears = (length && length > 0) ? length / 250 : 1;

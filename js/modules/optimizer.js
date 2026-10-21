@@ -8,6 +8,15 @@ import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline } from "../core/db.js";
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb } from "../core/utils.js";
 import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
+import {
+    calculateDailyReturns,
+    calculateCovarianceMatrix,
+    calculatePortfolioVariance,
+    calculateSharpeRatio,
+    calculateSortinoRatio,
+    calculateCalmarRatio,
+    DEFAULT_SA_RISK_FREE_RATE
+} from "../core/calcEngine.js";
 
 
 
@@ -36,33 +45,15 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
         const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
         universe.forEach((etf) => {
             const prices = etf.history.slice(-minLen);
-            const returns = [];
-            let sum = 0;
-            for (let i = 1; i < prices.length; i++) {
-                const r = (prices[i] - prices[i - 1]) / prices[i - 1];
-                returns.push(r);
-                sum += r;
-            }
+            const returns = calculateDailyReturns(prices);
             dailyReturns.push(returns);
-            meanReturns.push(sum / returns.length);
+            const sum = returns.reduce((a, b) => a + b, 0);
+            meanReturns.push(returns.length > 0 ? sum / returns.length : 0);
         });
 
-        const covMatrix = [];
-        const len = dailyReturns[0].length;
-        for (let i = 0; i < n; i++) {
-            covMatrix[i] = [];
-            for (let j = 0; j < n; j++) {
-                let covSum = 0;
-                const meanI = meanReturns[i];
-                const meanJ = meanReturns[j];
-                for (let t = 0; t < len; t++) {
-                    covSum += (dailyReturns[i][t] - meanI) * (dailyReturns[j][t] - meanJ);
-                }
-                covMatrix[i][j] = covSum / (len - 1);
-            }
-        }
+        const covMatrix = calculateCovarianceMatrix(dailyReturns, false);
 
-        const riskFreeRateAnnual = 0.07;
+        const riskFreeRateAnnual = DEFAULT_SA_RISK_FREE_RATE;
         let bestSharpe = -Infinity;
         let bestWeights = Array(n).fill(1 / n);
         let bestReturnAnnual = 0;
@@ -91,16 +82,11 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
             }
             const portReturnAnnual = portDailyReturn * 250;
 
-            let portVariance = 0;
-            for (let i = 0; i < n; i++) {
-                for (let j = 0; j < n; j++) {
-                    portVariance += weights[i] * weights[j] * covMatrix[i][j];
-                }
-            }
+            const portVariance = calculatePortfolioVariance(weights, covMatrix);
             const portVolDaily = Math.sqrt(Math.max(0, portVariance));
             const portVolAnnual = portVolDaily * Math.sqrt(250);
 
-            const sharpe = portVolAnnual > 0.0001 ? (portReturnAnnual - riskFreeRateAnnual) / portVolAnnual : -99;
+            const sharpe = portVolAnnual > 0.0001 ? calculateSharpeRatio(portReturnAnnual, portVolAnnual, riskFreeRateAnnual) : -99;
 
             if (sim % 4 === 0 && portVolAnnual > 0) {
                 frontierPoints.push({
@@ -400,36 +386,47 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
         const minLen = Math.max(2, Math.min(...universe.map(e => (e.history && e.history.length) ? e.history.length : 250)));
         universe.forEach((etf) => {
             const prices = etf.history ? etf.history.slice(-minLen) : [];
-            const returns = [];
-            let sum = 0;
-            for (let i = 1; i < prices.length; i++) {
-                const r = (prices[i] - prices[i - 1]) / prices[i - 1];
-                returns.push(r);
-                sum += r;
-            }
+            const returns = calculateDailyReturns(prices);
             dailyReturns.push(returns);
+            const sum = returns.reduce((a, b) => a + b, 0);
             meanReturns.push(returns.length > 0 ? sum / returns.length : 0);
         });
 
-        // 2. Calculate Covariance Matrix
-        const covMatrix = [];
-        const len = dailyReturns[0].length;
-        for (let i = 0; i < n; i++) {
-            covMatrix[i] = [];
-            for (let j = 0; j < n; j++) {
-                let covSum = 0;
-                const meanI = meanReturns[i];
-                const meanJ = meanReturns[j];
-                for (let t = 0; t < len; t++) {
-                    covSum += (dailyReturns[i][t] - meanI) * (dailyReturns[j][t] - meanJ);
-                }
-                covMatrix[i][j] = len > 1 ? covSum / (len - 1) : 0;
-            }
-        }
+        // 2. Read User Optimization Objective, Covariance Estimator, and Regulatory Constraints
+        const objSelect = document.getElementById("opt-objective-function");
+        const objective = objSelect ? objSelect.value : "sharpe";
 
-        // 3. Monte Carlo Search Parameters
+        const covSelect = document.getElementById("opt-cov-method");
+        const covMethod = covSelect ? covSelect.value : "ledoit_wolf";
+
+        const maxWeightSelect = document.getElementById("opt-max-weight-cap");
+        const maxSingleAssetWeight = maxWeightSelect ? parseFloat(maxWeightSelect.value) : 1.0;
+
+        const reg28Toggle = document.getElementById("opt-reg28-toggle");
+        const enforceReg28 = reg28Toggle ? reg28Toggle.checked : false;
+
+        const assetMetas = universe.map(e => ({
+            ticker: e.ticker,
+            assetClass: e.assetClass || "SA Equity",
+            isOffshore: Boolean(e.isOffshore || (e.assetClass || "").includes("Global") || ["SYG500", "STXWDM", "SYGEU", "STXEMG", "GLD"].includes(e.ticker))
+        }));
+
+        // 3. Calculate Covariance Matrix with robust Shrinkage and Regularization safeguards
+        const covMatrix = calculateCovarianceMatrix(
+            dailyReturns,
+            false,
+            250,
+            {
+                shrinkage: covMethod === "ledoit_wolf",
+                shrinkageIntensity: 0.20,
+                regularize: covMethod === "ridge" || covMethod === "ledoit_wolf",
+                regularizeLambda: 1e-4
+            }
+        );
+
+        // 4. Monte Carlo Search Parameters
         const rfInput = document.getElementById("opt-rf-rate");
-        const rfVal = rfInput ? parseFloat(rfInput.value) / 100 : 0.07;
+        const rfVal = rfInput ? parseFloat(rfInput.value) / 100 : DEFAULT_SA_RISK_FREE_RATE;
         const simInput = document.getElementById("opt-sim-count");
         const simCount = simInput ? parseInt(simInput.value) : 3000;
 
@@ -446,10 +443,18 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
                 msWeights,
                 msReturn,
                 msVol,
+                msSortino,
+                msCalmar,
+                msCvar,
                 minVol,
                 mvWeights,
                 mvReturn,
-                mvVol
+                mvVol,
+                mvSortino,
+                mvCalmar,
+                mvCvar,
+                msReg28Compliant,
+                mvReg28Compliant
             } = payload;
 
             // Store results in global state
@@ -481,6 +486,40 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
             if (msVolEl) msVolEl.textContent = (msVol * 100).toFixed(1) + "%";
             const msSharpeEl = document.getElementById("opt-ms-sharpe");
             if (msSharpeEl) msSharpeEl.textContent = bestSharpe.toFixed(2);
+            const msSortEl = document.getElementById("opt-ms-sortino");
+            if (msSortEl) msSortEl.textContent = (typeof msSortino === "number" ? msSortino.toFixed(2) : "--");
+            const msCalEl = document.getElementById("opt-ms-calmar");
+            if (msCalEl) msCalEl.textContent = (typeof msCalmar === "number" ? msCalmar.toFixed(2) : "--");
+            const msCvarEl = document.getElementById("opt-ms-cvar");
+            if (msCvarEl) msCvarEl.textContent = (typeof msCvar === "number" ? ("-" + msCvar.toFixed(1) + "%") : "--");
+
+            const objectiveLabels = {
+                sharpe: "Max Sharpe Ratio",
+                sortino: "Max Sortino Ratio",
+                calmar: "Max Calmar Ratio",
+                cvar: "Min CVaR 95%",
+                min_vol: "Global Min Volatility",
+                risk_parity: "Risk Parity (ERC)",
+                max_div: "Max Diversification"
+            };
+            const msBadgeEl = document.getElementById("opt-ms-badge");
+            if (msBadgeEl) msBadgeEl.textContent = objectiveLabels[objective] || "Optimal Target";
+
+            const msRegBadge = document.getElementById("opt-ms-reg28-badge");
+            if (msRegBadge) {
+                if (msReg28Compliant !== false) {
+                    msRegBadge.textContent = "Reg 28 Pass";
+                    msRegBadge.style.color = "#10b981";
+                    msRegBadge.style.background = "rgba(16,185,129,0.1)";
+                    msRegBadge.style.borderColor = "rgba(16,185,129,0.3)";
+                } else {
+                    msRegBadge.textContent = "Reg 28 Warning";
+                    msRegBadge.style.color = "#f59e0b";
+                    msRegBadge.style.background = "rgba(245,158,11,0.1)";
+                    msRegBadge.style.borderColor = "rgba(245,158,11,0.3)";
+                }
+            }
+
             const msWeightsEl = document.getElementById("opt-ms-weights-container");
             if (msWeightsEl) msWeightsEl.innerHTML = formatPortfolioWeights(universe, msWeights);
 
@@ -490,6 +529,28 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
             if (mvVolEl) mvVolEl.textContent = (mvVol * 100).toFixed(1) + "%";
             const mvSharpeEl = document.getElementById("opt-mv-sharpe");
             if (mvSharpeEl) mvSharpeEl.textContent = (mvVol > 0.0001 ? (mvReturn - rfVal) / mvVol : -99).toFixed(2);
+            const mvSortEl = document.getElementById("opt-mv-sortino");
+            if (mvSortEl) mvSortEl.textContent = (typeof mvSortino === "number" ? mvSortino.toFixed(2) : "--");
+            const mvCalEl = document.getElementById("opt-mv-calmar");
+            if (mvCalEl) mvCalEl.textContent = (typeof mvCalmar === "number" ? mvCalmar.toFixed(2) : "--");
+            const mvCvarEl = document.getElementById("opt-mv-cvar");
+            if (mvCvarEl) mvCvarEl.textContent = (typeof mvCvar === "number" ? ("-" + mvCvar.toFixed(1) + "%") : "--");
+
+            const mvRegBadge = document.getElementById("opt-mv-reg28-badge");
+            if (mvRegBadge) {
+                if (mvReg28Compliant !== false) {
+                    mvRegBadge.textContent = "Reg 28 Pass";
+                    mvRegBadge.style.color = "#10b981";
+                    mvRegBadge.style.background = "rgba(16,185,129,0.1)";
+                    mvRegBadge.style.borderColor = "rgba(16,185,129,0.3)";
+                } else {
+                    mvRegBadge.textContent = "Reg 28 Warning";
+                    mvRegBadge.style.color = "#f59e0b";
+                    mvRegBadge.style.background = "rgba(245,158,11,0.1)";
+                    mvRegBadge.style.borderColor = "rgba(245,158,11,0.3)";
+                }
+            }
+
             const mvWeightsEl = document.getElementById("opt-mv-weights-container");
             if (mvWeightsEl) mvWeightsEl.innerHTML = formatPortfolioWeights(universe, mvWeights);
 
@@ -514,12 +575,50 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
             }
         };
 
-        // Inline MPT Fallback
+        // Inline MPT Fallback with Multi-Objective Quant Solvers
         const runInlineSolver = () => {
-            let bestSharpe = -Infinity;
-            let msWeights = null, msReturn = 0, msVol = 0;
-            let minVol = Infinity, mvWeights = null, mvReturn = 0, mvVol = 0;
+            let bestScore = -Infinity;
+            let msWeights = null, msReturn = 0, msVol = 0, msSortino = 0, msCalmar = 0, msCvar = 0;
+            let minVol = Infinity, mvWeights = null, mvReturn = 0, mvVol = 0, mvSortino = 0, mvCalmar = 0, mvCvar = 0;
             const simulations = [], frontierPoints = [];
+
+            const individualVols = covMatrix.map((row, i) => Math.sqrt(Math.max(1e-10, row[i])));
+            const tLen = Array.isArray(dailyReturns) && dailyReturns.length > 0 && Array.isArray(dailyReturns[0])
+                ? dailyReturns[0].length
+                : 0;
+
+            function capWeights(w, maxCap) {
+                if (maxCap >= 1.0 || maxCap < 1 / w.length) return w;
+                let res = [...w];
+                for (let iter = 0; iter < 10; iter++) {
+                    let excess = 0, uncappedCount = 0;
+                    for (let i = 0; i < res.length; i++) {
+                        if (res[i] > maxCap) {
+                            excess += (res[i] - maxCap);
+                            res[i] = maxCap;
+                        } else uncappedCount++;
+                    }
+                    if (excess <= 1e-6 || uncappedCount === 0) break;
+                    const redistribute = excess / uncappedCount;
+                    for (let i = 0; i < res.length; i++) {
+                        if (res[i] < maxCap) res[i] += redistribute;
+                    }
+                }
+                return res;
+            }
+
+            function isReg28Compliant(w) {
+                if (!assetMetas || assetMetas.length !== w.length) return true;
+                let totalEq = 0, totalOff = 0, totalProp = 0;
+                for (let i = 0; i < w.length; i++) {
+                    const meta = assetMetas[i] || {};
+                    const cls = (meta.assetClass || "");
+                    if (cls.includes("Equity")) totalEq += w[i];
+                    if (meta.isOffshore || cls.includes("Global")) totalOff += w[i];
+                    if (cls.includes("Property") || cls.includes("Real Estate")) totalProp += w[i];
+                }
+                return (totalEq <= 0.7501) && (totalOff <= 0.4501) && (totalProp <= 0.2501);
+            }
 
             let hash = initialHash;
             function deterministicRng() {
@@ -535,62 +634,135 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
                     rawWeights.push(w);
                     sumWeights += w;
                 }
-                const weights = rawWeights.map(w => w / sumWeights);
+                let weights = rawWeights.map(w => w / sumWeights);
+                if (maxSingleAssetWeight < 1.0) weights = capWeights(weights, maxSingleAssetWeight);
+
+                const reg28Pass = isReg28Compliant(weights);
+                if (enforceReg28 && !reg28Pass) continue;
 
                 let portDailyReturn = 0;
                 for (let i = 0; i < n; i++) portDailyReturn += weights[i] * meanReturns[i];
                 const portReturnAnnual = portDailyReturn * 250;
 
-                let portVariance = 0;
-                for (let i = 0; i < n; i++) {
-                    for (let j = 0; j < n; j++) {
-                        portVariance += weights[i] * weights[j] * covMatrix[i][j];
-                    }
-                }
+                const portVariance = calculatePortfolioVariance(weights, covMatrix);
                 const portVolDaily = Math.sqrt(Math.max(0, portVariance));
                 const portVolAnnual = portVolDaily * Math.sqrt(250);
-                const sharpe = portVolAnnual > 0.0001 ? (portReturnAnnual - rfVal) / portVolAnnual : -99;
+
+                let downsideDevAnnual = portVolAnnual * 0.70;
+                let maxDd = Math.max(0.01, portVolAnnual * 1.5);
+                let cvar95 = portVolDaily * 1.645 * 1.25 * 100;
+
+                if (tLen >= 10) {
+                    let portReturnsDaily = new Float64Array(tLen);
+                    for (let t = 0; t < tLen; t++) {
+                        let rDay = 0;
+                        for (let i = 0; i < n; i++) rDay += weights[i] * dailyReturns[i][t];
+                        portReturnsDaily[t] = rDay;
+                    }
+                    let sumUnder = 0;
+                    for (let t = 0; t < tLen; t++) {
+                        if (portReturnsDaily[t] < 0) sumUnder += Math.pow(portReturnsDaily[t], 2);
+                    }
+                    downsideDevAnnual = Math.sqrt(sumUnder / (tLen - 1)) * Math.sqrt(250);
+
+                    let peak = 1.0, current = 1.0, peakDd = 0;
+                    for (let t = 0; t < tLen; t++) {
+                        current *= (1 + portReturnsDaily[t]);
+                        if (current > peak) peak = current;
+                        const dd = (current - peak) / peak;
+                        if (dd < peakDd) peakDd = dd;
+                    }
+                    maxDd = Math.max(0.01, Math.abs(peakDd));
+
+                    const sortedR = Array.from(portReturnsDaily).sort((a, b) => a - b);
+                    const cutoffIdx = Math.max(1, Math.floor(tLen * 0.05));
+                    let tailSum = 0;
+                    for (let t = 0; t < cutoffIdx; t++) tailSum += sortedR[t];
+                    cvar95 = Math.abs((tailSum / cutoffIdx) * 100);
+                }
+
+                const sharpe = portVolAnnual > 0.0001 ? calculateSharpeRatio(portReturnAnnual, portVolAnnual, rfVal) : -99;
+                const sortino = downsideDevAnnual > 0.0001 ? calculateSortinoRatio(portReturnAnnual, downsideDevAnnual, rfVal) : -99;
+                const calmar = maxDd > 0.0001 ? calculateCalmarRatio(portReturnAnnual, maxDd) : 0;
+
+                const weightedVolSum = weights.reduce((acc, w, i) => acc + w * individualVols[i], 0);
+                const divRatio = portVolDaily > 0 ? (weightedVolSum / portVolDaily) : 1.0;
+
+                let score = sharpe;
+                if (objective === "sortino") score = sortino;
+                else if (objective === "calmar") score = calmar;
+                else if (objective === "cvar") score = -1 * cvar95;
+                else if (objective === "min_vol") score = -1 * portVolAnnual;
+                else if (objective === "max_div") score = divRatio;
 
                 const xVal = parseFloat((portVolAnnual * 100).toFixed(2));
                 const yVal = parseFloat((portReturnAnnual * 100).toFixed(2));
-                const point = { x: xVal, y: yVal, weights: weights, sharpe: sharpe };
+                const point = { x: xVal, y: yVal, weights, sharpe, sortino, calmar, cvar: cvar95 };
                 simulations.push(point);
 
                 if (sim % sampleFactor === 0 && portVolAnnual > 0) {
-                    frontierPoints.push({ x: xVal, y: yVal, weights: weights, sharpe: sharpe });
+                    frontierPoints.push(point);
                 }
 
-                if (sharpe > bestSharpe) {
-                    bestSharpe = sharpe;
+                if (score > bestScore) {
+                    bestScore = score;
                     msWeights = weights;
                     msReturn = portReturnAnnual;
                     msVol = portVolAnnual;
+                    msSortino = sortino;
+                    msCalmar = calmar;
+                    msCvar = cvar95;
                 }
                 if (portVolAnnual < minVol) {
                     minVol = portVolAnnual;
                     mvWeights = weights;
                     mvReturn = portReturnAnnual;
                     mvVol = portVolAnnual;
+                    mvSortino = sortino;
+                    mvCalmar = calmar;
+                    mvCvar = cvar95;
                 }
             }
+
+            const bestSharpe = msVol > 0.0001 ? calculateSharpeRatio(msReturn, msVol, rfVal) : 0;
 
             processMptResults({
                 frontierPoints,
                 simulations,
                 bestSharpe,
-                msWeights,
+                msWeights: msWeights || Array(n).fill(1 / n),
                 msReturn,
                 msVol,
+                msSortino,
+                msCalmar,
+                msCvar,
                 minVol,
-                mvWeights,
+                mvWeights: mvWeights || Array(n).fill(1 / n),
                 mvReturn,
-                mvVol
+                mvVol,
+                mvSortino,
+                mvCalmar,
+                mvCvar,
+                msReg28Compliant: isReg28Compliant(msWeights || Array(n).fill(1 / n)),
+                mvReg28Compliant: isReg28Compliant(mvWeights || Array(n).fill(1 / n))
             });
         };
 
         try {
             const worker = new Worker('js/workers/mpt.worker.js');
-            worker.postMessage({ meanReturns, covMatrix, rfVal, simCount, n, initialHash });
+            worker.postMessage({
+                meanReturns,
+                covMatrix,
+                rfVal,
+                simCount,
+                n,
+                initialHash,
+                dailyReturns,
+                objective,
+                maxSingleAssetWeight,
+                enforceReg28,
+                assetMetas
+            });
             worker.onmessage = function(e) {
                 processMptResults(e.data);
                 worker.terminate();
@@ -789,7 +961,11 @@ import { drawEfficientFrontier, showChartOverlay } from "./chart.js";
         if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
         if (window.backtestCustomPortfolio) window.backtestCustomPortfolio();
 
-        alert(`Successfully loaded optimization weights into the Custom Builder portfolio! Feel free to backtest, modify weights, or query the AI Overlap Analyst.`);
+        if (typeof window.showToast === "function") {
+            window.showToast("Loaded optimized weights into your custom portfolio! Saved to workspace.", "success");
+        } else if (typeof showToast === "function") {
+            showToast("Loaded optimized weights into your custom portfolio! Saved to workspace.", "success");
+        }
     }
 
 
@@ -1943,6 +2119,63 @@ function initMptOverlapEventListeners() {
     }
 }
 
+
+function sendOptimizerAllocationsTo(destination = "builder") {
+    const weights = window.optimizerOptimalWeights || (state && state.optimizerOptimalWeights) || optimizerOptimalWeights;
+    const tickers = window.optimizerResultsTickers || (state && state.optimizerResultsTickers) || optimizerResultsTickers || [];
+    const allocations = {};
+
+    if (weights && Array.isArray(weights) && tickers.length === weights.length) {
+        let totalPct = 0;
+        tickers.forEach((t, idx) => {
+            const pct = Math.round(weights[idx] * 100);
+            if (pct > 0) {
+                allocations[t] = pct;
+                totalPct += pct;
+            }
+        });
+        if (totalPct !== 100 && Object.keys(allocations).length > 0) {
+            const first = Object.keys(allocations)[0];
+            allocations[first] += (100 - totalPct);
+        }
+    }
+
+    if (Object.keys(allocations).length === 0) {
+        const custom = window.customAllocations || (state && state.customAllocations) || {};
+        if (Object.keys(custom).length > 0) Object.assign(allocations, custom);
+    }
+
+    if (Object.keys(allocations).length === 0) {
+        if (typeof showToast === "function") {
+            showToast("Please run optimization or select candidates first.", "warning");
+        } else {
+            alert("Please run optimization or select candidates first.");
+        }
+        return;
+    }
+
+    saveCustomAllocations(allocations);
+
+    if (destination === "backtester") {
+        window.location.href = "backtester.html";
+    } else {
+        window.location.href = "portfolios.html?tab=custom";
+    }
+}
+
+function wireOptimizerHandoffButtons() {
+    const btnBuilder = document.getElementById("btn-opt-handoff-builder");
+    if (btnBuilder && !btnBuilder._wired) {
+        btnBuilder._wired = true;
+        btnBuilder.addEventListener("click", () => sendOptimizerAllocationsTo("builder"));
+    }
+    const btnBacktester = document.getElementById("btn-opt-handoff-backtester");
+    if (btnBacktester && !btnBacktester._wired) {
+        btnBacktester._wired = true;
+        btnBacktester.addEventListener("click", () => sendOptimizerAllocationsTo("backtester"));
+    }
+}
+
 // ─── Global Bindings ───
 window.computeAiPortfolioData = computeAiPortfolioData;
 window.populateOptimizerChecklist = populateOptimizerChecklist;
@@ -1951,6 +2184,8 @@ window.formatPortfolioWeights = formatPortfolioWeights;
 window.runMarkowitzOptimization = runMarkowitzOptimization;
 window.setupRiskSlider = setupRiskSlider;
 window.loadOptimizerWeightsIntoBuilder = loadOptimizerWeightsIntoBuilder;
+window.sendOptimizerAllocationsTo = sendOptimizerAllocationsTo;
+window.wireOptimizerHandoffButtons = wireOptimizerHandoffButtons;
 window.copyOptimizerWeights = copyOptimizerWeights;
 window.parseWeightsText = parseWeightsText;
 window.applyAllocationsToBuilder = applyAllocationsToBuilder;
@@ -1970,6 +2205,8 @@ export {
   runMarkowitzOptimization,
   setupRiskSlider,
   loadOptimizerWeightsIntoBuilder,
+  sendOptimizerAllocationsTo,
+  wireOptimizerHandoffButtons,
   copyOptimizerWeights,
   parseWeightsText,
   applyAllocationsToBuilder,

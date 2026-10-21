@@ -183,11 +183,11 @@
 
                     <!-- SECTION 1: DISCOVER -->
                     <div class="nav-section-header">DISCOVER</div>
-                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
+                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse the JSE ETF universe">
                         <i data-lucide="search"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Explorer</span>
-                            <span class="nav-tab-sub">Browse and analyse 142+ JSE ETFs</span>
+                            <span class="nav-tab-sub">Browse and analyse the JSE ETF universe</span>
                         </span>
                     </a>
                     <a href="compare.html" class="nav-tab " data-tab="compare" data-tooltip="Compare ETFs — Compare funds side by side">
@@ -245,16 +245,6 @@
                             <span class="nav-tab-sub">Find hidden concentration and duplicated holdings</span>
                         </span>
                     </a>
-                    <a href="dashboard.html" class="nav-tab" data-tab="intelligence" onclick="if(window.openHealthModal) { window.openHealthModal(); return false; }" data-tooltip="Portfolio Intelligence — Unified portfolio health, attribution &amp; diagnostics">
-                        <i data-lucide="shield-check"></i>
-                        <span class="nav-tab-text-group">
-                            <span class="nav-tab-label">Portfolio Intelligence</span>
-                            <span class="nav-tab-sub">Health scorecard, attribution &amp; diagnostics</span>
-                        </span>
-                    </a>
-
-                    <!-- SECTION 4: TOOLS -->
-                    <div class="nav-section-header">TOOLS</div>
                     <a href="backtester.html" class="nav-tab nav-tab-secondary " data-tab="backtester" data-tooltip="Backtester — Test historical portfolio performance">
                         <i data-lucide="history"></i>
                         <span class="nav-tab-text-group">
@@ -283,8 +273,15 @@
                             <span class="nav-tab-sub">Stress-test portfolios &amp; macro shocks</span>
                         </span>
                     </button>
+                    <a href="dashboard.html" class="nav-tab" data-tab="intelligence" onclick="if(window.openHealthModal) { window.openHealthModal(); return false; }" data-tooltip="Portfolio Intelligence — Unified portfolio health, attribution &amp; diagnostics">
+                        <i data-lucide="shield-check"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Portfolio Intelligence</span>
+                            <span class="nav-tab-sub">Health scorecard, attribution &amp; diagnostics</span>
+                        </span>
+                    </a>
 
-                    <!-- SECTION 5: MONITOR -->
+                    <!-- SECTION 4: MONITOR -->
                     <div class="nav-section-header">MONITOR</div>
                     <a href="tracker.html" class="nav-tab " data-tab="tracker" data-tooltip="Portfolio Tracker — Track positions, P&amp;L and performance">
                         <i data-lucide="wallet"></i>
@@ -316,22 +313,27 @@
                         </span>
                     </a>
 
-                    <!-- SECTION 6: LEARN -->
-                    <div class="nav-section-header">LEARN</div>
+                    <!-- SECTION 5: MY WORKSPACE -->
+                    <div class="nav-section-header">MY WORKSPACE</div>
+                    <a href="institutional.html" class="nav-tab nav-tab-secondary " data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
+                        <i data-lucide="building-2"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Institutional &amp; API</span>
+                            <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
+                        </span>
+                    </a>
+                    <a href="pricing.html" class="nav-tab nav-tab-secondary " data-tab="pricing" id="nav-tab-pricing" data-tooltip="Pricing &amp; Plans — Pro &amp; Institutional Tiers">
+                        <i data-lucide="credit-card"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Pricing &amp; Plans</span>
+                            <span class="nav-tab-sub">Pro &amp; Institutional Tiers</span>
+                        </span>
+                    </a>
                     <a href="help.html" class="nav-tab nav-tab-secondary active" data-tab="help" id="nav-tab-help" data-tooltip="Help &amp; Learn — Guides, tutorials, formulas and glossary">
                         <i data-lucide="help-circle"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Help &amp; Learn</span>
                             <span class="nav-tab-sub">Guides, tutorials, formulas &amp; glossary</span>
-                        </span>
-                    </a>
-                    <!-- SECTION 7: INSTITUTIONAL -->
-                    <div class="nav-section-header">INSTITUTIONAL</div>
-                    <a href="institutional.html" class="nav-tab nav-tab-secondary" data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
-                        <i data-lucide="building-2"></i>
-                        <span class="nav-tab-text-group">
-                            <span class="nav-tab-label">Institutional &amp; API</span>
-                            <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
                         </span>
                     </a>
                 </nav>
@@ -538,7 +540,7 @@
         <div class="dashboard-split-grid">
             
             <!-- LEFT PANEL: ETF EXPLORER & SEARCH -->
-            <section class="panel explorer-panel">
+            <section class="panel explorer-panel hide">
                 <div class="panel-header">
                     <div class="panel-title-group">
                         <i data-lucide="search" class="panel-title-icon"></i>

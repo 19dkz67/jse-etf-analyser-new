@@ -105,6 +105,18 @@ export function calculateSortinoRatio(annualReturn, downsideDeviation, riskFreeR
 }
 
 /**
+ * Calculates Calmar Ratio (annualized return divided by maximum absolute drawdown)
+ * @param {number} annualReturn - Annualized return (decimal, e.g. 0.14)
+ * @param {number} maxDrawdown - Maximum drawdown (decimal or absolute, e.g. -0.20 or 0.20)
+ * @returns {number} Calmar ratio
+ */
+export function calculateCalmarRatio(annualReturn, maxDrawdown) {
+    const absDd = Math.abs(maxDrawdown || 0);
+    if (absDd < 1e-4) return 0;
+    return annualReturn / absDd;
+}
+
+/**
  * Calculates Beta vs Benchmark
  * @param {number[]} assetReturns - Asset daily returns
  * @param {number[]} benchmarkReturns - Benchmark daily returns (must be aligned)
@@ -448,4 +460,148 @@ export function evaluatePortfolioPerformance(allocations, priceHistoryMap) {
         wealthCurve,
         underwaterSeries: drawdowns.underwaterSeries
     };
+}
+
+/**
+ * Ridge / Tikhonov regularization: adds lambda to the diagonal of a covariance matrix.
+ * Ensures strict positive definiteness and invertibility when assets are collinear (e.g. STX40 vs CTOP50).
+ * @param {number[][]} covMatrix - N x N covariance matrix
+ * @param {number} [lambda=1e-4] - Regularization parameter
+ * @returns {number[][]} Regularized covariance matrix
+ */
+export function regularizeCovarianceMatrix(covMatrix, lambda = 1e-4) {
+    if (!Array.isArray(covMatrix) || covMatrix.length === 0) return [];
+    return covMatrix.map((row, i) => {
+        const newRow = [...row];
+        newRow[i] = (newRow[i] || 0) + lambda;
+        return newRow;
+    });
+}
+
+/**
+ * Ledoit-Wolf constant correlation target shrinkage:
+ * Sigma_shrunk = delta * F + (1 - delta) * S
+ * where F is the structured constant correlation target.
+ * @param {number[][]} covMatrix - N x N sample covariance matrix
+ * @param {number} [shrinkageIntensity=0.20] - Shrinkage parameter delta (0.0 to 1.0)
+ * @returns {number[][]} Shrunk covariance matrix
+ */
+export function shrinkCovarianceMatrix(covMatrix, shrinkageIntensity = 0.20) {
+    if (!Array.isArray(covMatrix) || covMatrix.length === 0) return [];
+    const n = covMatrix.length;
+    const delta = Math.max(0, Math.min(1, shrinkageIntensity));
+
+    const vols = covMatrix.map((row, i) => Math.sqrt(Math.max(1e-10, row[i])));
+
+    let sumCorr = 0;
+    let corrCount = 0;
+    for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+            const denom = vols[i] * vols[j];
+            if (denom > 0) {
+                sumCorr += ((covMatrix[i][j] || 0) / denom);
+                corrCount++;
+            }
+        }
+    }
+    const avgCorr = corrCount > 0 ? (sumCorr / corrCount) : 1.0;
+
+    const shrunk = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+            if (i === j) {
+                shrunk[i][j] = covMatrix[i][i];
+            } else {
+                const targetCov = avgCorr * vols[i] * vols[j];
+                shrunk[i][j] = delta * targetCov + (1 - delta) * (covMatrix[i][j] || 0);
+            }
+        }
+    }
+    return shrunk;
+}
+
+/**
+ * Calculates the Covariance Matrix for multiple return series
+ * @param {number[][]} returnSeries - Array of N daily return series [returns_1, returns_2, ..., returns_N]
+ * @param {boolean} [annualize=false] - Whether to scale by trading days
+ * @param {number} [tradingDays=JSE_TRADING_DAYS_PER_YEAR] - Annualization factor (default: 250)
+ * @param {Object} [options={}] - Optional shrinkage or regularization settings
+ * @param {boolean} [options.shrinkage=false] - Whether to apply Ledoit-Wolf shrinkage
+ * @param {number} [options.shrinkageIntensity=0.20] - Shrinkage intensity delta
+ * @param {boolean} [options.regularize=false] - Whether to add diagonal ridge lambda
+ * @param {number} [options.regularizeLambda=1e-4] - Diagonal ridge lambda
+ * @returns {number[][]} N x N covariance matrix
+ */
+export function calculateCovarianceMatrix(returnSeries, annualize = false, tradingDays = JSE_TRADING_DAYS_PER_YEAR, options = {}) {
+    if (!Array.isArray(returnSeries) || returnSeries.length === 0 || !Array.isArray(returnSeries[0])) {
+        return [];
+    }
+    const n = returnSeries.length;
+    const len = returnSeries[0].length;
+    if (len < 2) return Array.from({ length: n }, () => new Array(n).fill(0));
+
+    const means = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+        let sum = 0;
+        const series = returnSeries[i];
+        for (let t = 0; t < len; t++) {
+            sum += series[t] || 0;
+        }
+        means[i] = sum / len;
+    }
+
+    const scale = annualize ? tradingDays / (len - 1) : 1 / (len - 1);
+    const cov = Array.from({ length: n }, () => new Float64Array(n));
+
+    for (let i = 0; i < n; i++) {
+        const sI = returnSeries[i];
+        const mI = means[i];
+        for (let j = i; j < n; j++) {
+            const sJ = returnSeries[j];
+            const mJ = means[j];
+            let covSum = 0;
+            for (let t = 0; t < len; t++) {
+                covSum += ((sI[t] || 0) - mI) * ((sJ[t] || 0) - mJ);
+            }
+            const val = covSum * scale;
+            cov[i][j] = val;
+            cov[j][i] = val;
+        }
+    }
+
+    let result = cov.map(row => Array.from(row));
+
+    if (options && (options.shrinkage || (typeof options.shrinkageIntensity === "number" && options.shrinkageIntensity > 0))) {
+        const delta = typeof options.shrinkageIntensity === "number" ? options.shrinkageIntensity : 0.20;
+        result = shrinkCovarianceMatrix(result, delta);
+    }
+
+    if (options && (options.regularize || (typeof options.regularizeLambda === "number" && options.regularizeLambda > 0))) {
+        const lambda = typeof options.regularizeLambda === "number" ? options.regularizeLambda : 1e-4;
+        result = regularizeCovarianceMatrix(result, lambda);
+    }
+
+    return result;
+}
+
+/**
+ * Calculates Portfolio Variance from weights vector and covariance matrix
+ * @param {number[]} weights - Vector of N asset weights (summing to 1.0)
+ * @param {number[][]} covMatrix - N x N covariance matrix
+ * @returns {number} Portfolio variance
+ */
+export function calculatePortfolioVariance(weights, covMatrix) {
+    if (!Array.isArray(weights) || !Array.isArray(covMatrix) || weights.length === 0) return 0;
+    const n = weights.length;
+    let pVar = 0;
+    for (let i = 0; i < n; i++) {
+        const wI = weights[i] || 0;
+        if (wI === 0) continue;
+        for (let j = 0; j < n; j++) {
+            const wJ = weights[j] || 0;
+            if (wJ === 0) continue;
+            pVar += wI * wJ * (covMatrix[i][j] || 0);
+        }
+    }
+    return Math.max(0, pVar);
 }

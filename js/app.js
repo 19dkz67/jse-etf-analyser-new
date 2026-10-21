@@ -2426,6 +2426,81 @@ if (typeof window !== "undefined") {
             optSbCopyBtn.addEventListener("click", () => copyOptimizerWeights("sb"));
         }
 
+        // ─── 1-Click Allocation Portability Handoff Handlers ───
+        const btnOptHandoffBuilder = document.getElementById("btn-opt-handoff-builder");
+        if (btnOptHandoffBuilder && !btnOptHandoffBuilder._wired) {
+            btnOptHandoffBuilder._wired = true;
+            btnOptHandoffBuilder.addEventListener("click", () => {
+                if (typeof window.sendOptimizerAllocationsTo === "function") {
+                    window.sendOptimizerAllocationsTo("builder");
+                } else if (typeof loadOptimizerWeightsIntoBuilder === "function") {
+                    loadOptimizerWeightsIntoBuilder("ms");
+                    window.location.href = "portfolios.html";
+                }
+            });
+        }
+
+        const btnOptHandoffBacktester = document.getElementById("btn-opt-handoff-backtester");
+        if (btnOptHandoffBacktester && !btnOptHandoffBacktester._wired) {
+            btnOptHandoffBacktester._wired = true;
+            btnOptHandoffBacktester.addEventListener("click", () => {
+                if (typeof window.sendOptimizerAllocationsTo === "function") {
+                    window.sendOptimizerAllocationsTo("backtester");
+                } else if (typeof loadOptimizerWeightsIntoBuilder === "function") {
+                    loadOptimizerWeightsIntoBuilder("ms");
+                    window.location.href = "backtester.html";
+                }
+            });
+        }
+
+        const btnPortfoliosSendMpt = document.getElementById("btn-portfolios-send-mpt");
+        if (btnPortfoliosSendMpt && !btnPortfoliosSendMpt._wired) {
+            btnPortfoliosSendMpt._wired = true;
+            btnPortfoliosSendMpt.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                if (Object.keys(allocs).length === 0) {
+                    if (typeof showToast === "function") showToast("Add at least one ETF to optimize in MPT.", "warning");
+                    return;
+                }
+                saveCustomAllocations(allocs);
+                window.location.href = "optimizer.html";
+            });
+        }
+
+        const btnPortfoliosSendBacktest = document.getElementById("btn-portfolios-send-backtest");
+        if (btnPortfoliosSendBacktest && !btnPortfoliosSendBacktest._wired) {
+            btnPortfoliosSendBacktest._wired = true;
+            btnPortfoliosSendBacktest.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                if (Object.keys(allocs).length === 0) {
+                    if (typeof showToast === "function") showToast("Add at least one ETF to run in Backtester.", "warning");
+                    return;
+                }
+                saveCustomAllocations(allocs);
+                window.location.href = "backtester.html";
+            });
+        }
+
+        const btnBacktestToBuilder = document.getElementById("btn-backtest-to-builder");
+        if (btnBacktestToBuilder && !btnBacktestToBuilder._wired) {
+            btnBacktestToBuilder._wired = true;
+            btnBacktestToBuilder.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                saveCustomAllocations(allocs);
+                window.location.href = "portfolios.html";
+            });
+        }
+
+        const btnBacktestToOptimizer = document.getElementById("btn-backtest-to-optimizer");
+        if (btnBacktestToOptimizer && !btnBacktestToOptimizer._wired) {
+            btnBacktestToOptimizer._wired = true;
+            btnBacktestToOptimizer.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                saveCustomAllocations(allocs);
+                window.location.href = "optimizer.html";
+            });
+        }
+
         // Phase 2 Onboarding & Cloud Vault Save buttons
         const btnBuilderSaveCloud = document.getElementById("btn-builder-save-cloud");
         if (btnBuilderSaveCloud) {
@@ -3254,7 +3329,12 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.remove("chart-expanded");
             dashContainer.classList.add("full-width-mode");
         }
-        if (window.renderOptimizerView) window.renderOptimizerView();
+        if (document.getElementById("opt-objective-function")) {
+            if (window.populateOptimizerChecklist) window.populateOptimizerChecklist();
+            if (window.wireOptimizerHandoffButtons) window.wireOptimizerHandoffButtons();
+        } else if (window.renderOptimizerView) {
+            window.renderOptimizerView();
+        }
     } else if (cleanTab === 'tracker') {
         if (chartAside) chartAside.classList.add("hide");
         if (trackerPanel) trackerPanel.classList.remove("hide");

@@ -8,6 +8,7 @@ import {
     calculateDownsideDeviation,
     calculateSharpeRatio,
     calculateSortinoRatio,
+    calculateCalmarRatio,
     calculateDrawdowns,
     DEFAULT_SA_RISK_FREE_RATE
 } from "../core/calcEngine.js";
@@ -619,6 +620,14 @@ export function renderBacktesterView() {
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sortino Ratio</span>
                         <div style="font-size: 16px; font-weight: 800; color: #10b981; margin-top: 3px;">${(results.sortino || 0).toFixed(2)}</div>
                     </div>
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #f59e0b;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Calmar Ratio</span>
+                        <div style="font-size: 16px; font-weight: 800; color: #f59e0b; margin-top: 3px;">${(results.calmar || 0).toFixed(2)}</div>
+                    </div>
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #ec4899;">
+                        <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Daily VaR (95%)</span>
+                        <div style="font-size: 16px; font-weight: 800; color: #ec4899; margin-top: 3px;">${(results.dailyVaR95 || 0).toFixed(2)}%</div>
+                    </div>
                 </div>
 
                 <!-- Growth Curve Card with Dual-Series (Portfolio vs JSE Top 40 Benchmark) -->
@@ -920,6 +929,8 @@ function computeBacktestSimulation(allocations, initial, monthly, period, rebala
     // Standardized Sharpe & Sortino via calcEngine (SARB 7.50% Rf)
     const sharpe = calculateSharpeRatio(cagr / 100, annualVolDec, DEFAULT_SA_RISK_FREE_RATE);
     const sortino = calculateSortinoRatio(cagr / 100, downsideDevDec, DEFAULT_SA_RISK_FREE_RATE);
+    const calmar = calculateCalmarRatio(cagr / 100, -(maxDd / 100));
+    const dailyVaR95 = (annualVolDec / Math.sqrt(252)) * 1.645 * 100;
     const recoveryMonths = Math.max(1, Math.round(maxUnderwaterDays / 21));
 
     // Downsampled series for crisp SVG charting
@@ -952,6 +963,8 @@ function computeBacktestSimulation(allocations, initial, monthly, period, rebala
         maxDrawdown: maxDd,
         sharpe,
         sortino,
+        calmar,
+        dailyVaR95,
         bestYear: bestYearRet,
         worstYear: worstYearRet,
         positiveMonthsPct,

@@ -183,11 +183,11 @@
 
                     <!-- SECTION 1: DISCOVER -->
                     <div class="nav-section-header">DISCOVER</div>
-                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse 142+ JSE ETFs">
+                    <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse the JSE ETF universe">
                         <i data-lucide="search"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">ETF Explorer</span>
-                            <span class="nav-tab-sub">Browse and analyse 142+ JSE ETFs</span>
+                            <span class="nav-tab-sub">Browse and analyse the JSE ETF universe</span>
                         </span>
                     </a>
                     <a href="compare.html" class="nav-tab " data-tab="compare" data-tooltip="Compare ETFs — Compare funds side by side">
@@ -245,16 +245,6 @@
                             <span class="nav-tab-sub">Find hidden concentration and duplicated holdings</span>
                         </span>
                     </a>
-                    <a href="dashboard.html" class="nav-tab" data-tab="intelligence" onclick="if(window.openHealthModal) { window.openHealthModal(); return false; }" data-tooltip="Portfolio Intelligence — Unified portfolio health, attribution &amp; diagnostics">
-                        <i data-lucide="shield-check"></i>
-                        <span class="nav-tab-text-group">
-                            <span class="nav-tab-label">Portfolio Intelligence</span>
-                            <span class="nav-tab-sub">Health scorecard, attribution &amp; diagnostics</span>
-                        </span>
-                    </a>
-
-                    <!-- SECTION 4: TOOLS -->
-                    <div class="nav-section-header">TOOLS</div>
                     <a href="backtester.html" class="nav-tab nav-tab-secondary active" data-tab="backtester" data-tooltip="Backtester — Test historical portfolio performance">
                         <i data-lucide="history"></i>
                         <span class="nav-tab-text-group">
@@ -283,8 +273,15 @@
                             <span class="nav-tab-sub">Stress-test portfolios &amp; macro shocks</span>
                         </span>
                     </button>
+                    <a href="dashboard.html" class="nav-tab" data-tab="intelligence" onclick="if(window.openHealthModal) { window.openHealthModal(); return false; }" data-tooltip="Portfolio Intelligence — Unified portfolio health, attribution &amp; diagnostics">
+                        <i data-lucide="shield-check"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Portfolio Intelligence</span>
+                            <span class="nav-tab-sub">Health scorecard, attribution &amp; diagnostics</span>
+                        </span>
+                    </a>
 
-                    <!-- SECTION 5: MONITOR -->
+                    <!-- SECTION 4: MONITOR -->
                     <div class="nav-section-header">MONITOR</div>
                     <a href="tracker.html" class="nav-tab " data-tab="tracker" data-tooltip="Portfolio Tracker — Track positions, P&amp;L and performance">
                         <i data-lucide="wallet"></i>
@@ -316,22 +313,27 @@
                         </span>
                     </a>
 
-                    <!-- SECTION 6: LEARN -->
-                    <div class="nav-section-header">LEARN</div>
+                    <!-- SECTION 5: MY WORKSPACE -->
+                    <div class="nav-section-header">MY WORKSPACE</div>
+                    <a href="institutional.html" class="nav-tab nav-tab-secondary " data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
+                        <i data-lucide="building-2"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Institutional &amp; API</span>
+                            <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
+                        </span>
+                    </a>
+                    <a href="pricing.html" class="nav-tab nav-tab-secondary " data-tab="pricing" id="nav-tab-pricing" data-tooltip="Pricing &amp; Plans — Pro &amp; Institutional Tiers">
+                        <i data-lucide="credit-card"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Pricing &amp; Plans</span>
+                            <span class="nav-tab-sub">Pro &amp; Institutional Tiers</span>
+                        </span>
+                    </a>
                     <a href="help.html" class="nav-tab nav-tab-secondary " data-tab="help" id="nav-tab-help" data-tooltip="Help &amp; Learn — Guides, tutorials, formulas and glossary">
                         <i data-lucide="help-circle"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Help &amp; Learn</span>
                             <span class="nav-tab-sub">Guides, tutorials, formulas &amp; glossary</span>
-                        </span>
-                    </a>
-                    <!-- SECTION 7: INSTITUTIONAL -->
-                    <div class="nav-section-header">INSTITUTIONAL</div>
-                    <a href="institutional.html" class="nav-tab nav-tab-secondary" data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
-                        <i data-lucide="building-2"></i>
-                        <span class="nav-tab-text-group">
-                            <span class="nav-tab-label">Institutional &amp; API</span>
-                            <span class="nav-tab-sub">Versioning, Team RBAC, Audit &amp; API</span>
                         </span>
                     </a>
                 </nav>
@@ -538,7 +540,7 @@
         <div class="dashboard-split-grid">
             
             <!-- LEFT PANEL: ETF EXPLORER & SEARCH -->
-            <section class="panel explorer-panel">
+            <section class="panel explorer-panel hide">
                 <div class="panel-header">
                     <div class="panel-title-group">
                         <i data-lucide="search" class="panel-title-icon"></i>
@@ -1544,7 +1546,7 @@
             </section>
 
             <!-- TOOLS: BACKTESTER PANEL -->
-            <section class="panel backtester-tool-panel hide" id="backtester-tool-panel">
+            <section class="panel backtester-tool-panel" id="backtester-tool-panel">
                 <!-- Injected dynamically by js/modules/tools.js -->
             </section>
 
@@ -1687,6 +1689,12 @@
                         <h2>Portfolio Backtester & Suite</h2>
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
+                        <button type="button" class="action-btn" id="btn-backtest-to-builder" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Transfer portfolio to Custom Builder">
+                            <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Edit in Portfolio Builder
+                        </button>
+                        <button type="button" class="action-btn" id="btn-backtest-to-optimizer" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send assets to Markowitz MPT Optimizer">
+                            <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Optimize Weights
+                        </button>
                         <button type="button" class="help-trigger-btn" id="backtester-help-btn" onclick="toggleHelpGuide('backtester-help-card')" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Backtester Guide">
                             <i data-lucide="help-circle" style="width: 12px; height: 12px;"></i> Guide
                         </button>
@@ -1884,22 +1892,60 @@
                         </h4>
                         
                         <!-- Performance Cards Grid -->
-                        <div class="perf-metrics-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; margin-bottom: 16px;">
+                        <div class="perf-metrics-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; margin-bottom: 12px;">
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">CAGR</span>
                                 <h4 id="portfolio-cagr-val" style="font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
-                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annualised Volatility</span>
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annualised Vol</span>
                                 <h4 id="portfolio-vol-val" style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
+                                <h4 id="portfolio-sharpe-val" style="font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sortino Ratio</span>
+                                <h4 id="portfolio-sortino-val" style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                        </div>
+
+                        <div class="perf-metrics-grid-secondary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px;">
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Max Drawdown</span>
+                                <h4 id="portfolio-max-dd-val" style="font-size: 18px; font-weight: 700; color: #ef4444; margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Calmar Ratio</span>
+                                <h4 id="portfolio-calmar-val" style="font-size: 18px; font-weight: 700; color: #f59e0b; margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Daily VaR (95%)</span>
+                                <h4 id="portfolio-var-val" style="font-size: 18px; font-weight: 700; color: #ec4899; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Best Month</span>
                                 <h4 id="portfolio-best-month-val" style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
-                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                        </div>
+
+                        <div class="benchmark-reg28-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr; gap: 12px; margin-bottom: 16px;">
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Worst Month</span>
-                                <h4 id="portfolio-worst-month-val" style="font-size: 18px; font-weight: 700; color: #ef4444; margin-top: 4px; margin-bottom: 0;">--</h4>
+                                <strong id="portfolio-worst-month-val" style="font-size: 14px; font-weight: 700; color: #ef4444;">--</strong>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Top 40 Alpha</span>
+                                <strong id="portfolio-alpha-val" style="font-size: 14px; font-weight: 700; color: #10b981;">--</strong>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Top 40 Beta</span>
+                                <strong id="portfolio-beta-val" style="font-size: 14px; font-weight: 700; color: var(--text-primary);">--</strong>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Regulation 28</span>
+                                <span id="portfolio-reg28-badge" style="font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3);">Verified Pass</span>
                             </div>
                         </div>
 
@@ -2400,22 +2446,60 @@
                         </h4>
                         
                         <!-- Performance Cards Grid -->
-                        <div class="perf-metrics-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; margin-bottom: 16px;">
+                        <div class="perf-metrics-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; margin-bottom: 12px;">
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">CAGR</span>
                                 <h4 id="builder-cagr-val" style="font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
-                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annualised Volatility</span>
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annualised Vol</span>
                                 <h4 id="builder-vol-val" style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
+                                <h4 id="builder-sharpe-val" style="font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sortino Ratio</span>
+                                <h4 id="builder-sortino-val" style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                        </div>
+
+                        <div class="perf-metrics-grid-secondary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px;">
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Max Drawdown</span>
+                                <h4 id="builder-max-dd-val" style="font-size: 18px; font-weight: 700; color: #ef4444; margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Calmar Ratio</span>
+                                <h4 id="builder-calmar-val" style="font-size: 18px; font-weight: 700; color: #f59e0b; margin-top: 4px; margin-bottom: 0;">--</h4>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Daily VaR (95%)</span>
+                                <h4 id="builder-var-val" style="font-size: 18px; font-weight: 700; color: #ec4899; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Best Month</span>
                                 <h4 id="builder-best-month-val" style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
-                            <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
+                        </div>
+
+                        <div class="benchmark-reg28-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr; gap: 12px; margin-bottom: 16px;">
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Worst Month</span>
-                                <h4 id="builder-worst-month-val" style="font-size: 18px; font-weight: 700; color: #ef4444; margin-top: 4px; margin-bottom: 0;">--</h4>
+                                <strong id="builder-worst-month-val" style="font-size: 14px; font-weight: 700; color: #ef4444;">--</strong>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Top 40 Alpha</span>
+                                <strong id="builder-alpha-val" style="font-size: 14px; font-weight: 700; color: #10b981;">--</strong>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Top 40 Beta</span>
+                                <strong id="builder-beta-val" style="font-size: 14px; font-weight: 700; color: var(--text-primary);">--</strong>
+                            </div>
+                            <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Regulation 28</span>
+                                <span id="builder-reg28-badge" style="font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3);">Verified Pass</span>
                             </div>
                         </div>
 

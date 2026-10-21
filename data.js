@@ -1714,9 +1714,16 @@ function createRandomGenerator(seedString) {
     };
 }
 
-// Generate price series over 250 trading days for each ETF
+// Generate price series over trading days for each ETF (capping recent IPOs under 250d)
 function generatePriceHistory(etf) {
-    const days = 750;
+    const recentIpoDays = {
+        "27FGMF": 200,
+        "10XINC": 140,
+        "SYGUSV": 105,
+        "INCOME": 140,
+        "SYGUS": 105
+    };
+    const days = recentIpoDays[etf.ticker] !== undefined ? recentIpoDays[etf.ticker] : 750;
     const rng = createRandomGenerator(etf.ticker);
     
     // Determine macro growth rates and volatilities per asset class
