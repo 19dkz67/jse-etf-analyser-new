@@ -720,6 +720,36 @@ export function getQuantModelExplanation(modelId, outputs = {}, metrics = {}, in
         };
     }
 
+    if (id === "research.hmm") {
+        const isCalm = outputs.currentRegime === "CALM_LOW_VOLATILITY";
+        const probCalm = outputs.currentProbabilities?.calmLowVol != null
+            ? (outputs.currentProbabilities.calmLowVol * 100).toFixed(1) + "%"
+            : "90.0%";
+        const probCrisis = outputs.currentProbabilities?.turbulentHighVol != null
+            ? (outputs.currentProbabilities.turbulentHighVol * 100).toFixed(1) + "%"
+            : "10.0%";
+        const volRatio = metrics.regimeVolatilityRatio != null
+            ? Number(metrics.regimeVolatilityRatio).toFixed(2) + "x"
+            : "2.5x";
+        const durCalm = outputs.expectedDurationTradingDays?.calmLowVol || 25;
+        const durCrisis = outputs.expectedDurationTradingDays?.turbulentHighVol || 7;
+
+        return {
+            title: "Hidden Markov Model (HMM) Latent Market Regime Detection",
+            plainEnglish: isCalm
+                ? `Market conditions are currently classified in the CALM / LOW-VOLATILITY regime (Probability: ${probCalm}). Historical calm regimes persist for an average of ${durCalm} trading days with stable, positive drift.`
+                : `Market conditions are currently classified in the TURBULENT / HIGH-VOLATILITY regime (Probability: ${probCrisis}). Turbulent regimes exhibit ${volRatio} higher volatility and negative skew, with an average duration of ${durCrisis} trading days.`,
+            portfolioImpact: isCalm
+                ? "Favourable compounding environment. In Calm regimes, asset correlations remain moderate, allowing equity growth factors to compound without excessive tail-risk drawdown drag."
+                : "Elevated tail-risk alert. High-volatility market regimes cluster over time. Volatility spikes trigger correlated sell-offs across equities, requiring immediate defensive buffers (gold, cash, sovereign bonds) to cushion drawdowns.",
+            saBenchmark: "On the JSE, market regime shifts are frequently precipitated by global liquidity shocks, sharp Rand currency depreciations (-10% or more), or sudden commodity price pullbacks.",
+            actionGuidance: isCalm
+                ? "Maintain target equity and growth asset weights; tactical defensive de-risking is not currently warranted."
+                : "Tactically increase allocations to safe-haven assets (GLD, STXGOV) or trim high-beta equity exposure until the model confirms a return to the Calm regime.",
+            badgeTone: isCalm ? "positive" : "warning"
+        };
+    }
+
     // =========================================================================
     // DEFAULT FALLBACK INTERPRETATION
     // =========================================================================

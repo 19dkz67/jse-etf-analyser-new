@@ -17,7 +17,9 @@ import {
     renderSubModelComparison,
     renderSubPCA,
     renderSubCorrelation,
-    renderSubMonteCarlo
+    renderSubMonteCarlo,
+    renderSubHmm,
+    renderSubHrp
 } from "./quantWorkbenchUi.js";
 import { getQuantModelExplanation, renderQuantExplanationCard } from "./quantExplanation.js";
 
@@ -86,7 +88,7 @@ const QUANT_MODEL_CATALOG = [
     { modelId: "opt.risk_parity",     name: "Equal Risk Contribution (Risk Parity)", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Solves for allocations where each asset contributes identically to portfolio volatility.",                    requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "pctRiskContributions"],                           methodology: "Equal Risk Contribution: CTR_i = CTR_j ∀i,j.",                                                                 dependencies: ["cov.sample", "port.risk_contrib"], hasRunner: true, action: null },
     { modelId: "opt.max_diversification", name: "Maximum Diversification Optimizer", category: "optimization", tier: "PHASE 2", status: "PRODUCTION",   description: "Maximizes the Choueifaty Diversification Ratio (weighted vol / portfolio vol).",                              requiredInputs: ["covMatrix"],                                    optionalInputs: ["constraints", "tickers"],     outputMetrics: ["weights", "portfolioVolatility", "diversificationRatio"],                           methodology: "argmax (wᵀσ) / √(wᵀΣw).",                                                                                      dependencies: ["cov.sample"],                hasRunner: true,  action: null },
     { modelId: "opt.black_litterman", name: "Black-Litterman Asset Allocation Solver", category: "optimization", tier: "PHASE 3", status: "PRODUCTION", description: "Bayesian combination of CAPM equilibrium returns with subjective investor views and confidence scaling (Spec §30).", requiredInputs: ["covMatrix", "marketWeights"], optionalInputs: ["views", "riskAversion", "tau", "constraints", "tickers"], outputMetrics: ["posteriorReturns", "posteriorWeights", "priorReturns", "marketWeights", "activeTilts", "portfolioReturn", "portfolioVolatility"], methodology: "E[R] = [(tau*Sigma)^-1 + P^T*Omega^-1*P]^-1 * [(tau*Sigma)^-1*Pi + P^T*Omega^-1*Q] and optimal Bayesian weights.", dependencies: ["cov.sample"], hasRunner: true, action: "black-litterman" },
-    { modelId: "opt.hrp",             name: "Hierarchical Risk Parity (HRP)",       category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Tree-clustering covariance allocation bypassing matrix inversion using quasi-diagonalization and recursive bisection.", requiredInputs: ["covMatrix"], optionalInputs: ["tickers"], outputMetrics: ["weights", "portfolioVolatility"], methodology: "Hierarchical clustering + bisection-based weight allocation from correlation structure.", dependencies: ["cov.sample"], hasRunner: true, action: null },
+    { modelId: "opt.hrp",             name: "Hierarchical Risk Parity (HRP)",       category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Tree-clustering covariance allocation bypassing matrix inversion using quasi-diagonalization and recursive bisection.", requiredInputs: ["covMatrix"], optionalInputs: ["tickers"], outputMetrics: ["weights", "portfolioVolatility"], methodology: "Hierarchical clustering + bisection-based weight allocation from correlation structure.", dependencies: ["cov.sample"], hasRunner: true, action: "hrp" },
     { modelId: "opt.cvar",            name: "CVaR Tail-Risk Optimization",          category: "optimization", tier: "PHASE 2", status: "PRODUCTION",    description: "Portfolio allocation minimizing 95% Expected Shortfall (tail loss).",                                         requiredInputs: ["assetReturns"],                                 optionalInputs: ["tickers"],                    outputMetrics: ["weights", "cvar"],                                                                  methodology: "argmin CVaR_alpha(w) subject to long-only constraints.",                                                        dependencies: ["risk.cvar"],                 hasRunner: true,  action: null },
     // ── Factors & Institutional Exposure ─────────────────────────────────────
     { modelId: "factor.multi_factor", name: "Multi-Factor Institutional Exposure Model", category: "factors", tier: "PHASE 2", status: "PRODUCTION", description: "Standardised 6-factor exposure analysis across Value, Momentum, Quality, Size, Growth, and Low Volatility with cross-sectional Z-scores.", requiredInputs: ["allocations"], optionalInputs: ["tickers"], outputMetrics: ["portfolioFactors", "zScores", "constituentFactors"], methodology: "Fama-French & MSCI factor scoring normalized to Z-scores (-2.5 to +2.5) across JSE universe.", dependencies: [], hasRunner: true, action: "factor-modal" },
@@ -105,7 +107,7 @@ const QUANT_MODEL_CATALOG = [
     { modelId: "meta.disagreement",   name: "Optimization Model Disagreement Engine", category: "meta",       tier: "PHASE 3", status: "PRODUCTION",    description: "Cross-model allocation dispersion analysis: evaluates min-max spreads, divergence index, and consensus weights without black-box bias.", requiredInputs: ["modelAllocations"], optionalInputs: [], outputMetrics: ["divergenceIndex", "modelsCompared", "assetAnalysis", "consensusPortfolio"], methodology: "Cross-model allocation dispersion analysis evaluating min-max spreads, pairwise Euclidean distance, and variance across solver specifications (Spec §86).", dependencies: [], hasRunner: true, action: "disagreement" },
     // ── Research ─────────────────────────────────────────────────────────────
     { modelId: "research.garch",      name: "GARCH(1,1) Volatility Forecasting",    category: "research",     tier: "RESEARCH", status: "EXPERIMENTAL", description: "Generalized autoregressive conditional heteroskedasticity modeling time-varying volatility clustering and forward term structures.", requiredInputs: ["returns"], optionalInputs: ["annualizationFactor", "forecastHorizon"], outputMetrics: ["currentConditionalVolAnnualized", "longRunVolAnnualized", "parameters", "shockHalfLifeTradingDays", "termStructureForecast"], methodology: "GARCH(1,1) quasi-maximum likelihood estimation: sigma_t^2 = omega + alpha * eps_{t-1}^2 + beta * sigma_{t-1}^2.", dependencies: ["risk.volatility"], hasRunner: true, action: null },
-    { modelId: "research.hmm",        name: "Hidden Markov Model Regime Detection", category: "research",     tier: "RESEARCH", status: "EXPERIMENTAL", description: "2-state Gaussian Hidden Markov Model estimating latent market regimes (Calm/Low-Vol vs Turbulent/High-Vol) with transition matrix.", requiredInputs: ["returns"], optionalInputs: ["maxIterations", "tolerance"], outputMetrics: ["currentRegime", "currentProbabilities", "transitionMatrix", "expectedDurationTradingDays", "regimeParameters"], methodology: "2-State Gaussian Hidden Markov Model with Baum-Welch Forward-Backward algorithm.", dependencies: ["risk.volatility"], hasRunner: true, action: null },
+    { modelId: "research.hmm",        name: "Hidden Markov Model Regime Detection", category: "research",     tier: "RESEARCH", status: "EXPERIMENTAL", description: "2-state Gaussian Hidden Markov Model estimating latent market regimes (Calm/Low-Vol vs Turbulent/High-Vol) with transition matrix.", requiredInputs: ["returns"], optionalInputs: ["maxIterations", "tolerance"], outputMetrics: ["currentRegime", "currentProbabilities", "transitionMatrix", "expectedDurationTradingDays", "regimeParameters"], methodology: "2-State Gaussian Hidden Markov Model with Baum-Welch Forward-Backward algorithm.", dependencies: ["risk.volatility"], hasRunner: true, action: "hmm" },
 ];
 
 const QUANT_CATEGORY_META = {
@@ -1484,7 +1486,7 @@ export function renderFrontierView() {
             <div class="panel-title-group">
                 <i data-lucide="activity" class="panel-title-icon" style="color: var(--accent);"></i>
                 <div>
-                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Markowitz Efficient Frontier Sandbox</h2>
+                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Markowitz Efficient Frontier Lab</h2>
                     <span style="font-size: 11px; color: var(--text-secondary);">Explore historical risk and return trade-offs across thousands of simulated boundary portfolios</span>
                 </div>
             </div>
@@ -1775,6 +1777,14 @@ export function renderAdvancedQuantView() {
         return renderSubMonteCarlo(container, () => {
             resetQuantLabToDefault();
         });
+    } else if (activeQuantSubTool === "hmm") {
+        return renderSubHmm(container, () => {
+            resetQuantLabToDefault();
+        });
+    } else if (activeQuantSubTool === "hrp") {
+        return renderSubHrp(container, () => {
+            resetQuantLabToDefault();
+        });
     }
 
     // Default: Full Model Catalog Hub
@@ -1938,7 +1948,7 @@ function _renderQuantCatalogHub(container) {
             <div>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
                     <i data-lucide="cpu" style="width:22px;height:22px;color:var(--accent);"></i>
-                    <h2 style="margin:0;font-size:17px;font-weight:800;color:var(--text-primary);">Advanced Quantitative Models</h2>
+                    <h2 style="margin:0;font-size:17px;font-weight:800;color:var(--text-primary);">Quantitative Research Lab &amp; Factor Models</h2>
                 </div>
                 <p style="margin:0;font-size:11.5px;color:var(--text-secondary);max-width:560px;">Institutional-grade deterministic calculation engine — ${total} registered models across the 10-tier quantitative stack (performance, risk, ratios, covariance, portfolio, optimization, factors, attribution, simulation, and research).</p>
             </div>
@@ -1987,6 +1997,12 @@ function _renderQuantCatalogHub(container) {
                 </button>
                 <button type="button" id="btn-quant-open-mc" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:#f59e0b; cursor:pointer;">
                     Monte Carlo
+                </button>
+                <button type="button" id="btn-quant-open-hrp" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.35); color:var(--accent); cursor:pointer; display:flex; align-items:center; gap:5px;">
+                    <i data-lucide="git-fork" style="width:12px;height:12px;"></i> HRP Dendrogram
+                </button>
+                <button type="button" id="btn-quant-open-hmm" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(192,132,252,0.12); border:1px solid rgba(192,132,252,0.35); color:#d8b4fe; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                    <i data-lucide="cloud-sun" style="width:12px;height:12px;"></i> HMM Regimes
                 </button>
             </div>
             <div>
@@ -2075,6 +2091,20 @@ function _renderQuantCatalogHub(container) {
             renderAdvancedQuantView();
         });
     }
+    const btnHrp = container.querySelector("#btn-quant-open-hrp");
+    if (btnHrp) {
+        btnHrp.addEventListener("click", () => {
+            activeQuantSubTool = "hrp";
+            renderAdvancedQuantView();
+        });
+    }
+    const btnHmm = container.querySelector("#btn-quant-open-hmm");
+    if (btnHmm) {
+        btnHmm.addEventListener("click", () => {
+            activeQuantSubTool = "hmm";
+            renderAdvancedQuantView();
+        });
+    }
     const btnExportQuant = container.querySelector("#btn-quant-export-csv");
     if (btnExportQuant) {
         btnExportQuant.addEventListener("click", () => {
@@ -2116,7 +2146,7 @@ function _renderQuantCatalogHub(container) {
             } else if (action === "disagreement") {
                 activeQuantSubTool = "compare";
                 renderAdvancedQuantView();
-            } else if (action === "black-litterman" || action === "correlation" || action === "monte-carlo") {
+            } else if (action === "black-litterman" || action === "correlation" || action === "monte-carlo" || action === "hrp" || action === "hmm") {
                 activeQuantSubTool = action;
                 renderAdvancedQuantView();
             }

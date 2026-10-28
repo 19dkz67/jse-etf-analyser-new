@@ -866,6 +866,7 @@ function attachAuthEventListeners() {
                                 await promptGuestDataMigration(window.currentUser.id, email);
                             }
                             await loadUserWorkspaceData();
+                            handlePostAuthResume(window.currentUser);
                             setTimeout(() => {
                                 document.getElementById("auth-modal")?.classList.add("hide");
                                 showToast(`Welcome back, ${state.userProfile?.first_name || 'Investor'}!`, "success");
@@ -897,6 +898,7 @@ function attachAuthEventListeners() {
                 await promptGuestDataMigration(found.id, email);
             }
             await loadUserWorkspaceData();
+            handlePostAuthResume(found);
             showAuthStatus("Login successful! Workspace loaded.", "success");
             setTimeout(() => {
                 document.getElementById("auth-modal")?.classList.add("hide");
@@ -989,8 +991,31 @@ function attachAuthEventListeners() {
                 showToast("Welcome to JSE ETF Analyzer. Your personal investment workspace is ready.", "success");
                 await promptGuestDataMigration(createdUser.id, email);
                 await loadUserWorkspaceData();
+                handlePostAuthResume(createdUser);
             }, 400);
         };
+    }
+}
+
+function handlePostAuthResume(user) {
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("jse-user-auth-changed", { detail: { user } }));
+    }
+    if (typeof sessionStorage !== "undefined") {
+        const rawPending = sessionStorage.getItem("jse_pending_plan_purchase");
+        if (rawPending) {
+            try {
+                const pending = JSON.parse(rawPending);
+                sessionStorage.removeItem("jse_pending_plan_purchase");
+                setTimeout(() => {
+                    if (typeof window.renderPurchaseAuthModal === "function") {
+                        window.renderPurchaseAuthModal(pending.planId, pending.billingCycle || "annual", pending.promoCode || "");
+                    }
+                }, 600);
+            } catch (e) {
+                sessionStorage.removeItem("jse_pending_plan_purchase");
+            }
+        }
     }
 }
 

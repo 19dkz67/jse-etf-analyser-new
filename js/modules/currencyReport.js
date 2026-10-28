@@ -9,6 +9,7 @@
 
 import { calculateEtfQualityScore, setIntelligenceWeightPreset, WEIGHTING_PRESETS } from "./etfQualityScore.js";
 import { state } from "../core/state.js";
+import { renderCurrenciesMarketIntelligence } from "./marketIntelligence.js";
 
 let reportState = {
     searchQuery: "",
@@ -145,8 +146,12 @@ export function getScoredEtfUniverse() {
  */
 export function renderCurrencyScoreReport() {
     let container = document.getElementById("currency-score-report-container");
+    if (container && container.closest("#currencies-indexes-panel")) {
+        container.remove();
+        container = null;
+    }
     if (!container) {
-        const panel = document.getElementById("screener-panel") || document.getElementById("currencies-indexes-panel");
+        const panel = document.getElementById("screener-panel");
         if (!panel) return;
         container = document.createElement("div");
         container.id = "currency-score-report-container";

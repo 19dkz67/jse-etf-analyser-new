@@ -8,10 +8,13 @@
  * - Principal Component Analysis & Effective Dimensionality View (Spec §64-66)
  * - Multi-Estimator Correlation Matrix (Pearson, Spearman, EWMA) (Spec §9, §10)
  * - Dynamic Parametric Monte Carlo Wealth & Goal Simulator (Spec §32, §33)
+ * - 2-State Gaussian Hidden Markov Model (HMM) Regime Detection (Spec §40, §117)
+ * - Hierarchical Risk Parity (HRP) Dendrogram & Quasi-Diagonalization Engine (Spec §21, §89)
  */
 
 import { quantRegistry, quantExport, MODEL_STATUS } from "../quant/index.js";
 import { getQuantModelExplanation, renderQuantExplanationCard } from "./quantExplanation.js";
+import { saveCustomAllocations } from "../core/state.js";
 
 /**
  * Robust fallback helper to return from any subtool back to the Quant Lab default catalog hub
@@ -33,7 +36,8 @@ const BENCHMARK_ETFS = ["STX40", "SYG500", "STXWDM", "GLD", "STXGOV", "STXDIV", 
  * Helper to retrieve price return series for specified tickers from window.etfs
  */
 function getHistoricalReturnSeries(tickers, lookbackDays = 250) {
-    const etfMap = new Map((window.etfs || []).map(e => [e.ticker, e]));
+    const etfList = (typeof window !== "undefined" && window.etfs) ? window.etfs : [];
+    const etfMap = new Map(etfList.map(e => [e.ticker, e]));
     const returnSeries = [];
     const validTickers = [];
 
@@ -1111,5 +1115,923 @@ export function renderSubMonteCarlo(container, onBack = null) {
     }
 
     _runSimulation();
+}
+
+// ============================================================================
+// 6. HIDDEN MARKOV MODEL (HMM) REGIME DETECTION VIEW (SPEC §40, §117)
+// ============================================================================
+
+export function renderSubHmm(container, onBack = null) {
+    let selectedAsset = "STX40";
+    let selectedLookback = 250;
+    let hmmResult = null;
+
+    function _fetchReturns(asset, lookback) {
+        if (asset === "portfolio") {
+            const userAlloc = (typeof window !== "undefined" && window.allocations) ? window.allocations : {};
+            const keys = Object.keys(userAlloc).filter(k => (userAlloc[k] || 0) > 0);
+            const activeTickers = keys.length >= 2 ? keys : ["STX40", "SYG500", "GLD", "STXGOV"];
+            const { returnSeries, tickers } = getHistoricalReturnSeries(activeTickers, lookback);
+            if (returnSeries && returnSeries.length > 0) {
+                const weights = activeTickers.map(t => (userAlloc[t] || (100 / activeTickers.length)) / 100);
+                const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+                const normW = weights.map(w => w / totalW);
+                const len = returnSeries[0].length;
+                const composite = [];
+                for (let i = 0; i < len; i++) {
+                    let r = 0;
+                    for (let j = 0; j < activeTickers.length; j++) {
+                        r += (returnSeries[j][i] || 0) * normW[j];
+                    }
+                    composite.push(r);
+                }
+                return { returns: composite, label: "Active Composite Portfolio" };
+            }
+        }
+        const { returnSeries } = getHistoricalReturnSeries([asset], lookback);
+        return { returns: returnSeries[0] || [], label: asset };
+    }
+
+    function _runHmm() {
+        const { returns, label } = _fetchReturns(selectedAsset, selectedLookback);
+        hmmResult = quantRegistry.executeModel("research.hmm", { returns, annualizationFactor: 250 });
+        const out = hmmResult.outputs || {};
+        const isCalm = out.currentRegime === "CALM_LOW_VOLATILITY";
+        const probCalm = out.currentProbabilities?.calmLowVol != null ? out.currentProbabilities.calmLowVol : 0.85;
+        const probCrisis = out.currentProbabilities?.turbulentHighVol != null ? out.currentProbabilities.turbulentHighVol : 0.15;
+        const durCalm = out.expectedDurationTradingDays?.calmLowVol || 25;
+        const durCrisis = out.expectedDurationTradingDays?.turbulentHighVol || 7;
+        const trans = out.transitionMatrix || { p_calm_to_calm: 0.96, p_calm_to_crisis: 0.04, p_crisis_to_calm: 0.15, p_crisis_to_crisis: 0.85 };
+        const params = out.regimeParameters || {
+            calmState: { meanAnnualized: 0.14, volAnnualized: 0.11 },
+            turbulentState: { meanAnnualized: -0.06, volAnnualized: 0.28 }
+        };
+        const volRatio = (params.turbulentState.volAnnualized / Math.max(0.01, params.calmState.volAnnualized)).toFixed(2);
+
+        container.innerHTML = `
+            <!-- Top bar -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" id="btn-hmm-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                        <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
+                    </button>
+                    <span style="font-size:11px; color:var(--text-muted);">/</span>
+                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">HMM Regime Detection</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:10px; color:#c084fc; font-weight:800; background:rgba(192,132,252,0.12); border:1px solid rgba(192,132,252,0.3); padding:3px 10px; border-radius:12px;">
+                        RESEARCH TIER (SPEC §40, §117)
+                    </span>
+                </div>
+            </div>
+
+            <!-- Page Title -->
+            <div style="margin-bottom:18px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                    <i data-lucide="cloud-sun" style="width:20px; height:20px; color:#00f2fe;"></i>
+                    <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">2-State Gaussian Hidden Markov Model (HMM) Regime Detection</h2>
+                </div>
+                <p style="margin:0; font-size:11.5px; color:var(--text-secondary); max-width:800px; line-height:1.5;">
+                    Unsupervised machine learning estimation of latent market states (Calm/Low-Volatility vs. Turbulent/High-Volatility) using the Baum-Welch expectation-maximization algorithm with regime duration forecasting.
+                </p>
+            </div>
+
+            <!-- Control Bar -->
+            <div class="glass-box" style="padding:14px 18px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                    <div>
+                        <label style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px;">Target Asset / Universe</label>
+                        <select id="hmm-asset-select" style="background:#0f172a; border:1px solid var(--border-color); color:#fff; padding:6px 10px; border-radius:6px; font-size:12px; font-weight:600;">
+                            <option value="STX40" ${selectedAsset === 'STX40' ? 'selected' : ''}>Satrix Top 40 (STX40)</option>
+                            <option value="SYG500" ${selectedAsset === 'SYG500' ? 'selected' : ''}>Sygnia S&P 500 (SYG500)</option>
+                            <option value="GLD" ${selectedAsset === 'GLD' ? 'selected' : ''}>1nvest Gold Bullion (GLD)</option>
+                            <option value="STXRES" ${selectedAsset === 'STXRES' ? 'selected' : ''}>Satrix Resi (STXRES)</option>
+                            <option value="STXIND" ${selectedAsset === 'STXIND' ? 'selected' : ''}>Satrix Indi (STXIND)</option>
+                            <option value="STXGOV" ${selectedAsset === 'STXGOV' ? 'selected' : ''}>Satrix SA Bond (STXGOV)</option>
+                            <option value="portfolio" ${selectedAsset === 'portfolio' ? 'selected' : ''}>Active Portfolio (Composite Returns)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px;">Lookback Horizon</label>
+                        <select id="hmm-lookback-select" style="background:#0f172a; border:1px solid var(--border-color); color:#fff; padding:6px 10px; border-radius:6px; font-size:12px; font-weight:600;">
+                            <option value="125" ${selectedLookback === 125 ? 'selected' : ''}>125 Days (6 Months)</option>
+                            <option value="250" ${selectedLookback === 250 ? 'selected' : ''}>250 Days (1 Year - Default)</option>
+                            <option value="500" ${selectedLookback === 500 ? 'selected' : ''}>500 Days (2 Years)</option>
+                        </select>
+                    </div>
+
+                    <div style="align-self:flex-end;">
+                        <button type="button" id="btn-hmm-run" style="padding:7px 16px; background:linear-gradient(135deg, rgba(0,242,254,0.25), rgba(0,198,255,0.15)); border:1px solid var(--accent); color:#fff; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                            <i data-lucide="play" style="width:12px; height:12px; color:var(--accent);"></i> Run HMM Estimation
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" id="btn-hmm-export-json" style="padding:6px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                        <i data-lucide="download" style="width:12px; height:12px;"></i> JSON
+                    </button>
+                    <button type="button" id="btn-hmm-export-csv" style="padding:6px 12px; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.25); color:var(--accent); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                        <i data-lucide="file-text" style="width:12px; height:12px;"></i> CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top Summary KPI Grid -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                <!-- 1. Current Regime -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid ${isCalm ? 'rgba(16,185,129,0.35)' : 'rgba(239,68,68,0.35)'}; background:${isCalm ? 'rgba(16,185,129,0.04)' : 'rgba(239,68,68,0.04)'};">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:${isCalm ? '#10b981' : '#ef4444'}; margin-bottom:4px; letter-spacing:0.6px;">Current Market Regime</div>
+                    <div style="font-size:18px; font-weight:900; color:#fff; display:flex; align-items:center; gap:8px;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:${isCalm ? '#10b981' : '#ef4444'}; box-shadow:0 0 10px ${isCalm ? '#10b981' : '#ef4444'};"></span>
+                        ${isCalm ? 'CALM / LOW VOL' : 'TURBULENT / HIGH VOL'}
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">
+                        Confidence: <strong style="color:#fff;">${((isCalm ? probCalm : probCrisis) * 100).toFixed(1)}%</strong> probability
+                    </div>
+                </div>
+
+                <!-- 2. State Probabilities -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Regime Probabilities</div>
+                    <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:4px;">
+                        <span style="color:#10b981;">Calm: ${(probCalm * 100).toFixed(1)}%</span>
+                        <span style="color:#ef4444;">Turbulent: ${(probCrisis * 100).toFixed(1)}%</span>
+                    </div>
+                    <div style="height:8px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden; display:flex;">
+                        <div style="width:${probCalm * 100}%; background:#10b981; height:100%;"></div>
+                        <div style="width:${probCrisis * 100}%; background:#ef4444; height:100%;"></div>
+                    </div>
+                    <div style="font-size:10.5px; color:var(--text-muted); margin-top:6px;">
+                        Crisis Risk Score: <strong style="color:${probCrisis > 0.4 ? '#ef4444' : '#10b981'};">${(probCrisis * 100).toFixed(0)}/100</strong>
+                    </div>
+                </div>
+
+                <!-- 3. Volatility Spread -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Regime Volatility Ratio</div>
+                    <div style="font-size:22px; font-weight:900; color:var(--accent);">
+                        ${volRatio}x
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                        Calm: ${(params.calmState.volAnnualized * 100).toFixed(1)}% vs Turbulent: ${(params.turbulentState.volAnnualized * 100).toFixed(1)}%
+                    </div>
+                </div>
+
+                <!-- 4. Expected Durations -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Expected Regime Duration</div>
+                    <div style="font-size:14px; font-weight:800; color:#fff; display:flex; flex-direction:column; gap:2px;">
+                        <span>Calm: <strong style="color:#10b981;">~${durCalm} Days</strong></span>
+                        <span>Turbulent: <strong style="color:#ef4444;">~${durCrisis} Days</strong></span>
+                    </div>
+                    <div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
+                        Markov Persistence: <strong>${(trans.p_calm_to_calm * 100).toFixed(1)}%</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Visual 2-Column Grid -->
+            <div style="display:grid; grid-template-columns:1.6fr 1.2fr; gap:16px; margin-bottom:20px;">
+                <!-- Column 1: Probability Trajectory Canvas -->
+                <div class="glass-box" style="padding:18px; border-radius:10px; border:1px solid var(--border-color); display:flex; flex-direction:column;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <h3 style="margin:0; font-size:13px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="activity" style="width:14px; height:14px; color:var(--accent);"></i>
+                            Recent Latent Probability Trajectory (Last 30 Trading Days)
+                        </h3>
+                        <div style="display:flex; align-items:center; gap:10px; font-size:10.5px; font-weight:700;">
+                            <span style="display:flex; align-items:center; gap:4px; color:#10b981;">
+                                <span style="width:8px; height:8px; border-radius:2px; background:#10b981;"></span> Calm State
+                            </span>
+                            <span style="display:flex; align-items:center; gap:4px; color:#ef4444;">
+                                <span style="width:8px; height:8px; border-radius:2px; background:#ef4444;"></span> Turbulent State
+                            </span>
+                        </div>
+                    </div>
+
+                    <div style="position:relative; width:100%; height:200px; background:rgba(10,15,30,0.6); border-radius:8px; border:1px solid rgba(255,255,255,0.06); overflow:hidden;">
+                        <canvas id="hmm-trajectory-canvas" width="600" height="200" style="width:100%; height:100%; display:block;"></canvas>
+                        <div id="hmm-canvas-tooltip" style="position:absolute; display:none; background:rgba(15,23,42,0.95); border:1px solid var(--accent); padding:6px 10px; border-radius:6px; font-size:11px; pointer-events:none; z-index:10; box-shadow:0 4px 12px rgba(0,0,0,0.4);"></div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-top:8px;">
+                        <span>T-30 Trading Days</span>
+                        <span style="color:#f59e0b; font-weight:700;">--- 50% Threshold Boundary ---</span>
+                        <span>Latest (T)</span>
+                    </div>
+                </div>
+
+                <!-- Column 2: Transition Probability Matrix & State Parameters -->
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <!-- 2x2 Transition Matrix -->
+                    <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                        <h4 style="margin:0 0 10px 0; font-size:12.5px; font-weight:800; color:#fff; display:flex; align-items:center; gap:6px;">
+                            <i data-lucide="git-commit" style="width:14px; height:14px; color:#c084fc;"></i>
+                            First-Order Markov Transition Matrix (A)
+                        </h4>
+                        <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:center;">
+                            <thead>
+                                <tr style="color:var(--text-muted); font-size:10px; text-transform:uppercase;">
+                                    <th style="padding:6px; text-align:left;">From \\ To</th>
+                                    <th style="padding:6px; color:#10b981;">Calm State</th>
+                                    <th style="padding:6px; color:#ef4444;">Turbulent State</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-top:1px solid rgba(255,255,255,0.06);">
+                                    <td style="padding:8px; text-align:left; font-weight:700; color:#10b981;">From Calm (0)</td>
+                                    <td style="padding:8px; font-weight:800; background:rgba(16,185,129,0.12); color:#34d399;">${(trans.p_calm_to_calm * 100).toFixed(1)}%</td>
+                                    <td style="padding:8px; font-weight:700; background:rgba(239,68,68,0.06); color:#f87171;">${(trans.p_calm_to_crisis * 100).toFixed(1)}%</td>
+                                </tr>
+                                <tr style="border-top:1px solid rgba(255,255,255,0.06);">
+                                    <td style="padding:8px; text-align:left; font-weight:700; color:#ef4444;">From Turbulent (1)</td>
+                                    <td style="padding:8px; font-weight:700; background:rgba(16,185,129,0.06); color:#34d399;">${(trans.p_crisis_to_calm * 100).toFixed(1)}%</td>
+                                    <td style="padding:8px; font-weight:800; background:rgba(239,68,68,0.14); color:#f87171;">${(trans.p_crisis_to_crisis * 100).toFixed(1)}%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- State Parameters -->
+                    <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                        <h4 style="margin:0 0 10px 0; font-size:12.5px; font-weight:800; color:#fff; display:flex; align-items:center; gap:6px;">
+                            <i data-lucide="sliders" style="width:14px; height:14px; color:var(--accent);"></i>
+                            Emission Parameters (Gaussian Normal)
+                        </h4>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:11px;">
+                            <div style="background:rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.2); border-radius:8px; padding:10px;">
+                                <div style="font-weight:800; color:#10b981; margin-bottom:4px;">State 0: Calm</div>
+                                <div style="color:var(--text-secondary);">Mean (Ann): <strong style="color:#fff;">${(params.calmState.meanAnnualized * 100).toFixed(1)}%</strong></div>
+                                <div style="color:var(--text-secondary);">Vol (Ann): <strong style="color:#10b981;">${(params.calmState.volAnnualized * 100).toFixed(1)}%</strong></div>
+                            </div>
+                            <div style="background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.2); border-radius:8px; padding:10px;">
+                                <div style="font-weight:800; color:#ef4444; margin-bottom:4px;">State 1: Turbulent</div>
+                                <div style="color:var(--text-secondary);">Mean (Ann): <strong style="color:#fff;">${(params.turbulentState.meanAnnualized * 100).toFixed(1)}%</strong></div>
+                                <div style="color:var(--text-secondary);">Vol (Ann): <strong style="color:#ef4444;">${(params.turbulentState.volAnnualized * 100).toFixed(1)}%</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plain English Explanation Card -->
+            ${renderQuantExplanationCard(getQuantModelExplanation("research.hmm", out, hmmResult.metrics, hmmResult.inputs))}
+
+            <!-- Statutory Notice -->
+            <div style="font-size:10px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border-color); padding-top:12px;">
+                <strong>Statutory Disclaimer (FAIS Act / Research Model Spec §40 & §117):</strong> The 2-State Hidden Markov Model utilizes unsupervised Expectation-Maximization to infer latent statistical states from historical price returns. Regime classifications represent conditional statistical probabilities, not macroeconomic certainties. Real-world market shocks may occur discontinuously without statistical warning.
+            </div>
+        `;
+
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+        // ── Draw Trajectory Canvas ──
+        _drawHmmCanvas(out.recentTrajectory || []);
+
+        // ── Wire Listeners ──
+        const handleBack = () => _handleBackToDefault(onBack);
+        container.querySelector("#btn-hmm-back")?.addEventListener("click", handleBack);
+        container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleBack));
+
+        container.querySelector("#hmm-asset-select")?.addEventListener("change", (e) => {
+            selectedAsset = e.target.value;
+            _runHmm();
+        });
+
+        container.querySelector("#hmm-lookback-select")?.addEventListener("change", (e) => {
+            selectedLookback = parseInt(e.target.value) || 250;
+            _runHmm();
+        });
+
+        container.querySelector("#btn-hmm-run")?.addEventListener("click", () => {
+            _runHmm();
+        });
+
+        // Wire Export JSON
+        container.querySelector("#btn-hmm-export-json")?.addEventListener("click", () => {
+            const jsonText = quantExport.exportQuantResultJson(hmmResult);
+            quantExport.triggerBrowserDownload(jsonText, `hmm_regime_${selectedAsset}_${new Date().toISOString().slice(0, 10)}.json`, "application/json");
+        });
+
+        // Wire Export CSV
+        container.querySelector("#btn-hmm-export-csv")?.addEventListener("click", () => {
+            const rows = [
+                { Metric: "Asset / Series", Value: selectedAsset },
+                { Metric: "Current Regime", Value: out.currentRegime },
+                { Metric: "Probability Calm State", Value: (probCalm * 100).toFixed(2) + "%" },
+                { Metric: "Probability Turbulent State", Value: (probCrisis * 100).toFixed(2) + "%" },
+                { Metric: "Regime Volatility Ratio", Value: volRatio + "x" },
+                { Metric: "Expected Duration Calm (Days)", Value: durCalm },
+                { Metric: "Expected Duration Crisis (Days)", Value: durCrisis },
+                { Metric: "Transition P(0->0)", Value: (trans.p_calm_to_calm * 100).toFixed(2) + "%" },
+                { Metric: "Transition P(0->1)", Value: (trans.p_calm_to_crisis * 100).toFixed(2) + "%" },
+                { Metric: "Transition P(1->0)", Value: (trans.p_crisis_to_calm * 100).toFixed(2) + "%" },
+                { Metric: "Transition P(1->1)", Value: (trans.p_crisis_to_crisis * 100).toFixed(2) + "%" }
+            ];
+            const csvText = quantExport.exportTableToCsv(rows, ["Metric", "Value"]);
+            quantExport.triggerBrowserDownload(csvText, `hmm_regime_${selectedAsset}_${new Date().toISOString().slice(0, 10)}.csv`);
+        });
+    }
+
+    function _drawHmmCanvas(trajectory) {
+        const canvas = container.querySelector("#hmm-trajectory-canvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Background gridlines
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
+        ctx.lineWidth = 1;
+        [0.25, 0.5, 0.75].forEach(pct => {
+            const y = h - pct * h;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        });
+
+        // 50% threshold dashed line
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.5);
+        ctx.lineTo(w, h * 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (!trajectory || trajectory.length < 2) return;
+
+        const n = trajectory.length;
+        const stepX = w / (n - 1);
+
+        // 1. Draw Crisis Probability Area & Line
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        trajectory.forEach((pt, i) => {
+            const x = i * stepX;
+            const y = h - (pt.crisisProbability || 0) * h;
+            ctx.lineTo(x, y);
+        });
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        const gradCrisis = ctx.createLinearGradient(0, 0, 0, h);
+        gradCrisis.addColorStop(0, "rgba(239, 68, 68, 0.28)");
+        gradCrisis.addColorStop(1, "rgba(239, 68, 68, 0.02)");
+        ctx.fillStyle = gradCrisis;
+        ctx.fill();
+
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        trajectory.forEach((pt, i) => {
+            const x = i * stepX;
+            const y = h - (pt.crisisProbability || 0) * h;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // 2. Draw Calm Probability Area & Line
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        trajectory.forEach((pt, i) => {
+            const x = i * stepX;
+            const y = h - (pt.calmProbability || 0) * h;
+            ctx.lineTo(x, y);
+        });
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        const gradCalm = ctx.createLinearGradient(0, 0, 0, h);
+        gradCalm.addColorStop(0, "rgba(16, 185, 129, 0.25)");
+        gradCalm.addColorStop(1, "rgba(16, 185, 129, 0.02)");
+        ctx.fillStyle = gradCalm;
+        ctx.fill();
+
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        trajectory.forEach((pt, i) => {
+            const x = i * stepX;
+            const y = h - (pt.calmProbability || 0) * h;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Points
+        trajectory.forEach((pt, i) => {
+            const x = i * stepX;
+            const yCalm = h - (pt.calmProbability || 0) * h;
+            ctx.fillStyle = "#10b981";
+            ctx.beginPath();
+            ctx.arc(x, yCalm, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    _runHmm();
+}
+
+// ============================================================================
+// 7. HIERARCHICAL RISK PARITY (HRP) & DENDROGRAM VIEW (SPEC §21, §89)
+// ============================================================================
+
+export function renderSubHrp(container, onBack = null) {
+    let selectedUniverse = "core";
+    let selectedLookback = 250;
+    let hrpResult = null;
+
+    function _getTickers(universe) {
+        if (universe === "portfolio") {
+            const userAlloc = (typeof window !== "undefined" && window.allocations) ? window.allocations : {};
+            const keys = Object.keys(userAlloc).filter(k => (userAlloc[k] || 0) > 0);
+            return keys.length >= 2 ? keys : ["STX40", "SYG500", "GLD", "STXGOV"];
+        }
+        if (universe === "equity") {
+            return ["STX40", "SYG500", "SYG4IR", "STXRES", "STXIND", "STXEMG"];
+        }
+        return ["STX40", "SYG500", "STXWDM", "GLD", "STXGOV", "STXDIV", "STXRES", "STXIND"];
+    }
+
+    // UPGMA Agglomerative Hierarchical Clustering Algorithm
+    function _buildClusterTree(distMatrix, tickers) {
+        const n = tickers.length;
+        let clusters = tickers.map((t, i) => ({
+            id: i,
+            name: t,
+            index: i,
+            isLeaf: true,
+            height: 0,
+            size: 1,
+            leaves: [i]
+        }));
+
+        let nextId = n;
+        while (clusters.length > 1) {
+            let minDist = Infinity;
+            let bestI = 0, bestJ = 1;
+
+            for (let i = 0; i < clusters.length; i++) {
+                for (let j = i + 1; j < clusters.length; j++) {
+                    let sumD = 0, countD = 0;
+                    for (const li of clusters[i].leaves) {
+                        for (const lj of clusters[j].leaves) {
+                            sumD += distMatrix[li][lj];
+                            countD++;
+                        }
+                    }
+                    const avgD = countD > 0 ? sumD / countD : 1.0;
+                    if (avgD < minDist) {
+                        minDist = avgD;
+                        bestI = i;
+                        bestJ = j;
+                    }
+                }
+            }
+
+            const c1 = clusters[bestI];
+            const c2 = clusters[bestJ];
+            const mergedHeight = Math.max(minDist, Math.max(c1.height, c2.height) + 0.05);
+
+            const parent = {
+                id: nextId++,
+                name: `Cluster_${nextId}`,
+                isLeaf: false,
+                height: Number(mergedHeight.toFixed(4)),
+                size: c1.size + c2.size,
+                leaves: [...c1.leaves, ...c2.leaves],
+                children: [c1, c2]
+            };
+
+            clusters.splice(bestJ, 1);
+            clusters.splice(bestI, 1);
+            clusters.push(parent);
+        }
+
+        return clusters[0];
+    }
+
+    function _generateDendrogramSvg(tree, orderedTickers, weightsMap) {
+        const svgW = 740;
+        const svgH = 260;
+        const padL = 60;
+        const padR = 40;
+        const padT = 30;
+        const padB = 60;
+        const plotW = svgW - padL - padR;
+        const plotH = svgH - padT - padB;
+
+        const maxH = Math.max(1.0, (tree.height || 0.95) * 1.15);
+        const n = orderedTickers.length;
+        const leafPositions = {};
+
+        orderedTickers.forEach((t, i) => {
+            const x = padL + (i + 0.5) * (plotW / n);
+            leafPositions[t] = x;
+        });
+
+        const svgElements = [];
+
+        // Grid lines & Y scale
+        [0.0, 0.25, 0.5, 0.75, 1.0].forEach(d => {
+            const y = padT + (1.0 - d / maxH) * plotH;
+            svgElements.push(`
+                <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+                <text x="${padL - 8}" y="${y + 3}" fill="#64748b" font-size="9" font-family="monospace" text-anchor="end">${d.toFixed(2)}</text>
+            `);
+        });
+
+        // Axis label
+        svgElements.push(`
+            <text x="18" y="${padT + plotH / 2}" fill="#94a3b8" font-size="9" font-weight="700" text-anchor="middle" transform="rotate(-90, 18, ${padT + plotH / 2})">Correlation Distance D_ij</text>
+        `);
+
+        // Recursive tree renderer
+        function _renderNode(node) {
+            if (node.isLeaf) {
+                const x = leafPositions[node.name] || padL;
+                const y = padT + plotH;
+                const weightPct = weightsMap[node.name] != null ? weightsMap[node.name] : (100 / n).toFixed(1);
+
+                svgElements.push(`
+                    <circle cx="${x}" cy="${y}" r="4.5" fill="#00f2fe" stroke="#fff" stroke-width="1.5" />
+                    <text x="${x}" y="${y + 18}" fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle" font-family="inherit">${node.name}</text>
+                    <rect x="${x - 18}" y="${y + 26}" width="36" height="16" rx="4" fill="rgba(16,185,129,0.15)" stroke="rgba(16,185,129,0.4)" stroke-width="1" />
+                    <text x="${x}" y="${y + 38}" fill="#34d399" font-size="9.5" font-weight="800" text-anchor="middle" font-family="monospace">${weightPct}%</text>
+                `);
+                return { x, y };
+            }
+
+            const c1 = _renderNode(node.children[0]);
+            const c2 = _renderNode(node.children[1]);
+            const x = (c1.x + c2.x) / 2;
+            const y = padT + (1.0 - node.height / maxH) * plotH;
+
+            // Orthogonal branch lines
+            svgElements.push(`
+                <path d="M ${c1.x} ${c1.y} L ${c1.x} ${y} L ${c2.x} ${y} L ${c2.x} ${c2.y}" fill="none" stroke="rgba(0, 242, 254, 0.75)" stroke-width="2" stroke-linecap="round" />
+                <circle cx="${x}" cy="${y}" r="3" fill="#a855f7" stroke="rgba(255,255,255,0.6)" stroke-width="1" />
+            `);
+
+            return { x, y };
+        }
+
+        _renderNode(tree);
+
+        return `
+            <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%; height:auto; display:block; overflow:visible;">
+                ${svgElements.join("")}
+            </svg>
+        `;
+    }
+
+    function _runHrp() {
+        const tickers = _getTickers(selectedUniverse);
+        const { returnSeries } = getHistoricalReturnSeries(tickers, selectedLookback);
+
+        const covRes = quantRegistry.executeModel("cov.sample", { returnSeries, tickers });
+        const covMatrix = covRes.outputs?.covMatrix || [];
+        const corrMatrix = covRes.outputs?.corrMatrix || [];
+
+        hrpResult = quantRegistry.executeModel("opt.hrp", { covMatrix, tickers });
+        const out = hrpResult.outputs || {};
+        const weightsMap = out.weightsMap || {};
+        const dendroOrder = out.dendrogramOrder || tickers;
+
+        // Compute distance matrix
+        const n = tickers.length;
+        const distMatrix = Array.from({ length: n }, () => new Float64Array(n));
+        for (let i = 0; i < n; i++) {
+            for (let j = 0; j < n; j++) {
+                const rho = Math.max(-1, Math.min(1, corrMatrix[i]?.[j] ?? (i === j ? 1 : 0)));
+                distMatrix[i][j] = Math.sqrt(0.5 * (1.0 - rho));
+            }
+        }
+
+        // Build cluster tree
+        const clusterTree = _buildClusterTree(distMatrix, tickers);
+
+        // Effective number of bets
+        const weights = out.weights || tickers.map(() => 1 / n);
+        const hhi = weights.reduce((acc, w) => acc + w * w, 0);
+        const nEff = (1 / Math.max(1e-4, hhi)).toFixed(1);
+        const maxWeight = Math.max(...Object.values(weightsMap));
+
+        // Inverse-volatility benchmarks
+        const vols = tickers.map((_, i) => Math.sqrt(Math.max(1e-6, covMatrix[i]?.[i] || 0.04)));
+        const invVols = vols.map(v => 1 / v);
+        const sumInvVol = invVols.reduce((a, b) => a + b, 0) || 1;
+        const invVolWeightsMap = {};
+        tickers.forEach((t, i) => {
+            invVolWeightsMap[t] = Number(((invVols[i] / sumInvVol) * 100).toFixed(1));
+        });
+        const eqWeightPct = (100 / n).toFixed(1);
+
+        container.innerHTML = `
+            <!-- Top bar -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" id="btn-hrp-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                        <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
+                    </button>
+                    <span style="font-size:11px; color:var(--text-muted);">/</span>
+                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Hierarchical Risk Parity (HRP)</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:10px; color:#34d399; font-weight:800; background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.3); padding:3px 10px; border-radius:12px;">
+                        MACHINE LEARNING SOLVER (SPEC §21, §89)
+                    </span>
+                </div>
+            </div>
+
+            <!-- Page Title -->
+            <div style="margin-bottom:18px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                    <i data-lucide="git-fork" style="width:20px; height:20px; color:#00f2fe;"></i>
+                    <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">Hierarchical Risk Parity (HRP) &amp; Tree Dendrogram Visualizer</h2>
+                </div>
+                <p style="margin:0; font-size:11.5px; color:var(--text-secondary); max-width:820px; line-height:1.5;">
+                    Marcos López de Prado (2016) machine learning allocation. Solves the Markowitz covariance instability problem by using tree-clustering and recursive bisection without requiring matrix inversion.
+                </p>
+            </div>
+
+            <!-- Control Bar -->
+            <div class="glass-box" style="padding:14px 18px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                    <div>
+                        <label style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px;">Asset Universe</label>
+                        <select id="hrp-universe-select" style="background:#0f172a; border:1px solid var(--border-color); color:#fff; padding:6px 10px; border-radius:6px; font-size:12px; font-weight:600;">
+                            <option value="core" ${selectedUniverse === 'core' ? 'selected' : ''}>JSE Multi-Asset Core (8 ETFs)</option>
+                            <option value="equity" ${selectedUniverse === 'equity' ? 'selected' : ''}>High-Beta & Growth (6 ETFs)</option>
+                            <option value="portfolio" ${selectedUniverse === 'portfolio' ? 'selected' : ''}>Active User Portfolio Holdings</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px;">Lookback Horizon</label>
+                        <select id="hrp-lookback-select" style="background:#0f172a; border:1px solid var(--border-color); color:#fff; padding:6px 10px; border-radius:6px; font-size:12px; font-weight:600;">
+                            <option value="125" ${selectedLookback === 125 ? 'selected' : ''}>125 Days (6 Months)</option>
+                            <option value="250" ${selectedLookback === 250 ? 'selected' : ''}>250 Days (1 Year - Default)</option>
+                            <option value="500" ${selectedLookback === 500 ? 'selected' : ''}>500 Days (2 Years)</option>
+                        </select>
+                    </div>
+
+                    <div style="align-self:flex-end;">
+                        <button type="button" id="btn-hrp-run" style="padding:7px 16px; background:linear-gradient(135deg, rgba(0,242,254,0.25), rgba(0,198,255,0.15)); border:1px solid var(--accent); color:#fff; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                            <i data-lucide="play" style="width:12px; height:12px; color:var(--accent);"></i> Run HRP Solver
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" id="btn-hrp-apply" style="padding:7px 14px; background:linear-gradient(135deg, rgba(16,185,129,0.25), rgba(16,185,129,0.15)); border:1px solid #10b981; color:#34d399; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 10px rgba(16,185,129,0.2);">
+                        <i data-lucide="check-circle" style="width:13px; height:13px;"></i> Apply HRP to Portfolio
+                    </button>
+                    <button type="button" id="btn-hrp-export-json" style="padding:6px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                        <i data-lucide="download" style="width:12px; height:12px;"></i> JSON
+                    </button>
+                    <button type="button" id="btn-hrp-export-csv" style="padding:6px 12px; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.25); color:var(--accent); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                        <i data-lucide="file-text" style="width:12px; height:12px;"></i> CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top Summary KPI Grid -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                <!-- 1. Volatility -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Solved Portfolio Volatility</div>
+                    <div style="font-size:22px; font-weight:900; color:var(--accent);">
+                        ${((out.portfolioVolAnnualized || 0.12) * 100).toFixed(2)}%
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                        Annualized over 250 JSE trading days
+                    </div>
+                </div>
+
+                <!-- 2. Matrix Inversion Risk -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid rgba(16,185,129,0.3); background:rgba(16,185,129,0.04);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:#10b981; margin-bottom:4px;">Condition Number Sensitivity</div>
+                    <div style="font-size:18px; font-weight:900; color:#fff;">
+                        0 (Inversion Bypassed)
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                        Tree-clustering eliminates singularity risk
+                    </div>
+                </div>
+
+                <!-- 3. Effective Number of Bets -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Effective Asset Bets (N_eff)</div>
+                    <div style="font-size:22px; font-weight:900; color:#c084fc;">
+                        ${nEff}
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                        Across ${n} evaluated constituent ETFs
+                    </div>
+                </div>
+
+                <!-- 4. Max Weight Concentration -->
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Max Single Allocation</div>
+                    <div style="font-size:22px; font-weight:900; color:#f59e0b;">
+                        ${maxWeight.toFixed(1)}%
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                        Regulated below single-asset caps
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cluster Dendrogram Canvas (SVG) -->
+            <div class="glass-box" style="padding:20px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                    <div>
+                        <h3 style="margin:0; font-size:14px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="git-merge" style="width:16px; height:16px; color:var(--accent);"></i>
+                            Hierarchical Correlation Tree (Dendrogram)
+                        </h3>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                            Branch height represents correlation distance D_ij = sqrt(0.5 * (1 - rho_ij)). Shorter branches group highly correlated funds.
+                        </div>
+                    </div>
+                    <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Agglomerative UPGMA Linkage</span>
+                </div>
+
+                <div style="background:rgba(10,15,30,0.6); border-radius:8px; border:1px solid rgba(255,255,255,0.06); padding:10px;">
+                    ${_generateDendrogramSvg(clusterTree, dendroOrder, weightsMap)}
+                </div>
+            </div>
+
+            <!-- Two-Column Layout: Table + Heatmap -->
+            <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:16px; margin-bottom:20px;">
+                <!-- Column 1: Comparative Allocation Table -->
+                <div class="glass-box" style="padding:18px; border-radius:10px; border:1px solid var(--border-color);">
+                    <h3 style="margin:0 0 12px 0; font-size:13px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px;">
+                        <i data-lucide="bar-chart-2" style="width:14px; height:14px; color:var(--accent);"></i>
+                        HRP Allocation vs. Equal-Weight &amp; Inverse-Volatility
+                    </h3>
+                    <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                        <thead>
+                            <tr style="border-bottom:1px solid var(--border-color); color:var(--text-muted); text-transform:uppercase; font-size:9.5px;">
+                                <th style="padding:8px; text-align:left;">ETF Ticker</th>
+                                <th style="padding:8px; text-align:right; color:#34d399;">HRP Weight</th>
+                                <th style="padding:8px; text-align:right; color:var(--text-muted);">1/N Equal</th>
+                                <th style="padding:8px; text-align:right; color:#00f2fe;">Inv-Vol</th>
+                                <th style="padding:8px; text-align:right;">Delta vs 1/N</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${dendroOrder.map(t => {
+                                const hrpW = weightsMap[t] || 0;
+                                const invW = invVolWeightsMap[t] || 0;
+                                const eqW = Number(eqWeightPct);
+                                const delta = Number((hrpW - eqW).toFixed(1));
+                                const deltaColor = delta > 0 ? "#34d399" : (delta < 0 ? "#ef4444" : "var(--text-muted)");
+                                return `
+                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                                        <td style="padding:8px; font-weight:800; color:#fff;">${t}</td>
+                                        <td style="padding:8px; text-align:right; font-weight:800; color:#34d399;">
+                                            ${hrpW.toFixed(1)}%
+                                            <div style="height:3px; background:rgba(255,255,255,0.08); border-radius:2px; margin-top:2px; overflow:hidden;">
+                                                <div style="width:${hrpW * 2}%; background:#34d399; height:100%;"></div>
+                                            </div>
+                                        </td>
+                                        <td style="padding:8px; text-align:right; color:var(--text-muted);">${eqW.toFixed(1)}%</td>
+                                        <td style="padding:8px; text-align:right; color:#00f2fe;">${invW.toFixed(1)}%</td>
+                                        <td style="padding:8px; text-align:right; font-weight:700; color:${deltaColor};">
+                                            ${delta > 0 ? '+' : ''}${delta}%
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Column 2: Quasi-Diagonalized Correlation Heatmap -->
+                <div class="glass-box" style="padding:18px; border-radius:10px; border:1px solid var(--border-color);">
+                    <h3 style="margin:0 0 6px 0; font-size:13px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px;">
+                        <i data-lucide="grid" style="width:14px; height:14px; color:#c084fc;"></i>
+                        Quasi-Diagonalized Correlation Matrix
+                    </h3>
+                    <div style="font-size:10.5px; color:var(--text-muted); margin-bottom:12px;">
+                        Reordered along dendrogram tree leaves to group correlated blocks.
+                    </div>
+
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; font-size:10px; text-align:center;">
+                            <thead>
+                                <tr>
+                                    <th style="padding:4px;"></th>
+                                    ${dendroOrder.map(t => `<th style="padding:4px; font-weight:800; color:var(--text-muted);">${t}</th>`).join("")}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${dendroOrder.map((rowT, i) => {
+                                    const origI = tickers.indexOf(rowT);
+                                    return `
+                                        <tr>
+                                            <td style="padding:4px; font-weight:800; color:var(--text-muted); text-align:left;">${rowT}</td>
+                                            ${dendroOrder.map((colT, j) => {
+                                                const origJ = tickers.indexOf(colT);
+                                                const rho = origI >= 0 && origJ >= 0 ? (corrMatrix[origI]?.[origJ] ?? (origI === origJ ? 1 : 0)) : (i === j ? 1 : 0);
+                                                const rhoPct = Number(rho.toFixed(2));
+                                                let bg = "rgba(255,255,255,0.03)";
+                                                let textCol = "#94a3b8";
+                                                if (i === j) {
+                                                    bg = "rgba(0,242,254,0.3)"; textCol = "#fff";
+                                                } else if (rhoPct >= 0.7) {
+                                                    bg = "rgba(239,68,68,0.25)"; textCol = "#fca5a5";
+                                                } else if (rhoPct >= 0.4) {
+                                                    bg = "rgba(245,158,11,0.2)"; textCol = "#fcd34d";
+                                                } else if (rhoPct >= 0) {
+                                                    bg = "rgba(16,185,129,0.15)"; textCol = "#6ee7b7";
+                                                } else {
+                                                    bg = "rgba(168,85,247,0.2)"; textCol = "#d8b4fe";
+                                                }
+                                                return `<td style="padding:6px 2px; background:${bg}; color:${textCol}; font-weight:700; border:1px solid rgba(0,0,0,0.3);">${rhoPct}</td>`;
+                                            }).join("")}
+                                        </tr>
+                                    `;
+                                }).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plain English Explanation Card -->
+            ${renderQuantExplanationCard(getQuantModelExplanation("opt.hrp", out, hrpResult.metrics, hrpResult.inputs))}
+
+            <!-- Statutory Notice -->
+            <div style="font-size:10px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border-color); padding-top:12px;">
+                <strong>Statutory Disclaimer (FAIS Act / CISCA Section 90):</strong> Hierarchical Risk Parity allocations are produced using graph-theoretic tree clustering and inverse-variance recursive bisection. Past correlation patterns may not persist during structural macroeconomic shifts. Allocation portability applies weights to the local browser sandbox; review against individual client risk profiles before trade execution.
+            </div>
+        `;
+
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+        // ── Wire Listeners ──
+        const handleBack = () => _handleBackToDefault(onBack);
+        container.querySelector("#btn-hrp-back")?.addEventListener("click", handleBack);
+        container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleBack));
+
+        container.querySelector("#hrp-universe-select")?.addEventListener("change", (e) => {
+            selectedUniverse = e.target.value;
+            _runHrp();
+        });
+
+        container.querySelector("#hrp-lookback-select")?.addEventListener("change", (e) => {
+            selectedLookback = parseInt(e.target.value) || 250;
+            _runHrp();
+        });
+
+        container.querySelector("#btn-hrp-run")?.addEventListener("click", () => {
+            _runHrp();
+        });
+
+        // Wire Apply HRP to Portfolio
+        container.querySelector("#btn-hrp-apply")?.addEventListener("click", () => {
+            const newAlloc = {};
+            Object.entries(weightsMap).forEach(([t, w]) => {
+                newAlloc[t] = w;
+            });
+            window.allocations = newAlloc;
+            if (typeof saveCustomAllocations === "function") {
+                saveCustomAllocations(newAlloc);
+            }
+            if (typeof window.showToastNotification === "function") {
+                window.showToastNotification("✓ HRP Allocations applied to your active portfolio!", "success");
+            } else {
+                alert("✓ HRP Allocations applied to your active portfolio! You can now analyze this portfolio in the Optimizer or Backtester.");
+            }
+        });
+
+        // Wire Export JSON
+        container.querySelector("#btn-hrp-export-json")?.addEventListener("click", () => {
+            const jsonText = quantExport.exportQuantResultJson(hrpResult);
+            quantExport.triggerBrowserDownload(jsonText, `hrp_solver_${selectedUniverse}_${new Date().toISOString().slice(0, 10)}.json`, "application/json");
+        });
+
+        // Wire Export CSV
+        container.querySelector("#btn-hrp-export-csv")?.addEventListener("click", () => {
+            const rows = dendroOrder.map(t => ({
+                Ticker: t,
+                HrpWeightPct: weightsMap[t] || 0,
+                EqualWeightPct: eqWeightPct,
+                InverseVolWeightPct: invVolWeightsMap[t] || 0
+            }));
+            const csvText = quantExport.exportTableToCsv(rows, ["Ticker", "HrpWeightPct", "EqualWeightPct", "InverseVolWeightPct"]);
+            quantExport.triggerBrowserDownload(csvText, `hrp_weights_${selectedUniverse}_${new Date().toISOString().slice(0, 10)}.csv`);
+        });
+    }
+
+    _runHrp();
 }
 

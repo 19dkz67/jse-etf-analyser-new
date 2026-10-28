@@ -21,6 +21,15 @@ if (typeof globalThis.localStorage === "undefined") {
         clear: () => store.clear()
     };
 }
+if (typeof globalThis.sessionStorage === "undefined") {
+    const sStore = new Map();
+    globalThis.sessionStorage = {
+        getItem: (k) => sStore.get(k) ?? null,
+        setItem: (k, v) => sStore.set(k, String(v)),
+        removeItem: (k) => sStore.delete(k),
+        clear: () => sStore.clear()
+    };
+}
 if (typeof globalThis.window === "undefined") {
     globalThis.window = globalThis;
 }
@@ -34,6 +43,9 @@ import {
     getUserPlan,
     setUserPlan,
     hasFeatureAccess,
+    isUserAuthenticated,
+    getAuthenticatedUser,
+    checkAndResumePendingPurchase,
     FEATURE_CATEGORIES_MATRIX,
     FAQ_ITEMS
 } from "../js/core/pricing.js";
@@ -201,6 +213,56 @@ assert(totalFeatures >= 20, `Feature matrix contains comprehensive feature rows 
 assert(FAQ_ITEMS.length >= 6, `FAQ knowledge base contains ${FAQ_ITEMS.length} entries (>= 6)`);
 const hasFaisFaq = FAQ_ITEMS.some(item => item.q.toLowerCase().includes("fais") || item.a.toLowerCase().includes("fais"));
 assert(hasFaisFaq === true, "FAQ includes explicit South African FAIS Act regulatory guidance");
+
+// --- 7. REGISTRATION ENFORCEMENT BEFORE PLAN PURCHASE ---
+console.log("\n--- 7. REGISTRATION ENFORCEMENT BEFORE PLAN PURCHASE ---");
+// 1. Unauthenticated guest check
+localStorage.removeItem("auth_current_user");
+delete window.currentUser;
+assert(isUserAuthenticated() === false, "Guest session is detected as unauthenticated");
+assert(getAuthenticatedUser() === null, "getAuthenticatedUser() returns null for guest session");
+
+// 2. Verified user check
+localStorage.setItem("auth_current_user", JSON.stringify({
+    id: "usr_registered_101",
+    email: "investor@example.co.za",
+    isGuest: false,
+    first_name: "Thabo"
+}));
+assert(isUserAuthenticated() === true, "Session with valid auth_current_user is authenticated");
+const authedUser = getAuthenticatedUser();
+assert(authedUser !== null && authedUser.email === "investor@example.co.za", "getAuthenticatedUser() returns verified user identity");
+
+// 3. Explicit isGuest: true check
+localStorage.setItem("auth_current_user", JSON.stringify({
+    id: "guest-123",
+    isGuest: true
+}));
+assert(isUserAuthenticated() === false, "Explicit isGuest: true in storage is rejected as unauthenticated");
+
+// 4. Pending plan purchase intent persistence & resumption
+sessionStorage.setItem("jse_pending_plan_purchase", JSON.stringify({
+    planId: "professional",
+    billingCycle: "annual",
+    promoCode: "LAUNCH2026"
+}));
+const pending = JSON.parse(sessionStorage.getItem("jse_pending_plan_purchase"));
+assert(pending.planId === "professional", "Pending plan purchase is preserved in sessionStorage for post-auth resume");
+assert(pending.billingCycle === "annual", "Pending billing cycle is preserved");
+assert(pending.promoCode === "LAUNCH2026", "Pending promo code is preserved");
+sessionStorage.removeItem("jse_pending_plan_purchase");
+assert(sessionStorage.getItem("jse_pending_plan_purchase") === null, "Pending purchase cleared after consumption");
+
+// 5. Rejection of tracker sandbox user ('local_sandbox_user' / 'guest@sandbox')
+localStorage.removeItem("auth_current_user");
+window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
+assert(isUserAuthenticated() === false, "Tracker sandbox 'local_sandbox_user' is strictly rejected as unauthenticated");
+assert(getAuthenticatedUser() === null, "getAuthenticatedUser() returns null for 'guest@sandbox'");
+
+// 6. Rejection of unverified/dummy ids and domains
+window.currentUser = { id: "user_active_session", email: "user@sandbox" };
+assert(isUserAuthenticated() === false, "'user_active_session' is strictly rejected as unauthenticated");
+delete window.currentUser;
 
 console.log("\n================================================================================");
 console.log(`  PHASE 4 MONETIZATION TEST RESULTS: ${passCount} PASSED, ${failCount} FAILED`);

@@ -7030,5 +7030,81 @@ th.compare-th-watching {
     letter-spacing: -0.5px;
 }
 
+/* ===========================================================
+   TOP 10 REPORT — DIRECTIONAL COLUMN SORTING & RANK BADGES
+   =========================================================== */
+
+.top10-th-sort {
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    position: relative;
+}
+
+.top10-th-sort:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--text-primary) !important;
+}
+
+.top10-th-sort:hover .top10-sort-dir {
+    opacity: 0.8 !important;
+    color: var(--accent) !important;
+}
+
+.top10-th-sort.sorted {
+    color: var(--accent) !important;
+    background: rgba(0, 242, 254, 0.08) !important;
+    border-bottom: 2px solid var(--accent);
+}
+
+.top10-sort-dir {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 9px;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+    vertical-align: middle;
+}
+
+.top10-rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+.top10-rank-badge.rank-gold {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+    border: 1px solid #fbbf24;
+}
+
+.top10-rank-badge.rank-silver {
+    background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+    color: #ffffff;
+    box-shadow: 0 0 8px rgba(148, 163, 184, 0.35);
+    border: 1px solid #cbd5e1;
+}
+
+.top10-rank-badge.rank-bronze {
+    background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    color: #ffffff;
+    box-shadow: 0 0 8px rgba(217, 119, 6, 0.35);
+    border: 1px solid #f59e0b;
+}
+
+.top10-rank-badge.rank-standard {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+
 
 

@@ -483,7 +483,7 @@ export function renderOptimizerView() {
             <div class="panel-title-group">
                 <i data-lucide="sliders" class="panel-title-icon" style="color: var(--accent);"></i>
                 <div>
-                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Portfolio Allocation Optimizer</h2>
+                    <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Portfolio Optimizer (MPT &amp; HRP)</h2>
                     <span style="font-size: 11px; color: var(--text-secondary);">Determine mathematically optimal ETF weights tailored to your risk profile, horizon, and return objectives</span>
                 </div>
             </div>

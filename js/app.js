@@ -25,6 +25,7 @@ import { initOverlapModule, renderOverlapView, setOverlapTickers } from "./modul
 import { initOptimizerViewModule, renderOptimizerView } from "./modules/optimizer-view.js";
 import { initToolsModule, renderBacktesterView, renderFrontierView, renderAdvancedQuantView, resetQuantLabToDefault } from "./modules/tools.js";
 import { renderCommandCentreView } from "./modules/commandCentre.js";
+import { renderCurrenciesMarketIntelligence } from "./modules/marketIntelligence.js";
 import { openGoalBuilderWizard } from "./modules/goalBuilder.js";
 import { initGlobalSearch, openPalette } from "./modules/globalSearch.js";
 import { calculateEtfQualityScore, renderQualityScoreBadge, showQualityScoreMethodology } from "./modules/etfQualityScore.js";
@@ -68,6 +69,8 @@ if (typeof window !== "undefined") {
   window.computeDataQualityAudit = computeDataQualityAudit;
   window.downloadDataQualityAuditCsv = downloadDataQualityAuditCsv;
   window.openDataStatusModal = openDataQualityCentre;
+  window.renderCurrenciesMarketIntelligence = renderCurrenciesMarketIntelligence;
+  window.renderCurrencyScoreReport = renderCurrencyScoreReport;
 }
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -1468,8 +1471,8 @@ if (typeof window !== "undefined") {
                     setChartExpanded(true);
 
                     // Trigger macro chart load on first visit
+                    if (window.renderCurrenciesMarketIntelligence) window.renderCurrenciesMarketIntelligence();
                     if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
-                    if (window.renderCurrencyScoreReport) window.renderCurrencyScoreReport();
                     if (window.lucide) window.lucide.createIcons();
                 } else if (targetTab === "help") {
                     // LEARN -> Help & Learn Centre
@@ -3375,8 +3378,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (chartAside) chartAside.classList.remove("hide");
         if (currenciesIndexesPanel) currenciesIndexesPanel.classList.remove("hide");
         if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (window.renderCurrenciesMarketIntelligence) window.renderCurrenciesMarketIntelligence();
         if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
-        if (window.renderCurrencyScoreReport) window.renderCurrencyScoreReport();
     } else if (cleanTab === 'help') {
         if (chartAside) chartAside.classList.add("hide");
         if (helpPanel) helpPanel.classList.remove("hide");
@@ -3401,6 +3404,45 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.add("full-width-mode");
         }
         if (window.renderPricingView) window.renderPricingView();
+    }
+
+    // 4. Dynamically synchronize document title with active tool
+    const tabTitles = {
+        'dashboard': 'JSE ETF Investment Dashboard & Command Centre',
+        'command': 'JSE ETF Investment Dashboard & Command Centre',
+        'command-centre': 'JSE ETF Investment Dashboard & Command Centre',
+        'explorer': 'ETF Explorer & Registry | JSE ETF Analyzer',
+        'registry': 'ETF Explorer & Registry | JSE ETF Analyzer',
+        'screener': 'ETF Screener & Multi-Factor Filters | JSE ETF Analyzer',
+        'compare': 'Compare ETFs Side-by-Side | JSE ETF Analyzer',
+        'analytics': 'ETF Analytics & Factsheets | JSE ETF Analyzer',
+        'xray': 'Portfolio Look-Through X-Ray | JSE ETF Analyzer',
+        'overlap': 'Holding Overlap Matrix | JSE ETF Analyzer',
+        'portfolios': 'Portfolio Builder & Vaults | JSE ETF Analyzer',
+        'builder': 'Portfolio Builder & Vaults | JSE ETF Analyzer',
+        'optimizer': 'Portfolio Optimizer (MPT & HRP) | JSE ETF Analyzer',
+        'tracker': 'Portfolio Tracker & Ledger | JSE ETF Analyzer',
+        'dividends': 'Dividends & Income Forecaster | JSE ETF Analyzer',
+        'backtester': 'Historical Portfolio Backtester | JSE ETF Analyzer',
+        'frontier': 'Efficient Frontier Lab | JSE ETF Analyzer',
+        'quant': 'Quant Lab & Factor Models | JSE ETF Analyzer',
+        'currencies': 'Currencies & Global Benchmarks | JSE ETF Analyzer',
+        'currencies-indexes': 'Currencies & Global Benchmarks | JSE ETF Analyzer',
+        'sens': 'SENS Market Announcements & Alerts | JSE ETF Analyzer',
+        'sens-feed': 'SENS Market Announcements & Alerts | JSE ETF Analyzer',
+        'institutional': 'Institutional Workspaces & API | JSE ETF Analyzer',
+        'workspace': 'Institutional Workspaces & API | JSE ETF Analyzer',
+        'pricing': 'Plans & Pricing | JSE ETF Portfolio Intelligence',
+        'plans': 'Plans & Pricing | JSE ETF Portfolio Intelligence',
+        'help': 'Help & Learn Center | JSE ETF Analyzer'
+    };
+    if (tabTitles[cleanTab] && typeof document !== "undefined") {
+        document.title = tabTitles[cleanTab];
+    }
+
+    // 5. Synchronize top page entitlement banner with active tool
+    if (typeof window !== "undefined" && window.checkPageEntitlement) {
+        window.checkPageEntitlement(cleanTab);
     }
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -3432,8 +3474,19 @@ function setupNavigationRouter() {
             const targetTab = tabLink.dataset.tab;
             const targetHref = tabLink.getAttribute("href") || (TAB_PAGE_MAP[targetTab] || "dashboard.html");
 
-            // If navigating to dashboard and command-centre-panel is missing on this page, do full page navigation
-            if ((targetTab === 'dashboard' || targetTab === 'command-centre' || targetTab === 'command') && !document.getElementById('command-centre-panel')) {
+            // Safety check: if the target panel doesn't exist on this page, do full page navigation
+            const panelCheckMap = {
+                'dashboard': 'command-centre-panel',
+                'command-centre': 'command-centre-panel',
+                'command': 'command-centre-panel',
+                'pricing': 'pricing-panel',
+                'plans': 'pricing-panel',
+                'help': 'help-panel',
+                'institutional': 'institutional-panel',
+                'workspace': 'institutional-panel'
+            };
+            const expectedPanelId = panelCheckMap[targetTab];
+            if (expectedPanelId && !document.getElementById(expectedPanelId)) {
                 window.location.href = targetHref;
                 return;
             }

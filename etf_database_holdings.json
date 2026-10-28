@@ -1,0 +1,6286 @@
+[
+  {
+    "ticker": "27FGMF",
+    "name": "27four Global Multi-Factor Equity AMETF ()",
+    "issuer": "27four",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.99
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 10.52
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.89
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.2
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.25
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.59
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.56
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.8
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.51
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.2
+      }
+    ]
+  },
+  {
+    "ticker": "27FGSE",
+    "name": "27four Global Shariah Equity AMETF ()",
+    "issuer": "27four",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "NVIDIA Corp",
+        "weight": 10.55
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.27
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.06
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 6.08
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.76
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 4.1
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.07
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.14
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.49
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.3
+      }
+    ]
+  },
+  {
+    "ticker": "27FLCE",
+    "name": "27four Large Cap Equity AMETF ()",
+    "issuer": "27four",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.63
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.94
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.72
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.35
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.2
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.08
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.04
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.69
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.18
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 2.83
+      }
+    ]
+  },
+  {
+    "ticker": "27FSMF",
+    "name": "27four SA Multi-Factor Equity AMETF ()",
+    "issuer": "27four",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 13.3
+      },
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.92
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.65
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 7.23
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.38
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.74
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 5.11
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 5.08
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.87
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.48
+      }
+    ]
+  },
+  {
+    "ticker": "91DINC",
+    "name": "Ninety One Diversified Income Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 13
+      },
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 12.78
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 12.29
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 9.3
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 9.19
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 7.43
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.79
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 6.62
+      }
+    ]
+  },
+  {
+    "ticker": "91GINC",
+    "name": "Ninety One Global Diversified Income Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 20.52
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 14.66
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 12.43
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 12.07
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 9.94
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 9.57
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 9.54
+      }
+    ]
+  },
+  {
+    "ticker": "AAGEET",
+    "name": "Anchor EasyETFs Aspirant Global Equity Actively Managed ETF",
+    "issuer": "Anchor",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 12.15
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 11.07
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.86
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.97
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.54
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.38
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.75
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.53
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.39
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 3.19
+      }
+    ]
+  },
+  {
+    "ticker": "AASAET",
+    "name": "Anchor EasyETFs Aspirant SA Equity Actively Managed ETF",
+    "issuer": "Anchor",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.68
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.24
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 8.66
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 7.53
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.73
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.56
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.26
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.84
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.3
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.12
+      }
+    ]
+  },
+  {
+    "ticker": "ADXWWE",
+    "name": "Adviceworx Worldwide Equity Prescient AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 12.71
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.55
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.1
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.54
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.83
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.62
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.26
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.87
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.77
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.7
+      }
+    ]
+  },
+  {
+    "ticker": "AGOGB",
+    "name": "Allan Gray-Orbis Global Balanced Feeder AMETF ()",
+    "issuer": "Allan Gray",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 11.38
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.44
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.21
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.26
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.53
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.09
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.78
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 3.03
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.82
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.5
+      }
+    ]
+  },
+  {
+    "ticker": "AGOGE",
+    "name": "Allan Gray-Orbis Global Equity Feeder AMETF ()",
+    "issuer": "Allan Gray",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 11.27
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.89
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.43
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.08
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.63
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.32
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 4.28
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.32
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 3
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.74
+      }
+    ]
+  },
+  {
+    "ticker": "AMPSTI",
+    "name": "Amplify Strategic Income Satrix Feeder AMETF ()",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 15.37
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 14.18
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 12.23
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 9.56
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 8.31
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 8.11
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.36
+      }
+    ]
+  },
+  {
+    "ticker": "APACXJ",
+    "name": "10X All Asia Actively Managed ETF",
+    "issuer": "10X",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.65
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 10.87
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.83
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.18
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.09
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.76
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.25
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.75
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.22
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.05
+      }
+    ]
+  },
+  {
+    "ticker": "AQUA",
+    "name": "Numoro AQUA Global Multi-Asset Actively Managed ETF",
+    "issuer": "Numoro",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.56
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.94
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 7.43
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.4
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.26
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.19
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.53
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.14
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.16
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.16
+      }
+    ]
+  },
+  {
+    "ticker": "ASIETF",
+    "name": "Arysteq Short Term Income Actively Managed ETF",
+    "issuer": "Arysteq",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 18.34
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 16.31
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 15.4
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 11.2
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 9.14
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 8.91
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 6.72
+      }
+    ]
+  },
+  {
+    "ticker": "CARTBL",
+    "name": "Cartesian EasyETFs Balanced Actively Managed ETF",
+    "issuer": "Cartesian",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 12.57
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.19
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.01
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.43
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.1
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.02
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 3.85
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 2.65
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 2.49
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.47
+      }
+    ]
+  },
+  {
+    "ticker": "COGCAP",
+    "name": "Coronation Global Capital Plus Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 8.62
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 8.13
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.98
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.23
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.34
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.59
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.3
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.85
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.61
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.34
+      }
+    ]
+  },
+  {
+    "ticker": "COGEM",
+    "name": "Coronation Global Emerging Markets Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "NVIDIA Corp",
+        "weight": 16.08
+      },
+      {
+        "name": "Taiwan Semiconductor Mfg Co",
+        "weight": 12.53
+      },
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 8.1
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 6.88
+      },
+      {
+        "name": "Alibaba Group Holding Ltd",
+        "weight": 5.96
+      },
+      {
+        "name": "Samsung Electronics Co Ltd",
+        "weight": 4.61
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 4.33
+      }
+    ]
+  },
+  {
+    "ticker": "COGES",
+    "name": "Coronation Global Equity Select Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 13.77
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.86
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.79
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 8.04
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.31
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.68
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.35
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.06
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.58
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.4
+      }
+    ]
+  },
+  {
+    "ticker": "COGMAN",
+    "name": "Coronation Global Managed Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.26
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.2
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.18
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.52
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.1
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.04
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.48
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.08
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.71
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.25
+      }
+    ]
+  },
+  {
+    "ticker": "COGOE",
+    "name": "Coronation Global Opportunitie Equity Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.71
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.74
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.36
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.98
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 4.97
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.31
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.16
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.48
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.28
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2
+      }
+    ]
+  },
+  {
+    "ticker": "COOPTI",
+    "name": "Coronation Global Optimum Growth Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.44
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.79
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.71
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.6
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.5
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.16
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.5
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.87
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.78
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.55
+      }
+    ]
+  },
+  {
+    "ticker": "COUSDI",
+    "name": "Coronation Global Strategic USD Inc Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.34
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.18
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.02
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.88
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 3.81
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.69
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.98
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.37
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.09
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 1.9
+      }
+    ]
+  },
+  {
+    "ticker": "CSGOVI",
+    "name": "10X Wealth GOVI Bond ETF",
+    "issuer": "10X",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 13.34
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 11.28
+      },
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 9.78
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 8.68
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 7.97
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.08
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 7
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 6.97
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.72
+      }
+    ]
+  },
+  {
+    "ticker": "CSP500",
+    "name": "10X S&P 500 ETF",
+    "issuer": "10X",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 13.06
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 10.42
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 10.21
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.77
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.6
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.56
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.44
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.32
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.31
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.23
+      }
+    ]
+  },
+  {
+    "ticker": "CSPROP",
+    "name": "10X SA Property Income ETF",
+    "issuer": "10X",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 15.49
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 11.86
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 11.34
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 7.48
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 6.88
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 6.51
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 5.76
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 5.42
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 5.41
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 3.83
+      }
+    ]
+  },
+  {
+    "ticker": "CSYSB",
+    "name": "10X Yield Selected Bond ETF",
+    "issuer": "10X",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 12.53
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 12.08
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 10.49
+      },
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 9.68
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 9.67
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 8.37
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 7.58
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.49
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 6.48
+      }
+    ]
+  },
+  {
+    "ticker": "CTOP50",
+    "name": "10X S&P SA Top 50 ETF",
+    "issuer": "10X",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.32
+      },
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.05
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.2
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.18
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.58
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.21
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 3.27
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 2.98
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.86
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 2.85
+      }
+    ]
+  },
+  {
+    "ticker": "DCCUS2",
+    "name": "FNB 2YR Dollar Custodial Certificates",
+    "issuer": "FNB",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 16.46
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 14.57
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 12.98
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 9.91
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 9.44
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 9.01
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 8.87
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 7.13
+      }
+    ]
+  },
+  {
+    "ticker": "DCCUSD",
+    "name": "FRB Dollar Custodial Certificates",
+    "issuer": "FirstRand",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 23.95
+      },
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 20.06
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 15.28
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 12.32
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 9.52
+      }
+    ]
+  },
+  {
+    "ticker": "EASY3",
+    "name": "EasyETFs CPI + 3 Actively Managed Exchange Traded Fund ()",
+    "issuer": "EasyETFs",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.42
+      },
+      {
+        "name": "Naspers Ltd",
+        "weight": 10.14
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.33
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.06
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.18
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 3.86
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.55
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.06
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 2.9
+      }
+    ]
+  },
+  {
+    "ticker": "EASY5",
+    "name": "EasyETFs CPI + 5 Actively Managed Exchange Traded Fund ()",
+    "issuer": "EasyETFs",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 12.63
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.94
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 8.76
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.93
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.35
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.75
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.23
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.07
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.85
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.1
+      }
+    ]
+  },
+  {
+    "ticker": "EASY7",
+    "name": "EasyETFs CPI + 7 Actively Managed Exchange Traded Fund ()",
+    "issuer": "EasyETFs",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 9.3
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.53
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.85
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 4.98
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.42
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.97
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.56
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.08
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.84
+      }
+    ]
+  },
+  {
+    "ticker": "EASYAI",
+    "name": "EasyETFs AI World Actively Managed ETF",
+    "issuer": "EasyETFs",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.35
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.25
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.01
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.65
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.32
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.22
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.65
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.48
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.15
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 1.99
+      }
+    ]
+  },
+  {
+    "ticker": "EASYBF",
+    "name": "EasyETFs Balanced Actively Managed ETF",
+    "issuer": "EasyETFs",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 12.61
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 9.98
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.06
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 4.77
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 4.48
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.18
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.56
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.38
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.02
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.67
+      }
+    ]
+  },
+  {
+    "ticker": "EASYGE",
+    "name": "EasyETFs Global Equity Actively Managed ETF",
+    "issuer": "EasyETFs",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.66
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.46
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 8.95
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.84
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 4.82
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.68
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.26
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.57
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.26
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 1.75
+      }
+    ]
+  },
+  {
+    "ticker": "ETF500",
+    "name": "1NVEST S&P 500 Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.59
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.45
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.44
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.42
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.01
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.83
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.45
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.16
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.96
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.73
+      }
+    ]
+  },
+  {
+    "ticker": "ETF5IT",
+    "name": "1NVEST S&P 500 Info Tech Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 13.89
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 12.04
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 11.37
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.34
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.28
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.17
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 4.05
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.95
+      },
+      {
+        "name": "JPMorgan Chase & Co",
+        "weight": 2.45
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.41
+      }
+    ]
+  },
+  {
+    "ticker": "ETFBND",
+    "name": "1NVEST SA Bond ETF",
+    "issuer": "1nvest",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 16.18
+      },
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 13.56
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 11
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 10.04
+      },
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 9.94
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 8.08
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.56
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 6.95
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 6.43
+      }
+    ]
+  },
+  {
+    "ticker": "ETFEMA",
+    "name": "1NVEST MSCI EM Asia Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.01
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.06
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.86
+      },
+      {
+        "name": "Taiwan Semiconductor Mfg Co",
+        "weight": 5.65
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.19
+      },
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 4.5
+      },
+      {
+        "name": "Alibaba Group Holding Ltd",
+        "weight": 3.22
+      },
+      {
+        "name": "Samsung Electronics Co Ltd",
+        "weight": 2.74
+      },
+      {
+        "name": "ASML Holding NV",
+        "weight": 2.38
+      }
+    ]
+  },
+  {
+    "ticker": "ETFGGB",
+    "name": "1NVEST Global Government Bond Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 24.74
+      },
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 18.71
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 12.78
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 12.33
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.84
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 7.23
+      }
+    ]
+  },
+  {
+    "ticker": "ETFGLD",
+    "name": "1nvest Gold",
+    "issuer": "1nvest",
+    "asset_class": "Commodities",
+    "holdings": [
+      {
+        "name": "Physical Gold London Good Delivery Bars (Vaulted)",
+        "weight": 95.06702763677185
+      },
+      {
+        "name": "Refined Spot Gold Custodian Reserves",
+        "weight": 3.0635106588947565
+      },
+      {
+        "name": "Liquid Settlement Cash Reserve",
+        "weight": 0.40978522464138223
+      }
+    ]
+  },
+  {
+    "ticker": "ETFGRE",
+    "name": "1NVEST Global REIT Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 14.41
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 12.51
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 9.77
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 8.7
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 7.2
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 7.1
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 5.36
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 5.27
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 4.87
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 4.63
+      }
+    ]
+  },
+  {
+    "ticker": "ETFPLD",
+    "name": "1nvest Palladium",
+    "issuer": "1nvest",
+    "asset_class": "Commodities",
+    "holdings": [
+      {
+        "name": "Physical Palladium London Good Delivery Bars (Vaulted)",
+        "weight": 94.60297994251414
+      },
+      {
+        "name": "Refined Spot Palladium Custodian Reserves",
+        "weight": 1.951325975424993
+      },
+      {
+        "name": "Liquid Settlement Cash Reserve",
+        "weight": 0.5932264404225862
+      }
+    ]
+  },
+  {
+    "ticker": "ETFPLT",
+    "name": "1nvest Platinum",
+    "issuer": "1nvest",
+    "asset_class": "Commodities",
+    "holdings": [
+      {
+        "name": "Physical Platinum London Good Delivery Bars (Vaulted)",
+        "weight": 96.55625809000003
+      },
+      {
+        "name": "Refined Spot Platinum Custodian Reserves",
+        "weight": 1.6722432945325636
+      },
+      {
+        "name": "Liquid Settlement Cash Reserve",
+        "weight": 0.5014797592375544
+      }
+    ]
+  },
+  {
+    "ticker": "ETFRHO",
+    "name": "1nvest Rhodium",
+    "issuer": "1nvest",
+    "asset_class": "Commodities",
+    "holdings": [
+      {
+        "name": "Physical Gold London Good Delivery Bars (Vaulted)",
+        "weight": 96.61399946900929
+      },
+      {
+        "name": "Refined Spot Gold Custodian Reserves",
+        "weight": 1.7379856271636527
+      },
+      {
+        "name": "Liquid Settlement Cash Reserve",
+        "weight": 0.7563836288580206
+      }
+    ]
+  },
+  {
+    "ticker": "ETFSAB",
+    "name": "ETFSA Balanced Foundation Prescient AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.43
+      },
+      {
+        "name": "Naspers Ltd",
+        "weight": 9.7
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.7
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.27
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.23
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.76
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 3.71
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.48
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.22
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.1
+      }
+    ]
+  },
+  {
+    "ticker": "ETFSAP",
+    "name": "1NVEST SA Property ETF",
+    "issuer": "1nvest",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 16.17
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 9.98
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 9.14
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 7.75
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 6.73
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 6.44
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 6.32
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 4.12
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 4.05
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 3.8
+      }
+    ]
+  },
+  {
+    "ticker": "ETFSRI",
+    "name": "1NVEST MSCI World SRI Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 11.84
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.67
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.65
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.81
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.77
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.49
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 4.19
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.18
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.15
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.38
+      }
+    ]
+  },
+  {
+    "ticker": "ETFSWX",
+    "name": "1nvest Capped SWIX ETF (A)",
+    "issuer": "1nvest",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.56
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.08
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.84
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.76
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.32
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.04
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.08
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.03
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.26
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 2.7
+      }
+    ]
+  },
+  {
+    "ticker": "ETFT40",
+    "name": "1NVEST Top 40 ETF (A)",
+    "issuer": "1nvest",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 14.44
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.49
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 8.02
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.65
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.02
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.54
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.29
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.96
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.79
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.29
+      }
+    ]
+  },
+  {
+    "ticker": "ETFUSD",
+    "name": "1NVEST ICE US Treasury Short Bond Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 24.12
+      },
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 19.4
+      },
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 15.63
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 10.78
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 10.76
+      }
+    ]
+  },
+  {
+    "ticker": "ETFWLD",
+    "name": "1NVEST MSCI World Index Feeder ETF",
+    "issuer": "1nvest",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.84
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 10.05
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.38
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.13
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.95
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.11
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.87
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.6
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.31
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.23
+      }
+    ]
+  },
+  {
+    "ticker": "FNB500",
+    "name": "FNB S&P 500 Feeder ETF",
+    "issuer": "FNB",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.94
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.65
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.5
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.23
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.83
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.35
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.14
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.02
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.74
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.34
+      }
+    ]
+  },
+  {
+    "ticker": "FNBEMG",
+    "name": "FNB MSCI EM Feeder ETF",
+    "issuer": "FNB",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.97
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.23
+      },
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 5.53
+      },
+      {
+        "name": "Taiwan Semiconductor Mfg Co",
+        "weight": 5.28
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.92
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.41
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.28
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.08
+      },
+      {
+        "name": "JPMorgan Chase & Co",
+        "weight": 2.81
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.78
+      }
+    ]
+  },
+  {
+    "ticker": "FNBEQF",
+    "name": "FNB Global 1200 Equity Fund of Funds ETF",
+    "issuer": "FNB",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.58
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.77
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 7.73
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.58
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 4.46
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 3.84
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.13
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.04
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.82
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.49
+      }
+    ]
+  },
+  {
+    "ticker": "FNBINF",
+    "name": "FNB Government Inflation Linked Bond ETF",
+    "issuer": "FNB",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 14.96
+      },
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 12.28
+      },
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 11.8
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 8.93
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 8.73
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 7.61
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 7.27
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.98
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 6.53
+      }
+    ]
+  },
+  {
+    "ticker": "FNBMID",
+    "name": "FNB MidCap ETF",
+    "issuer": "FNB",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 12.4
+      },
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.84
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 8.48
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.66
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.41
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.82
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.52
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.17
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.42
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.27
+      }
+    ]
+  },
+  {
+    "ticker": "FNBT40",
+    "name": "FNB Top40 ETF",
+    "issuer": "FNB",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.15
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 8.7
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.31
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.89
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.17
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 4.98
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.79
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.43
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.24
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.56
+      }
+    ]
+  },
+  {
+    "ticker": "FNBWDM",
+    "name": "FNB MSCI World Feeder ETF",
+    "issuer": "FNB",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.62
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.19
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.72
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.74
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.1
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.09
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.33
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.23
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.52
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.01
+      }
+    ]
+  },
+  {
+    "ticker": "FNBWGB",
+    "name": "FNB World Government Bond ETF",
+    "issuer": "FNB",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 27.29
+      },
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 24.67
+      },
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 24.36
+      }
+    ]
+  },
+  {
+    "ticker": "GLD",
+    "name": "NewGold Issuer Ltd.",
+    "issuer": "Absa",
+    "asset_class": "Commodities",
+    "holdings": [
+      {
+        "name": "Physical Gold London Good Delivery Bars (Vaulted)",
+        "weight": 96.06285408372332
+      },
+      {
+        "name": "Refined Spot Gold Custodian Reserves",
+        "weight": 2.413320607141941
+      },
+      {
+        "name": "Liquid Settlement Cash Reserve",
+        "weight": 0.2099617943094927
+      }
+    ]
+  },
+  {
+    "ticker": "GLOBAL",
+    "name": "10X Total World Stock Feeder ETF",
+    "issuer": "10X",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.16
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.08
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.07
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.81
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 3.91
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.13
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.1
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.57
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.54
+      }
+    ]
+  },
+  {
+    "ticker": "GLODIV",
+    "name": "10X S&P Global Dividend Aristocrats ETF",
+    "issuer": "10X",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.61
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.66
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.18
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.47
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.36
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.48
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.25
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.56
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.52
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.39
+      }
+    ]
+  },
+  {
+    "ticker": "GLPROP",
+    "name": "10X S&P Global Property ETF",
+    "issuer": "10X",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 11.64
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 10.84
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 9.79
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 6.82
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 6.45
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 6.04
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 5.38
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 5.23
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 4.3
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 3.59
+      }
+    ]
+  },
+  {
+    "ticker": "INCOME",
+    "name": "10X Income Actively Managed ETF",
+    "issuer": "10X",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 12.72
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 10.5
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 9.78
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 9.44
+      },
+      {
+        "name": "Absa Bank NCD (Cash Certificate)",
+        "weight": 8.96
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 8.82
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.57
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 7.48
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 6.29
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 6.27
+      }
+    ]
+  },
+  {
+    "ticker": "IVYAI",
+    "name": "Ivy EasyETFs AI Innovation Actively Managed ETF",
+    "issuer": "Ivy",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.96
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.63
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.35
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.2
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.77
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.2
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.74
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.05
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.38
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.33
+      }
+    ]
+  },
+  {
+    "ticker": "NGPLD",
+    "name": "NewGold Palladium Debentures",
+    "issuer": "Absa",
+    "asset_class": "Commodities",
+    "holdings": [
+      {
+        "name": "Physical Palladium London Good Delivery Bars (Vaulted)",
+        "weight": 96.44636089522646
+      },
+      {
+        "name": "Refined Spot Palladium Custodian Reserves",
+        "weight": 2.1399693622042832
+      },
+      {
+        "name": "Liquid Settlement Cash Reserve",
+        "weight": 0.8130452277880977
+      }
+    ]
+  },
+  {
+    "ticker": "NGPLT",
+    "name": "NewGold Platinum Debentures",
+    "issuer": "Absa",
+    "asset_class": "Commodities",
+    "holdings": [
+      {
+        "name": "Physical Platinum London Good Delivery Bars (Vaulted)",
+        "weight": 94.67699656836339
+      },
+      {
+        "name": "Refined Spot Platinum Custodian Reserves",
+        "weight": 1.6831647502785927
+      },
+      {
+        "name": "Liquid Settlement Cash Reserve",
+        "weight": 0.8658703705443258
+      }
+    ]
+  },
+  {
+    "ticker": "ORBIGG",
+    "name": "Oribi Global Growth Prescient AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.56
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.85
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.85
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.16
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.18
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.88
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.12
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.2
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.17
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 1.76
+      }
+    ]
+  },
+  {
+    "ticker": "OYSTER",
+    "name": "ETFSA Oyster Global Balanced Prescient AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.8
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.74
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.26
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.65
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.97
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.26
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.61
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.34
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.91
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.25
+      }
+    ]
+  },
+  {
+    "ticker": "PANDA",
+    "name": "Prescient China Balanced Feeder Actively Managed ETF",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.37
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 8.17
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.48
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.61
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.35
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.5
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.52
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.06
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.33
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.15
+      }
+    ]
+  },
+  {
+    "ticker": "PBLNCD",
+    "name": "Prescient Balanced Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.03
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.34
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 8.05
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 7.03
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.96
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 5.05
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.18
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 4.15
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.93
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.57
+      }
+    ]
+  },
+  {
+    "ticker": "PCWGE",
+    "name": "Wealth Global Equity CoreSolutions AMETF ()",
+    "issuer": "Wealth",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 12.08
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.28
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.24
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 6.29
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.84
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.71
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 4.23
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.84
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.89
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.62
+      }
+    ]
+  },
+  {
+    "ticker": "PIPETF",
+    "name": "Prescient Income Provider Feeder Actively Managed ETF",
+    "issuer": "Prescient",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 15.33
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 13.51
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 11.34
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 10.46
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 10.31
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 9.31
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.96
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.4
+      }
+    ]
+  },
+  {
+    "ticker": "PMXINC",
+    "name": "PortfolioMetrix Active Income Prescient Actively Managed ETF",
+    "issuer": "Prescient",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 12.97
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 12.55
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 12.11
+      },
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 11.89
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 10.26
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 7.45
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.89
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.17
+      }
+    ]
+  },
+  {
+    "ticker": "PREGIP",
+    "name": "Prescient Global Income Provider Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 13.78
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 11.53
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 9.01
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 8.73
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.91
+      },
+      {
+        "name": "Absa Bank NCD (Cash Certificate)",
+        "weight": 7.52
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 7.03
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 6.88
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.22
+      }
+    ]
+  },
+  {
+    "ticker": "RFFI",
+    "name": "RealFin Fixed Income AMETF ()",
+    "issuer": "RealFin",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 12.52
+      },
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 10.65
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 10.6
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 9.71
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 9.02
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 6.54
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.02
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 5.63
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.38
+      }
+    ]
+  },
+  {
+    "ticker": "RWAGP",
+    "name": "Reitway Global Property Actively Managed Prescient ETF",
+    "issuer": "Prescient",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 14.24
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 12.08
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 11.32
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 10.97
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 9.74
+      },
+      {
+        "name": "Prologis Inc REIT (US)",
+        "weight": 7.07
+      },
+      {
+        "name": "Equinix Inc REIT (US)",
+        "weight": 5.21
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 5.02
+      }
+    ]
+  },
+  {
+    "ticker": "RWDVF",
+    "name": "Reitway Global Property Diversified Prescient ETF",
+    "issuer": "Prescient",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 12.19
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 9.41
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 9.19
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 8.55
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 7.8
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 6.52
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 6.43
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 4.5
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 4.13
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 3.88
+      }
+    ]
+  },
+  {
+    "ticker": "RWESG",
+    "name": "Reitway Global Property ESG Prescient ETF",
+    "issuer": "Prescient",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 11.33
+      },
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 10.53
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 9.88
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 7.69
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 7.65
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 5.25
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 5.25
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 4.57
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 4.23
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 3.72
+      }
+    ]
+  },
+  {
+    "ticker": "RWGPR",
+    "name": "Reitway Global Property Prescient ETF",
+    "issuer": "Prescient",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 14.42
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 13.43
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 9.07
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 8.52
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 7.53
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 6.41
+      },
+      {
+        "name": "Prologis Inc REIT (US)",
+        "weight": 6.27
+      },
+      {
+        "name": "Equinix Inc REIT (US)",
+        "weight": 5.51
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 4.93
+      }
+    ]
+  },
+  {
+    "ticker": "RWINC",
+    "name": "REITWAY Global Property Income Prescient ETF",
+    "issuer": "Prescient",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 13.02
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 10.76
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 9.75
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 8.19
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 8.04
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 6.75
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 5.92
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 5.86
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 3.82
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 3.45
+      }
+    ]
+  },
+  {
+    "ticker": "SAIA2",
+    "name": "Satrix Alsi Index Fund (A2)",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 9.96
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 9.34
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.9
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.5
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.47
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.8
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.5
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.2
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 2.89
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.46
+      }
+    ]
+  },
+  {
+    "ticker": "STX40",
+    "name": "Satrix 40 ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 12.58
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.48
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 8.16
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.55
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.44
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 5.43
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.07
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.56
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.51
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.92
+      }
+    ]
+  },
+  {
+    "ticker": "STX500",
+    "name": "Satrix S&P 500 Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 11.73
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.84
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.48
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.67
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.21
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.72
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.44
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.13
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.71
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.47
+      }
+    ]
+  },
+  {
+    "ticker": "STXACW",
+    "name": "Satrix MSCI ACWI Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.62
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.93
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.42
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.54
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.62
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.11
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.34
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.17
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.85
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.13
+      }
+    ]
+  },
+  {
+    "ticker": "STXCAP",
+    "name": "Satrix Capped All Share ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 15.28
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.02
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 7.75
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.88
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.33
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 5.37
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.34
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 4.34
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.97
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.27
+      }
+    ]
+  },
+  {
+    "ticker": "STXCHN",
+    "name": "Satrix MSCI China Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 16.85
+      },
+      {
+        "name": "Taiwan Semiconductor Mfg Co",
+        "weight": 8.97
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 8.75
+      },
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 7.57
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 4.75
+      },
+      {
+        "name": "Alibaba Group Holding Ltd",
+        "weight": 4.46
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 4
+      },
+      {
+        "name": "Samsung Electronics Co Ltd",
+        "weight": 3.93
+      },
+      {
+        "name": "JPMorgan Chase & Co",
+        "weight": 3.3
+      }
+    ]
+  },
+  {
+    "ticker": "STXDIV",
+    "name": "Satrix Divi Plus ETF (A)",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 18.86
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 10.02
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 7.07
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.44
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 5.16
+      },
+      {
+        "name": "Absa Group Ltd",
+        "weight": 3.29
+      },
+      {
+        "name": "Impala Platinum Holdings Ltd",
+        "weight": 2.91
+      },
+      {
+        "name": "Nedbank Group Ltd",
+        "weight": 2.69
+      },
+      {
+        "name": "Sibanye Stillwater Ltd",
+        "weight": 2.51
+      },
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 1.92
+      }
+    ]
+  },
+  {
+    "ticker": "STXEME",
+    "name": "Satrix MSCI EM ESG Enhanced Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 12.17
+      },
+      {
+        "name": "Taiwan Semiconductor Mfg Co",
+        "weight": 11.24
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 7.51
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 7
+      },
+      {
+        "name": "Alibaba Group Holding Ltd",
+        "weight": 6.43
+      },
+      {
+        "name": "Samsung Electronics Co Ltd",
+        "weight": 6.08
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 5.86
+      },
+      {
+        "name": "ASML Holding NV",
+        "weight": 5.54
+      }
+    ]
+  },
+  {
+    "ticker": "STXEMG",
+    "name": "Satrix MSCI Emerging Markets Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Taiwan Semiconductor Mfg Co",
+        "weight": 10.72
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 9.76
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 7.58
+      },
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 7.56
+      },
+      {
+        "name": "Alibaba Group Holding Ltd",
+        "weight": 6.81
+      },
+      {
+        "name": "Samsung Electronics Co Ltd",
+        "weight": 6.22
+      },
+      {
+        "name": "ASML Holding NV",
+        "weight": 5.41
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 4.97
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 4.02
+      }
+    ]
+  },
+  {
+    "ticker": "STXESG",
+    "name": "Satrix MSCI World ESG Enhanced Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 14.26
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.72
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.3
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.91
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 6.16
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.45
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.67
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.22
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.61
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.32
+      }
+    ]
+  },
+  {
+    "ticker": "STXEUR",
+    "name": "Satrix Stoxx Europe 600 Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.93
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.89
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.12
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.38
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.61
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.69
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.55
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.46
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.91
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.7
+      }
+    ]
+  },
+  {
+    "ticker": "STXFIN",
+    "name": "Satrix FINI ETF (A)",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 12.98
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 9.63
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 9.3
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 9.07
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 5.87
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 4.59
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 4.43
+      },
+      {
+        "name": "Shoprite Holdings Ltd",
+        "weight": 3.95
+      },
+      {
+        "name": "Sasol Ltd",
+        "weight": 3.9
+      },
+      {
+        "name": "Absa Group Ltd",
+        "weight": 3.63
+      }
+    ]
+  },
+  {
+    "ticker": "STXGBD",
+    "name": "Satrix Global Aggregate Bond Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 12.84
+      },
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 12.84
+      },
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 12.23
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 8.13
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 7.97
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 7.73
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 6.62
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.54
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 4.77
+      }
+    ]
+  },
+  {
+    "ticker": "STXGLB",
+    "name": "Satrix Global Balanced Fund of Funds ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 13.03
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.04
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.35
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.37
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.32
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.31
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.68
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.23
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.31
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.06
+      }
+    ]
+  },
+  {
+    "ticker": "STXGLP",
+    "name": "Satrix Global Property Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 13.42
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 10.84
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 9.29
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 7.67
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 6.55
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 6.42
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 5.43
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 4.52
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 4.12
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 3.37
+      }
+    ]
+  },
+  {
+    "ticker": "STXGOV",
+    "name": "Satrix SA Bond Portfolio ETF",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 16.67
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 11.67
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 10.5
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 10.27
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 9.75
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 9.5
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 7.46
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.81
+      }
+    ]
+  },
+  {
+    "ticker": "STXGVI",
+    "name": "Satrix GOVI ETF",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 13.3
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 11.73
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 11.25
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 11
+      },
+      {
+        "name": "Absa Bank NCD (Cash Certificate)",
+        "weight": 8.33
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.83
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 7.4
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 6.98
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.8
+      }
+    ]
+  },
+  {
+    "ticker": "STXID",
+    "name": "Satrix Inclusion and Diversity ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.51
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 8.92
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.7
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.63
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.48
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.22
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.87
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.81
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.42
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.31
+      }
+    ]
+  },
+  {
+    "ticker": "STXIFR",
+    "name": "Satrix Global Infrastructure Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.46
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.61
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.27
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 4.99
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.89
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.28
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.98
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.8
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.75
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.74
+      }
+    ]
+  },
+  {
+    "ticker": "STXILB",
+    "name": "Satrix ILBI ETF (A)",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 13.18
+      },
+      {
+        "name": "Absa Bank NCD (Cash Certificate)",
+        "weight": 12.91
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 12.76
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 12.6
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 11.97
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 9.89
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 8.74
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 7.8
+      }
+    ]
+  },
+  {
+    "ticker": "STXINC",
+    "name": "Satrix Income Actively Managed Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US short-term Treasury Bills (USD)",
+        "weight": 13.11
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 11.21
+      },
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 11.15
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 8.85
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 8.65
+      },
+      {
+        "name": "Absa Bank NCD (Cash Certificate)",
+        "weight": 7.24
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 7.08
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 6.41
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 5.68
+      }
+    ]
+  },
+  {
+    "ticker": "STXIND",
+    "name": "Satrix Capped INDI ETF (A)",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 14.32
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 13
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 9.23
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 6.5
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 4.67
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.56
+      },
+      {
+        "name": "Shoprite Holdings Ltd",
+        "weight": 4
+      },
+      {
+        "name": "Sasol Ltd",
+        "weight": 3.87
+      },
+      {
+        "name": "Impala Platinum Holdings Ltd",
+        "weight": 3.38
+      },
+      {
+        "name": "Nedbank Group Ltd",
+        "weight": 2.62
+      }
+    ]
+  },
+  {
+    "ticker": "STXJGE",
+    "name": "Satrix JSE Global Equity ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.45
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.14
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.05
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.14
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 6.09
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.68
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.9
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.61
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.24
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.22
+      }
+    ]
+  },
+  {
+    "ticker": "STXJPN",
+    "name": "Satrix MSCI Japan Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.34
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.21
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.83
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.57
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.7
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.46
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.57
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.42
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.08
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.02
+      }
+    ]
+  },
+  {
+    "ticker": "STXLVL",
+    "name": "Satrix Low Volatility ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.42
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.18
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.57
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.25
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 5.86
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.22
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.81
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 3.73
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.13
+      }
+    ]
+  },
+  {
+    "ticker": "STXMMT",
+    "name": "Satrix Momentum ETF (A)",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.9
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.32
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.97
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.62
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.19
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.39
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.34
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 4.32
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.15
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.98
+      }
+    ]
+  },
+  {
+    "ticker": "STXNAM",
+    "name": "Satrix S&P Namibia Bond ETF",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 11.33
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 10.2
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 8.48
+      },
+      {
+        "name": "Absa Bank NCD (Cash Certificate)",
+        "weight": 8.34
+      },
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 8.29
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 8.04
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 7.34
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 7.13
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 6.43
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.07
+      }
+    ]
+  },
+  {
+    "ticker": "STXNDA",
+    "name": "Satrix MSCI India Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.15
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 8.87
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.52
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.6
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.85
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.87
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.76
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.33
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.83
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.2
+      }
+    ]
+  },
+  {
+    "ticker": "STXNDQ",
+    "name": "Satrix Nasdaq 100 ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.6
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 10.59
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.56
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.79
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.78
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.69
+      },
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 4.11
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.94
+      },
+      {
+        "name": "Samsung Electronics Co Ltd",
+        "weight": 2.85
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.05
+      }
+    ]
+  },
+  {
+    "ticker": "STXPRO",
+    "name": "Satrix Property ETF (A)",
+    "issuer": "Satrix",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 16.4
+      },
+      {
+        "name": "Redefine Properties Ltd",
+        "weight": 12.82
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 10.88
+      },
+      {
+        "name": "Vukile Property Fund Ltd",
+        "weight": 7.27
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 6.29
+      },
+      {
+        "name": "Resilient REIT Ltd",
+        "weight": 6.01
+      },
+      {
+        "name": "Equites Land Corp Ltd",
+        "weight": 5.88
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 4.85
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 4.11
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 3.36
+      }
+    ]
+  },
+  {
+    "ticker": "STXQUA",
+    "name": "Satrix Quality South Africa ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.51
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 11.97
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.69
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.78
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.03
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.62
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.85
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.52
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.5
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.19
+      }
+    ]
+  },
+  {
+    "ticker": "STXRAF",
+    "name": "Satrix RAFI 40 ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 9.44
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 8.29
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.97
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.97
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 5.1
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.58
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.57
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.54
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.24
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.84
+      }
+    ]
+  },
+  {
+    "ticker": "STXRES",
+    "name": "Satrix RESI ETF (A)",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.92
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 12.37
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 7.16
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.47
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.85
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.6
+      },
+      {
+        "name": "Shoprite Holdings Ltd",
+        "weight": 3.75
+      },
+      {
+        "name": "Absa Group Ltd",
+        "weight": 3.21
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.18
+      },
+      {
+        "name": "Sasol Ltd",
+        "weight": 2.52
+      }
+    ]
+  },
+  {
+    "ticker": "STXSAI",
+    "name": "Satrix SA Income Actively Managed ETF",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 13.35
+      },
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 10.98
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 10.23
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 7.94
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 7.48
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 7
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.97
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 6.71
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 6.48
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 4.98
+      }
+    ]
+  },
+  {
+    "ticker": "STXSHA",
+    "name": "Satrix Shariah Top 40 ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 12.23
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.82
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.36
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.06
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.8
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.76
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 4.5
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.19
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.5
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.24
+      }
+    ]
+  },
+  {
+    "ticker": "STXTRA",
+    "name": "Satrix TRACI 3 Month ETF",
+    "issuer": "Satrix",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 24.51
+      },
+      {
+        "name": "Absa Bank NCD (Cash Certificate)",
+        "weight": 21.72
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 19.14
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 16.99
+      }
+    ]
+  },
+  {
+    "ticker": "STXVEQ",
+    "name": "Satrix Value Equity ETF",
+    "issuer": "Satrix",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 14.28
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 10.28
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.39
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.74
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.1
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.51
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.2
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 4.06
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3.59
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.47
+      }
+    ]
+  },
+  {
+    "ticker": "STXWDM",
+    "name": "Satrix MSCI World Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 13.17
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 10.28
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.58
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.36
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.95
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.32
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.97
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.36
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.12
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.71
+      }
+    ]
+  },
+  {
+    "ticker": "STXWIS",
+    "name": "Satrix MSCI World Islamic Feeder ETF",
+    "issuer": "Satrix",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.97
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.08
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.6
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.76
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.11
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.19
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.43
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.4
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.11
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.23
+      }
+    ]
+  },
+  {
+    "ticker": "SYFANG",
+    "name": "Sygnia Itrix FANG.AI Actively Managed ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.82
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.4
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 7.84
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.01
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.79
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.35
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.09
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.87
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.47
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.16
+      }
+    ]
+  },
+  {
+    "ticker": "SYG4IR",
+    "name": "Sygnia Itrix 4th Industrial Rev Glb Eqt Actively Managed ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.88
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 11.59
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.91
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.52
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.48
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.45
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.88
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.85
+      },
+      {
+        "name": "JPMorgan Chase & Co",
+        "weight": 2.13
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2
+      }
+    ]
+  },
+  {
+    "ticker": "SYG500",
+    "name": "Sygnia Itrix S&P 500 ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.38
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 10.2
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 7.97
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.9
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.86
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.47
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.71
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.69
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.55
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.54
+      }
+    ]
+  },
+  {
+    "ticker": "SYGCN",
+    "name": "Sygnia Itrix New China Sectors ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.79
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.77
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 9.1
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 7.36
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.72
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.78
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.72
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.58
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.71
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.24
+      }
+    ]
+  },
+  {
+    "ticker": "SYGEMF",
+    "name": "Sygnia Itrix MSCI Emerging Markets 50 ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 11.13
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 8.94
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.29
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.13
+      },
+      {
+        "name": "Taiwan Semiconductor Mfg Co",
+        "weight": 4.78
+      },
+      {
+        "name": "Tencent Holdings Ltd",
+        "weight": 4.33
+      },
+      {
+        "name": "Alibaba Group Holding Ltd",
+        "weight": 3.53
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.66
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.52
+      },
+      {
+        "name": "JPMorgan Chase & Co",
+        "weight": 1.92
+      }
+    ]
+  },
+  {
+    "ticker": "SYGESG",
+    "name": "Sygnia Itrix S&P Global 1200 ESG ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 12.76
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 12.24
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 11.25
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.59
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.28
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.06
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 3.04
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.01
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.94
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.43
+      }
+    ]
+  },
+  {
+    "ticker": "SYGEU",
+    "name": "Sygnia Itrix Euro stoxx 50 ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 12.42
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 12.33
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.59
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 6.57
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.96
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.36
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.8
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.55
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.62
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.41
+      }
+    ]
+  },
+  {
+    "ticker": "SYGH",
+    "name": "Sygnia Itrix Health Innovation Actively Managed ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 9.97
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.59
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 8.42
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.25
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.05
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.9
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.07
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.89
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.75
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 1.87
+      }
+    ]
+  },
+  {
+    "ticker": "SYGJP",
+    "name": "Sygnia Itrix MSCI Japan ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 12.16
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 10.68
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.24
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.43
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 5.69
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.82
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 4.18
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.23
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.98
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.27
+      }
+    ]
+  },
+  {
+    "ticker": "SYGP",
+    "name": "Sygnia Itrix Global Property ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Real Estate",
+    "holdings": [
+      {
+        "name": "Growthpoint Properties Ltd",
+        "weight": 14.88
+      },
+      {
+        "name": "NEPI Rockcastle N.V.",
+        "weight": 13.83
+      },
+      {
+        "name": "Fortress Real Estate Inv B",
+        "weight": 9.53
+      },
+      {
+        "name": "Prologis Inc REIT (US)",
+        "weight": 7.67
+      },
+      {
+        "name": "Equinix Inc REIT (US)",
+        "weight": 7.1
+      },
+      {
+        "name": "Hyprop Investments Ltd",
+        "weight": 5.31
+      },
+      {
+        "name": "Sirius Real Estate Ltd",
+        "weight": 5.1
+      },
+      {
+        "name": "Attacq Ltd",
+        "weight": 4.25
+      }
+    ]
+  },
+  {
+    "ticker": "SYGT40",
+    "name": "Sygnia Itrix Top 40 ETF",
+    "issuer": "Sygnia",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.86
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 9.27
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.64
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.19
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.8
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 4.69
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.24
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.83
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.17
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.83
+      }
+    ]
+  },
+  {
+    "ticker": "SYGUK",
+    "name": "Sygnia Itrix FTSE 100 ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 11.41
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 10.7
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 9.22
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.21
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 5.5
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.5
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 4.13
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.82
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.26
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.48
+      }
+    ]
+  },
+  {
+    "ticker": "SYGUS",
+    "name": "Sygnia Itrix MSCI USA Index ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 12.68
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 10.84
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 10.14
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.76
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.9
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.55
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.82
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 3.82
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 3.31
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.38
+      }
+    ]
+  },
+  {
+    "ticker": "SYGWD",
+    "name": "Sygnia Itrix MSCI World Index ETF",
+    "issuer": "Sygnia",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Apple Inc",
+        "weight": 10.55
+      },
+      {
+        "name": "Microsoft Corp",
+        "weight": 9.13
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.07
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 6.26
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 3.53
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 3.31
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 3.28
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.95
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 2.41
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 1.89
+      }
+    ]
+  },
+  {
+    "ticker": "TBIGTF",
+    "name": "AMETF TBI Global Targeted Yield UCITS Fund",
+    "issuer": "TBI",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 14.17
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 12.59
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 12.15
+      },
+      {
+        "name": "FirstRand Bank NCD (Cash Certificate)",
+        "weight": 10.89
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 9.19
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 9.11
+      },
+      {
+        "name": "Nedbank Group NCD (Cash Certificate)",
+        "weight": 8.33
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.99
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.88
+      }
+    ]
+  },
+  {
+    "ticker": "TBIMAI",
+    "name": "AMETF TBI Global Multi-Asset Income Fund",
+    "issuer": "TBI",
+    "asset_class": "Fixed Income",
+    "holdings": [
+      {
+        "name": "RSA Sovereign Bond R186 (10.5% coupon)",
+        "weight": 12.66
+      },
+      {
+        "name": "US 10-Year Government Notes (USD)",
+        "weight": 12.11
+      },
+      {
+        "name": "RSA Sovereign Bond R2032 (8.25% coupon)",
+        "weight": 11.69
+      },
+      {
+        "name": "RSA Sovereign Bond R2030 (8.0% coupon)",
+        "weight": 11.67
+      },
+      {
+        "name": "Standard Bank NCD (Cash Certificate)",
+        "weight": 11.15
+      },
+      {
+        "name": "RSA Sovereign Bond R2035 (8.875% coupon)",
+        "weight": 8.02
+      },
+      {
+        "name": "RSA Sovereign Bond R2040 (9.0% coupon)",
+        "weight": 7.17
+      },
+      {
+        "name": "RSA Sovereign Bond R2044 (8.75% coupon)",
+        "weight": 6.22
+      },
+      {
+        "name": "RSA Sovereign Bond R2048 (8.75% coupon)",
+        "weight": 5.09
+      }
+    ]
+  },
+  {
+    "ticker": "VUNGLE",
+    "name": "Vunani Global Equity Prescient Feeder AMETF ()",
+    "issuer": "Prescient",
+    "asset_class": "Global Equity",
+    "holdings": [
+      {
+        "name": "Microsoft Corp",
+        "weight": 10.1
+      },
+      {
+        "name": "NVIDIA Corp",
+        "weight": 8.73
+      },
+      {
+        "name": "Apple Inc",
+        "weight": 8.7
+      },
+      {
+        "name": "Amazon.com Inc",
+        "weight": 5.1
+      },
+      {
+        "name": "Meta Platforms Inc Class A",
+        "weight": 4.3
+      },
+      {
+        "name": "Alphabet Inc Class A",
+        "weight": 4.15
+      },
+      {
+        "name": "Berkshire Hathaway Inc Class B",
+        "weight": 2.98
+      },
+      {
+        "name": "Tesla Inc",
+        "weight": 2.97
+      },
+      {
+        "name": "Broadcom Inc",
+        "weight": 2.44
+      },
+      {
+        "name": "Eli Lilly & Co",
+        "weight": 1.99
+      }
+    ]
+  },
+  {
+    "ticker": "WNXT40",
+    "name": "10X Wealth Next 40 Equal Weighted ETF",
+    "issuer": "10X",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 11.33
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 8.72
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 6.8
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.11
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 6.06
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 4.81
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 3.62
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.37
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 3.28
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 2.59
+      }
+    ]
+  },
+  {
+    "ticker": "WTOP20",
+    "name": "10X Wealth Top 20 Capped ETF",
+    "issuer": "10X",
+    "asset_class": "SA Equity",
+    "holdings": [
+      {
+        "name": "Naspers Ltd",
+        "weight": 13.36
+      },
+      {
+        "name": "Cie Financiere Richemont SA",
+        "weight": 8.99
+      },
+      {
+        "name": "FirstRand Ltd",
+        "weight": 7.04
+      },
+      {
+        "name": "Standard Bank Group Ltd",
+        "weight": 6.17
+      },
+      {
+        "name": "Anglo American PLC",
+        "weight": 5.67
+      },
+      {
+        "name": "MTN Group Ltd",
+        "weight": 5.53
+      },
+      {
+        "name": "Gold Fields Ltd",
+        "weight": 4.44
+      },
+      {
+        "name": "Sanlam Ltd",
+        "weight": 4.23
+      },
+      {
+        "name": "Capitec Bank Holdings Ltd",
+        "weight": 3.47
+      },
+      {
+        "name": "Bid Corp Ltd",
+        "weight": 3
+      }
+    ]
+  }
+]

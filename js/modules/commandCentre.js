@@ -68,7 +68,7 @@ export function switchExecutiveTop10Report(mode) {
         }
         if (panelTurnover) panelTurnover.style.display = "none";
         if (panelPerf) panelPerf.style.display = "block";
-        if (hint) hint.textContent = "Showing historical performance returns across 1Y, 3Y, and 5Y horizons";
+        if (hint) hint.textContent = "Showing historical performance returns across YTD, 1Y, 3Y, and 5Y horizons";
         if (typeof window.renderTop10Report === "function") {
             window.renderTop10Report();
         }
@@ -227,14 +227,14 @@ export function renderCommandCentreView() {
                         <span style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">EXECUTIVE REPORTS:</span>
                         <div class="top10-view-mode-group" style="display: inline-flex; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 6px; padding: 2px;">
                             <button type="button" id="btn-top10-view-performance" class="active" onclick="window.switchExecutiveTop10Report && window.switchExecutiveTop10Report('performance')" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
-                                <i data-lucide="trophy" style="width: 13px; height: 13px;"></i> Top 10 Performance (1Y • 3Y • 5Y)
+                                <i data-lucide="trophy" style="width: 13px; height: 13px;"></i> Top 10 Performance (YTD • 1Y • 3Y • 5Y)
                             </button>
                             <button type="button" id="btn-top10-view-turnover" onclick="window.switchExecutiveTop10Report && window.switchExecutiveTop10Report('turnover')" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
                                 <i data-lucide="flame" style="width: 13px; height: 13px;"></i> Top 10 by Value Traded (Monthly Flows)
                             </button>
                         </div>
                     </div>
-                    <span style="font-size: 10.5px; color: var(--text-secondary);"><span id="top10-view-mode-hint">Showing historical performance returns across 1Y, 3Y, and 5Y horizons</span></span>
+                    <span style="font-size: 10.5px; color: var(--text-secondary);"><span id="top10-view-mode-hint">Showing historical performance returns across YTD, 1Y, 3Y, and 5Y horizons</span></span>
                 </div>
 
                 <!-- Panel 1: Performance Report -->
@@ -965,22 +965,61 @@ export function selectCommandMarketIndex(indexId) {
     }
     window.activeCommandIndexId = activeCommandIndexId;
 
-    // 1. Update market overview grid in place so active card gets highlighted with ACTIVE GRAPH badge
+    // 1. Update market overview grid in Command Centre
     const gridContainer = document.getElementById("cmd-market-overview-container");
     if (gridContainer) {
         gridContainer.innerHTML = renderMarketOverviewGridHtml();
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
 
-    // 2. Update chart title and subtitle
-    updateCommandChartHeader();
+    // 2. Update market overview grid in Currencies & Indexes panel
+    const currenciesGrid = document.getElementById("currencies-market-overview-container");
+    if (currenciesGrid) {
+        currenciesGrid.innerHTML = renderMarketOverviewGridHtml();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+    }
 
-    // 3. Re-render the chart with chosen index
-    renderCommandChart();
+    // 3. If in Currencies & Indexes or macro card is present, sync macro chart
+    if (activeCommandIndexId && typeof window.switchMacroBenchmarkMode === "function") {
+        const modeMap = {
+            "top40": "JSE40",
+            "alsi": "ALSI",
+            "usdzar": "USDZAR",
+            "eurzar": "EURZAR",
+            "gold": "GOLD",
+            "global-eq": "GLOBALEQ",
+            "midcap": "MIDCAP",
+            "smallcap": "SMALLCAP",
+            "property": "PROPERTY",
+            "global-bond": "GLOBALBOND",
+            "nasdaq": "NASDAQ",
+            "dow": "DOW",
+            "eurusd": "EURUSD",
+            "gbpzar": "GBPZAR",
+            "silver": "SILVER",
+            "sacpi": "SACPI"
+        };
+        const targetMode = modeMap[activeCommandIndexId] || "JSE40";
+        try {
+            window.switchMacroBenchmarkMode(targetMode);
+        } catch (e) {
+            console.warn("[commandCentre] Macro mode switch warning:", e);
+        }
+    }
 
-    // 4. Smooth scroll chart into view if an index was selected
+    // 4. Update chart title and subtitle in Command Centre
+    if (typeof updateCommandChartHeader === "function") {
+        updateCommandChartHeader();
+    }
+
+    // 5. Re-render the Command Centre primary chart if present
+    if (typeof renderCommandChart === "function" && document.getElementById("commandCentreChart")) {
+        renderCommandChart();
+    }
+
+    // 6. Smooth scroll chart into view if an index was selected
     if (activeCommandIndexId) {
-        const chartCard = document.getElementById("command-primary-chart-card");
+        const chartCard = document.getElementById("command-primary-chart-card") || document.getElementById("sens-usdzar-card");
         if (chartCard) {
             chartCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }

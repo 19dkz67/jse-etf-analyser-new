@@ -758,7 +758,7 @@
                 <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div class="panel-title-group" style="display: flex; align-items: center; gap: 10px;">
                         <i data-lucide="line-chart" class="panel-title-icon" style="color: var(--accent); width: 22px; height: 22px;"></i>
-                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Transaction Tracker</h2>
+                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Portfolio Tracker &amp; Transaction Ledger</h2>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <div class="tracker-sync-status" id="tracker-sync-status">
@@ -1035,7 +1035,7 @@
                 <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div class="panel-title-group" style="display: flex; align-items: center; gap: 10px;">
                         <i data-lucide="award" class="panel-title-icon" style="color: var(--accent); width: 22px; height: 22px;"></i>
-                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">ETF Dividend Explorer</h2>
+                        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Dividend Income Forecaster</h2>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <button type="button" id="btn-toggle-registry-parser" class="register-trigger-btn" style="background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(124, 58, 237, 0.3); color: #c084fc; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition);" title="Toggle SENS Parser & Entry Form">
@@ -1438,6 +1438,16 @@
                     </div>
                 </div>
 
+                <!-- ── MARKET OVERVIEW & MACRO BENCHMARKS ──────────── -->
+                <div id="currencies-market-overview-container" style="width: 100%; box-sizing: border-box;">
+                    <!-- Injected dynamically by renderMarketOverviewGridHtml() -->
+                </div>
+
+                <!-- ── ANALYTICAL MARKET REGIME MODEL ──────────────── -->
+                <div id="currencies-market-regime-container" style="width: 100%; box-sizing: border-box;">
+                    <!-- Injected dynamically by renderMarketRegimePanelHtml() -->
+                </div>
+
                 <!-- MACRO & MARKET BENCHMARKS HUB (moved from SENS Alerts) -->
                 <div class="glass-box" id="sens-usdzar-card" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; border-radius: var(--radius-lg, 16px);">
                     <!-- Header Title + Quick Action Badges -->
@@ -1551,7 +1561,7 @@
                 <div class="panel-header">
                     <div class="panel-title-group">
                         <i data-lucide="briefcase" class="panel-title-icon" style="color: var(--success);"></i>
-                        <h2>Portfolio Backtester & Suite</h2>
+                        <h2>Portfolio Builder &amp; Custom Vaults</h2>
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
                         <button type="button" class="help-trigger-btn" id="backtester-help-btn" onclick="toggleHelpGuide('backtester-help-card')" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Backtester Guide">
@@ -1566,7 +1576,7 @@
                     <div style="display: flex; gap: 14px; align-items: flex-start;">
                         <i data-lucide="help-circle" style="color: var(--success); width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;"></i>
                         <div>
-                            <h4 style="color: var(--success); margin-bottom: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border:none; padding:0; line-height: 1;">Portfolio Backtester & Suite Guide</h4>
+                            <h4 style="color: var(--success); margin-bottom: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border:none; padding:0; line-height: 1;">Portfolio Builder &amp; Custom Vaults Guide</h4>
                             <ul style="font-size: 12px; color: var(--text-secondary); margin: 0; padding-left: 18px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; list-style-type: disc;">
                                 <li><strong>Predefined Portfolios:</strong> Access Aggressive, AI Optimized, Growth, Stable, and Income strategies. Each features a custom thesis, expense ratios, and asset weights.</li>
                                 <li><strong>Custom Portfolio Builder:</strong> Under the "Custom Builder" tab, search and select JSE ETFs, add them to your basket, and slide the allocation bars. **The total weights must equal exactly 100%** to enable backtesting.</li>
@@ -2693,7 +2703,7 @@
                 <div class="panel-header">
                     <div class="panel-title-group">
                         <i data-lucide="cpu" class="panel-title-icon" style="color: var(--purple);"></i>
-                        <h2>Markowitz Efficient Frontier Optimizer</h2>
+                        <h2>Portfolio Optimizer (MPT &amp; HRP)</h2>
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
                         <button type="button" class="help-trigger-btn" id="optimizer-help-btn" onclick="toggleHelpGuide('optimizer-help-card')" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: var(--purple); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Optimizer Guide">
@@ -2931,6 +2941,11 @@
                     </div>
                 </div>
 
+                <!-- SENS INTELLIGENCE GRAPH MODULE ROOT -->
+                <div style="padding: 20px 20px 0 20px;">
+                    <div id="sens-intelligence-root" class="sens-intel-container"></div>
+                </div>
+
                 <!-- SENS FEED CONTENT -->
                 
                 <div class="sens-feed-container" style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; padding: 20px;">
@@ -2982,6 +2997,8 @@
             <section class="panel help-panel hide" id="help-panel" style="min-height: 500px;"></section>
             <!-- INSTITUTIONAL & RESEARCH PANEL -->
             <section class="panel institutional-panel hide" id="institutional-panel" style="min-height: 500px;"></section>
+            <!-- PRICING & COMMERCIAL PANEL -->
+            <section class="panel pricing-panel hide" id="pricing-panel" style="min-height: 500px;"></section>
 
             <!-- --- FOOTER --- -->
             <footer class="app-footer">
@@ -3353,5 +3370,6 @@
     </script>
     <script type="module" src="js/app.js"></script>
     <script type="module" src="js/modules/sens.js"></script>
+    <script type="module" src="js/modules/sensIntelligence.js"></script>
 </body>
 </html>

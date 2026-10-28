@@ -1618,7 +1618,7 @@ function initTrackerEventListeners() {
 
     async function loadTrackerData() {
         if (!window.currentUser) {
-            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
+            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox", isGuest: true };
         }
 
         if (trackerSyncMode === "supabase" && isDbAvailable()) {
@@ -1728,7 +1728,7 @@ function initTrackerEventListeners() {
 
     function saveTrackerTransaction(tx) {
         if (!window.currentUser) {
-            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
+            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox", isGuest: true };
         }
 
         const userId = window.currentUser.id || "local_sandbox_user";
@@ -1767,7 +1767,7 @@ function initTrackerEventListeners() {
 
     function saveTrackerTransactionsBatch(txList) {
         if (!window.currentUser) {
-            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
+            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox", isGuest: true };
         }
         const userId = window.currentUser.id || "local_sandbox_user";
         if (!window.trackerTransactions) window.trackerTransactions = [];
@@ -1798,7 +1798,7 @@ function initTrackerEventListeners() {
 
     function saveTrackerCashEntry(entry) {
         if (!window.currentUser) {
-            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
+            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox", isGuest: true };
         }
 
         const userId = window.currentUser.id || "local_sandbox_user";
@@ -1866,7 +1866,7 @@ function initTrackerEventListeners() {
 
     function deleteTrackerCashEntry(id) {
         if (!window.currentUser) {
-            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox" };
+            window.currentUser = { id: "local_sandbox_user", email: "guest@sandbox", isGuest: true };
         }
         const userId = window.currentUser.id || "local_sandbox_user";
 

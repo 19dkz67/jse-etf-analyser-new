@@ -3352,6 +3352,35 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
+    // --- FASTAPI GATEWAY PROXY (Purchase + SENS Intelligence Graph) ---
+    if (safeUrl.startsWith('/api/purchase') || safeUrl.startsWith('/api/sens')) {
+        const fastApiReq = http.request({
+            hostname: '127.0.0.1',
+            port: 8000,
+            path: req.url,
+            method: req.method,
+            headers: {
+                ...req.headers,
+                host: '127.0.0.1:8000'
+            }
+        }, (fastApiRes) => {
+            res.writeHead(fastApiRes.statusCode, fastApiRes.headers);
+            fastApiRes.pipe(res);
+        });
+
+        fastApiReq.on('error', (err) => {
+            console.error('[fastapi-proxy] Gateway connection error:', err.message);
+            sendJson(req, res, 503, {
+                error: 'FastAPI Purchase Authorisation Gateway Unreachable',
+                detail: err.message,
+                hint: 'Ensure fastapi_app.py is running on port 8000'
+            });
+        });
+
+        req.pipe(fastApiReq);
+        return;
+    }
+
     if (safeUrl === '/') safeUrl = '/index.html';
     
     const filePath = path.join(__dirname, safeUrl);
@@ -3422,6 +3451,20 @@ server.listen(currentPort, () => {
         updater.on('close', code => console.log(`[scheduler] exited with code ${code}`));
     } else {
         console.warn('⚠️  daily_updater.js not found — scheduler not started.');
+    }
+
+    // Auto-start FastAPI Purchase Authorisation Gateway
+    const fastApiPath = path.join(__dirname, 'fastapi_app.py');
+    if (fs.existsSync(fastApiPath)) {
+        const fastApiProcess = spawn('python', ['fastapi_app.py'], {
+            cwd: __dirname,
+            stdio: ['ignore', 'pipe', 'pipe'],
+            env: { ...process.env, PYTHONUNBUFFERED: '1' }
+        });
+        console.log(`💳 FastAPI Purchase Authorisation Gateway started (PID ${fastApiProcess.pid}) on http://127.0.0.1:8000`);
+        fastApiProcess.stdout.on('data', d => process.stdout.write(`[fastapi] ${d}`));
+        fastApiProcess.stderr.on('data', d => process.stderr.write(`[fastapi ERR] ${d}`));
+        fastApiProcess.on('close', code => console.log(`[fastapi] exited with code ${code}`));
     }
 
     // Auto-refresh Yahoo Finance live ETF market data in background on server startup

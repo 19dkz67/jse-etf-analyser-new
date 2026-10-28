@@ -222,6 +222,9 @@ function exportSensFeedCsv(stories, scope = "portfolio", portfolioName = "Active
 window.exportSensFeedCsv = exportSensFeedCsv;
 
 async function renderSensFeedPanel() {
+    if (typeof window !== "undefined" && typeof window.initSensIntelligence === "function") {
+        try { window.initSensIntelligence("sens-intelligence-root"); } catch (e) { console.warn("[sens-intelligence-init]", e); }
+    }
     let tickers = [];
     let portfolioName = "Custom Portfolio";
     let allocationsText = "";
@@ -513,62 +516,53 @@ let usdZarChartInstance = null;
 let currentMacroMode = "JSE40";
 let currentMacroTimeframe = "3Y";
 
+export const MACRO_BENCHMARK_CONFIG = {
+    // ── The 10 Core Market Overview Benchmarks ────────────
+    "ALSI": { btnId: "btn-macro-alsi", name: "FTSE/JSE All Share (ALSI)", icon: "trending-up" },
+    "JSE40": { btnId: "btn-macro-jse40", name: "FTSE/JSE Top 40", icon: "trending-up" },
+    "MIDCAP": { btnId: "btn-macro-midcap", name: "FTSE/JSE Mid Cap", icon: "bar-chart-2" },
+    "SMALLCAP": { btnId: "btn-macro-smallcap", name: "FTSE/JSE Small Cap", icon: "pie-chart" },
+    "PROPERTY": { btnId: "btn-macro-property", name: "SA Property Index (SAPY)", icon: "building-2" },
+    "GOLD": { btnId: "btn-macro-gold", name: "Gold Bullion (1oz ZAR / USD)", icon: "coins" },
+    "USDZAR": { btnId: "btn-macro-usdzar", name: "US Dollar / Rand", icon: "dollar-sign" },
+    "EURZAR": { btnId: "btn-macro-eurzar", name: "Euro / Rand", icon: "euro" },
+    "GLOBALEQ": { btnId: "btn-macro-globaleq", name: "Global Equity (MSCI:WLD)", icon: "globe" },
+    "GLOBALBOND": { btnId: "btn-macro-globalbond", name: "SA Sovereign Bonds (STXGVI)", icon: "shield" },
+    // ── Additional Global Macro Views ─────────────────────
+    "NASDAQ": { btnId: "btn-macro-nasdaq", name: "NASDAQ Composite", icon: "cpu" },
+    "DOW": { btnId: "btn-macro-dow", name: "Dow Jones Industrial", icon: "bar-chart-2" },
+    "EURUSD": { btnId: "btn-macro-eurusd", name: "EUR / USD Cross", icon: "circle-dollar-sign" },
+    "GBPZAR": { btnId: "btn-macro-gbpzar", name: "GBP / ZAR Cross", icon: "wallet" },
+    "SILVER": { btnId: "btn-macro-silver", name: "Silver Spot (XAG/USD)", icon: "gem" },
+    "SACPI": { btnId: "btn-macro-sacpi", name: "SA CPI Inflation Rate", icon: "percent" }
+};
+
 function initMacroCardToggle() {
-    const jseBtn = document.getElementById("btn-macro-jse40");
-    const nasdaqBtn = document.getElementById("btn-macro-nasdaq");
-    const dowBtn = document.getElementById("btn-macro-dow");
-    const usdBtn = document.getElementById("btn-macro-usdzar");
-    const eurUsdBtn = document.getElementById("btn-macro-eurusd");
-    const eurBtn = document.getElementById("btn-macro-eurzar");
-    const goldBtn = document.getElementById("btn-macro-gold");
-    const silverBtn = document.getElementById("btn-macro-silver");
-    const cpiBtn = document.getElementById("btn-macro-sacpi");
+    const allBtns = Array.from(document.querySelectorAll(".macro-toggle-btn"));
+    if (allBtns.length === 0) return;
 
     const btn1y = document.getElementById("btn-macro-1y");
     const btn3y = document.getElementById("btn-macro-3y");
 
-    const allBtns = [jseBtn, nasdaqBtn, dowBtn, usdBtn, eurUsdBtn, eurBtn, goldBtn, silverBtn, cpiBtn].filter(Boolean);
-    if (allBtns.length === 0) return;
-
-    if (!allBtns[0].dataset.listenerAttached) {
-        allBtns.forEach(b => b.dataset.listenerAttached = "true");
-
-        const setActiveMacroBtn = (activeBtn) => {
-            allBtns.forEach(btn => {
-                if (btn === activeBtn) {
-                    btn.style.background = "rgba(0, 242, 254, 0.12)";
-                    btn.style.color = "var(--accent)";
-                    btn.style.borderColor = "rgba(0, 242, 254, 0.3)";
-                    btn.classList.add("active");
-                } else {
-                    btn.style.background = "rgba(255, 255, 255, 0.02)";
-                    btn.style.color = "var(--text-muted)";
-                    btn.style.borderColor = "rgba(255, 255, 255, 0.08)";
-                    btn.classList.remove("active");
+    allBtns.forEach(btn => {
+        if (!btn.dataset.listenerAttached) {
+            btn.dataset.listenerAttached = "true";
+            btn.addEventListener("click", () => {
+                let mode = btn.dataset.macroMode;
+                if (!mode) {
+                    for (const [m, cfg] of Object.entries(MACRO_BENCHMARK_CONFIG)) {
+                        if (cfg.btnId === btn.id) {
+                            mode = m;
+                            break;
+                        }
+                    }
+                }
+                if (mode) {
+                    switchMacroBenchmarkMode(mode);
                 }
             });
-        };
-
-        const attach = (btn, mode) => {
-            if (btn) {
-                btn.addEventListener("click", () => {
-                    currentMacroMode = mode;
-                    setActiveMacroBtn(btn);
-                    renderUsdZar12mChart();
-                });
-            }
-        };
-
-        attach(jseBtn, "JSE40");
-        attach(nasdaqBtn, "NASDAQ");
-        attach(dowBtn, "DOW");
-        attach(usdBtn, "USDZAR");
-        attach(eurUsdBtn, "EURUSD");
-        attach(eurBtn, "EURZAR");
-        attach(goldBtn, "GOLD");
-        attach(silverBtn, "SILVER");
-        attach(cpiBtn, "SACPI");
-    }
+        }
+    });
 
     if (btn1y && btn3y && !btn1y.dataset.listenerAttached) {
         btn1y.dataset.listenerAttached = "true";
@@ -598,6 +592,37 @@ function initMacroCardToggle() {
     }
 }
 
+function switchMacroBenchmarkMode(mode) {
+    if (!mode) return;
+    currentMacroMode = mode;
+    window.currentMacroMode = mode;
+
+    const cfg = MACRO_BENCHMARK_CONFIG[mode];
+    const targetId = cfg ? cfg.btnId : null;
+
+    const allBtns = Array.from(document.querySelectorAll(".macro-toggle-btn"));
+    allBtns.forEach(btn => {
+        const matches = (targetId && btn.id === targetId) || (btn.dataset.macroMode === mode);
+        if (matches) {
+            btn.style.background = "rgba(0, 242, 254, 0.12)";
+            btn.style.color = "var(--accent)";
+            btn.style.borderColor = "rgba(0, 242, 254, 0.3)";
+            btn.classList.add("active");
+        } else {
+            btn.style.background = "rgba(255, 255, 255, 0.02)";
+            btn.style.color = "var(--text-muted)";
+            btn.style.borderColor = "rgba(255, 255, 255, 0.08)";
+            btn.classList.remove("active");
+        }
+    });
+
+    renderUsdZar12mChart();
+}
+if (typeof window !== "undefined") {
+    window.switchMacroBenchmarkMode = switchMacroBenchmarkMode;
+    window.MACRO_BENCHMARK_CONFIG = MACRO_BENCHMARK_CONFIG;
+}
+
 async function renderUsdZar12mChart() {
     const canvas = document.getElementById("usdzar-12m-chart");
     if (!canvas) return;
@@ -624,18 +649,34 @@ async function renderUsdZar12mChart() {
     const macroIcon = document.getElementById("macro-card-icon");
     if (macroIcon) {
         try {
-            if (currentMacroMode === "JSE40") {
+            if (currentMacroMode === "JSE40" || currentMacroMode === "ALSI") {
                 macroIcon.setAttribute("data-lucide", "trending-up");
                 macroIcon.setAttribute("class", "lucide lucide-trending-up");
                 macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`;
+            } else if (currentMacroMode === "MIDCAP" || currentMacroMode === "DOW") {
+                macroIcon.setAttribute("data-lucide", "bar-chart-2");
+                macroIcon.setAttribute("class", "lucide lucide-bar-chart-2");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart-2"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>`;
+            } else if (currentMacroMode === "SMALLCAP") {
+                macroIcon.setAttribute("data-lucide", "pie-chart");
+                macroIcon.setAttribute("class", "lucide lucide-pie-chart");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pie-chart"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>`;
+            } else if (currentMacroMode === "PROPERTY") {
+                macroIcon.setAttribute("data-lucide", "building-2");
+                macroIcon.setAttribute("class", "lucide lucide-building-2");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building-2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>`;
+            } else if (currentMacroMode === "GLOBALEQ" || currentMacroMode === "MSCIWORLD") {
+                macroIcon.setAttribute("data-lucide", "globe");
+                macroIcon.setAttribute("class", "lucide lucide-globe");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+            } else if (currentMacroMode === "GLOBALBOND") {
+                macroIcon.setAttribute("data-lucide", "shield");
+                macroIcon.setAttribute("class", "lucide lucide-shield");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
             } else if (currentMacroMode === "NASDAQ") {
                 macroIcon.setAttribute("data-lucide", "cpu");
                 macroIcon.setAttribute("class", "lucide lucide-cpu");
                 macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cpu"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>`;
-            } else if (currentMacroMode === "DOW") {
-                macroIcon.setAttribute("data-lucide", "bar-chart-2");
-                macroIcon.setAttribute("class", "lucide lucide-bar-chart-2");
-                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart-2"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>`;
             } else if (currentMacroMode === "EURZAR") {
                 macroIcon.setAttribute("data-lucide", "euro");
                 macroIcon.setAttribute("class", "lucide lucide-euro");
@@ -644,6 +685,10 @@ async function renderUsdZar12mChart() {
                 macroIcon.setAttribute("data-lucide", "circle-dollar-sign");
                 macroIcon.setAttribute("class", "lucide lucide-circle-dollar-sign");
                 macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dollar-sign"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>`;
+            } else if (currentMacroMode === "GBPZAR") {
+                macroIcon.setAttribute("data-lucide", "wallet");
+                macroIcon.setAttribute("class", "lucide lucide-wallet");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>`;
             } else if (currentMacroMode === "USDZAR") {
                 macroIcon.setAttribute("data-lucide", "dollar-sign");
                 macroIcon.setAttribute("class", "lucide lucide-dollar-sign");
@@ -669,19 +714,53 @@ async function renderUsdZar12mChart() {
         }
     }
 
-    if (currentMacroMode === "JSE40" || currentMacroMode === "NASDAQ" || currentMacroMode === "DOW") {
+    const isEquityOrIndex = ["JSE40", "ALSI", "MIDCAP", "SMALLCAP", "PROPERTY", "GLOBALBOND", "GLOBALEQ", "MSCIWORLD", "NASDAQ", "DOW"].includes(currentMacroMode);
+    if (isEquityOrIndex) {
         let indexName = "JSE TOP 40 INDEX";
         let indexSub = "Benchmark Index of 40 largest JSE equities (^J200.JO) — Market Daily Data";
         let sourceBadge = "Market Feed";
+        let fallbackIndexId = "top40";
 
-        if (currentMacroMode === "NASDAQ") {
+        if (currentMacroMode === "ALSI") {
+            indexName = "FTSE/JSE ALL SHARE INDEX (ALSI)";
+            indexSub = "Benchmark of all listed ordinary shares on the Johannesburg Stock Exchange (^J203.JO)";
+            sourceBadge = "JSE Official EOD";
+            fallbackIndexId = "alsi";
+        } else if (currentMacroMode === "MIDCAP") {
+            indexName = "FTSE/JSE MID CAP INDEX";
+            indexSub = "Medium capitalization companies listed on the JSE (^J201.JO)";
+            sourceBadge = "JSE Official EOD";
+            fallbackIndexId = "midcap";
+        } else if (currentMacroMode === "SMALLCAP") {
+            indexName = "FTSE/JSE SMALL CAP INDEX";
+            indexSub = "Small capitalization companies listed on the JSE (^J202.JO)";
+            sourceBadge = "JSE Official EOD";
+            fallbackIndexId = "smallcap";
+        } else if (currentMacroMode === "PROPERTY") {
+            indexName = "SA PROPERTY INDEX (SAPY)";
+            indexSub = "Top South African Real Estate Investment Trusts & listed property (^J253.JO)";
+            sourceBadge = "JSE Official EOD";
+            fallbackIndexId = "property";
+        } else if (currentMacroMode === "GLOBALEQ" || currentMacroMode === "MSCIWORLD") {
+            indexName = "MSCI WORLD / GLOBAL EQUITY (ZAR)";
+            indexSub = "Global developed markets large & mid-cap benchmark (tracked via SYG500 / STXWDM)";
+            sourceBadge = "MSCI / S&P Index";
+            fallbackIndexId = "global-eq";
+        } else if (currentMacroMode === "GLOBALBOND") {
+            indexName = "SA SOVEREIGN BONDS BENCHMARK";
+            indexSub = "South African Government Sovereign Bond Index (^STXGVI)";
+            sourceBadge = "JSE Debt Board";
+            fallbackIndexId = "global-bond";
+        } else if (currentMacroMode === "NASDAQ") {
             indexName = "NASDAQ COMPOSITE INDEX";
             indexSub = "Global tech & growth benchmark index of 3,000+ equities (^IXIC) — Yahoo Finance Daily Data";
             sourceBadge = "Yahoo Finance";
+            fallbackIndexId = "global-eq";
         } else if (currentMacroMode === "DOW") {
             indexName = "DOW JONES INDUSTRIAL AVERAGE";
             indexSub = "30 major blue-chip US industrial enterprise equities (^DJI) — Yahoo Finance Daily Data";
             sourceBadge = "Yahoo Finance";
+            fallbackIndexId = null;
         }
 
         const tfLabel = currentMacroTimeframe === "3Y" ? "3-YEAR DAILY" : "12-MONTH DAILY";
@@ -699,9 +778,21 @@ async function renderUsdZar12mChart() {
             console.warn(`[macro-chart] Could not fetch /api/index-data?index=${currentMacroMode}:`, e);
         }
 
-        const rawHistory = (indexData && currentMacroTimeframe === "3Y" && indexData.history3y && indexData.history3y.length > 0)
+        let rawHistory = (indexData && currentMacroTimeframe === "3Y" && indexData.history3y && indexData.history3y.length > 0)
             ? indexData.history3y
             : ((indexData && indexData.history12m && indexData.history12m.length > 0) ? indexData.history12m : []);
+
+        if (rawHistory.length === 0 && typeof window !== "undefined" && typeof window.getIndexHistorySeries === "function" && fallbackIndexId) {
+            const seriesObj = window.getIndexHistorySeries(fallbackIndexId, currentMacroTimeframe === "3Y" ? 750 : 250);
+            if (seriesObj && Array.isArray(seriesObj.rawCurve) && seriesObj.rawCurve.length > 0) {
+                const len = seriesObj.rawCurve.length;
+                rawHistory = seriesObj.rawCurve.map((val, idx) => {
+                    const d = new Date();
+                    d.setDate(d.getDate() - (len - 1 - idx) * 1.4);
+                    return { date: d.toISOString().split('T')[0], rate: val };
+                });
+            }
+        }
 
         const history = rawHistory.length > 0 ? rawHistory : Array(250).fill(null).map((_, idx) => {
             const d = new Date();
@@ -1729,6 +1820,167 @@ async function renderUsdZar12mChart() {
                 }
             }
         });
+        return;
+    } else if (currentMacroMode === "GBPZAR") {
+        if (titleEl) titleEl.textContent = "GBP/ZAR 12-Month Daily Exchange Rate Performance";
+        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per British Pound (GBP) — Bank of England / SARB Reference Fix";
+
+        if (labelSpot) labelSpot.textContent = "Current Spot Rate";
+        if (labelDiff) labelDiff.textContent = "12-Month Daily Change (ZAR)";
+        if (labelPct) labelPct.textContent = "12-Month Daily Change (%)";
+        if (labelDirection) labelDirection.textContent = "12M Rand Movement";
+
+        let fxData = null;
+        try {
+            const res = await fetch('/api/exchange-rate?currency=GBP');
+            if (res.ok) fxData = await res.json();
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/exchange-rate?currency=GBP:", e);
+        }
+
+        const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.6203;
+        const gbpZarBase = usdZar * 1.3050;
+
+        const history = (fxData && fxData.history12m && fxData.history12m.length > 0)
+            ? fxData.history12m
+            : Array(250).fill(null).map((_, idx) => {
+                const d = new Date();
+                d.setDate(d.getDate() - (250 - 1 - idx) * 1.4);
+                const drift = ((250 - 1 - idx) / 250) * 1.6;
+                const wave = Math.sin(idx / 15) * 0.35;
+                return { date: d.toISOString().split('T')[0], rate: Number((gbpZarBase + drift + wave).toFixed(4)) };
+            });
+
+        const labels = history.map(item => {
+            if (!item.date) return "";
+            const parts = item.date.split("-");
+            if (parts.length < 3) return item.date;
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const yr = parts[0].slice(2);
+            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+        });
+
+        const dataPoints = history.map(item => item.rate);
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : Number(gbpZarBase.toFixed(4)));
+        if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
+
+        const startRate = dataPoints[0];
+        const diffZar = latestRate - startRate;
+        const pctChange = ((latestRate - startRate) / startRate) * 100;
+
+        const isAppreciation = diffZar <= 0;
+        const trendText = isAppreciation ? "Rand Appreciation ▲" : "Rand Depreciation ▼";
+        const trendColor = isAppreciation ? "#34d399" : "#f87171";
+        const trendBg = isAppreciation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isAppreciation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+
+        const diffSign = diffZar >= 0 ? "+" : "";
+        const pctSign = pctChange >= 0 ? "+" : "";
+
+        if (spotBadge) spotBadge.textContent = `Spot: R${latestRate.toFixed(2)} / GBP`;
+        if (changeBadge) {
+            changeBadge.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.style.color = trendColor;
+            changeBadge.style.background = trendBg;
+            changeBadge.style.border = `1px solid ${trendBorder}`;
+        }
+        if (trendBadge) {
+            trendBadge.textContent = trendText;
+            trendBadge.style.color = trendColor;
+            trendBadge.style.background = trendBg;
+            trendBadge.style.border = `1px solid ${trendBorder}`;
+        }
+
+        if (statSpot) statSpot.textContent = `R${latestRate.toFixed(2)} / GBP`;
+        if (statDiff) {
+            statDiff.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} / GBP`;
+            statDiff.style.color = trendColor;
+        }
+        if (statPct) {
+            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
+            statPct.style.color = trendColor;
+        }
+        if (statDirection) {
+            statDirection.textContent = trendText;
+            statDirection.style.color = trendColor;
+        }
+
+        if (typeof Chart === "undefined") return;
+        if (usdZarChartInstance) usdZarChartInstance.destroy();
+
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, isAppreciation ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        const pointRadius = history.length > 100 ? 1.5 : 2.5;
+        const minRate = Math.min(...dataPoints);
+        const maxRate = Math.max(...dataPoints);
+        const padding = (maxRate - minRate) * 0.12 || 0.4;
+        const yMin = Math.floor((minRate - padding) * 10) / 10;
+        const yMax = Math.ceil((maxRate + padding) * 10) / 10;
+
+        usdZarChartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "GBP/ZAR 12-Month Daily Cross Rate",
+                    data: dataPoints,
+                    borderColor: isAppreciation ? "#34d399" : "#f87171",
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.08,
+                    spanGaps: true,
+                    pointRadius: pointRadius,
+                    pointHoverRadius: 6,
+                    pointHitRadius: 8,
+                    pointBackgroundColor: isAppreciation ? "#34d399" : "#f87171",
+                    pointBorderColor: "#0f172a",
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const diffFromStart = val - startRate;
+                                const pctFromStart = ((val - startRate) / startRate) * 100;
+                                const sign = diffFromStart >= 0 ? "+" : "";
+                                return ` GBP/ZAR: R${val.toFixed(4)} (${sign}R${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        ticks: { color: "#94a3b8", font: { size: 10 }, autoSkip: true, maxTicksLimit: 14 }
+                    },
+                    y: {
+                        min: yMin,
+                        max: yMax,
+                        grid: { color: "rgba(255, 255, 255, 0.06)" },
+                        ticks: {
+                            color: "#94a3b8",
+                            font: { size: 10 },
+                            callback: function(value) { return "R" + value.toFixed(2); }
+                        }
+                    }
+                }
+            }
+        });
+        return;
     } else {
         // SA CPI MODE
         if (titleEl) titleEl.textContent = "South Africa CPI Inflation Rate (12-Month Trajectory)";
@@ -2404,6 +2656,7 @@ export {
     updateSensAlertsBadge,
     initSensFeedModule,
     renderUsdZar12mChart,
+    switchMacroBenchmarkMode,
     renderTop10Report,
     exportSensFeedCsv
 };

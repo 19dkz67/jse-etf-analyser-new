@@ -11,20 +11,32 @@
  */
 
 import { state } from "../core/state.js";
+import { calculateYtdReturn } from "../core/utils.js";
 
 export let top10State = {
-    period: "1Y",      // "1Y", "3Y", "5Y"
+    period: "1Y",      // "YTD", "1Y", "3Y", "5Y"
     terMode: "NET",    // "NET", "GROSS"
     currency: "ZAR",   // "ZAR", "USD"
-    assetClass: "all"  // "all", "SA Equity", "Global Equity", "Real Estate", "Fixed Income", "Commodities"
+    assetClass: "all", // "all", "SA Equity", "Global Equity", "Real Estate", "Fixed Income", "Commodities"
+    sortCol: "period", // "period" (matches active period return) or "rank", "ticker", "issuer", "assetClass", "ter", "yield", "rYTD", "r1Y", "r3Y", "r5Y", "status"
+    sortDir: "desc"    // "desc", "asc"
 };
+
+/**
+ * Programmatic helper to set Top 10 sorting column and direction
+ */
+export function setTop10Sort(column, direction) {
+    if (column) top10State.sortCol = column;
+    if (direction) top10State.sortDir = direction;
+    renderTop10Report();
+}
 
 /**
  * Returns the HTML markup for the Top 10 Performing ETFs Report Card
  */
 export function renderTop10ReportHtml() {
     return `
-        <!-- TOP 10 PERFORMING ETFS REPORT CARD (1Y, 3Y, 5Y SEQUENTIAL RANKINGS) -->
+        <!-- TOP 10 PERFORMING ETFS REPORT CARD (YTD, 1Y, 3Y, 5Y SEQUENTIAL RANKINGS) -->
         <div class="glass-box" id="top10-report-card" style="padding: 18px; display: flex; flex-direction: column; gap: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-sizing: border-box; width: 100%;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 12px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
@@ -32,7 +44,7 @@ export function renderTop10ReportHtml() {
                     <div>
                         <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;">
                             Top 10 Performing ETFs
-                            <span class="badge" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 10px;">1Y • 3Y • 5Y Rankings</span>
+                            <span class="badge" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 10px;">YTD • 1Y • 3Y • 5Y Rankings</span>
                             <span class="badge" id="top10-live-status-badge" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
                                 <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span> Live JSE Verified
                             </span>
@@ -45,6 +57,7 @@ export function renderTop10ReportHtml() {
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <!-- Time Horizon Button Group -->
                     <div class="currency-toggle-wrapper" style="display: flex; background: rgba(0,0,0,0.3); padding: 3px; border-radius: 6px; border: 1px solid var(--border-color);" id="top10-timeframe-group">
+                        <button type="button" class="top10-time-btn ${top10State.period === 'YTD' ? 'active' : ''}" data-period="YTD" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.period === 'YTD' ? 'var(--accent)' : 'transparent'}; color: ${top10State.period === 'YTD' ? '#000' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">YTD</button>
                         <button type="button" class="top10-time-btn ${top10State.period === '1Y' ? 'active' : ''}" data-period="1Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.period === '1Y' ? 'var(--accent)' : 'transparent'}; color: ${top10State.period === '1Y' ? '#000' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">1Y</button>
                         <button type="button" class="top10-time-btn ${top10State.period === '3Y' ? 'active' : ''}" data-period="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.period === '3Y' ? 'var(--accent)' : 'transparent'}; color: ${top10State.period === '3Y' ? '#000' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">3Y</button>
                         <button type="button" class="top10-time-btn ${top10State.period === '5Y' ? 'active' : ''}" data-period="5Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.period === '5Y' ? 'var(--accent)' : 'transparent'}; color: ${top10State.period === '5Y' ? '#000' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">5Y</button>
@@ -81,39 +94,40 @@ export function renderTop10ReportHtml() {
 
             <!-- Summary KPI Stat Cards Grid -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" id="top10-kpi-grid">
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                     <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top #1 Outperformer</span>
-                    <div id="top10-kpi-leader" style="font-size: 11.5px; font-weight: 700; color: #f59e0b; white-space: nowrap;">--</div>
+                    <div id="top10-kpi-leader" style="font-size: 12px; font-weight: 700; color: #f59e0b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                 </div>
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                     <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top 10 Average Return</span>
-                    <div id="top10-kpi-avg" style="font-size: 11.5px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
+                    <div id="top10-kpi-avg" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                 </div>
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                    <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">ZAR/USD FX Adjustment Impact</span>
-                    <div id="top10-kpi-fx" style="font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap;">--</div>
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+                    <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">ZAR/USD FX Impact</span>
+                    <div id="top10-kpi-fx" style="font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                 </div>
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                     <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Average TER Fee</span>
-                    <div id="top10-kpi-ter" style="font-size: 11.5px; font-weight: 700; color: #a855f7; white-space: nowrap;">--</div>
+                    <div id="top10-kpi-ter" style="font-size: 12px; font-weight: 700; color: #a855f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                 </div>
             </div>
 
-            <!-- Top 10 Leaderboard Table -->
+            <!-- Top 10 Leaderboard Table with Directional Respective Column Sorting -->
             <div style="overflow-x: auto; margin-top: 4px;">
                 <table class="returns-matrix-table" id="top10-report-table" style="width: 100%; border-collapse: collapse;">
                     <thead>
                         <tr style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color); font-size: 10.5px; text-transform: uppercase; color: var(--text-secondary);">
-                            <th style="padding: 10px; text-align: center; width: 50px;">Rank</th>
-                            <th style="padding: 10px; text-align: left;">ETF Ticker &amp; Fund Name</th>
-                            <th style="padding: 10px; text-align: left;">Issuer</th>
-                            <th style="padding: 10px; text-align: left;">Asset Class</th>
-                            <th style="padding: 10px; text-align: right;">TER Fee</th>
-                            <th style="padding: 10px; text-align: right;">Div Yield</th>
-                            <th style="padding: 10px; text-align: right;" id="th-top10-1y">1Y Return</th>
-                            <th style="padding: 10px; text-align: right;" id="th-top10-3y">3Y Return</th>
-                            <th style="padding: 10px; text-align: right;" id="th-top10-5y">5Y Return</th>
-                            <th style="padding: 10px; text-align: center;">Status</th>
+                            <th class="top10-th-sort" data-sort="rank" style="padding: 10px; text-align: center; width: 60px; cursor: pointer; user-select: none;" title="Sort by Rank (Ascending / Descending)">Rank <span class="top10-sort-dir" id="dir-top10-rank">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="ticker" style="padding: 10px; text-align: left; cursor: pointer; user-select: none;" title="Sort by ETF Ticker (A-Z / Z-A)">ETF Ticker &amp; Fund Name <span class="top10-sort-dir" id="dir-top10-ticker">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="issuer" style="padding: 10px; text-align: left; cursor: pointer; user-select: none;" title="Sort by Issuer (A-Z / Z-A)">Issuer <span class="top10-sort-dir" id="dir-top10-issuer">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="assetClass" style="padding: 10px; text-align: left; cursor: pointer; user-select: none;" title="Sort by Asset Class (A-Z / Z-A)">Asset Class <span class="top10-sort-dir" id="dir-top10-assetClass">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="ter" style="padding: 10px; text-align: right; cursor: pointer; user-select: none;" title="Sort by TER Fee (Lowest / Highest)">TER Fee <span class="top10-sort-dir" id="dir-top10-ter">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="yield" style="padding: 10px; text-align: right; cursor: pointer; user-select: none;" title="Sort by Dividend Yield (Highest / Lowest)">Div Yield <span class="top10-sort-dir" id="dir-top10-yield">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="rYTD" style="padding: 10px; text-align: right; cursor: pointer; user-select: none;" id="th-top10-ytd" title="Sort by YTD Return (Highest / Lowest)">YTD Return <span class="top10-sort-dir" id="dir-top10-rYTD">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="r1Y" style="padding: 10px; text-align: right; cursor: pointer; user-select: none;" id="th-top10-1y" title="Sort by 1Y Return (Highest / Lowest)">1Y Return <span class="top10-sort-dir" id="dir-top10-r1Y">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="r3Y" style="padding: 10px; text-align: right; cursor: pointer; user-select: none;" id="th-top10-3y" title="Sort by 3Y Return (Highest / Lowest)">3Y Return <span class="top10-sort-dir" id="dir-top10-r3Y">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="r5Y" style="padding: 10px; text-align: right; cursor: pointer; user-select: none;" id="th-top10-5y" title="Sort by 5Y Return (Highest / Lowest)">5Y Return <span class="top10-sort-dir" id="dir-top10-r5Y">⇅</span></th>
+                            <th class="top10-th-sort" data-sort="status" style="padding: 10px; text-align: center; cursor: pointer; user-select: none;" title="Sort by Status (A-Z / Z-A)">Status <span class="top10-sort-dir" id="dir-top10-status">⇅</span></th>
                         </tr>
                     </thead>
                     <tbody id="top10-report-tbody">
@@ -142,9 +156,56 @@ export function initTop10Report() {
             btn.style.background = "var(--accent)";
             btn.style.color = "#000";
             top10State.period = btn.dataset.period;
+            top10State.sortCol = "period";
+            top10State.sortDir = "desc";
             renderTop10Report();
         });
     });
+
+    // Respective Column Header Directional Sorting Click Handlers
+    const sortHeaders = document.querySelectorAll(".top10-th-sort");
+    sortHeaders.forEach(th => {
+        th.addEventListener("click", () => {
+            const col = th.dataset.sort;
+            if (!col) return;
+
+            const effectiveSortCol = top10State.sortCol === "period"
+                ? (top10State.period === "YTD" ? "rYTD" : (top10State.period === "1Y" ? "r1Y" : (top10State.period === "3Y" ? "r3Y" : "r5Y")))
+                : top10State.sortCol;
+
+            if (effectiveSortCol === col) {
+                // Directional toggle: desc <-> asc
+                top10State.sortDir = top10State.sortDir === "asc" ? "desc" : "asc";
+            } else {
+                top10State.sortCol = col;
+                // Sensible initial direction by column type:
+                // Fees, ranks, text start ASC; returns, yields start DESC
+                if (["ter", "rank", "ticker", "issuer", "assetClass", "status"].includes(col)) {
+                    top10State.sortDir = "asc";
+                } else {
+                    top10State.sortDir = "desc";
+                }
+            }
+
+            // Sync timeframe buttons if a return period column was clicked
+            if (col === "rYTD") top10State.period = "YTD";
+            else if (col === "r1Y") top10State.period = "1Y";
+            else if (col === "r3Y") top10State.period = "3Y";
+            else if (col === "r5Y") top10State.period = "5Y";
+
+            if (["rYTD", "r1Y", "r3Y", "r5Y"].includes(col)) {
+                timeframeBtns.forEach(b => {
+                    const isActive = b.dataset.period === top10State.period;
+                    b.classList.toggle("active", isActive);
+                    b.style.background = isActive ? "var(--accent)" : "transparent";
+                    b.style.color = isActive ? "#000" : "var(--text-muted)";
+                });
+            }
+
+            renderTop10Report();
+        });
+    });
+
 
     // TER Mode Buttons
     const terBtns = document.querySelectorAll("#top10-ter-group .top10-ter-btn");
@@ -215,20 +276,26 @@ export function renderTop10Report() {
 
     const etfs = (state && state.etfs && state.etfs.length > 0) ? state.etfs : (window.etfs || []);
     if (!etfs || etfs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">No ETF performance data available.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:20px; color:var(--text-muted);">No ETF performance data available.</td></tr>`;
         return;
     }
 
     const fxChange1y = (state && state.fxChange1y !== undefined) ? state.fxChange1y : -0.0819;
+    const fxChangeYtd = (state && state.fxChangeYtd !== undefined && !isNaN(state.fxChangeYtd)) ? state.fxChangeYtd : -0.0111;
     const isUsd = top10State.currency === "USD";
     const isGross = top10State.terMode === "GROSS";
     const currPrefix = isUsd ? "$ " : "";
 
     const periodFxMap = {
+        "YTD": fxChangeYtd,
         "1Y": fxChange1y,
         "3Y": fxChange1y * 2.5,
         "5Y": fxChange1y * 4.0
     };
+
+    const now = state && state.chartAnchorDate ? new Date(state.chartAnchorDate) : new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const ytdTradingDays = Math.max(1, Math.min(250, Math.round((now - startOfYear) / (1000 * 60 * 60 * 24) * 5 / 7)));
 
     const processedEtfs = etfs.map(etf => {
         const history = etf.history || [];
@@ -265,6 +332,26 @@ export function renderTop10Report() {
             return null;
         };
 
+        const zarYTD = (() => {
+            if (typeof etf.rYtd === "number" && !isNaN(etf.rYtd)) {
+                return etf.rYtd;
+            }
+            if (typeof calculateYtdReturn === "function") {
+                const computed = calculateYtdReturn(etf);
+                if (computed !== null && !isNaN(computed)) {
+                    return computed;
+                }
+            }
+            if (etf.performanceMetrics && etf.performanceMetrics.returnYtd !== undefined && etf.performanceMetrics.returnYtd !== null && !isNaN(etf.performanceMetrics.returnYtd)) {
+                return +(parseFloat(etf.performanceMetrics.returnYtd) * 100).toFixed(2);
+            }
+            if (etf.performance && etf.performance.ytd !== undefined && etf.performance.ytd !== null && !isNaN(etf.performance.ytd)) {
+                const num = parseFloat(etf.performance.ytd);
+                return Math.abs(num) <= 2.0 && num !== 0 ? +(num * 100).toFixed(2) : num;
+            }
+            return null;
+        })();
+
         const zar1Y = getPeriodZarReturn(250, "r250");
         const zar3Y = getPeriodZarReturn(750, "r750");
         const zar5Y = getPeriodZarReturn(1250, "r1250");
@@ -282,17 +369,20 @@ export function renderTop10Report() {
             return ret;
         };
 
+        const rYTD = adjustReturn(zarYTD, ytdTradingDays, periodFxMap["YTD"]);
         const r1Y = adjustReturn(zar1Y, 250, periodFxMap["1Y"]);
         const r3Y = adjustReturn(zar3Y, 750, periodFxMap["3Y"]);
         const r5Y = adjustReturn(zar5Y, 1250, periodFxMap["5Y"]);
 
         let selectedRet = null;
-        if (top10State.period === "1Y") selectedRet = r1Y;
+        if (top10State.period === "YTD") selectedRet = rYTD;
+        else if (top10State.period === "1Y") selectedRet = r1Y;
         else if (top10State.period === "3Y") selectedRet = r3Y;
         else if (top10State.period === "5Y") selectedRet = r5Y;
 
         return {
             ...etf,
+            rYTD,
             r1Y,
             r3Y,
             r5Y,
@@ -305,8 +395,106 @@ export function renderTop10Report() {
         filtered = filtered.filter(e => e.assetClass === top10State.assetClass || e.asset_class === top10State.assetClass);
     }
 
-    filtered.sort((a, b) => b.selectedRet - a.selectedRet);
-    const top10 = filtered.filter(e => e.selectedRet !== -9999).slice(0, 10);
+    const effectiveSortCol = top10State.sortCol === "period"
+        ? (top10State.period === "YTD" ? "rYTD" : (top10State.period === "1Y" ? "r1Y" : (top10State.period === "3Y" ? "r3Y" : "r5Y")))
+        : top10State.sortCol;
+    const sortDir = top10State.sortDir || "desc";
+
+    filtered.sort((a, b) => {
+        let valA, valB;
+        if (effectiveSortCol === "rank") {
+            valA = (a.selectedRet !== null && a.selectedRet !== -9999) ? a.selectedRet : -99999;
+            valB = (b.selectedRet !== null && b.selectedRet !== -9999) ? b.selectedRet : -99999;
+            return sortDir === "asc" ? (valB - valA) : (valA - valB);
+        }
+        if (["rYTD", "r1Y", "r3Y", "r5Y"].includes(effectiveSortCol)) {
+            valA = (a[effectiveSortCol] !== null && a[effectiveSortCol] !== -9999 && !isNaN(a[effectiveSortCol]))
+                ? a[effectiveSortCol]
+                : (sortDir === "desc" ? -999999 : 999999);
+            valB = (b[effectiveSortCol] !== null && b[effectiveSortCol] !== -9999 && !isNaN(b[effectiveSortCol]))
+                ? b[effectiveSortCol]
+                : (sortDir === "desc" ? -999999 : 999999);
+            return sortDir === "asc" ? (valA - valB) : (valB - valA);
+        }
+        if (effectiveSortCol === "ter") {
+            valA = (a.ter !== undefined && !isNaN(a.ter)) ? parseFloat(a.ter) : 999;
+            valB = (b.ter !== undefined && !isNaN(b.ter)) ? parseFloat(b.ter) : 999;
+            return sortDir === "asc" ? (valA - valB) : (valB - valA);
+        }
+        if (effectiveSortCol === "yield") {
+            valA = (a.yield !== undefined && !isNaN(a.yield)) ? parseFloat(a.yield) : (sortDir === "desc" ? -999 : 999);
+            valB = (b.yield !== undefined && !isNaN(b.yield)) ? parseFloat(b.yield) : (sortDir === "desc" ? -999 : 999);
+            return sortDir === "asc" ? (valA - valB) : (valB - valA);
+        }
+        if (effectiveSortCol === "ticker") {
+            valA = (a.ticker || "").toLowerCase();
+            valB = (b.ticker || "").toLowerCase();
+            return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        if (effectiveSortCol === "issuer") {
+            valA = (a.issuer || "").toLowerCase();
+            valB = (b.issuer || "").toLowerCase();
+            return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        if (effectiveSortCol === "assetClass") {
+            valA = (a.assetClass || a.asset_class || "").toLowerCase();
+            valB = (b.assetClass || b.asset_class || "").toLowerCase();
+            return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        if (effectiveSortCol === "status") {
+            valA = (a.assetClass === "Global Equity" || a.asset_class === "Global Equity") ? "Offshore" : "Top 10";
+            valB = (b.assetClass === "Global Equity" || b.asset_class === "Global Equity") ? "Offshore" : "Top 10";
+            return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        valA = (a.selectedRet !== null && a.selectedRet !== -9999) ? a.selectedRet : -99999;
+        valB = (b.selectedRet !== null && b.selectedRet !== -9999) ? b.selectedRet : -99999;
+        return valB - valA;
+    });
+
+    const top10 = filtered.filter(e => e.selectedRet !== -9999 || effectiveSortCol !== "period").slice(0, 10);
+
+    // Update header directional indicators & styles in DOM
+    if (typeof document !== "undefined" && document.querySelectorAll) {
+        const allTh = document.querySelectorAll(".top10-th-sort");
+        allTh.forEach(th => {
+            const col = th.dataset.sort;
+            const dirSpan = th.querySelector(".top10-sort-dir") || (document.getElementById ? document.getElementById(`dir-top10-${col}`) : null);
+            const isSorted = (col === effectiveSortCol);
+
+            if (isSorted) {
+                if (th.classList && th.classList.add) {
+                    th.classList.add("sorted");
+                    if (sortDir === "asc") {
+                        th.classList.add("sorted-asc");
+                        th.classList.remove("sorted-desc");
+                    } else {
+                        th.classList.add("sorted-desc");
+                        th.classList.remove("sorted-asc");
+                    }
+                }
+                th.style.color = "var(--accent)";
+                th.style.background = "rgba(0, 242, 254, 0.08)";
+                if (dirSpan) {
+                    dirSpan.textContent = sortDir === "asc" ? "▲" : "▼";
+                    dirSpan.style.opacity = "1";
+                    dirSpan.style.color = "var(--accent)";
+                    dirSpan.style.fontWeight = "800";
+                }
+            } else {
+                if (th.classList && th.classList.remove) {
+                    th.classList.remove("sorted", "sorted-asc", "sorted-desc");
+                }
+                th.style.color = "var(--text-secondary)";
+                th.style.background = "transparent";
+                if (dirSpan) {
+                    dirSpan.textContent = "⇅";
+                    dirSpan.style.opacity = "0.35";
+                    dirSpan.style.color = "var(--text-muted)";
+                    dirSpan.style.fontWeight = "normal";
+                }
+            }
+        });
+    }
 
     const leaderElem = document.getElementById("top10-kpi-leader");
     const avgElem = document.getElementById("top10-kpi-avg");
@@ -350,18 +538,26 @@ export function renderTop10Report() {
         const terVal = (etf.ter !== undefined && !isNaN(etf.ter)) ? `${parseFloat(etf.ter).toFixed(2)}%` : "0.00%";
         const yieldVal = (etf.yield !== undefined && !isNaN(etf.yield)) ? `${parseFloat(etf.yield).toFixed(1)}%` : "0.0%";
 
+        const isTerSorted = effectiveSortCol === "ter";
+        const isYieldSorted = effectiveSortCol === "yield";
+        const terHighlight = isTerSorted ? "background: rgba(0, 242, 254, 0.08); font-weight: 800;" : "";
+        const yieldHighlight = isYieldSorted ? "background: rgba(0, 242, 254, 0.08); font-weight: 800;" : "";
+
         const fmtRet = (val, isSelectedPeriod) => {
             if (val === null || val === -9999 || isNaN(val)) return `<td style="padding:10px; text-align:right; color:var(--text-muted);">-</td>`;
-            const pos = val >= 0;
+            const pos = val > 0;
+            const neg = val < 0;
             const sign = pos ? "+" : "";
-            const colorClass = pos ? "pos-change" : "neg-change";
-            const highlightStyle = isSelectedPeriod ? "background: rgba(0, 242, 254, 0.1); font-weight: 800;" : "";
-            return `<td style="padding:10px; text-align:right; ${highlightStyle}" class="${colorClass}">${currPrefix}${sign}${val.toFixed(1)}%</td>`;
+            const colorClass = pos ? "pos-change" : (neg ? "neg-change" : "");
+            const dirSymbol = pos ? "▲" : (neg ? "▼" : "―");
+            const highlightStyle = isSelectedPeriod ? "background: rgba(0, 242, 254, 0.08); font-weight: 800;" : "";
+            return `<td style="padding:10px; text-align:right; ${highlightStyle}" class="${colorClass}"><span style="font-size: 8px; margin-right: 3px; opacity: 0.85;">${dirSymbol}</span>${currPrefix}${sign}${val.toFixed(1)}%</td>`;
         };
 
-        const r1Html = fmtRet(etf.r1Y, top10State.period === "1Y");
-        const r3Html = fmtRet(etf.r3Y, top10State.period === "3Y");
-        const r5Html = fmtRet(etf.r5Y, top10State.period === "5Y");
+        const rYtdHtml = fmtRet(etf.rYTD, effectiveSortCol === "rYTD");
+        const r1Html = fmtRet(etf.r1Y, effectiveSortCol === "r1Y");
+        const r3Html = fmtRet(etf.r3Y, effectiveSortCol === "r3Y");
+        const r5Html = fmtRet(etf.r5Y, effectiveSortCol === "r5Y");
 
         const statusBadge = rank === 1
             ? `<span class="badge" style="background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.4); font-size:9px;">#1 Leader</span>`
@@ -382,8 +578,9 @@ export function renderTop10Report() {
                 <td style="padding:10px; text-align:left;">
                     <span class="badge" style="font-size:9px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color);">${etf.assetClass || etf.asset_class || 'SA Equity'}</span>
                 </td>
-                <td style="padding:10px; text-align:right; color:#a855f7; font-weight:600;">${terVal}</td>
-                <td style="padding:10px; text-align:right; color:var(--text-secondary);">${yieldVal}</td>
+                <td style="padding:10px; text-align:right; color:#a855f7; font-weight:600; ${terHighlight}">${terVal}</td>
+                <td style="padding:10px; text-align:right; color:var(--text-secondary); ${yieldHighlight}">${yieldVal}</td>
+                ${rYtdHtml}
                 ${r1Html}
                 ${r3Html}
                 ${r5Html}
@@ -403,23 +600,26 @@ export function exportTop10ReportCsv() {
     if (!tbody) return;
 
     const rows = tbody.querySelectorAll("tr");
-    let csv = `Rank,Ticker,Name,Issuer,Asset Class,TER Fee %,Dividend Yield %,1Y Return %,3Y Return %,5Y Return %\n`;
+    let csv = `Rank,Ticker,Name,Issuer,Asset Class,TER Fee %,Dividend Yield %,YTD Return %,1Y Return %,3Y Return %,5Y Return %\n`;
+
+    const cleanVal = (str) => (str || "").replace(/[▲▼―]/g, "").replace("%", "").replace("$ ", "").trim();
 
     rows.forEach(tr => {
         const tds = tr.querySelectorAll("td");
-        if (tds.length >= 9) {
+        if (tds.length >= 10) {
             const rank = tds[0].textContent.trim();
             const tickerText = tds[1].querySelector("div:first-child") ? tds[1].querySelector("div:first-child").textContent.trim() : "";
             const nameText = tds[1].querySelector("div:last-child") ? tds[1].querySelector("div:last-child").textContent.trim().replace(/,/g, "") : "";
             const issuer = tds[2].textContent.trim();
             const assetClass = tds[3].textContent.trim();
-            const ter = tds[4].textContent.trim().replace('%', '');
-            const yieldVal = tds[5].textContent.trim().replace('%', '');
-            const r1Y = tds[6].textContent.trim().replace('%', '').replace('$ ', '');
-            const r3Y = tds[7].textContent.trim().replace('%', '').replace('$ ', '');
-            const r5Y = tds[8].textContent.trim().replace('%', '').replace('$ ', '');
+            const ter = cleanVal(tds[4].textContent);
+            const yieldVal = cleanVal(tds[5].textContent);
+            const rYTD = cleanVal(tds[6].textContent);
+            const r1Y = cleanVal(tds[7].textContent);
+            const r3Y = cleanVal(tds[8].textContent);
+            const r5Y = cleanVal(tds[9].textContent);
 
-            csv += `${rank},"${tickerText}","${nameText}","${issuer}","${assetClass}",${ter},${yieldVal},${r1Y},${r3Y},${r5Y}\n`;
+            csv += `${rank},"${tickerText}","${nameText}","${issuer}","${assetClass}",${ter},${yieldVal},${rYTD},${r1Y},${r3Y},${r5Y}\n`;
         }
     });
 
@@ -437,4 +637,7 @@ if (typeof window !== "undefined") {
     window.renderTop10Report = renderTop10Report;
     window.initTop10Report = initTop10Report;
     window.exportTop10ReportCsv = exportTop10ReportCsv;
+    window.setTop10Sort = setTop10Sort;
+    window.top10State = top10State;
 }
+

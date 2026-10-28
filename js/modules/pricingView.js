@@ -17,6 +17,10 @@ import {
     calculatePlanPrice,
     getUserPlan,
     setUserPlan,
+    isUserAuthenticated,
+    getAuthenticatedUser,
+    renderRegistrationPromptModal,
+    renderPurchaseAuthModal,
     FEATURE_CATEGORIES_MATRIX,
     FAQ_ITEMS
 } from "../core/pricing.js";
@@ -119,7 +123,18 @@ export function renderPricingView(containerId = "pricing-panel") {
                         </div>
                     </div>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    ${isUserAuthenticated() ? `
+                        <div style="font-size: 11.5px; color: #10b981; font-weight: 700; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 50px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px;">
+                            <i data-lucide="user-check" style="width: 13px; height: 13px;"></i>
+                            <span>Account: <strong>${getAuthenticatedUser()?.email || getAuthenticatedUser()?.id}</strong></span>
+                        </div>
+                    ` : `
+                        <div style="font-size: 11.5px; color: #f59e0b; font-weight: 700; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 50px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px;">
+                            <i data-lucide="lock" style="width: 13px; height: 13px;"></i>
+                            <span>Guest Sandbox &bull; <button type="button" onclick="if(window.openAuthModal) window.openAuthModal('register');" style="background: transparent; border: none; color: var(--accent); font-weight: 800; cursor: pointer; text-decoration: underline; padding: 0;">Sign Up to Subscribe</button></span>
+                        </div>
+                    `}
                     <button type="button" id="btn-quick-reset-free" style="padding: 6px 12px; border-radius: 6px; background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer;">
                         Reset to Free
                     </button>
@@ -483,9 +498,19 @@ function attachEventListeners(container) {
                 showContactSalesModal();
                 return;
             }
-            setUserPlan(planId);
-            showToast(`Congratulations! Upgraded to ${PRICING_CONFIG.plans[planId].name} plan.`);
-            renderPricingView(container.id);
+            if (planId === "free") {
+                setUserPlan("free");
+                showToast("Workspace downgraded to Free Sandbox tier.");
+                renderPricingView(container.id);
+                return;
+            }
+            // Mandatory Registration Guard: check if user is authenticated before opening purchase
+            if (!isUserAuthenticated()) {
+                renderRegistrationPromptModal(planId, activeBillingCycle, activePromoCode);
+                return;
+            }
+            // Trigger FastAPI Purchase Authorisation Flow
+            renderPurchaseAuthModal(planId, activeBillingCycle, activePromoCode);
         });
     });
 
@@ -580,4 +605,12 @@ function showContactSalesModal() {
 // Global window registration
 if (typeof window !== "undefined") {
     window.renderPricingView = renderPricingView;
+    window.addEventListener("jse-user-plan-changed", () => {
+        const p = document.getElementById("pricing-panel");
+        if (p) renderPricingView("pricing-panel");
+    });
+    window.addEventListener("jse-user-auth-changed", () => {
+        const p = document.getElementById("pricing-panel");
+        if (p) renderPricingView("pricing-panel");
+    });
 }
