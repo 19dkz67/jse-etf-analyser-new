@@ -666,9 +666,14 @@ async function loadAndRenderCompanyTimeline(ticker, targetPanel) {
                         ${escapeHtml((exposure && exposure.company_name) || ticker)}
                     </div>
                 </div>
-                <button type="button" class="action-btn" id="btn-goto-exposure-tab" data-ticker="${ticker}" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); color: #c084fc; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                    <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Open in Scenario Lab
-                </button>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <button type="button" class="action-btn" id="btn-goto-exposure-tab" data-ticker="${ticker}" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); color: #c084fc; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                        <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Open in Scenario Lab
+                    </button>
+                    <a href="backtester.html?sens_ticker=${encodeURIComponent(ticker)}&sens_shock=10.0" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(0,242,254,0.15); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 4px; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+                        <i data-lucide="history" style="width: 12px; height: 12px;"></i> Backtest Shock &rarr;
+                    </a>
+                </div>
             </div>
 
             <!-- Holding ETFs Quick Summary -->
@@ -943,6 +948,22 @@ async function renderExposureSubView(container) {
                             }).join('')}
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Backtester Deep-Link Handoff Action Bar -->
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid rgba(0,242,254,0.25); margin-top: 12px; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div style="font-size: 11.5px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="history" style="width: 14px; height: 14px; color: var(--accent);"></i>
+                            Simulate Look-Through Impact in Portfolio Backtester
+                        </div>
+                        <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
+                            Model this ${movePct >= 0 ? '+' : ''}${movePct.toFixed(1)}% event shock on <strong>${escapeHtml(ticker)}</strong> directly against your actual portfolio basket and capital base.
+                        </div>
+                    </div>
+                    <a href="backtester.html?sens_ticker=${encodeURIComponent(ticker)}&sens_shock=${encodeURIComponent(movePct)}" id="btn-sens-goto-backtester" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2) 0%, rgba(79, 172, 254, 0.2) 100%); border: 1px solid rgba(0, 242, 254, 0.5); color: #00f2fe; border-radius: 6px; font-size: 11px; font-weight: 800; text-decoration: none; cursor: pointer; transition: all 0.2s ease;">
+                        <i data-lucide="play-circle" style="width: 13px; height: 13px;"></i> Simulate in Portfolio Backtester &rarr;
+                    </a>
                 </div>
 
                 <!-- Scenario Disclaimer Required by Prompt -->

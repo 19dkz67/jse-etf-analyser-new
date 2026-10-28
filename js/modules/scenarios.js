@@ -20,6 +20,14 @@
  */
 
 import { state } from "../core/state.js";
+import {
+    PREDEFINED_SENS_SCENARIOS,
+    calculateSensEventShock,
+    computePortfolioCompanyExposures,
+    HOLDING_NAME_TO_TICKER
+} from "./sensStressModel.js";
+
+export const SENS_CORPORATE_SCENARIOS = PREDEFINED_SENS_SCENARIOS;
 
 export const MACRO_SCENARIOS = [
     {
@@ -385,7 +393,7 @@ export function runScenarioSimulation(scenarioOrId, customAllocations, portfolio
     if (typeof scenarioOrId === "object" && scenarioOrId !== null) {
         scenario = scenarioOrId;
     } else {
-        scenario = [...MACRO_SCENARIOS, ...HISTORICAL_CRISES].find(s => s.id === scenarioOrId) || MACRO_SCENARIOS[0];
+        scenario = [...MACRO_SCENARIOS, ...HISTORICAL_CRISES, ...PREDEFINED_SENS_SCENARIOS].find(s => s.id === scenarioOrId) || MACRO_SCENARIOS[0];
     }
     const hasCustom = customAllocations && typeof customAllocations === "object" && Object.keys(customAllocations).filter(t => (customAllocations[t] || 0) > 0).length > 0;
     const hasState = state && state.customAllocations && typeof state.customAllocations === "object" && Object.keys(state.customAllocations).filter(t => (state.customAllocations[t] || 0) > 0).length > 0;
@@ -399,7 +407,9 @@ export function runScenarioSimulation(scenarioOrId, customAllocations, portfolio
         allocations = { "STX40": 40, "SYG500": 35, "STXGVI": 15, "GLD": 10 };
     }
 
-    const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) ? state.etfs : (globalThis.etfs || []);
+    const allEtfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0) 
+        ? state.etfs 
+        : (typeof window !== "undefined" && window.etfs ? window.etfs : (globalThis.etfs || []));
     const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
     const totalAllocWeight = tickers.reduce((acc, t) => acc + parseFloat(allocations[t]), 0) || 100;
 
@@ -418,18 +428,43 @@ export function runScenarioSimulation(scenarioOrId, customAllocations, portfolio
         const assetClass = etf.assetClass || "SA Equity";
         let shock = 0;
 
-        if (assetClass.includes("Equity") && assetClass.includes("Global")) shock = scenario.shocks["Global Equity"] ?? -0.15;
-        else if (assetClass.includes("Equity")) shock = scenario.shocks["SA Equity"] ?? -0.15;
-        else if (assetClass.includes("Bond") || assetClass.includes("Fixed") || assetClass.includes("Cash")) shock = scenario.shocks["Fixed Income"] ?? 0.02;
-        else if (assetClass.includes("Commodit") || ticker === "GLD") shock = scenario.shocks["Commodities"] ?? 0.10;
-        else if (assetClass.includes("Property") || assetClass.includes("Real Estate")) shock = scenario.shocks["Real Estate"] ?? -0.12;
-        else shock = -0.10;
+        // Check for SENS corporate event scenario (constituent look-through)
+        if (scenario.companyTicker || scenario.isSensEvent) {
+            const targetCompany = (scenario.companyTicker || "").toUpperCase();
+            const holdings = (Array.isArray(etf.holdings) && etf.holdings.length > 0)
+                ? etf.holdings
+                : ((Array.isArray(etf.topHoldings) && etf.topHoldings.length > 0)
+                    ? etf.topHoldings
+                    : (Array.isArray(etf.etf_holdings) ? etf.etf_holdings : []));
+            let holdingWeight = 0;
 
-        // Ticker specific adjustments
-        if (scenario.id === "technology_selloff" && (ticker.includes("4IR") || ticker.includes("NDQ"))) {
-            shock = -0.42;
-        } else if (scenario.id === "gold_shock" && ticker === "GLD") {
-            shock = 0.25;
+            for (const h of holdings) {
+                const hName = (h.name || h.holding_name || "").toLowerCase().trim();
+                const resolvedTicker = HOLDING_NAME_TO_TICKER[hName] || hName.toUpperCase();
+                if (resolvedTicker === targetCompany || hName.includes(targetCompany.toLowerCase())) {
+                    holdingWeight += parseFloat(h.weight !== undefined ? h.weight : (h.holding_weight_pct || 0)) || 0;
+                }
+            }
+
+            const companyShock = (scenario.shockPct !== undefined ? scenario.shockPct : 0) / 100;
+            // Direct look-through shock to this ETF
+            shock = (holdingWeight / 100) * companyShock;
+        } else {
+            // Standard macro asset-class beta shocks
+            const shocksMap = scenario.shocks || {};
+            if (assetClass.includes("Equity") && assetClass.includes("Global")) shock = shocksMap["Global Equity"] ?? -0.15;
+            else if (assetClass.includes("Equity")) shock = shocksMap["SA Equity"] ?? -0.15;
+            else if (assetClass.includes("Bond") || assetClass.includes("Fixed") || assetClass.includes("Cash")) shock = shocksMap["Fixed Income"] ?? 0.02;
+            else if (assetClass.includes("Commodit") || ticker === "GLD") shock = shocksMap["Commodities"] ?? 0.10;
+            else if (assetClass.includes("Property") || assetClass.includes("Real Estate")) shock = shocksMap["Real Estate"] ?? -0.12;
+            else shock = -0.10;
+
+            // Ticker specific adjustments
+            if (scenario.id === "technology_selloff" && (ticker.includes("4IR") || ticker.includes("NDQ"))) {
+                shock = -0.42;
+            } else if (scenario.id === "gold_shock" && ticker === "GLD") {
+                shock = 0.25;
+            }
         }
 
         const etfDollarValue = portfolioBaseValue * normalizedWeight;
@@ -466,7 +501,60 @@ export function runScenarioSimulation(scenarioOrId, customAllocations, portfolio
         constituentImpacts,
         disclaimer: scenario.type === "historical" 
             ? "Historical observation reflects empirical market asset moves during the crisis period."
-            : "Hypothetical simulation based on documented asset class beta shocks. Model output only."
+            : (scenario.type === "sens_corporate" || scenario.companyTicker
+                ? "Hypothetical SENS corporate event simulation based on verified look-through constituent ETF holdings."
+                : "Hypothetical simulation based on documented asset class beta shocks. Model output only.")
+    };
+}
+
+/**
+ * Simulates a custom SENS corporate event stress test (e.g. +10% on NPN or -15% on GFI)
+ */
+export function simulateSensCorporateStressTest({
+    companyTicker = "NPN",
+    shockPct = 10,
+    customAllocations = {},
+    portfolioBaseValue = 500000
+} = {}) {
+    const cleanTicker = companyTicker.toUpperCase();
+    const meta = (PREDEFINED_SENS_SCENARIOS.find(s => s.companyTicker === cleanTicker)) || {
+        companyName: cleanTicker,
+        category: "JSE-IND"
+    };
+
+    const sensScenario = {
+        id: `sens_custom_${cleanTicker.toLowerCase()}`,
+        name: `SENS Event Shock: ${meta.companyName || cleanTicker} (${shockPct > 0 ? '+' : ''}${shockPct}%)`,
+        type: "sens_corporate",
+        companyTicker: cleanTicker,
+        companyName: meta.companyName || cleanTicker,
+        badge: "SENS Corporate Shock",
+        description: `Hypothetical SENS corporate disclosure price move of ${shockPct > 0 ? '+' : ''}${shockPct}% on ${cleanTicker}.`,
+        assumptions: `Direct look-through impact modeled on all portfolio ETFs holding ${cleanTicker}.`,
+        shockPct
+    };
+
+    const res = runScenarioSimulation(sensScenario, customAllocations, portfolioBaseValue);
+
+    const shockDetails = calculateSensEventShock({
+        allocations: customAllocations,
+        etfsList: typeof window !== "undefined" && window.etfs ? window.etfs : [],
+        companyTicker: cleanTicker,
+        shockPct,
+        portfolioBaseValue
+    });
+
+    return {
+        ...res,
+        companyTicker: cleanTicker,
+        companyName: meta.companyName || cleanTicker,
+        shockPct,
+        effectiveLookThroughWeightPct: shockDetails.effectiveWeightPct,
+        portfolioImpactPct: shockDetails.portfolioImpactPct,
+        impactBps: shockDetails.impactBps,
+        capitalChangeZar: res.totalImpactZar,
+        shockedPortfolioValue: res.projectedValue,
+        contributingEtfs: shockDetails.contributingEtfs
     };
 }
 

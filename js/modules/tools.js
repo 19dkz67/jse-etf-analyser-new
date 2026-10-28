@@ -22,7 +22,14 @@ import {
     renderSubHrp
 } from "./quantWorkbenchUi.js";
 import { getQuantModelExplanation, renderQuantExplanationCard } from "./quantExplanation.js";
-
+import {
+    computePortfolioCompanyExposures,
+    calculateSensEventShock,
+    projectSensTimelineMarkers,
+    PREDEFINED_SENS_SCENARIOS,
+    HISTORICAL_SENS_TIMELINE_EVENTS,
+    KNOWN_SECURITIES
+} from "./sensStressModel.js";
 
 // Active states
 let activeBacktestAllocations = null;
@@ -32,6 +39,9 @@ let activeBacktestMonthly = 5000;
 let activeBacktestPeriod = "3Y";
 let activeBacktestRebalance = "monthly";
 let activeBacktestBenchmark = "STX40";
+let activeBacktestShowSensMarkers = true;
+let activeBacktestSensCompany = "NPN";
+let activeBacktestSensShock = 10.0;
 
 let activeFrontierTickers = ["STX40", "STX500", "STXWDM", "GLD", "STXGOV", "STXDIV"];
 let activeFrontierMaxWeight = 35;
@@ -332,6 +342,10 @@ export function renderBacktesterView() {
         if (periodParam && ["1Y", "3Y", "5Y", "MAX"].includes(periodParam.toUpperCase())) activeBacktestPeriod = periodParam.toUpperCase();
         const rebParam = urlParams.get("rebalance");
         if (rebParam && ["monthly", "quarterly", "annually", "buy-and-hold"].includes(rebParam.toLowerCase())) activeBacktestRebalance = rebParam.toLowerCase();
+        const sensTickerParam = urlParams.get("sens_ticker") || urlParams.get("sensTicker");
+        if (sensTickerParam) activeBacktestSensCompany = sensTickerParam.toUpperCase();
+        const sensShockParam = urlParams.get("sens_shock") || urlParams.get("sensShock");
+        if (sensShockParam && !isNaN(parseFloat(sensShockParam))) activeBacktestSensShock = parseFloat(sensShockParam);
     }
 
     const allEtfs = window.etfs || [];
@@ -468,6 +482,63 @@ export function renderBacktesterView() {
     availableEtfs.sort((a, b) => a.ticker.localeCompare(b.ticker));
     const addOptionsHtml = availableEtfs.map(e => `<option value="${e.ticker}">${e.ticker} - ${e.name}</option>`).join("");
 
+    // SENS Corporate Event Stress Lab computations
+    const portfolioExposures = computePortfolioCompanyExposures(currentAlloc, allEtfs);
+    const topExposures = portfolioExposures.slice(0, 6);
+
+    const currentSensShockImpact = calculateSensEventShock({
+        allocations: currentAlloc,
+        etfsList: allEtfs,
+        companyTicker: activeBacktestSensCompany,
+        shockPct: activeBacktestSensShock,
+        portfolioBaseValue: activeBacktestInitial
+    });
+
+    const sensExposurePillsHtml = topExposures.length === 0
+        ? `<div style="font-size: 11px; color: var(--text-muted); padding: 8px;">No underlying constituent holdings detected. Add equity or resource ETFs (e.g. STX40, STXRES, STXFIN) to analyze corporate look-through exposure.</div>`
+        : topExposures.map(exp => {
+            const isSelected = (exp.companyTicker.toUpperCase() === activeBacktestSensCompany.toUpperCase());
+            const contributingNames = exp.contributingEtfs.map(c => `${c.etfTicker} (${c.holdingWeightPct}%)`).join(", ");
+            return `
+                <div class="sens-exposure-pill ${isSelected ? 'active' : ''}" data-ticker="${exp.companyTicker}" style="padding: 10px 12px; background: ${isSelected ? 'rgba(245, 158, 11, 0.16)' : 'rgba(0,0,0,0.3)'}; border: 1px solid ${isSelected ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-weight: 800; font-size: 12px; color: ${isSelected ? '#f59e0b' : '#fff'};">${exp.companyTicker}</span>
+                        <span style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: rgba(0,242,254,0.1); color: var(--accent); font-weight: 700;">${exp.category}</span>
+                    </div>
+                    <div style="font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${exp.companyName}">
+                        ${exp.companyName}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 4px;">
+                        <span style="font-size: 9.5px; color: var(--text-muted);" title="${contributingNames}">via ${exp.contributingEtfs.length} ETF${exp.contributingEtfs.length > 1 ? 's' : ''}</span>
+                        <span style="font-size: 12px; font-weight: 800; color: #10b981;">${exp.effectiveWeightPct}%</span>
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+    const sensCompanySelectOptions = Object.keys(KNOWN_SECURITIES).map(ticker => {
+        const sec = KNOWN_SECURITIES[ticker];
+        const isSelected = (ticker.toUpperCase() === activeBacktestSensCompany.toUpperCase());
+        const portExp = portfolioExposures.find(e => e.companyTicker.toUpperCase() === ticker.toUpperCase());
+        const weightLabel = portExp ? ` (${portExp.effectiveWeightPct}%)` : ` (0%)`;
+        return `<option value="${ticker}" ${isSelected ? 'selected' : ''}>${ticker} — ${sec.name}${weightLabel}</option>`;
+    }).join("");
+
+    const contributingTableRows = currentSensShockImpact.contributingEtfs.length === 0
+        ? `<tr><td colspan="5" style="text-align: center; padding: 12px; color: var(--text-muted);">None of the ETFs in your current backtest basket hold ${currentSensShockImpact.companyTicker}. Direct look-through impact is 0.00%.</td></tr>`
+        : currentSensShockImpact.contributingEtfs.map(c => {
+            const etfShock = (c.holdingWeightPct / 100) * activeBacktestSensShock;
+            return `
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                    <td style="padding: 6px 8px; font-weight: 700; color: var(--accent);">${c.etfTicker}</td>
+                    <td style="padding: 6px 8px; text-align: right; color: #fff;">${c.etfAllocationPct}%</td>
+                    <td style="padding: 6px 8px; text-align: right; color: #f59e0b; font-weight: 700;">${c.holdingWeightPct}%</td>
+                    <td style="padding: 6px 8px; text-align: right; color: #10b981; font-weight: 800;">${c.netContributionPct}%</td>
+                    <td style="padding: 6px 8px; text-align: right; color: ${etfShock >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">${etfShock >= 0 ? '+' : ''}${etfShock.toFixed(2)}%</td>
+                </tr>
+            `;
+        }).join("");
+
     container.innerHTML = `
         <!-- Header -->
         <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
@@ -489,7 +560,10 @@ export function renderBacktesterView() {
                     <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> Optimize Basket
                 </button>
                 <button type="button" id="btn-bt-goto-scenarios" style="padding: 6px 12px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                    <i data-lucide="zap" style="width: 12px; height: 12px;"></i> Stress Test
+                    <i data-lucide="shield-alert" style="width: 12px; height: 12px;"></i> Stress Test
+                </button>
+                <button type="button" id="btn-bt-sens-lab" style="padding: 6px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="zap" style="width: 12px; height: 12px;"></i> SENS Event Shocks
                 </button>
                 <button type="button" id="btn-bt-export-csv" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Backtest CSV
@@ -643,7 +717,11 @@ export function renderBacktesterView() {
                                 Strategy: <strong style="color: #00f2fe;">${rebalanceLabels[activeBacktestRebalance] || activeBacktestRebalance}</strong> &bull; Total Capital Invested: R ${results.totalInvested.toLocaleString()}
                             </div>
                         </div>
-                        <div style="display: flex; gap: 14px; font-size: 11px; align-items: center;">
+                        <div style="display: flex; gap: 14px; font-size: 11px; align-items: center; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-secondary); background: rgba(0,0,0,0.3); padding: 3px 8px; border-radius: 5px; border: 1px solid rgba(245,158,11,0.25);" title="Display historical SENS announcements on the timeline">
+                                <input type="checkbox" id="chk-bt-sens-timeline-markers" ${activeBacktestShowSensMarkers ? 'checked' : ''} style="cursor: pointer; accent-color: #f59e0b;">
+                                <span style="font-weight: 700; font-size: 10px; color: #f59e0b;">SENS Event Overlays</span>
+                            </label>
                             <span style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #00f2fe;">
                                 <span style="width: 12px; height: 3px; background: #00f2fe; border-radius: 2px;"></span>
                                 Portfolio (R ${results.finalValue.toLocaleString()})
@@ -657,13 +735,153 @@ export function renderBacktesterView() {
 
                     <!-- Visual SVG Chart Canvas -->
                     <div style="height: 250px; width: 100%; position: relative; background: rgba(0,0,0,0.25); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                        ${renderHistoricalGrowthSvg(results)}
+                        ${renderHistoricalGrowthSvg(results, currentAlloc, allEtfs)}
                     </div>
 
                     <!-- Institutional Backtest Disclaimer Watermark -->
                     <div style="margin-top: 12px; padding: 9px 14px; border-radius: 6px; background: rgba(245, 158, 11, 0.08); border-left: 3px solid #f59e0b; display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); flex-wrap: wrap; gap: 8px;">
                         <span>⚠️ <strong>Historical / Hypothetical Backtest Analysis:</strong> Past performance is no guarantee of future returns. Rebalancing friction and transaction fees are simulated.</span>
                         <span style="color: #f59e0b; font-weight: 700; white-space: nowrap;">Quant Engine v2.4 (SARB Rf: 7.50%)</span>
+                    </div>
+                </div>
+
+                <!-- SENS CORPORATE EVENT STRESS LAB (LOOK-THROUGH SIMULATOR) -->
+                <div class="glass-box" id="sens-stress-lab-card" style="padding: 18px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.3); background: linear-gradient(180deg, rgba(245, 158, 11, 0.04) 0%, rgba(0,0,0,0.35) 100%);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
+                                <i data-lucide="zap" style="width: 14px; height: 14px;"></i> SENS Corporate Event Stress Lab (Look-Through Simulator)
+                            </h4>
+                            <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
+                                Model how individual company announcements, trading statements, and earnings surprises transmit into portfolio capital shocks
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="badge" style="background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; font-weight: 800; font-size: 10px; padding: 3px 8px;">
+                                Look-Through Transmission
+                            </span>
+                            <a href="sens.html" style="font-size: 10.5px; color: var(--accent); text-decoration: none; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                                Open SENS Wire &rarr;
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Top Portfolio Constituent Companies -->
+                    <div style="margin-bottom: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px;">
+                                Top Underlying JSE Corporate Exposures in Active Basket
+                            </span>
+                            <span style="font-size: 9.5px; color: var(--text-muted);">
+                                Click any company card to populate shock simulator
+                            </span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;">
+                            ${sensExposurePillsHtml}
+                        </div>
+                    </div>
+
+                    <!-- Interactive Shock Simulator Sub-Panel -->
+                    <div style="background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid rgba(255,255,255,0.06); padding: 14px; display: flex; flex-direction: column; gap: 12px;">
+                        <div style="display: grid; grid-template-columns: 240px 1fr; gap: 14px; align-items: center;">
+                            <div>
+                                <label style="display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">
+                                    Target Company / Security:
+                                </label>
+                                <select id="sens-sim-company-select" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(245,158,11,0.35); color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                                    ${sensCompanySelectOptions}
+                                </select>
+                            </div>
+
+                            <div>
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                    <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
+                                        Assumed Security Price Shock:
+                                    </label>
+                                    <span style="font-size: 12.5px; font-weight: 800; color: ${activeBacktestSensShock >= 0 ? '#10b981' : '#ef4444'};">
+                                        ${activeBacktestSensShock >= 0 ? '+' : ''}${activeBacktestSensShock.toFixed(1)}%
+                                    </span>
+                                </div>
+                                <input type="range" id="sens-sim-shock-slider" min="-30" max="30" step="0.5" value="${activeBacktestSensShock}" style="width: 100%; cursor: pointer; accent-color: #f59e0b;">
+                            </div>
+                        </div>
+
+                        <!-- 1-Click Predefined Scenario Presets -->
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; align-self: center; margin-right: 4px;">Presets:</span>
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="NPN" data-shock="12.5" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); cursor: pointer;">
+                                ⚡ Naspers Tech Rally (+12.5%)
+                            </button>
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="GFI" data-shock="-12.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171; cursor: pointer;">
+                                ⚠️ Gold Fields Squeeze (-12.0%)
+                            </button>
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="FSR" data-shock="7.5" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: #34d399; cursor: pointer;">
+                                💰 FirstRand Dividend (+7.5%)
+                            </button>
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="SOL" data-shock="-18.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); color: #f59e0b; cursor: pointer;">
+                                📉 Sasol Impairment (-18.0%)
+                            </button>
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="SHP" data-shock="9.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.25); color: #d8b4fe; cursor: pointer;">
+                                🛒 Shoprite Beat (+9.0%)
+                            </button>
+                        </div>
+
+                        <!-- Real-time Shock Output KPI Strip -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
+                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid #00f2fe;">
+                                <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Portfolio Look-Through Weight</div>
+                                <div style="font-size: 14px; font-weight: 800; color: #00f2fe; margin-top: 2px;">${currentSensShockImpact.effectiveWeightPct}%</div>
+                            </div>
+                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid ${currentSensShockImpact.portfolioImpactPct >= 0 ? '#10b981' : '#ef4444'};">
+                                <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Net Return Shock</div>
+                                <div style="font-size: 14px; font-weight: 800; color: ${currentSensShockImpact.portfolioImpactPct >= 0 ? '#10b981' : '#ef4444'}; margin-top: 2px;">
+                                    ${currentSensShockImpact.portfolioImpactPct >= 0 ? '+' : ''}${currentSensShockImpact.portfolioImpactPct}% (${currentSensShockImpact.impactBps >= 0 ? '+' : ''}${currentSensShockImpact.impactBps} bps)
+                                </div>
+                            </div>
+                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid ${currentSensShockImpact.impactZar >= 0 ? '#10b981' : '#ef4444'};">
+                                <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Capital Impact (Base R ${activeBacktestInitial.toLocaleString()})</div>
+                                <div style="font-size: 14px; font-weight: 800; color: ${currentSensShockImpact.impactZar >= 0 ? '#10b981' : '#ef4444'}; margin-top: 2px;">
+                                    ${currentSensShockImpact.impactZar >= 0 ? '+R ' : '-R '}${Math.abs(currentSensShockImpact.impactZar).toLocaleString()}
+                                </div>
+                            </div>
+                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid #f59e0b;">
+                                <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Post-Shock Valuation</div>
+                                <div style="font-size: 14px; font-weight: 800; color: #fff; margin-top: 2px;">R ${currentSensShockImpact.projectedValue.toLocaleString()}</div>
+                            </div>
+                        </div>
+
+                        <!-- Contributing ETFs Breakdown Table -->
+                        <div style="max-height: 160px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.06); border-radius: 6px;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
+                                <thead>
+                                    <tr style="background: rgba(0,0,0,0.4); color: var(--text-muted); text-align: left; font-size: 9px; text-transform: uppercase;">
+                                        <th style="padding: 6px 8px;">ETF Ticker</th>
+                                        <th style="padding: 6px 8px; text-align: right;">Basket Allocation</th>
+                                        <th style="padding: 6px 8px; text-align: right;">Holding Weight</th>
+                                        <th style="padding: 6px 8px; text-align: right;">Look-Through Net Wt</th>
+                                        <th style="padding: 6px 8px; text-align: right;">ETF Shock</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${contributingTableRows}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Actions Strip -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 6px;">
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" id="btn-sens-apply-initial-shock" style="padding: 6px 12px; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.4); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                    <i data-lucide="play-circle" style="width: 12px; height: 12px;"></i> Apply Shock to Initial Capital (R ${currentSensShockImpact.projectedValue.toLocaleString()})
+                                </button>
+                                <button type="button" id="btn-sens-open-studio" style="padding: 6px 12px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                    <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Open in Scenario Studio
+                                </button>
+                            </div>
+                            <span style="font-size: 10px; color: var(--text-muted);">
+                                Formula: <code>&Delta;Portfolio = &Sigma;(w_ETF &times; w_constituent &times; &Delta;P)</code>
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -980,7 +1198,7 @@ function computeBacktestSimulation(allocations, initial, monthly, period, rebala
     };
 }
 
-function renderHistoricalGrowthSvg(results) {
+function renderHistoricalGrowthSvg(results, currentAlloc = {}, allEtfs = []) {
     const pSeries = results.portfolioSeries || [];
     const bSeries = results.benchmarkSeries || [];
     if (pSeries.length === 0) return '';
@@ -1043,6 +1261,26 @@ function renderHistoricalGrowthSvg(results) {
     const pLast = pSeries[pSeries.length - 1];
     const bLast = bSeries[bSeries.length - 1];
 
+    // SENS Timeline Markers Overlay
+    let sensMarkersSvg = '';
+    if (activeBacktestShowSensMarkers) {
+        const markers = projectSensTimelineMarkers(results, HISTORICAL_SENS_TIMELINE_EVENTS, currentAlloc, allEtfs);
+        sensMarkersSvg = markers.map(m => {
+            const impactSign = m.portfolioImpactPct >= 0 ? '+' : '';
+            const moveSign = m.securityMovePct >= 0 ? '+' : '';
+            const tooltipContent = `${m.date} | ${m.companyTicker} (${m.companyName})\n${m.badge}: ${m.headline}\nSecurity Move: ${moveSign}${m.securityMovePct}%\nPortfolio Look-Through Impact: ${impactSign}${m.portfolioImpactPct}% (${impactSign}${m.impactBps} bps)`;
+            return `
+                <g class="sens-timeline-pin" data-marker-id="${m.id}" data-ticker="${m.companyTicker}" style="cursor: pointer;">
+                    <title>${tooltipContent.replace(/"/g, '&quot;')}</title>
+                    <line x1="${m.xPos}" y1="${paddingTop + 14}" x2="${m.xPos}" y2="${paddingTop + plotH}" stroke="${m.badgeColor}" stroke-opacity="0.35" stroke-dasharray="3,3" />
+                    <circle cx="${m.xPos}" cy="${paddingTop + 6}" r="7" fill="rgba(15,23,42,0.92)" stroke="${m.badgeColor}" stroke-width="1.8" />
+                    <circle cx="${m.xPos}" cy="${paddingTop + 6}" r="3" fill="${m.badgeColor}" />
+                    <text x="${m.xPos}" y="${paddingTop - 4}" fill="${m.badgeColor}" font-size="8.5" font-weight="800" text-anchor="middle" font-family="inherit">${m.companyTicker}</text>
+                </g>
+            `;
+        }).join('');
+    }
+
     return `
         <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: 100%; overflow: visible;">
             <defs>
@@ -1066,6 +1304,9 @@ function renderHistoricalGrowthSvg(results) {
             <!-- End Markers -->
             <circle cx="${getX(count - 1)}" cy="${getY(pLast.val)}" r="5" fill="#00f2fe" stroke="#fff" stroke-width="1.5" />
             <circle cx="${getX(count - 1)}" cy="${getY(bLast.val)}" r="4.5" fill="#94a3b8" stroke="#fff" stroke-width="1.5" />
+
+            <!-- SENS Corporate Event Markers -->
+            ${sensMarkersSvg}
         </svg>
     `;
 }
@@ -1452,6 +1693,106 @@ function attachBacktesterEventListeners() {
             }
         });
     }
+
+    // SENS Timeline Markers toggle
+    const sensMarkersToggle = document.getElementById("chk-bt-sens-timeline-markers");
+    if (sensMarkersToggle) {
+        sensMarkersToggle.addEventListener("change", (e) => {
+            activeBacktestShowSensMarkers = e.target.checked;
+            renderBacktesterView();
+        });
+    }
+
+    // SENS Event Shocks button in header -> smooth scroll to lab card
+    const sensLabBtn = document.getElementById("btn-bt-sens-lab");
+    if (sensLabBtn) {
+        sensLabBtn.addEventListener("click", () => {
+            const labCard = document.getElementById("sens-stress-lab-card");
+            if (labCard) {
+                labCard.scrollIntoView({ behavior: "smooth", block: "start" });
+                labCard.style.outline = "2px solid #f59e0b";
+                setTimeout(() => {
+                    if (labCard) labCard.style.outline = "none";
+                }, 1500);
+            }
+        });
+    }
+
+    // SENS Constituent Exposure Pills click
+    document.querySelectorAll(".sens-exposure-pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+            const ticker = pill.dataset.ticker;
+            if (ticker) {
+                activeBacktestSensCompany = ticker.toUpperCase();
+                renderBacktesterView();
+            }
+        });
+    });
+
+    // SENS Company dropdown select
+    const sensCompanySelect = document.getElementById("sens-sim-company-select");
+    if (sensCompanySelect) {
+        sensCompanySelect.addEventListener("change", (e) => {
+            const val = e.target.value;
+            if (val) {
+                activeBacktestSensCompany = val.toUpperCase();
+                renderBacktesterView();
+            }
+        });
+    }
+
+    // SENS Shock slider change
+    const sensShockSlider = document.getElementById("sens-sim-shock-slider");
+    if (sensShockSlider) {
+        sensShockSlider.addEventListener("change", (e) => {
+            activeBacktestSensShock = parseFloat(e.target.value) || 0;
+            renderBacktesterView();
+        });
+    }
+
+    // SENS Preset scenario buttons
+    document.querySelectorAll(".btn-sens-preset-scenario").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const ticker = btn.dataset.ticker;
+            const shock = parseFloat(btn.dataset.shock);
+            if (ticker) activeBacktestSensCompany = ticker.toUpperCase();
+            if (!isNaN(shock)) activeBacktestSensShock = shock;
+            renderBacktesterView();
+        });
+    });
+
+    // SENS Apply Shock to Initial Capital
+    const applySensShockBtn = document.getElementById("btn-sens-apply-initial-shock");
+    if (applySensShockBtn) {
+        applySensShockBtn.addEventListener("click", () => {
+            const shockResult = calculateSensEventShock({
+                allocations: activeBacktestAllocations,
+                etfsList: window.etfs || [],
+                companyTicker: activeBacktestSensCompany,
+                shockPct: activeBacktestSensShock,
+                portfolioBaseValue: activeBacktestInitial
+            });
+            activeBacktestInitial = shockResult.projectedValue;
+            renderBacktesterView();
+        });
+    }
+
+    // SENS Open in Scenario Studio
+    const openStudioBtn = document.getElementById("btn-sens-open-studio");
+    if (openStudioBtn) {
+        openStudioBtn.addEventListener("click", () => {
+            if (window.openStressTestModal) {
+                window.openStressTestModal(activeBacktestAllocations, {
+                    sensTicker: activeBacktestSensCompany,
+                    sensShock: activeBacktestSensShock
+                });
+            } else if (window.switchTabTo) {
+                window.switchTabTo("scenarios");
+            } else {
+                window.location.assign(`scenarios.html?sens_ticker=${activeBacktestSensCompany}&sens_shock=${activeBacktestSensShock}`);
+            }
+        });
+    }
 }
 
 // -------------------------------------------------------------
@@ -1746,7 +2087,9 @@ export function resetQuantLabToDefault() {
     activeQuantCategory = "all";
     renderAdvancedQuantView();
 }
-window.resetQuantLabToDefault = resetQuantLabToDefault;
+if (typeof window !== "undefined") {
+    window.resetQuantLabToDefault = resetQuantLabToDefault;
+}
 
 export function renderAdvancedQuantView() {
     const container = document.getElementById("quant-tool-panel");
@@ -2731,11 +3074,13 @@ function attachQuantLandingListeners() {
 }
 
 // Window registrations
-window.renderBacktesterView = renderBacktesterView;
-window.renderFrontierView = renderFrontierView;
-window.renderAdvancedQuantView = renderAdvancedQuantView;
-window.resetQuantLabToDefault = resetQuantLabToDefault;
-window.initToolsModule = initToolsModule;
+if (typeof window !== "undefined") {
+    window.renderBacktesterView = renderBacktesterView;
+    window.renderFrontierView = renderFrontierView;
+    window.renderAdvancedQuantView = renderAdvancedQuantView;
+    window.resetQuantLabToDefault = resetQuantLabToDefault;
+    window.initToolsModule = initToolsModule;
+}
 
 // ============================================================================
 // 4. HELP & LEARN SYSTEM — KNOWLEDGE BASE, GLOSSARY, TOUR & DRAWER
@@ -3833,7 +4178,7 @@ export const CALCULATION_METHODOLOGIES = {
 };
 
 // State for Help Module
-let currentDifficultyLevel = localStorage.getItem('jse_help_level') || 'beginner';
+let currentDifficultyLevel = (typeof localStorage !== "undefined" ? localStorage.getItem('jse_help_level') : null) || 'beginner';
 let activeGlossaryCategory = 'all';
 let currentSearchQuery = '';
 
@@ -5317,66 +5662,68 @@ function positionTourCard(targetEl, card) {
 }
 
 // Window helper for tab switching from within Help guides
-window.switchTabTo = function(tabName) {
-    if (typeof window.activateTabAndPanel === 'function') {
-        window.activateTabAndPanel(tabName);
-    }
-    const tab = document.querySelector(`.nav-tab[data-tab="${tabName}"]`) ||
-                (tabName === 'registry' && document.querySelector('.nav-tab[data-tab="explorer"]')) ||
-                (tabName === 'explorer' && document.querySelector('.nav-tab[data-tab="registry"]')) ||
-                (tabName === 'portfolios' && document.querySelector('.nav-tab[data-tab="builder"]')) ||
-                (tabName === 'builder' && document.querySelector('.nav-tab[data-tab="portfolios"]')) ||
-                (tabName === 'sens' && document.querySelector('.nav-tab[data-tab="sens-feed"]')) ||
-                (tabName === 'sens-feed' && document.querySelector('.nav-tab[data-tab="sens"]')) ||
-                (tabName === 'currencies' && document.querySelector('.nav-tab[data-tab="currencies-indexes"]')) ||
-                (tabName === 'currencies-indexes' && document.querySelector('.nav-tab[data-tab="currencies"]'));
-    if (tab) {
-        tab.click();
-    } else {
-        const pageMap = {
-            'dashboard': 'dashboard.html', 'command': 'dashboard.html',
-            'registry': 'explorer.html', 'explorer': 'explorer.html',
-            'compare': 'compare.html', 'screener': 'screener.html',
-            'analytics': 'analytics.html', 'xray': 'xray.html', 'overlap': 'overlap.html',
-            'portfolios': 'portfolios.html', 'builder': 'portfolios.html',
-            'optimizer': 'optimizer.html', 'tracker': 'tracker.html',
-            'dividends': 'dividends.html', 'sens-feed': 'sens.html', 'sens': 'sens.html',
-            'backtester': 'backtester.html', 'frontier': 'frontier.html',
-            'quant': 'quant.html', 'currencies': 'currencies.html',
-            'currencies-indexes': 'currencies.html', 'help': 'help.html'
-        };
-        const dest = pageMap[tabName];
-        if (dest && !window.location.pathname.endsWith(dest)) {
-            window.location.href = dest;
+if (typeof window !== "undefined") {
+    window.switchTabTo = function(tabName) {
+        if (typeof window.activateTabAndPanel === 'function') {
+            window.activateTabAndPanel(tabName);
         }
-    }
-};
+        const tab = document.querySelector(`.nav-tab[data-tab="${tabName}"]`) ||
+                    (tabName === 'registry' && document.querySelector('.nav-tab[data-tab="explorer"]')) ||
+                    (tabName === 'explorer' && document.querySelector('.nav-tab[data-tab="registry"]')) ||
+                    (tabName === 'portfolios' && document.querySelector('.nav-tab[data-tab="builder"]')) ||
+                    (tabName === 'builder' && document.querySelector('.nav-tab[data-tab="portfolios"]')) ||
+                    (tabName === 'sens' && document.querySelector('.nav-tab[data-tab="sens-feed"]')) ||
+                    (tabName === 'sens-feed' && document.querySelector('.nav-tab[data-tab="sens"]')) ||
+                    (tabName === 'currencies' && document.querySelector('.nav-tab[data-tab="currencies-indexes"]')) ||
+                    (tabName === 'currencies-indexes' && document.querySelector('.nav-tab[data-tab="currencies"]'));
+        if (tab) {
+            tab.click();
+        } else {
+            const pageMap = {
+                'dashboard': 'dashboard.html', 'command': 'dashboard.html',
+                'registry': 'explorer.html', 'explorer': 'explorer.html',
+                'compare': 'compare.html', 'screener': 'screener.html',
+                'analytics': 'analytics.html', 'xray': 'xray.html', 'overlap': 'overlap.html',
+                'portfolios': 'portfolios.html', 'builder': 'portfolios.html',
+                'optimizer': 'optimizer.html', 'tracker': 'tracker.html',
+                'dividends': 'dividends.html', 'sens-feed': 'sens.html', 'sens': 'sens.html',
+                'backtester': 'backtester.html', 'frontier': 'frontier.html',
+                'quant': 'quant.html', 'currencies': 'currencies.html',
+                'currencies-indexes': 'currencies.html', 'help': 'help.html'
+            };
+            const dest = pageMap[tabName];
+            if (dest && !window.location.pathname.endsWith(dest)) {
+                window.location.href = dest;
+            }
+        }
+    };
 
-// Window helper to open Help with a context hint
-window.openHelpForContext = function(contextName) {
-    const helpTab = document.querySelector('.nav-tab[data-tab="help"]');
-    if (helpTab) {
-        helpTab.click();
-        renderHelpCenter(contextName);
-    }
-};
+    // Window helper to open Help with a context hint
+    window.openHelpForContext = function(contextName) {
+        const helpTab = document.querySelector('.nav-tab[data-tab="help"]');
+        if (helpTab) {
+            helpTab.click();
+            renderHelpCenter(contextName);
+        }
+    };
 
-// Window registrations
-window.renderHelpCenter = renderHelpCenter;
-window.openHelpDrawer = openHelpDrawer;
-window.closeHelpDrawer = closeHelpDrawer;
-window.startGuidedTour = startGuidedTour;
-window.stopGuidedTour = stopGuidedTour;
-window.initHelpModule = initHelpModule;
-window.startGuestPortfolioTutorial = startGuestPortfolioTutorial;
-window.closeGuestPortfolioTutorial = closeGuestPortfolioTutorial;
-window.setBacktestAllocations = function(alloc) {
-    if (alloc && typeof alloc === "object" && Object.keys(alloc).length > 0) {
-        activeBacktestAllocations = { ...alloc };
-    }
-};
+    // Window registrations
+    window.renderHelpCenter = renderHelpCenter;
+    window.openHelpDrawer = openHelpDrawer;
+    window.closeHelpDrawer = closeHelpDrawer;
+    window.startGuidedTour = startGuidedTour;
+    window.stopGuidedTour = stopGuidedTour;
+    window.initHelpModule = initHelpModule;
+    window.startGuestPortfolioTutorial = startGuestPortfolioTutorial;
+    window.closeGuestPortfolioTutorial = closeGuestPortfolioTutorial;
+    window.setBacktestAllocations = function(alloc) {
+        if (alloc && typeof alloc === "object" && Object.keys(alloc).length > 0) {
+            activeBacktestAllocations = { ...alloc };
+        }
+    };
 
-// Tool CSV export registrations
-window.exportBacktesterCsv = exportBacktesterCsv;
-window.exportFrontierCsv = exportFrontierCsv;
-window.exportQuantCatalogCsv = exportQuantCatalogCsv;
+    // Tool CSV export registrations
+    window.exportBacktesterCsv = exportBacktesterCsv;
+    window.exportFrontierCsv = exportFrontierCsv;
+    window.exportQuantCatalogCsv = exportQuantCatalogCsv;
+}

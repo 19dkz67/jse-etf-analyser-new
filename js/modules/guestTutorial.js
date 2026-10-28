@@ -718,5 +718,7 @@ function attachWidgetListeners(type) {
 }
 
 // Expose on window for easy HTML access
-window.startGuestPortfolioTutorial = startGuestPortfolioTutorial;
-window.closeGuestPortfolioTutorial = closeGuestPortfolioTutorial;
+if (typeof window !== "undefined") {
+    window.startGuestPortfolioTutorial = startGuestPortfolioTutorial;
+    window.closeGuestPortfolioTutorial = closeGuestPortfolioTutorial;
+}
