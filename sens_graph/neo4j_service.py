@@ -116,10 +116,10 @@ class Neo4jGraphService:
                 self.ingest_categories_batch(list(self._mem_categories.values()))
             if self._mem_companies:
                 self.ingest_companies_batch(list(self._mem_companies.values()))
-            if self._mem_announcements:
-                self.ingest_announcements_batch(list(self._mem_announcements.values()))
             if self._mem_etfs:
                 self.ingest_etfs_and_holdings_batch(list(self._mem_etfs.values()), self._mem_holdings)
+            if self._mem_announcements:
+                self.ingest_announcements_batch(list(self._mem_announcements.values()))
             logger.info("Successfully dynamically connected and synced graph to Neo4j at %s", self.uri)
             return {
                 "success": True,
@@ -257,7 +257,7 @@ class Neo4jGraphService:
     def ingest_announcements_batch(self, announcements: List[Dict[str, Any]]) -> int:
         """
         Idempotently ingests SENS announcements, reports events, links source documents,
-        and connects (Company)-[:PUBLISHED]->(SENSAnnouncement).
+        and connects (Company|ETF)-[:PUBLISHED]->(SENSAnnouncement) with LLM taxonomy metadata.
         """
         if not announcements:
             return 0
@@ -267,6 +267,8 @@ class Neo4jGraphService:
             if a.get("events"):
                 for ev in a["events"]:
                     self._mem_events[ev["event_id"]] = ev
+            else:
+                self._mem_events.pop(f"EVT-{a['id']}", None)
             if a.get("source_doc"):
                 self._mem_sources[a["source_doc"]["source_id"]] = a["source_doc"]
 
@@ -283,29 +285,46 @@ class Neo4jGraphService:
                 a.source_url = row.source_url,
                 a.document_hash = row.document_hash,
                 a.ingested_at = row.ingested_at,
-                a.classification_confidence = row.classification_confidence
+                a.classification_confidence = row.classification_confidence,
+                a.classification_provenance = row.classification_provenance,
+                a.classification_rationale = row.classification_rationale,
+                a.sentiment = row.sentiment,
+                a.jse_category = row.jse_category
             WITH a, row
-            MATCH (c:Company {ticker: row.company_ticker})
-            MERGE (c)-[:PUBLISHED]->(a)
+            OPTIONAL MATCH (old_pub)-[old_rel:PUBLISHED]->(a)
+            WHERE old_pub.ticker <> row.company_ticker
+            DELETE old_rel
             WITH a, row
-            WHERE row.source_doc IS NOT NULL
-            MERGE (s:SourceDocument {source_id: row.source_doc.source_id})
-            SET s.source_url = row.source_doc.source_url,
-                s.publisher = row.source_doc.publisher,
-                s.publication_datetime = row.source_doc.publication_datetime,
-                s.retrieved_at = row.source_doc.retrieved_at,
-                s.content_hash = row.source_doc.content_hash,
-                s.licensing_status = row.source_doc.licensing_status
-            MERGE (a)-[:HAS_SOURCE]->(s)
+            OPTIONAL MATCH (c:Company {ticker: row.company_ticker})
+            FOREACH (_ IN CASE WHEN c IS NOT NULL AND NOT coalesce(row.is_etf_notice, false) THEN [1] ELSE [] END | MERGE (c)-[:PUBLISHED]->(a))
+            WITH a, row, c
+            OPTIONAL MATCH (etf:ETF {ticker: row.company_ticker})
+            FOREACH (_ IN CASE WHEN (c IS NULL OR coalesce(row.is_etf_notice, false)) AND etf IS NOT NULL THEN [1] ELSE [] END | MERGE (etf)-[:PUBLISHED]->(a))
             WITH a, row
-            UNWIND coalesce(row.events, []) AS ev
-            MERGE (e:CorporateEvent {event_id: ev.event_id})
-            SET e.event_type = ev.event_type,
-                e.event_date = ev.event_date,
-                e.effective_date = ev.effective_date,
-                e.status = ev.status,
-                e.description = ev.description
-            MERGE (a)-[:REPORTS_EVENT]->(e)
+            FOREACH (sd IN CASE WHEN row.source_doc IS NOT NULL THEN [row.source_doc] ELSE [] END |
+                MERGE (s:SourceDocument {source_id: sd.source_id})
+                SET s.source_url = sd.source_url,
+                    s.publisher = sd.publisher,
+                    s.publication_datetime = sd.publication_datetime,
+                    s.retrieved_at = sd.retrieved_at,
+                    s.content_hash = sd.content_hash,
+                    s.licensing_status = sd.licensing_status
+                MERGE (a)-[:HAS_SOURCE]->(s)
+            )
+            WITH a, row
+            OPTIONAL MATCH (a)-[old_ev_rel:REPORTS_EVENT]->(old_ev:CorporateEvent)
+            WHERE size(coalesce(row.events, [])) = 0
+            DETACH DELETE old_ev
+            WITH a, row
+            FOREACH (ev IN coalesce(row.events, []) |
+                MERGE (e:CorporateEvent {event_id: ev.event_id})
+                SET e.event_type = ev.event_type,
+                    e.event_date = ev.event_date,
+                    e.effective_date = ev.effective_date,
+                    e.status = ev.status,
+                    e.description = ev.description
+                MERGE (a)-[:REPORTS_EVENT]->(e)
+            )
             RETURN count(DISTINCT a) AS total
             """
             with self.driver.session(database=self.database) as session:
@@ -501,14 +520,20 @@ class Neo4jGraphService:
             params: Dict[str, Any] = {"limit": limit, "skip": (page - 1) * limit}
 
             if category:
-                filters.append("a.category = $category")
-                params["category"] = category
+                norm_cat = category.strip()
+                if norm_cat.upper().startswith("JSE-") or norm_cat.upper().startswith("JSE:"):
+                    filters.append("c.primary_category = $jse_cat")
+                    params["jse_cat"] = norm_cat.upper().replace(":", "-")
+                else:
+                    filters.append("toLower(a.category) = toLower($category)")
+                    params["category"] = "Other or unclassified announcements" if norm_cat.lower() == "other" else norm_cat
             if company_ticker:
                 filters.append("c.ticker = $company_ticker")
                 params["company_ticker"] = company_ticker
             if event_type:
-                filters.append("a.category = $event_type")
-                params["event_type"] = event_type
+                norm_ev = "Other or unclassified announcements" if event_type.strip().lower() == "other" else event_type.strip()
+                filters.append("toLower(a.category) = toLower($event_type)")
+                params["event_type"] = norm_ev
             if price_sensitive_only:
                 filters.append("a.price_sensitive = true")
             if date_from:
@@ -521,16 +546,16 @@ class Neo4jGraphService:
                 filters.append("(toLower(a.headline) CONTAINS toLower($search) OR toLower(a.body_text) CONTAINS toLower($search) OR toLower(c.name) CONTAINS toLower($search) OR toLower(c.ticker) CONTAINS toLower($search))")
                 params["search"] = search_query
 
-            where_clause = "WHERE " + " AND ".join(filters) if filters else ""
+            where_clause = ("AND " + " AND ".join(filters)) if filters else ""
 
             count_query = f"""
-            MATCH (c:Company)-[:PUBLISHED]->(a:SENSAnnouncement)
-            {where_clause}
+            MATCH (c)-[:PUBLISHED]->(a:SENSAnnouncement)
+            WHERE (c:Company OR c:ETF) {where_clause}
             RETURN count(a) AS total
             """
             fetch_query = f"""
-            MATCH (c:Company)-[:PUBLISHED]->(a:SENSAnnouncement)
-            {where_clause}
+            MATCH (c)-[:PUBLISHED]->(a:SENSAnnouncement)
+            WHERE (c:Company OR c:ETF) {where_clause}
             OPTIONAL MATCH (a)-[:REPORTS_EVENT]->(e:CorporateEvent)
             RETURN a.id AS id,
                    a.headline AS headline,
@@ -543,6 +568,10 @@ class Neo4jGraphService:
                    a.document_hash AS document_hash,
                    a.ingested_at AS ingested_at,
                    a.classification_confidence AS classification_confidence,
+                   a.classification_provenance AS classification_provenance,
+                   a.classification_rationale AS classification_rationale,
+                   a.sentiment AS sentiment,
+                   coalesce(a.jse_category, c.primary_category, CASE WHEN c:ETF THEN 'ETF' ELSE 'JSE-DIV' END) AS jse_category,
                    c.ticker AS company_ticker,
                    c.name AS company_name,
                    collect(e) AS events
@@ -559,16 +588,27 @@ class Neo4jGraphService:
         matched = []
         for a in self._mem_announcements.values():
             c_ticker = a.get("company_ticker")
-            comp = self._mem_companies.get(c_ticker, {})
+            comp = self._mem_companies.get(c_ticker) or self._mem_etfs.get(c_ticker, {})
             c_name = comp.get("name", "")
-            
+            comp_jse_cat = a.get("jse_category") or comp.get("primary_category") or ("ETF" if c_ticker in self._mem_etfs else "JSE-DIV")
+            a_cat_lower = (a.get("category") or "").lower()
+
             # Apply filters
-            if category and a.get("category") != category:
-                continue
+            if category:
+                norm_cat = category.strip()
+                if norm_cat.upper().startswith("JSE-") or norm_cat.upper().startswith("JSE:"):
+                    if comp_jse_cat.upper() != norm_cat.upper().replace(":", "-"):
+                        continue
+                else:
+                    target_cat = "other or unclassified announcements" if norm_cat.lower() == "other" else norm_cat.lower()
+                    if a_cat_lower != target_cat:
+                        continue
             if company_ticker and c_ticker != company_ticker:
                 continue
-            if event_type and a.get("category") != event_type:
-                continue
+            if event_type:
+                target_ev = "other or unclassified announcements" if event_type.strip().lower() == "other" else event_type.strip().lower()
+                if a_cat_lower != target_ev:
+                    continue
             if price_sensitive_only and not a.get("price_sensitive"):
                 continue
             if date_from and a.get("publication_datetime", "") < date_from:
@@ -586,6 +626,7 @@ class Neo4jGraphService:
 
             item = dict(a)
             item["company_name"] = c_name
+            item["jse_category"] = comp_jse_cat
             matched.append(item)
 
         matched.sort(key=lambda x: x.get("publication_datetime", ""), reverse=True)
@@ -597,7 +638,8 @@ class Neo4jGraphService:
         """Returns detailed SENS announcement with linked events and source document provenance."""
         if self.is_connected():
             query = """
-            MATCH (c:Company)-[:PUBLISHED]->(a:SENSAnnouncement {id: $id})
+            MATCH (c)-[:PUBLISHED]->(a:SENSAnnouncement {id: $id})
+            WHERE c:Company OR c:ETF
             OPTIONAL MATCH (a)-[:REPORTS_EVENT]->(e:CorporateEvent)
             OPTIONAL MATCH (a)-[:HAS_SOURCE]->(s:SourceDocument)
             RETURN a.id AS id,
@@ -611,6 +653,10 @@ class Neo4jGraphService:
                    a.document_hash AS document_hash,
                    a.ingested_at AS ingested_at,
                    a.classification_confidence AS classification_confidence,
+                   a.classification_provenance AS classification_provenance,
+                   a.classification_rationale AS classification_rationale,
+                   a.sentiment AS sentiment,
+                   coalesce(a.jse_category, c.primary_category, CASE WHEN c:ETF THEN 'ETF' ELSE 'JSE-DIV' END) AS jse_category,
                    c.ticker AS company_ticker,
                    c.name AS company_name,
                    collect(DISTINCT e) AS events,
@@ -629,8 +675,10 @@ class Neo4jGraphService:
         if not a:
             return None
         res = dict(a)
-        comp = self._mem_companies.get(a.get("company_ticker"), {})
+        comp = self._mem_companies.get(a.get("company_ticker")) or self._mem_etfs.get(a.get("company_ticker"), {})
         res["company_name"] = comp.get("name", "")
+        if not res.get("jse_category"):
+            res["jse_category"] = comp.get("primary_category") or ("ETF" if a.get("company_ticker") in self._mem_etfs else "JSE-DIV")
         return res
 
     def get_company_timeline(self, ticker: str) -> List[Dict[str, Any]]:
@@ -813,97 +861,212 @@ class Neo4jGraphService:
         }
 
     def get_graph_overview(self) -> Dict[str, Any]:
-        """Provides a complete graph node-link dataset for client-side graph visualization."""
-        nodes = []
-        links = []
+        """
+        Provides a canonical, referentially-verified graph node-link dataset for client-side graph visualization.
+        Canonical directed schema:
+          - (Company)-[:BELONGS_TO]->(JSECategory)
+          - (Company)-[:HAS_SECURITY]->(Security)
+          - (ETF)-[:HOLDS {weight}]->(Security)
+          - (Company|ETF)-[:PUBLISHED]->(SENSAnnouncement)
+        """
+        nodes: List[Dict[str, Any]] = []
+        raw_links: List[Dict[str, Any]] = []
+        node_ids = set()
 
-        # Categories
+        def add_node(node_obj: Dict[str, Any]):
+            nid = node_obj.get("id")
+            if nid and nid not in node_ids:
+                node_ids.add(nid)
+                nodes.append(node_obj)
+
+        # 1. Categories
         for c in self._mem_categories.values():
-            nodes.append({
+            add_node({
                 "id": c["code"],
+                "code": c["code"],
                 "label": c["name"],
                 "type": "category",
                 "color": "#00f2fe",
                 "size": 24
             })
 
-        # Companies
+        # 2. Companies & (Company)-[:BELONGS_TO]->(JSECategory)
+        company_primary_sec: Dict[str, str] = {}
         for comp in self._mem_companies.values():
-            nodes.append({
-                "id": comp["ticker"],
+            c_ticker = comp["ticker"]
+            add_node({
+                "id": c_ticker,
+                "ticker": c_ticker,
                 "label": comp["name"],
                 "type": "company",
+                "primary_category": comp.get("primary_category"),
+                "country": comp.get("country", "South Africa"),
                 "color": "#38bdf8",
                 "size": 18
             })
             if comp.get("primary_category"):
-                links.append({
-                    "source": comp["ticker"],
+                raw_links.append({
+                    "source": c_ticker,
                     "target": comp["primary_category"],
                     "type": "BELONGS_TO"
                 })
 
-        # ETFs
+        # 3. ETFs
         for etf in self._mem_etfs.values():
-            nodes.append({
-                "id": f"ETF:{etf['ticker']}",
+            e_ticker = etf["ticker"]
+            add_node({
+                "id": f"ETF:{e_ticker}",
+                "ticker": e_ticker,
                 "label": etf["name"],
+                "provider": etf.get("provider", ""),
+                "fund_type": etf.get("fund_type", ""),
                 "type": "etf",
-                "color": "#a855f7",
+                "color": "#10b981",
                 "size": 20
             })
 
-        # Securities
+        # 4. Securities & (Company)-[:HAS_SECURITY]->(Security)
         for sec in self._mem_securities.values():
-            s_key = sec.get("key") or f"{sec.get('ticker')}.JSE"
-            nodes.append({
+            raw_key = str(sec.get("key") or "")
+            exchange = sec.get("exchange") or (raw_key.split(":")[0] if ":" in raw_key else "JSE")
+            ticker = sec.get("ticker") or (raw_key.split(":")[-1] if ":" in raw_key else raw_key)
+            s_key = raw_key if raw_key else f"{exchange}:{ticker}"
+            comp_ticker = sec.get("company_ticker")
+
+            add_node({
                 "id": s_key,
-                "label": f"{sec.get('ticker')}.JSE",
+                "key": s_key,
+                "ticker": ticker,
+                "exchange": exchange,
+                "label": s_key,
                 "type": "security",
                 "color": "#c084fc",
                 "size": 14,
                 "isin": sec.get("isin", ""),
-                "company_ticker": sec.get("company_ticker")
+                "instrument_type": sec.get("instrument_type", "Ordinary Shares"),
+                "company_ticker": comp_ticker
             })
-            if sec.get("company_ticker"):
-                links.append({
-                    "source": sec["company_ticker"],
+            if comp_ticker:
+                if comp_ticker not in company_primary_sec or exchange == "JSE":
+                    company_primary_sec[comp_ticker] = s_key
+                raw_links.append({
+                    "source": comp_ticker,
                     "target": s_key,
                     "type": "HAS_SECURITY"
                 })
 
-        # Holdings
+        # 5. Holdings: Canonical (ETF)-[:HOLDS {weight}]->(Security)
         for h in self._mem_holdings:
-            sec = self._mem_securities.get(h["security_key"])
-            comp_ticker = (sec.get("company_ticker") if sec else None) or h.get("company_ticker")
-            if comp_ticker:
-                links.append({
-                    "source": f"ETF:{h['etf_ticker']}",
-                    "target": comp_ticker,
+            etf_id = f"ETF:{h['etf_ticker']}"
+            s_key = h.get("security_key")
+            comp_ticker = h.get("company_ticker")
+            if (not s_key or s_key not in node_ids) and comp_ticker in company_primary_sec:
+                s_key = company_primary_sec[comp_ticker]
+            elif s_key and s_key not in node_ids:
+                # Ensure unmapped security node is materialized so HOLDS never dangles
+                exchange = s_key.split(":")[0] if ":" in s_key else "JSE"
+                ticker = s_key.split(":")[-1] if ":" in s_key else s_key
+                add_node({
+                    "id": s_key,
+                    "key": s_key,
+                    "ticker": ticker,
+                    "exchange": exchange,
+                    "label": s_key,
+                    "type": "security",
+                    "color": "#c084fc",
+                    "size": 14,
+                    "isin": "",
+                    "instrument_type": "Listed Security",
+                    "company_ticker": comp_ticker
+                })
+                if comp_ticker and comp_ticker in node_ids:
+                    raw_links.append({
+                        "source": comp_ticker,
+                        "target": s_key,
+                        "type": "HAS_SECURITY"
+                    })
+
+            if s_key and etf_id in node_ids and s_key in node_ids:
+                raw_links.append({
+                    "source": etf_id,
+                    "target": s_key,
                     "type": "HOLDS",
-                    "weight": h.get("weight_pct", 1.0)
+                    "weight": round(float(h.get("weight_pct", 0.0)), 2),
+                    "effective_date": h.get("effective_date", "2026-03-31")
                 })
 
-        # Recent SENS Announcements
-        recent_anns = sorted(self._mem_announcements.values(), key=lambda x: x.get("publication_datetime", ""), reverse=True)[:25]
-        for a in recent_anns:
-            nodes.append({
+        # 6. Recent + Benchmark SENS Announcements & (Company|ETF)-[:PUBLISHED]->(SENSAnnouncement)
+        sorted_anns = sorted(
+            self._mem_announcements.values(),
+            key=lambda x: x.get("publication_datetime", ""),
+            reverse=True
+        )
+        selected_anns: List[Dict[str, Any]] = []
+        seen_ann_ids = set()
+        for a in sorted_anns[:28]:
+            selected_anns.append(a)
+            seen_ann_ids.add(a["id"])
+        # Ensure canonical benchmark SENS notices (e.g. SENS-2026-*) remain available in overview
+        for a in sorted_anns:
+            if len(selected_anns) >= 38:
+                break
+            if str(a.get("id", "")).startswith("SENS-2026-") and a["id"] not in seen_ann_ids:
+                selected_anns.append(a)
+                seen_ann_ids.add(a["id"])
+
+        for a in selected_anns:
+            headline = a.get("headline") or a["id"]
+            short_lbl = (headline[:32] + "...") if len(headline) > 32 else headline
+            c_ticker = a.get("company_ticker")
+            add_node({
                 "id": a["id"],
-                "label": a["headline"][:32] + "...",
-                "headline": a.get("headline"),
+                "label": short_lbl,
+                "headline": headline,
                 "type": "sens",
-                "color": "#f59e0b" if a.get("price_sensitive") else "#10b981",
+                "color": "#ef4444" if a.get("price_sensitive") else "#f59e0b",
                 "size": 14,
                 "category": a.get("category"),
                 "announcement_type": a.get("announcement_type"),
-                "price_sensitive": a.get("price_sensitive")
+                "price_sensitive": bool(a.get("price_sensitive")),
+                "classification_confidence": a.get("classification_confidence", 0.92),
+                "classification_provenance": a.get("classification_provenance", "LLM Taxonomy Classifier"),
+                "classification_rationale": a.get("classification_rationale", ""),
+                "sentiment": a.get("sentiment", "Neutral"),
+                "company_ticker": c_ticker,
+                "publication_datetime": a.get("publication_datetime")
             })
-            if a.get("company_ticker"):
-                links.append({
-                    "source": a["company_ticker"],
-                    "target": a["id"],
-                    "type": "PUBLISHED"
-                })
+            if c_ticker:
+                etf_node_id = f"ETF:{c_ticker}"
+                if (a.get("is_etf_notice") or c_ticker not in self._mem_companies) and etf_node_id in node_ids:
+                    raw_links.append({
+                        "source": etf_node_id,
+                        "target": a["id"],
+                        "type": "PUBLISHED"
+                    })
+                elif c_ticker in node_ids:
+                    raw_links.append({
+                        "source": c_ticker,
+                        "target": a["id"],
+                        "type": "PUBLISHED"
+                    })
+
+        # 7. Deduplicate relationships and enforce strict referential integrity
+        dedup_links: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
+        for l in raw_links:
+            src = l.get("source")
+            tgt = l.get("target")
+            rtype = l.get("type")
+            if not src or not tgt or not rtype or src == tgt:
+                continue
+            if src not in node_ids or tgt not in node_ids:
+                continue
+            edge_key = (src, rtype, tgt)
+            if edge_key not in dedup_links:
+                dedup_links[edge_key] = l
+            elif rtype == "HOLDS" and float(l.get("weight", 0)) > float(dedup_links[edge_key].get("weight", 0)):
+                dedup_links[edge_key] = l
+
+        links = list(dedup_links.values())
 
         return {
             "nodes": nodes,

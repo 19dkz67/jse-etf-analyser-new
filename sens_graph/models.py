@@ -92,6 +92,10 @@ class SENSAnnouncementModel(BaseModel):
     document_hash: str = Field(..., description="Cryptographic SHA-256 hash")
     ingested_at: str = Field(..., description="Ingestion timestamp")
     classification_confidence: float = Field(1.0, ge=0.0, le=1.0, description="Confidence score (0.0 to 1.0)")
+    classification_provenance: Optional[str] = Field(None, description="LLM or rule classification provenance")
+    classification_rationale: Optional[str] = Field(None, description="Concise justification for taxonomy classification")
+    sentiment: Optional[str] = Field(None, description="Financial sentiment: Positive, Neutral, or Negative")
+    jse_category: Optional[str] = Field(None, description="Primary JSE sector code or ETF")
     company_ticker: Optional[str] = None
     company_name: Optional[str] = None
     events: Optional[List[CorporateEventModel]] = Field(default_factory=list)

@@ -825,4 +825,4 @@ if __name__ == "__main__":
     print(">> Starting FastAPI Purchase Authorisation Gateway on http://127.0.0.1:8000")
     print("   OpenAPI Documentation: http://127.0.0.1:8000/docs")
     print("=" * 70)
-    uvicorn.run("fastapi_app:app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run(app, host="127.0.0.1", port=8000, reload=False)

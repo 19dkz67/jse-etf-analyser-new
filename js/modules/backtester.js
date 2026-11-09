@@ -1369,7 +1369,8 @@ Schema:
         // 2. CAGR (Compound Annual Growth Rate)
         const totalTradingDays = portfolioCurve.length;
         const years = totalTradingDays / 250;
-        const cagr = years > 0 ? (Math.pow((finalValue / startingCapital), (1 / years)) - 1) * 100 : 0;
+        const safeRatio = Math.max(0.0001, finalValue / startingCapital);
+        const cagr = years > 0 ? (Math.pow(safeRatio, (1 / years)) - 1) * 100 : 0;
         
         // 3. Drawdowns & Peak Drawdown
         let peak = startingCapital;
@@ -1469,7 +1470,8 @@ Schema:
                 benchDailyReturns.push(bRet);
             }
             const benchFinal = benchmarkCurve[benchmarkCurve.length - 1];
-            const benchCagr = totalTradingDays > 0 ? (Math.pow((benchFinal / startingCapital), (250 / totalTradingDays)) - 1) : 0;
+            const safeBenchRatio = Math.max(0.0001, benchFinal / startingCapital);
+            const benchCagr = totalTradingDays > 0 ? (Math.pow(safeBenchRatio, (250 / totalTradingDays)) - 1) : 0;
             betaVal = calculateBeta(dailyReturns, benchDailyReturns);
             alphaVal = calculateAlpha(cagr / 100, benchCagr, betaVal, DEFAULT_SA_RISK_FREE_RATE);
         }
@@ -1809,6 +1811,13 @@ Schema:
 
     // --- CUSTOM PORTFOLIO BUILDER ENGINE ---
 
+    let customAllocations = (typeof window !== 'undefined' && window.customAllocations)
+        || (typeof state !== 'undefined' && state.customAllocations)
+        || {};
+    if (typeof window !== 'undefined' && !window.customAllocations) {
+        window.customAllocations = customAllocations;
+    }
+
     let customDonutChartInstance = null;
 
     function renderCustomDonutChart(allocations) {
@@ -1913,6 +1922,32 @@ Schema:
         const currentVal = select.value;
         let html = '<option value="">-- Blank Custom Portfolio --</option>';
 
+        // 0. User's Personal / Cloud Saved Portfolios
+        const userPortfolios = (state && Array.isArray(state.userPortfolios)) ? state.userPortfolios : [];
+        const savedPortfolios = (state && Array.isArray(state.savedPortfolios)) ? state.savedPortfolios : [];
+        const combinedUserPortfolios = [...userPortfolios];
+        savedPortfolios.forEach(sp => {
+            const spId = sp.portfolio_id || sp.id;
+            if (spId && !combinedUserPortfolios.some(up => (up.portfolio_id || up.id) === spId)) {
+                combinedUserPortfolios.push(sp);
+            }
+        });
+
+        if (combinedUserPortfolios.length > 0) {
+            html += `<optgroup label="💼 My Saved Portfolios">`;
+            combinedUserPortfolios.forEach(up => {
+                const pid = up.portfolio_id || up.id;
+                const pname = up.portfolio_name || up.name || "Saved Portfolio";
+                const allocs = up.allocations || {};
+                const count = Object.keys(allocs).length;
+                const weightsStr = count > 0
+                    ? ` — ${Object.entries(allocs).map(([t, w]) => `${t}: ${w}%`).join(', ')}`
+                    : ' — Empty / 0% Allocated';
+                html += `<option value="${pid}">💼 ${pname} (${count} ETFs)${weightsStr}</option>`;
+            });
+            html += `</optgroup>`;
+        }
+
         // 1. AI Generated Strategies History
         const aiHistory = window.aiGeneratedPortfoliosHistory || [];
         if (aiHistory.length > 0) {
@@ -1942,7 +1977,12 @@ Schema:
         html += `</optgroup>`;
 
         select.innerHTML = html;
-        if (currentVal) select.value = currentVal;
+        const activePid = (state && (state.activeUserPortfolio?.portfolio_id || state.activeUserPortfolio?.id || state.activePortfolioId)) || currentVal;
+        if (activePid && Array.from(select.options).some(o => o.value === activePid)) {
+            select.value = activePid;
+        } else if (currentVal && Array.from(select.options).some(o => o.value === currentVal)) {
+            select.value = currentVal;
+        }
     }
 
     function handlePresetSelection(selId) {
@@ -1957,10 +1997,32 @@ Schema:
             return;
         }
 
-        // Look for matching portfolio in AI history or window.portfolios
-        let chosen = (window.aiGeneratedPortfoliosHistory || []).find(p => p.historyId === selId);
-        if (!chosen) {
-            chosen = (window.portfolios || []).find(p => p.id === selId);
+        // Look for matching portfolio in userPortfolios, savedPortfolios, AI history, or window.portfolios
+        const userPortfolios = (state && Array.isArray(state.userPortfolios)) ? state.userPortfolios : [];
+        const savedPortfolios = (state && Array.isArray(state.savedPortfolios)) ? state.savedPortfolios : [];
+        let userMatch = userPortfolios.find(p => (p.portfolio_id || p.id) === selId)
+            || savedPortfolios.find(p => (p.portfolio_id || p.id) === selId);
+
+        let chosen = null;
+        if (userMatch) {
+            chosen = {
+                id: userMatch.portfolio_id || userMatch.id,
+                name: userMatch.portfolio_name || userMatch.name || "Saved Portfolio",
+                description: userMatch.description || `${userMatch.risk_profile || 'Balanced'} Risk Personal Portfolio`,
+                allocations: { ...(userMatch.allocations || {}) },
+                isUserPortfolio: true
+            };
+            if (typeof window !== "undefined" && typeof window.setActiveUserPortfolio === "function") {
+                window.setActiveUserPortfolio(chosen.id);
+            }
+            if (typeof window !== "undefined" && typeof window.updatePortfolioSwitcherUI === "function") {
+                window.updatePortfolioSwitcherUI();
+            }
+        } else {
+            chosen = (window.aiGeneratedPortfoliosHistory || []).find(p => p.historyId === selId);
+            if (!chosen) {
+                chosen = (window.portfolios || []).find(p => p.id === selId);
+            }
         }
 
         if (chosen) {
@@ -2790,6 +2852,11 @@ Schema:
     }
 
     async function backtestCustomPortfolio() {
+        if (state && state.customAllocations && Object.keys(state.customAllocations).length > 0) {
+            customAllocations = state.customAllocations;
+        } else if (typeof window !== 'undefined' && window.customAllocations && Object.keys(window.customAllocations).length > 0) {
+            customAllocations = window.customAllocations;
+        }
         const tickers = Object.keys(customAllocations || {});
         if (tickers.length === 0) return;
 
@@ -2967,7 +3034,7 @@ Schema:
             builderPerfSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
 
-        const { drawdowns, annVolatility } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, true, allocations, benchmarkCurve);
+        const { drawdowns, annVolatility } = calculateAdvancedPerformanceMetrics(portfolioCurve, dateLabels, true, customAllocations, benchmarkCurve);
         
         // Calculate annualized CAGR return for MPT axis parity (250 trading days/year)
         const lengthYears = (length && length > 0) ? length / 250 : 1;
@@ -2982,6 +3049,15 @@ Schema:
         };
 
         renderDrawdownChart(dateLabels, drawdowns);
+
+        // Dynamically compile & update AI Strategic Investment Rationale for the custom portfolio
+        if (typeof window !== 'undefined' && typeof window.generateAiPortfolioRationale === 'function') {
+            try {
+                window.generateAiPortfolioRationale();
+            } catch (rationaleErr) {
+                console.warn('[backtestCustomPortfolio] AI rationale generation notice:', rationaleErr);
+            }
+        }
     }
 
 // ─── AI PORTFOLIO ARCHITECT ENGINE ───
@@ -3903,6 +3979,11 @@ window.initSarbBadge = initSarbBadge;
 
 // ─── State Subscriptions ───
 subscribe('customAllocations', () => {
+    if (state && state.customAllocations) {
+        customAllocations = state.customAllocations;
+    } else if (typeof window !== 'undefined' && window.customAllocations) {
+        customAllocations = window.customAllocations;
+    }
     populateBuilderSelectOptions();
     renderCustomSliders();
     recalculateCustomPortfolio();

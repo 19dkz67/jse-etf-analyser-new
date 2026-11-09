@@ -6,6 +6,7 @@
 
 import { state, isTickerInWatchlist } from '../core/state.js';
 import { generateTradingDates } from '../core/utils.js';
+import { getIndexHistorySeries } from './marketIntelligence.js';
 
 // ─── Colour Palette ─────────────────────────────────────────────────────────
 export const chartColors = [
@@ -184,6 +185,74 @@ export function drawComparisonChart() {
 
     const length = (window.timeframeDays || state.timeframeDays || 250);
     const dateLabels = generateTradingDates(length);
+
+    const activeIndex = (typeof window !== "undefined" && window.activeCommandIndexId) ? window.activeCommandIndexId : (state && state.activeCommandIndexId);
+
+    const BENCHMARK_METADATA = {
+        "alsi": { name: "FTSE/JSE All Share Index (ALSI)", ticker: "ALSI", color: "#00f2fe" },
+        "top40": { name: "FTSE/JSE Top 40 Index (STX40)", ticker: "JSE40", color: "#00f2fe" },
+        "midcap": { name: "FTSE/JSE Mid Cap Index", ticker: "MIDCAP", color: "#a855f7" },
+        "smallcap": { name: "FTSE/JSE Small Cap Index", ticker: "SMALLCAP", color: "#38bdf8" },
+        "property": { name: "SA Listed Property Index (SAPY)", ticker: "PROPERTY", color: "#f59e0b" },
+        "gold": { name: "Gold Bullion Spot (1oz)", ticker: "GOLD", color: "#eab308" },
+        "usdzar": { name: "USD / ZAR Exchange Rate", ticker: "USD/ZAR", color: "#10b981" },
+        "eurzar": { name: "EUR / ZAR Exchange Rate", ticker: "EUR/ZAR", color: "#34d399" },
+        "global-eq": { name: "Global Equity Benchmark (MSCI World)", ticker: "GLOBALEQ", color: "#3b82f6" },
+        "globaleq": { name: "Global Equity Benchmark (MSCI World)", ticker: "GLOBALEQ", color: "#3b82f6" },
+        "global-bond": { name: "SA Sovereign Bond Index (STXGVI)", ticker: "GLOBALBOND", color: "#06b6d4" },
+        "globalbond": { name: "SA Sovereign Bond Index (STXGVI)", ticker: "GLOBALBOND", color: "#06b6d4" },
+        "nasdaq": { name: "NASDAQ Composite Index", ticker: "NASDAQ", color: "#a855f7" },
+        "dow": { name: "Dow Jones Industrial Average", ticker: "DOW", color: "#60a5fa" },
+        "eurusd": { name: "EUR / USD Cross Rate", ticker: "EUR/USD", color: "#14b8a6" },
+        "gbpzar": { name: "GBP / ZAR Exchange Rate", ticker: "GBP/ZAR", color: "#8b5cf6" },
+        "silver": { name: "Silver Bullion Spot (XAG/USD)", ticker: "SILVER", color: "#00f2fe" },
+        "sacpi": { name: "SA CPI Headline Inflation Rate", ticker: "SACPI", color: "#f97316" }
+    };
+
+    if (state.selectedEtfs.length === 0 && activeIndex && BENCHMARK_METADATA[activeIndex]) {
+        const bMeta = BENCHMARK_METADATA[activeIndex];
+        const seriesObj = getIndexHistorySeries(activeIndex, length);
+        const rawPrices = Array.isArray(seriesObj) ? seriesObj : (seriesObj?.rawCurve || []);
+        const basePrice = (rawPrices.length > 0 && rawPrices[0] !== 0) ? rawPrices[0] : 1.0;
+        const pctReturns = rawPrices.map(p => {
+            const ret = basePrice !== 0 ? (((p - basePrice) / basePrice) * 100) : 0;
+            return parseFloat(ret.toFixed(2));
+        });
+
+        const finalReturn = pctReturns[pctReturns.length - 1] ?? 0;
+        const returnSign = finalReturn >= 0 ? "+" : "";
+        const returnLabel = `${bMeta.name}: ${returnSign}${finalReturn.toFixed(1)}%`;
+
+        if (chartMainTitle) {
+            chartMainTitle.textContent = `${bMeta.name} Performance`;
+        }
+
+        const timeframeLabel = _tfLabel(length);
+        const currTag = state.currencyMode === "USD" ? "USD ($)" : "ZAR (R)";
+        let subtitle = `Cumulative benchmark performance (${currTag}) over the last ${timeframeLabel} - [ ${returnLabel} ]`;
+        if (chartSubTitle) chartSubTitle.textContent = subtitle;
+
+        const dataset = {
+            label: bMeta.name,
+            ticker: bMeta.ticker,
+            data: pctReturns,
+            rawPrices: rawPrices,
+            borderColor: bMeta.color,
+            backgroundColor: "transparent",
+            borderWidth: 2.5,
+            pointRadius: pctReturns.map(() => 0),
+            pointHoverRadius: pctReturns.map(() => 5),
+            pointBackgroundColor: bMeta.color,
+            pointBorderColor: "transparent",
+            pointBorderWidth: 0,
+            pointStyle: "circle",
+            tension: 0.15,
+            fill: false,
+        };
+
+        renderChart(dateLabels, [dataset], "%");
+        return;
+    }
 
     if (chartMainTitle) {
         chartMainTitle.textContent = state.selectedEtfs.length > 0

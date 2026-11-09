@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import urllib.request
 import urllib.error
 from typing import List, Dict, Any, Optional
@@ -22,29 +23,91 @@ logger = logging.getLogger("sens_graph.ingestion")
 KNOWN_TICKER_META = {
     "HAR": {"name": "Harmony Gold Mining Company Ltd", "category": "JSE-RES", "isin": "ZAE000015228"},
     "ARI": {"name": "African Rainbow Minerals Ltd", "category": "JSE-RES", "isin": "ZAE000054045"},
-    "PRX": {"name": "Prosus N.V.", "category": "JSE-TECH", "isin": "NL0013654783"},
-    "HLM": {"name": "Hulamin Ltd", "category": "JSE-IND", "isin": "ZAE000096210"},
-    "RMH": {"name": "RMB Holdings Ltd", "category": "JSE-FIN", "isin": "ZAE000014050"},
+    "ANG": {"name": "AngloGold Ashanti plc", "category": "JSE-RES", "isin": "GB00BRXH2664"},
+    "AMS": {"name": "Anglo American Platinum Ltd", "category": "JSE-RES", "isin": "ZAE000013181"},
+    "IMP": {"name": "Impala Platinum Holdings Ltd", "category": "JSE-RES", "isin": "ZAE000083648"},
     "NPH": {"name": "Northam Platinum Holdings Ltd", "category": "JSE-RES", "isin": "ZAE000298253"},
+    "SSW": {"name": "Sibanye Stillwater Ltd", "category": "JSE-RES", "isin": "ZAE000259701"},
+    "GLN": {"name": "Glencore plc", "category": "JSE-RES", "isin": "JE00B4T3BW64"},
+    "BHP": {"name": "BHP Group Limited", "category": "JSE-RES", "isin": "AU000000BHP4"},
+    "KIO": {"name": "Kumba Iron Ore Ltd", "category": "JSE-RES", "isin": "ZAE000085346"},
+    "EXX": {"name": "Exxaro Resources Ltd", "category": "JSE-RES", "isin": "ZAE000084992"},
+    "S32": {"name": "South32 Limited", "category": "JSE-RES", "isin": "AU000000S320"},
+    "DRD": {"name": "DRDGOLD Limited", "category": "JSE-RES", "isin": "ZAE000058723"},
+    "PAN": {"name": "Pan African Resources plc", "category": "JSE-RES", "isin": "GB0004300496"},
+    "THA": {"name": "Thungela Resources Ltd", "category": "JSE-ENGY", "isin": "ZAE000296554"},
+    "MNP": {"name": "Mondi plc", "category": "JSE-IND", "isin": "GB00BMWC6P49"},
+    "SAP": {"name": "Sappi Limited", "category": "JSE-IND", "isin": "ZAE000006284"},
+    "PRX": {"name": "Prosus N.V.", "category": "JSE-TECH", "isin": "NL0013654783"},
     "BYI": {"name": "Bytes Technology Group Plc", "category": "JSE-TECH", "isin": "GB00BMH18Q19"},
-    "ISO": {"name": "ASP Isotopes Inc.", "category": "JSE-ENGY", "isin": "US00191L1089"},
-    "CLS": {"name": "Clicks Group Ltd", "category": "JSE-CONS", "isin": "ZAE000134854"},
+    "IOC": {"name": "IOCO Ltd", "category": "JSE-TECH", "isin": "ZAE000259701"},
+    "DTC": {"name": "Datatec Limited", "category": "JSE-TECH", "isin": "ZAE000017745"},
+    "KRO": {"name": "Karooooo Ltd", "category": "JSE-TECH", "isin": "SGXZ19450089"},
+    "HLM": {"name": "Hulamin Ltd", "category": "JSE-IND", "isin": "ZAE000096210"},
     "MPT": {"name": "Mpact Ltd", "category": "JSE-IND", "isin": "ZAE000156501"},
+    "BVT": {"name": "The Bidvest Group Limited", "category": "JSE-IND", "isin": "ZAE000117321"},
+    "BAW": {"name": "Barloworld Limited", "category": "JSE-IND", "isin": "ZAE000026639"},
+    "WBO": {"name": "Wilson Bayly Holmes-Ovcon Ltd", "category": "JSE-IND", "isin": "ZAE000009932"},
+    "RBX": {"name": "Raubex Group Ltd", "category": "JSE-IND", "isin": "ZAE000093100"},
+    "KAP": {"name": "KAP Limited", "category": "JSE-IND", "isin": "ZAE000171963"},
+    "SPG": {"name": "Super Group Ltd", "category": "JSE-IND", "isin": "ZAE000161832"},
+    "RMH": {"name": "RMB Holdings Ltd", "category": "JSE-FIN", "isin": "ZAE000014050"},
     "KST": {"name": "PSG Financial Services Ltd", "category": "JSE-FIN", "isin": "ZAE000213880"},
-    "SRI": {"name": "Supermarket Income REIT plc", "category": "JSE-PROP", "isin": "GB00BF3CRW59"},
-    "PHP": {"name": "Primary Health Properties plc", "category": "JSE-PROP", "isin": "GB00BYMTC585"},
-    "PIK": {"name": "Pick n Pay Stores Ltd", "category": "JSE-CONS", "isin": "ZAE000005443"},
     "FGL": {"name": "Finbond Group Ltd", "category": "JSE-FIN", "isin": "ZAE000138095"},
+    "JSE": {"name": "JSE Limited", "category": "JSE-FIN", "isin": "ZAE000079711"},
+    "DSY": {"name": "Discovery Limited", "category": "JSE-FIN", "isin": "ZAE000022331"},
+    "OUT": {"name": "OUTsurance Group Limited", "category": "JSE-FIN", "isin": "ZAE000314084"},
+    "OMU": {"name": "Old Mutual Limited", "category": "JSE-FIN", "isin": "ZAE000255360"},
+    "INL": {"name": "Investec Limited", "category": "JSE-FIN", "isin": "ZAE000081949"},
+    "INP": {"name": "Investec plc", "category": "JSE-FIN", "isin": "GB00B17BBQ50"},
+    "SNT": {"name": "Santam Limited", "category": "JSE-FIN", "isin": "ZAE000093779"},
+    "MTM": {"name": "Momentum Group Limited", "category": "JSE-FIN", "isin": "ZAE000269890"},
+    "QLT": {"name": "Quilter plc", "category": "JSE-FIN", "isin": "GB00BNHSJN34"},
+    "N91": {"name": "Ninety One plc", "category": "JSE-FIN", "isin": "GB00BJHPLV88"},
+    "CML": {"name": "Coronation Fund Managers Ltd", "category": "JSE-FIN", "isin": "ZAE000047353"},
+    "ISO": {"name": "ASP Isotopes Inc.", "category": "JSE-ENGY", "isin": "US00191L1089"},
+    "MKR": {"name": "Montauk Renewables Inc.", "category": "JSE-ENGY", "isin": "US61218C1036"},
+    "CLS": {"name": "Clicks Group Ltd", "category": "JSE-CONS", "isin": "ZAE000134854"},
+    "PIK": {"name": "Pick n Pay Stores Ltd", "category": "JSE-CONS", "isin": "ZAE000005443"},
     "LEW": {"name": "Lewis Group Ltd", "category": "JSE-CONS", "isin": "ZAE000058236"},
     "BTI": {"name": "British American Tobacco plc", "category": "JSE-CONS", "isin": "GB0002875804"},
-    "IOC": {"name": "IOCO Ltd", "category": "JSE-TECH", "isin": "ZAE000259701"},
-    "APN": {"name": "Aspen Pharmacare Holdings Ltd", "category": "JSE-HEALTH", "isin": "ZAE000066692"},
     "MRP": {"name": "Mr Price Group Ltd", "category": "JSE-CONS", "isin": "ZAE000200457"},
-    "JSE": {"name": "JSE Limited", "category": "JSE-FIN", "isin": "ZAE000079711"},
+    "WHL": {"name": "Woolworths Holdings Limited", "category": "JSE-CONS", "isin": "ZAE000063863"},
+    "TFG": {"name": "The Foschini Group Limited", "category": "JSE-CONS", "isin": "ZAE000148466"},
+    "TRU": {"name": "Truworths International Ltd", "category": "JSE-CONS", "isin": "ZAE000028296"},
+    "PPH": {"name": "Pepkor Holdings Limited", "category": "JSE-CONS", "isin": "ZAE000259479"},
+    "SPP": {"name": "The SPAR Group Ltd", "category": "JSE-CONS", "isin": "ZAE000058517"},
+    "TBS": {"name": "Tiger Brands Limited", "category": "JSE-CONS", "isin": "ZAE000071080"},
+    "AVI": {"name": "AVI Limited", "category": "JSE-CONS", "isin": "ZAE000049433"},
+    "ANH": {"name": "Anheuser-Busch InBev SA/NV", "category": "JSE-CONS", "isin": "BE0974293251"},
+    "APN": {"name": "Aspen Pharmacare Holdings Ltd", "category": "JSE-HEALTH", "isin": "ZAE000066692"},
+    "NTC": {"name": "Netcare Limited", "category": "JSE-HEALTH", "isin": "ZAE000011953"},
+    "LHC": {"name": "Life Healthcare Group Holdings Ltd", "category": "JSE-HEALTH", "isin": "ZAE000145892"},
+    "ADC": {"name": "Adcock Ingram Holdings Ltd", "category": "JSE-HEALTH", "isin": "ZAE000123436"},
+    "SRI": {"name": "Supermarket Income REIT plc", "category": "JSE-PROP", "isin": "GB00BF3CRW59"},
+    "PHP": {"name": "Primary Health Properties plc", "category": "JSE-PROP", "isin": "GB00BYMTC585"},
     "SRE": {"name": "Sirius Real Estate Ltd", "category": "JSE-PROP", "isin": "GG00B1W3VF54"},
     "HYP": {"name": "Hyprop Investments Ltd", "category": "JSE-PROP", "isin": "ZAE000190724"},
     "EQU": {"name": "Equites Property Fund Ltd", "category": "JSE-PROP", "isin": "ZAE000188843"},
     "FFB": {"name": "Fortress Real Estate Investments Ltd", "category": "JSE-PROP", "isin": "ZAE000248506"},
+    "EMI": {"name": "Emira Property Fund Ltd", "category": "JSE-PROP", "isin": "ZAE000203063"},
+    "SAC": {"name": "SA Corporate Real Estate Ltd", "category": "JSE-PROP", "isin": "ZAE000203238"},
+    "MSP": {"name": "MAS P.L.C.", "category": "JSE-PROP", "isin": "VGG5884M1041"},
+    "SSS": {"name": "Stor-Age Property REIT Ltd", "category": "JSE-PROP", "isin": "ZAE000208963"},
+    "TKG": {"name": "Telkom SA SOC Limited", "category": "JSE-TEL", "isin": "ZAE000044897"},
+    "BLU": {"name": "Blue Label Telecoms Ltd", "category": "JSE-TEL", "isin": "ZAE000109088"},
+    "MCG": {"name": "MultiChoice Group Limited", "category": "JSE-TEL", "isin": "ZAE000265971"},
+    "REM": {"name": "Remgro Limited", "category": "JSE-DIV", "isin": "ZAE000026480"},
+    "RNI": {"name": "Reinet Investments S.C.A.", "category": "JSE-DIV", "isin": "LU0383812293"},
+    "HCI": {"name": "Hosken Consolidated Investments Ltd", "category": "JSE-DIV", "isin": "ZAE000003257"},
+    "TSG": {"name": "Tsogo Sun Limited", "category": "JSE-CONS", "isin": "ZAE000273116"},
+    "IVT": {"name": "Invicta Holdings Limited", "category": "JSE-IND", "isin": "ZAE000029773"},
+    "ART": {"name": "Argent Industrial Limited", "category": "JSE-IND", "isin": "ZAE000019188"},
+    "ISA": {"name": "ISA Holdings Limited", "category": "JSE-TECH", "isin": "ZAE000067344"},
+    "WEZ": {"name": "Wesizwe Platinum Limited", "category": "JSE-RES", "isin": "ZAE000075859"},
+    "SKA": {"name": "Shuka Minerals plc", "category": "JSE-RES", "isin": "GB00BN47NP01"},
+    "XII": {"name": "Numeral Limited", "category": "JSE-TECH", "isin": "ZAE000334439"},
+    "GCT": {"name": "Greencoat Renewables plc", "category": "JSE-ENGY", "isin": "IE00BF2NR112"}
 }
 
 # Complete authoritative mapping of constituent holding names in the JSE ETF database
@@ -747,21 +810,64 @@ class SENSIngestionService:
             }
         ]
 
-        # Process and classify announcements (merging live SENS feed with canonical benchmarks)
+        # Process and classify announcements via LLM Taxonomy Engine (merging live SENS feed with canonical benchmarks)
+        SENSClassificationService.reload_cache()
+        live_stories = self.fetch_live_sens_data()
+
+        batch_inputs: List[Dict[str, Any]] = []
+        for s in live_stories:
+            hl = (s.get("title") or s.get("headline") or "").strip()
+            bt = (s.get("content") or s.get("summary") or "").strip()
+            tk = (s.get("companyTicker") or s.get("ticker") or "").strip().upper()
+            batch_inputs.append({
+                "headline": hl,
+                "body_text": bt,
+                "ticker": tk,
+                "source": s.get("sourceName") or s.get("source") or "JSE SENS"
+            })
+        for raw in raw_announcements:
+            batch_inputs.append({
+                "headline": raw["headline"],
+                "body_text": raw["body"],
+                "ticker": raw["ticker"],
+                "source": "JSE SENS"
+            })
+
+        llm_batch_map = SENSClassificationService.classify_announcements_batch(batch_inputs)
+
         announcements = []
         seen_ann_ids = set()
 
-        # 4a. Live SENS News Feed (incorporating all announcements from October 22 up to today)
-        live_stories = self.fetch_live_sens_data()
+        # 4a. Live SENS News Feed (classified via LLM taxonomy engine)
         for s in live_stories:
             sid = s.get("id") or f"ANN-{len(announcements)}"
             if sid in seen_ann_ids:
                 continue
             seen_ann_ids.add(sid)
 
-            t = (s.get("companyTicker") or "JSE").strip().upper()
-            title = s.get("title") or s.get("headline") or ""
-            content = s.get("content") or s.get("summary") or ""
+            title = (s.get("title") or s.get("headline") or "").strip()
+            content = (s.get("content") or s.get("summary") or "").strip()
+            raw_ticker = (s.get("companyTicker") or s.get("ticker") or "").strip().upper()
+            ckey = SENSClassificationService.make_cache_key(title, raw_ticker)
+            cls_res = llm_batch_map.get(ckey) or SENSClassificationService.classify_announcement(
+                headline=title,
+                body_text=content,
+                ticker=raw_ticker
+            )
+
+            if (not raw_ticker or raw_ticker == "JSE") and title:
+                m_tkr = re.search(r"\(([A-Z0-9]{2,6})\)", title)
+                if m_tkr and m_tkr.group(1).upper() != "JSE":
+                    raw_ticker = m_tkr.group(1).upper()
+
+            # Apply LLM-resolved ticker when raw feed defaulted to generic "JSE"
+            llm_resolved = (cls_res.get("resolved_ticker") or "").strip().upper()
+            if (not raw_ticker or raw_ticker == "JSE") and llm_resolved and llm_resolved != "JSE":
+                if llm_resolved in etfs_dict or llm_resolved in companies_dict or llm_resolved in KNOWN_TICKER_META:
+                    raw_ticker = llm_resolved
+
+            t = raw_ticker or "JSE"
+            is_etf_notice = (t in etfs_dict) and (t not in companies_dict) and (t not in KNOWN_TICKER_META)
             dt_str = s.get("date") or "2026-10-26"
             ts = s.get("timestamp")
             if ts:
@@ -772,10 +878,10 @@ class SENSIngestionService:
             else:
                 pub_dt = f"{dt_str}T09:00:00Z"
 
-            # Auto-register issuer company into companies_dict if not already present
-            if t and t not in companies_dict:
+            # Auto-register corporate issuer into companies_dict only if not an ETF fund
+            if t and not is_etf_notice and t not in companies_dict:
                 meta = KNOWN_TICKER_META.get(t, {
-                    "name": f"{t} Limited",
+                    "name": s.get("companyName") or f"{t} Limited",
                     "category": "JSE-DIV",
                     "isin": f"ZAE{hashlib.md5(t.encode()).hexdigest()[:9].upper()}"
                 })
@@ -791,18 +897,15 @@ class SENSIngestionService:
                         "key": f"JSE:{t}",
                         "ticker": t,
                         "exchange": "JSE",
-                        "isin": meta.get("isin", f"ZAE000000000"),
+                        "isin": meta.get("isin", "ZAE000000000"),
                         "currency": "ZAR",
                         "instrument_type": "Ordinary Shares",
                         "status": "Active"
                     }]
                 }
 
-            cls_res = SENSClassificationService.classify_announcement(
-                headline=title,
-                body_text=content
-            )
             doc_hash = self.compute_content_hash(t, title, pub_dt)
+            jse_cat = "ETF" if is_etf_notice else companies_dict.get(t, {}).get("primary_category", "JSE-DIV")
 
             events = []
             if cls_res["category"] != ControlledEventType.OTHER_OR_UNCLASSIFIED.value:
@@ -818,6 +921,8 @@ class SENSIngestionService:
             announcements.append({
                 "id": sid,
                 "company_ticker": t,
+                "is_etf_notice": is_etf_notice,
+                "jse_category": jse_cat,
                 "headline": title,
                 "body_text": content,
                 "publication_datetime": pub_dt,
@@ -828,6 +933,9 @@ class SENSIngestionService:
                 "document_hash": doc_hash,
                 "ingested_at": datetime.utcnow().isoformat() + "Z",
                 "classification_confidence": cls_res["confidence"],
+                "classification_provenance": cls_res.get("provenance", "LLM Taxonomy Classifier"),
+                "classification_rationale": cls_res.get("rationale", ""),
+                "sentiment": cls_res.get("sentiment") or s.get("sentiment") or "Neutral",
                 "events": events,
                 "source_doc": {
                     "source_id": f"DOC-{sid}",
@@ -840,16 +948,19 @@ class SENSIngestionService:
                 }
             })
 
-        # 4b. Canonical Benchmark Announcements (ensures test suite stability)
+        # 4b. Canonical Benchmark Announcements (classified via LLM taxonomy engine)
         for raw in raw_announcements:
             if raw["id"] in seen_ann_ids:
                 continue
             seen_ann_ids.add(raw["id"])
-            cls_res = SENSClassificationService.classify_announcement(
+            ckey = SENSClassificationService.make_cache_key(raw["headline"], raw["ticker"])
+            cls_res = llm_batch_map.get(ckey) or SENSClassificationService.classify_announcement(
                 headline=raw["headline"],
-                body_text=raw["body"]
+                body_text=raw["body"],
+                ticker=raw["ticker"]
             )
             doc_hash = self.compute_content_hash(raw["ticker"], raw["headline"], raw["pub_datetime"])
+            jse_cat = companies_dict.get(raw["ticker"], {}).get("primary_category", "JSE-DIV")
 
             events = []
             if cls_res["category"] != ControlledEventType.OTHER_OR_UNCLASSIFIED.value:
@@ -865,16 +976,20 @@ class SENSIngestionService:
             announcements.append({
                 "id": raw["id"],
                 "company_ticker": raw["ticker"],
+                "jse_category": jse_cat,
                 "headline": raw["headline"],
                 "body_text": raw["body"],
                 "publication_datetime": raw["pub_datetime"],
-                "announcement_type": raw["type"],
+                "announcement_type": cls_res["category"],
                 "category": cls_res["category"],
                 "price_sensitive": cls_res["price_sensitive"],
                 "source_url": raw["url"],
                 "document_hash": doc_hash,
                 "ingested_at": datetime.utcnow().isoformat() + "Z",
                 "classification_confidence": cls_res["confidence"],
+                "classification_provenance": cls_res.get("provenance", "LLM Taxonomy Classifier"),
+                "classification_rationale": cls_res.get("rationale", ""),
+                "sentiment": cls_res.get("sentiment") or "Neutral",
                 "events": events,
                 "source_doc": {
                     "source_id": f"DOC-{raw['id']}",
@@ -890,11 +1005,17 @@ class SENSIngestionService:
         # Sort all announcements chronologically descending (most recent first)
         announcements.sort(key=lambda a: a.get("publication_datetime", ""), reverse=True)
 
+        # Clear stale pre-LLM in-memory artifacts so removed bogus tickers do not linger
+        self.graph._mem_companies.clear()
+        self.graph._mem_securities.clear()
+        self.graph._mem_announcements.clear()
+        self.graph._mem_events.clear()
+
         # Ingest batches
         cat_count = self.graph.ingest_categories_batch(categories)
         comp_count = self.graph.ingest_companies_batch(list(companies_dict.values()))
-        ann_count = self.graph.ingest_announcements_batch(announcements)
         hold_count = self.graph.ingest_etfs_and_holdings_batch(etfs, holdings)
+        ann_count = self.graph.ingest_announcements_batch(announcements)
 
         self.last_sync_time = datetime.utcnow().isoformat() + "Z"
         self.sync_errors.clear()

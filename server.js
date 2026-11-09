@@ -1018,6 +1018,7 @@ const server = http.createServer(async (req, res) => {
         const currParam = (parsedUrl.searchParams.get('currency') || '').toUpperCase().trim();
         const isEurUsd = safeUrl === '/api/eurusd-price' || currParam === 'EURUSD' || currParam === 'EUR/USD';
         const isEur = !isEurUsd && (safeUrl === '/api/exchange-rate-eur' || currParam === 'EUR' || currParam === 'EURZAR');
+        const isGbp = !isEurUsd && !isEur && (currParam === 'GBP' || currParam === 'GBPZAR' || currParam === 'GBP/ZAR');
         const now = Date.now();
         const FX_CACHE_TTL = 60 * 60 * 1000; // 1 hour — intraday refresh ensures up-to-date quotes
 
@@ -1067,7 +1068,7 @@ const server = http.createServer(async (req, res) => {
             let eurUsdResult = null;
             try {
                 const yRes = await fetch(
-                    'https://query1.finance.yahoo.com/v8/finance/chart/EURUSD%3DX?range=1y&interval=1d',
+                    'https://query1.finance.yahoo.com/v8/finance/chart/EURUSD%3DX?range=3y&interval=1d',
                     { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, signal: AbortSignal.timeout(8000) }
                 );
                 if (!yRes.ok) throw new Error(`Yahoo Finance EURUSD=X HTTP ${yRes.status}`);
@@ -1077,26 +1078,30 @@ const server = http.createServer(async (req, res) => {
                 const timestamps = result.timestamp || [];
                 const closes = result.indicators?.quote?.[0]?.close || [];
 
-                const history12m = [];
+                const history3y = [];
                 for (let i = 0; i < timestamps.length; i++) {
                     if (closes[i] !== null && closes[i] !== undefined && !isNaN(closes[i])) {
-                        history12m.push({
+                        history3y.push({
                             date: new Date(timestamps[i] * 1000).toISOString().split('T')[0],
                             rate: parseFloat(closes[i].toFixed(4))
                         });
                     }
                 }
-                if (history12m.length === 0) throw new Error('Yahoo EURUSD=X: no history points');
+                if (history3y.length === 0) throw new Error('Yahoo EURUSD=X: no history points');
 
-                const spotRate = parseFloat((meta.regularMarketPrice || history12m[history12m.length - 1].rate).toFixed(4));
+                const spotRate = parseFloat((meta.regularMarketPrice || history3y[history3y.length - 1].rate).toFixed(4));
                 const lastDate = meta.regularMarketTime
                     ? new Date(meta.regularMarketTime * 1000).toISOString().split('T')[0]
-                    : history12m[history12m.length - 1].date;
+                    : history3y[history3y.length - 1].date;
 
-                const oldest = history12m[0]?.rate ?? 1.08;
-                const delta = spotRate - oldest;
-                const pctChange = (delta / oldest) * 100;
-                history12m[history12m.length - 1] = { date: lastDate, rate: spotRate };
+                const history12m = history3y.slice(-250);
+                const oldest1y = history12m[0]?.rate ?? 1.08;
+                const delta1y = spotRate - oldest1y;
+                const pctChange1y = (delta1y / oldest1y) * 100;
+
+                const oldest3y = history3y[0]?.rate ?? 1.05;
+                const delta3y = spotRate - oldest3y;
+                const pctChange3y = (delta3y / oldest3y) * 100;
 
                 eurUsdResult = {
                     currency: 'EUR',
@@ -1104,11 +1109,13 @@ const server = http.createServer(async (req, res) => {
                     pair: 'EUR/USD',
                     rate: spotRate,
                     lastDate,
-                    trend: { delta: parseFloat(delta.toFixed(4)), pctChange: parseFloat(pctChange.toFixed(2)) },
+                    trend: { delta: parseFloat(delta1y.toFixed(4)), pctChange: parseFloat(pctChange1y.toFixed(2)) },
+                    trend3y: { delta: parseFloat(delta3y.toFixed(4)), pctChange: parseFloat(pctChange3y.toFixed(2)) },
                     history12m,
+                    history3y,
                     source: 'Yahoo:EURUSD=X'
                 };
-                console.log(`[exchange-rate] Yahoo Finance EUR/USD: ${spotRate} (${lastDate}), 1Y: ${pctChange.toFixed(1)}%`);
+                console.log(`[exchange-rate] Yahoo Finance EUR/USD: ${spotRate} (${lastDate}), 1Y: ${pctChange1y.toFixed(1)}%, 3Y: ${pctChange3y.toFixed(1)}%`);
             } catch (yErr) {
                 console.warn('[exchange-rate] Yahoo EURUSD failed, trying ECB fallback:', yErr.message);
                 try {
@@ -1117,7 +1124,11 @@ const server = http.createServer(async (req, res) => {
                     const latestDateStr = usdEurRates[usdEurRates.length - 1].date;
                     const yearAgo = new Date(latestDateStr);
                     yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+                    const threeYearAgo = new Date(latestDateStr);
+                    threeYearAgo.setFullYear(threeYearAgo.getFullYear() - 3);
+
                     const daily1y = usdEurRates.filter(r => new Date(r.date) >= yearAgo);
+                    const daily3y = usdEurRates.filter(r => new Date(r.date) >= threeYearAgo);
                     const oldest = daily1y[0]?.rate ?? 1.08;
                     const newest = daily1y[daily1y.length - 1]?.rate ?? 1.1280;
                     const delta = newest - oldest;
@@ -1130,23 +1141,28 @@ const server = http.createServer(async (req, res) => {
                         lastDate: latestDateStr,
                         trend: { delta: parseFloat(delta.toFixed(4)), pctChange: parseFloat(pctChange.toFixed(2)) },
                         history12m: daily1y,
+                        history3y: daily3y,
                         source: 'ECB-Frankfurt:EXR/D.USD.EUR.SP00.A'
                     };
                 } catch (ecbErr) {
                     console.warn('[exchange-rate] ECB EURUSD fallback failed, using hardcoded:', ecbErr.message);
+                    const fallback3y = [
+                        { date: "2023-11-04", rate: 1.0720 },
+                        { date: "2024-05-15", rate: 1.0880 },
+                        { date: "2024-11-04", rate: 1.0920 },
+                        { date: "2025-05-15", rate: 1.1080 },
+                        { date: "2025-11-04", rate: 1.1210 },
+                        { date: new Date().toISOString().split('T')[0], rate: 1.1231 }
+                    ];
                     eurUsdResult = {
                         currency: 'EUR',
                         baseCurrency: 'USD',
                         pair: 'EUR/USD',
-                        rate: 1.1280,
+                        rate: 1.1231,
                         lastDate: new Date().toISOString().split('T')[0],
                         trend: { delta: 0.0420, pctChange: 3.87 },
-                        history12m: [
-                            { date: "2025-10-02", rate: 1.0860 },
-                            { date: "2026-01-15", rate: 1.1020 },
-                            { date: "2026-05-15", rate: 1.1150 },
-                            { date: new Date().toISOString().split('T')[0], rate: 1.1280 }
-                        ],
+                        history12m: fallback3y.slice(-3),
+                        history3y: fallback3y,
                         source: 'fallback'
                     };
                 }
@@ -1154,6 +1170,94 @@ const server = http.createServer(async (req, res) => {
             server._fxEurUsdCache = eurUsdResult;
             server._fxEurUsdCacheAt = now;
             sendJson(req, res, 200, eurUsdResult);
+            return;
+        }
+
+        // --- GBP/ZAR SPOT ENDPOINT ---
+        if (isGbp) {
+            if (server._fxGbpCache && server._fxGbpCacheAt && (now - server._fxGbpCacheAt) < FX_CACHE_TTL) {
+                sendJson(req, res, 200, server._fxGbpCache);
+                return;
+            }
+            let gbpResult = null;
+            try {
+                const yRes = await fetch(
+                    'https://query1.finance.yahoo.com/v8/finance/chart/GBPZAR%3DX?range=3y&interval=1d',
+                    { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, signal: AbortSignal.timeout(8000) }
+                );
+                if (!yRes.ok) throw new Error(`Yahoo Finance GBPZAR=X HTTP ${yRes.status}`);
+                const json = await yRes.json();
+                const result = json.chart.result[0];
+                const meta = result.meta || {};
+                const timestamps = result.timestamp || [];
+                const closes = result.indicators?.quote?.[0]?.close || [];
+
+                const history3y = [];
+                for (let i = 0; i < timestamps.length; i++) {
+                    if (closes[i] !== null && closes[i] !== undefined && !isNaN(closes[i])) {
+                        history3y.push({
+                            date: new Date(timestamps[i] * 1000).toISOString().split('T')[0],
+                            rate: parseFloat(closes[i].toFixed(4))
+                        });
+                    }
+                }
+                if (history3y.length === 0) throw new Error('Yahoo GBPZAR=X: no history points');
+
+                const spotRate = parseFloat((meta.regularMarketPrice || history3y[history3y.length - 1].rate).toFixed(4));
+                const lastDate = meta.regularMarketTime
+                    ? new Date(meta.regularMarketTime * 1000).toISOString().split('T')[0]
+                    : history3y[history3y.length - 1].date;
+
+                const history12m = history3y.slice(-250);
+                const oldest1y = history12m[0]?.rate ?? 22.50;
+                const delta1y = spotRate - oldest1y;
+                const pctChange1y = (delta1y / oldest1y) * 100;
+
+                const oldest3y = history3y[0]?.rate ?? 21.00;
+                const delta3y = spotRate - oldest3y;
+                const pctChange3y = (delta3y / oldest3y) * 100;
+
+                gbpResult = {
+                    currency: 'GBP',
+                    baseCurrency: 'ZAR',
+                    pair: 'GBP/ZAR',
+                    rate: spotRate,
+                    lastDate,
+                    trend1y: { delta: parseFloat(delta1y.toFixed(4)), pctChange: parseFloat(pctChange1y.toFixed(2)) },
+                    trend3y: { delta: parseFloat(delta3y.toFixed(4)), pctChange: parseFloat(pctChange3y.toFixed(2)) },
+                    history12m,
+                    history3y,
+                    source: 'Yahoo:GBPZAR=X'
+                };
+                console.log(`[exchange-rate] Yahoo Finance GBP/ZAR: ${spotRate} (${lastDate}), 1Y: ${pctChange1y.toFixed(1)}%, 3Y: ${pctChange3y.toFixed(1)}%`);
+            } catch (gbpErr) {
+                console.warn('[exchange-rate] Yahoo GBPZAR failed, using calculated fallback:', gbpErr.message);
+                const usdZar = (server._fxCache && server._fxCache.rate) ? server._fxCache.rate : 16.5391;
+                const calcRate = parseFloat((usdZar * 1.3415).toFixed(4));
+                const fallback3y = [
+                    { date: "2023-11-04", rate: 21.8500 },
+                    { date: "2024-05-15", rate: 22.4200 },
+                    { date: "2024-11-04", rate: 22.9500 },
+                    { date: "2025-05-15", rate: 22.7500 },
+                    { date: "2025-11-04", rate: 22.4000 },
+                    { date: new Date().toISOString().split('T')[0], rate: calcRate }
+                ];
+                gbpResult = {
+                    currency: 'GBP',
+                    baseCurrency: 'ZAR',
+                    pair: 'GBP/ZAR',
+                    rate: calcRate,
+                    lastDate: new Date().toISOString().split('T')[0],
+                    trend1y: { delta: -0.22, pctChange: -0.98 },
+                    trend3y: { delta: 0.35, pctChange: 1.60 },
+                    history12m: fallback3y.slice(-3),
+                    history3y: fallback3y,
+                    source: 'fallback:USDZAR*1.3415'
+                };
+            }
+            server._fxGbpCache = gbpResult;
+            server._fxGbpCacheAt = now;
+            sendJson(req, res, 200, gbpResult);
             return;
         }
 
@@ -1173,10 +1277,15 @@ const server = http.createServer(async (req, res) => {
                 const fiveYearAgoObj = new Date(latestDateObj);
                 fiveYearAgoObj.setFullYear(fiveYearAgoObj.getFullYear() - 5);
 
+                const threeYearAgoObj = new Date(latestDateObj);
+                threeYearAgoObj.setFullYear(threeYearAgoObj.getFullYear() - 3);
+
                 const oneYearAgoObj  = new Date(latestDateObj);
                 oneYearAgoObj.setFullYear(oneYearAgoObj.getFullYear() - 1);
 
                 const history5y  = eurZarRates.filter(r => new Date(r.date) >= fiveYearAgoObj)
+                    .map(r => ({ date: r.date, rate: parseFloat(r.rate.toFixed(4)) }));
+                const history3y  = eurZarRates.filter(r => new Date(r.date) >= threeYearAgoObj)
                     .map(r => ({ date: r.date, rate: parseFloat(r.rate.toFixed(4)) }));
                 const history12m = eurZarRates.filter(r => new Date(r.date) >= oneYearAgoObj)
                     .map(r => ({ date: r.date, rate: parseFloat(r.rate.toFixed(4)) }));
@@ -1185,6 +1294,10 @@ const server = http.createServer(async (req, res) => {
                 const oldest5y  = history5y[0]?.rate ?? 16.80;
                 const delta5y   = newest - oldest5y;
                 const pctChange5y = (delta5y / oldest5y) * 100;
+
+                const oldest3y  = history3y[0]?.rate ?? 17.50;
+                const delta3y   = newest - oldest3y;
+                const pctChange3y = (delta3y / oldest3y) * 100;
 
                 const oldest1y  = history12m[0]?.rate ?? 19.50;
                 const delta1y   = newest - oldest1y;
@@ -1203,8 +1316,10 @@ const server = http.createServer(async (req, res) => {
                     rate: parseFloat(newest.toFixed(4)),
                     lastDate: latestDateStr,
                     trend5y:  { delta: parseFloat(delta5y.toFixed(4)),  pctChange: parseFloat(pctChange5y.toFixed(2)) },
+                    trend3y:  { delta: parseFloat(delta3y.toFixed(4)),  pctChange: parseFloat(pctChange3y.toFixed(2)) },
                     trend1y:  { delta: parseFloat(delta1y.toFixed(4)),  pctChange: parseFloat(pctChange1y.toFixed(2)) },
                     history5y,
+                    history3y,
                     history12m,
                     source: 'ECB-Frankfurt:EXR/D.ZAR.EUR.SP00.A'
                 };
@@ -1304,11 +1419,11 @@ const server = http.createServer(async (req, res) => {
 
         /**
          * Fetch USDZAR=X from Yahoo Finance v8 chart API.
-         * Returns { spotRate, lastDate, history1y: [{date, rate}] }.
+         * Returns { spotRate, lastDate, history1y: [{date, rate}], history3y: [{date, rate}] }.
          */
         async function fetchUsdZarFromYahoo() {
             const yRes = await fetch(
-                'https://query1.finance.yahoo.com/v8/finance/chart/USDZAR%3DX?range=1y&interval=1d',
+                'https://query1.finance.yahoo.com/v8/finance/chart/USDZAR%3DX?range=3y&interval=1d',
                 { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, signal: AbortSignal.timeout(10000) }
             );
             if (!yRes.ok) throw new Error(`Yahoo Finance USDZAR=X HTTP ${yRes.status}`);
@@ -1319,30 +1434,34 @@ const server = http.createServer(async (req, res) => {
             const closes = result.indicators?.quote?.[0]?.close || [];
 
             // Build daily history
-            const history1y = [];
+            const allPoints = [];
             for (let i = 0; i < timestamps.length; i++) {
                 if (closes[i] !== null && closes[i] !== undefined && !isNaN(closes[i])) {
-                    history1y.push({
+                    allPoints.push({
                         date: new Date(timestamps[i] * 1000).toISOString().split('T')[0],
                         rate: parseFloat(closes[i].toFixed(4))
                     });
                 }
             }
-            if (history1y.length === 0) throw new Error('Yahoo USDZAR=X: no history points');
+            if (allPoints.length === 0) throw new Error('Yahoo USDZAR=X: no history points');
 
             // Use regularMarketPrice for live intraday spot (more current than last close)
-            const spotRate = parseFloat((meta.regularMarketPrice || history1y[history1y.length - 1].rate).toFixed(4));
+            const spotRate = parseFloat((meta.regularMarketPrice || allPoints[allPoints.length - 1].rate).toFixed(4));
             const lastDate = meta.regularMarketTime
                 ? new Date(meta.regularMarketTime * 1000).toISOString().split('T')[0]
-                : history1y[history1y.length - 1].date;
+                : allPoints[allPoints.length - 1].date;
 
-            return { spotRate, lastDate, history1y };
+            allPoints[allPoints.length - 1] = { date: lastDate, rate: spotRate };
+            const history1y = allPoints.slice(-250);
+            const history3y = allPoints.slice(-750);
+
+            return { spotRate, lastDate, history1y, history3y };
         }
 
         // ── Tier 1: Yahoo Finance ────────────────────────────────────────────
         let fxResult = null;
         try {
-            const { spotRate, lastDate, history1y } = await fetchUsdZarFromYahoo();
+            const { spotRate, lastDate, history1y, history3y } = await fetchUsdZarFromYahoo();
 
             const oldest  = history1y[0]?.rate ?? 17.5;
             const delta   = spotRate - oldest;
@@ -1362,6 +1481,7 @@ const server = http.createServer(async (req, res) => {
                 lastDate,
                 trend: { delta: parseFloat(delta.toFixed(4)), pctChange: parseFloat(pctChange.toFixed(2)) },
                 history12m,
+                history3y,
                 source: 'Yahoo:USDZAR=X'
             };
             console.log(`[exchange-rate] Yahoo Finance ZAR/USD: ${spotRate} (${lastDate}), 1Y: ${pctChange.toFixed(1)}%, ${history12m.length} obs`);
@@ -1766,7 +1886,7 @@ const server = http.createServer(async (req, res) => {
             return;
         }
         try {
-            const yRes = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/SI=F?range=1y&interval=1d', {
+            const yRes = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/SI=F?range=3y&interval=1d', {
                 headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
                 signal: AbortSignal.timeout(8000)
             });
@@ -1774,59 +1894,79 @@ const server = http.createServer(async (req, res) => {
             const json = await yRes.json();
             const result = json.chart.result[0];
             const meta = result.meta || {};
-            const timestamps = result.timestamp;
-            const closes = result.indicators.quote[0].close;
+            const timestamps = result.timestamp || [];
+            const closes = result.indicators?.quote?.[0]?.close || [];
 
-            const history12m = [];
+            const allPoints = [];
             for (let i = 0; i < timestamps.length; i++) {
                 if (closes[i] !== null && closes[i] !== undefined && !isNaN(closes[i])) {
+                    let rateVal = closes[i];
+                    // Clean contract rollover anomaly spikes (> $75/oz is an erroneous contract spike for 2024-2026 silver)
+                    if (rateVal > 75) {
+                        rateVal = allPoints.length > 0 ? allPoints[allPoints.length - 1].rate : 45.0;
+                    }
                     const dateStr = new Date(timestamps[i] * 1000).toISOString().split('T')[0];
-                    history12m.push({ date: dateStr, rate: parseFloat(closes[i].toFixed(2)) });
+                    allPoints.push({ date: dateStr, rate: parseFloat(rateVal.toFixed(2)) });
                 }
             }
 
-            if (history12m.length === 0) throw new Error("No Silver price history points");
+            if (allPoints.length === 0) throw new Error("No Silver price history points");
 
-            const spotRate = parseFloat((meta.regularMarketPrice || history12m[history12m.length - 1].rate).toFixed(2));
+            const spotRate = parseFloat((meta.regularMarketPrice || allPoints[allPoints.length - 1].rate).toFixed(2));
             const lastDate = meta.regularMarketTime
                 ? new Date(meta.regularMarketTime * 1000).toISOString().split('T')[0]
-                : history12m[history12m.length - 1].date;
+                : allPoints[allPoints.length - 1].date;
 
             const newest = spotRate;
-            history12m[history12m.length - 1] = { date: lastDate, rate: spotRate };
-            const oldest = history12m[0].rate;
-            const delta = newest - oldest;
-            const pctChange = (delta / oldest) * 100;
+            allPoints[allPoints.length - 1] = { date: lastDate, rate: spotRate };
+
+            const history3y = allPoints.slice(-750);
+            const history12m = allPoints.slice(-250);
+
+            const oldest12m = history12m[0].rate;
+            const delta12m = newest - oldest12m;
+            const pctChange12m = (delta12m / oldest12m) * 100;
+
+            const oldest3y = history3y[0].rate;
+            const delta3y = newest - oldest3y;
+            const pctChange3y = (delta3y / oldest3y) * 100;
 
             const resData = {
                 currency: 'XAG',
                 baseCurrency: 'USD',
                 rate: newest,
                 lastDate,
-                trend: { delta: parseFloat(delta.toFixed(2)), pctChange: parseFloat(pctChange.toFixed(2)) },
+                trend: { delta: parseFloat(delta12m.toFixed(2)), pctChange: parseFloat(pctChange12m.toFixed(2)) },
+                trend3y: { delta: parseFloat(delta3y.toFixed(2)), pctChange: parseFloat(pctChange3y.toFixed(2)) },
                 history12m,
+                history3y,
                 source: 'Market:SI=F'
             };
             server._silverCache = resData;
             server._silverCacheAt = now;
-            console.log(`[silver-price] Fetched Daily Silver XAG/USD (current: $${newest.toFixed(2)}/oz, 1y delta: ${pctChange.toFixed(1)}%, points: ${history12m.length})`);
+            console.log(`[silver-price] Fetched Daily Silver XAG/USD (current: $${newest.toFixed(2)}/oz, 1y: ${pctChange12m.toFixed(1)}%, 3y: ${pctChange3y.toFixed(1)}%, points: ${allPoints.length})`);
             sendJson(req, res, 200, resData);
             return;
         } catch (err) {
             console.warn('[silver-price] Market fetch failed, returning fallback:', err.message);
+            const fallbackHistory3y = [
+                { date: "2023-11-03", rate: 22.80 },
+                { date: "2024-05-15", rate: 29.50 },
+                { date: "2024-11-03", rate: 32.50 },
+                { date: "2025-05-01", rate: 38.80 },
+                { date: "2025-11-03", rate: 47.89 },
+                { date: "2026-05-01", rate: 58.60 },
+                { date: "2026-11-03", rate: 49.88 }
+            ];
             const fallback = {
                 currency: 'XAG',
                 baseCurrency: 'USD',
-                rate: 61.66,
-                lastDate: '2026-10-02',
-                trend: { delta: 32.31, pctChange: 110.09 },
-                history12m: [
-                    { date: "2025-10-02", rate: 29.35 },
-                    { date: "2026-01-15", rate: 38.50 },
-                    { date: "2026-05-01", rate: 48.80 },
-                    { date: "2026-08-01", rate: 57.60 },
-                    { date: "2026-10-02", rate: 61.66 }
-                ],
+                rate: 49.88,
+                lastDate: '2026-11-03',
+                trend: { delta: 1.99, pctChange: 4.16 },
+                trend3y: { delta: 27.08, pctChange: 118.77 },
+                history12m: fallbackHistory3y.slice(-3),
+                history3y: fallbackHistory3y,
                 source: 'fallback'
             };
             server._silverCache = fallback;
@@ -1844,7 +1984,7 @@ const server = http.createServer(async (req, res) => {
             return;
         }
         try {
-            const yRes = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/GC=F?range=1y&interval=1d', {
+            const yRes = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/GC=F?range=3y&interval=1d', {
                 headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
                 signal: AbortSignal.timeout(8000)
             });
@@ -1852,59 +1992,74 @@ const server = http.createServer(async (req, res) => {
             const json = await yRes.json();
             const result = json.chart.result[0];
             const meta = result.meta || {};
-            const timestamps = result.timestamp;
-            const closes = result.indicators.quote[0].close;
+            const timestamps = result.timestamp || [];
+            const closes = result.indicators?.quote?.[0]?.close || [];
 
-            const history12m = [];
+            const allPoints = [];
             for (let i = 0; i < timestamps.length; i++) {
                 if (closes[i] !== null && closes[i] !== undefined && !isNaN(closes[i])) {
                     const dateStr = new Date(timestamps[i] * 1000).toISOString().split('T')[0];
-                    history12m.push({ date: dateStr, rate: parseFloat(closes[i].toFixed(2)) });
+                    allPoints.push({ date: dateStr, rate: parseFloat(closes[i].toFixed(2)) });
                 }
             }
 
-            if (history12m.length === 0) throw new Error("No Gold price history points");
+            if (allPoints.length === 0) throw new Error("No Gold price history points");
 
-            const spotRate = parseFloat((meta.regularMarketPrice || history12m[history12m.length - 1].rate).toFixed(2));
+            const spotRate = parseFloat((meta.regularMarketPrice || allPoints[allPoints.length - 1].rate).toFixed(2));
             const lastDate = meta.regularMarketTime
                 ? new Date(meta.regularMarketTime * 1000).toISOString().split('T')[0]
-                : history12m[history12m.length - 1].date;
+                : allPoints[allPoints.length - 1].date;
 
             const newest = spotRate;
-            history12m[history12m.length - 1] = { date: lastDate, rate: spotRate };
-            const oldest = history12m[0].rate;
-            const delta = newest - oldest;
-            const pctChange = (delta / oldest) * 100;
+            allPoints[allPoints.length - 1] = { date: lastDate, rate: spotRate };
+
+            const history3y = allPoints.slice(-750);
+            const history12m = allPoints.slice(-250);
+
+            const oldest12m = history12m[0].rate;
+            const delta12m = newest - oldest12m;
+            const pctChange12m = (delta12m / oldest12m) * 100;
+
+            const oldest3y = history3y[0].rate;
+            const delta3y = newest - oldest3y;
+            const pctChange3y = (delta3y / oldest3y) * 100;
 
             const resData = {
                 currency: 'XAU',
                 baseCurrency: 'USD',
                 rate: newest,
                 lastDate,
-                trend: { delta: parseFloat(delta.toFixed(2)), pctChange: parseFloat(pctChange.toFixed(2)) },
+                trend: { delta: parseFloat(delta12m.toFixed(2)), pctChange: parseFloat(pctChange12m.toFixed(2)) },
+                trend3y: { delta: parseFloat(delta3y.toFixed(2)), pctChange: parseFloat(pctChange3y.toFixed(2)) },
                 history12m,
+                history3y,
                 source: 'Market:GC=F'
             };
             server._goldCache = resData;
             server._goldCacheAt = now;
-            console.log(`[gold-price] Fetched Daily Gold XAU/USD (current: $${newest.toFixed(2)}/oz, 1y delta: ${pctChange.toFixed(1)}%, points: ${history12m.length})`);
+            console.log(`[gold-price] Fetched Daily Gold XAU/USD (current: $${newest.toFixed(2)}/oz, 1y: ${pctChange12m.toFixed(1)}%, 3y: ${pctChange3y.toFixed(1)}%, points: ${allPoints.length})`);
             sendJson(req, res, 200, resData);
             return;
         } catch (err) {
             console.warn('[gold-price] Market fetch failed, returning fallback:', err.message);
+            const fallbackHistory3y = [
+                { date: "2023-11-03", rate: 1985.20 },
+                { date: "2024-05-15", rate: 2360.50 },
+                { date: "2024-11-03", rate: 2735.00 },
+                { date: "2025-05-01", rate: 3350.00 },
+                { date: "2025-11-03", rate: 4014.00 },
+                { date: "2026-05-01", rate: 4644.50 },
+                { date: "2026-11-03", rate: 3944.40 }
+            ];
             const fallback = {
                 currency: 'XAU',
                 baseCurrency: 'USD',
-                rate: 4209.20,
-                lastDate: '2026-10-02',
-                trend: { delta: 1508.70, pctChange: 55.87 },
-                history12m: [
-                    { date: "2025-10-02", rate: 2700.50 },
-                    { date: "2026-01-15", rate: 3050.00 },
-                    { date: "2026-05-01", rate: 3450.00 },
-                    { date: "2026-08-01", rate: 3890.00 },
-                    { date: "2026-10-02", rate: 4209.20 }
-                ],
+                rate: 3944.40,
+                lastDate: '2026-11-03',
+                trend: { delta: -69.60, pctChange: -1.73 },
+                trend3y: { delta: 1959.20, pctChange: 98.69 },
+                history12m: fallbackHistory3y.slice(-3),
+                history3y: fallbackHistory3y,
                 source: 'fallback'
             };
             server._goldCache = fallback;
@@ -2256,23 +2411,61 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    // --- LOCAL SENS DATA ENDPOINT ---
-    // Serves ETF-only SENS dividend data from the local jse-sens/data.js database.
-    // This avoids relying on the Modal cloud deployment being current.
+    // --- LOCAL SENS DATA ENDPOINT (WITH LLM TAXONOMY ENRICHMENT) ---
     if (safeUrl === '/api/sens-data' && req.method === 'GET') {
         try {
             const sensDataPath = path.join(__dirname, '..', 'jse-sens', 'data.js');
             const fileContent = fs.readFileSync(sensDataPath, 'utf8');
             
-            // Execute the JS file in a sandboxed context to extract the newsStories array
-            // Timeout prevents hanging if data.js is malformed or very large
             const sandbox = {};
             vm.createContext(sandbox);
             vm.runInContext(fileContent + '\noutputs = { newsStories };', sandbox, { timeout: 3000 });
             const stories = sandbox.outputs.newsStories || [];
             
-            // Return all scraped Moneyweb SENS announcements and disclosures
             const allSensStories = stories.filter(s => s && (s.companyTicker || s.title));
+
+            // Overlay verified LLM taxonomy classifications & trigger background LLM classification for any newly arrived notices
+            try {
+                const llmClassifier = require('./sens_graph/llm_taxonomy_classifier.js');
+                const cacheFile = path.join(__dirname, 'sens_graph', 'llm_classifications_cache.json');
+                let cacheEntries = {};
+                if (fs.existsSync(cacheFile)) {
+                    const parsed = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+                    cacheEntries = (parsed && typeof parsed === 'object') ? (parsed.entries || parsed) : {};
+                }
+                const uncached = [];
+                for (const s of allSensStories) {
+                    const hl = String(s.title || s.headline || '').trim();
+                    const rawTk = String(s.companyTicker || s.ticker || '').trim().toUpperCase();
+                    const ckey = llmClassifier.makeCacheKey(hl, rawTk);
+                    const hlKey = llmClassifier.makeHeadlineOnlyKey(hl);
+                    const entry = cacheEntries[ckey] || cacheEntries[hlKey];
+                    if (entry) {
+                        s.taxonomyCategory = entry.category;
+                        s.priceSensitive = Boolean(entry.price_sensitive);
+                        s.classificationConfidence = entry.confidence;
+                        s.classificationRationale = entry.rationale || '';
+                        s.classificationProvenance = entry.provenance || 'LLM Taxonomy Classifier';
+                        if (entry.sentiment && ['Positive', 'Neutral', 'Negative'].includes(entry.sentiment)) {
+                            s.sentiment = entry.sentiment;
+                        }
+                        if ((!rawTk || rawTk === 'JSE') && entry.resolved_ticker && entry.resolved_ticker !== 'JSE') {
+                            s.companyTicker = entry.resolved_ticker;
+                        }
+                    } else {
+                        uncached.push(s);
+                    }
+                }
+                if (uncached.length > 0 && !global._sensLlmBackgroundRunning) {
+                    global._sensLlmBackgroundRunning = true;
+                    llmClassifier.classifyStoriesWithLlm(uncached, { batchSize: 30, concurrency: 4 })
+                        .catch(e => console.warn('[sens-llm] Background classification notice:', e.message))
+                        .finally(() => { global._sensLlmBackgroundRunning = false; });
+                }
+            } catch (llmOverlayErr) {
+                console.warn('[sens-llm] Overlay notice:', llmOverlayErr.message);
+            }
+
             sendJson(req, res, 200, allSensStories);
         } catch (err) {
             console.error('Error reading SENS data:', err.message);
@@ -3359,6 +3552,7 @@ const server = http.createServer(async (req, res) => {
             port: 8000,
             path: req.url,
             method: req.method,
+            timeout: 90000,
             headers: {
                 ...req.headers,
                 host: '127.0.0.1:8000'
@@ -3368,13 +3562,19 @@ const server = http.createServer(async (req, res) => {
             fastApiRes.pipe(res);
         });
 
+        fastApiReq.on('timeout', () => {
+            fastApiReq.destroy(new Error('Upstream FastAPI gateway timed out after 90s'));
+        });
+
         fastApiReq.on('error', (err) => {
             console.error('[fastapi-proxy] Gateway connection error:', err.message);
-            sendJson(req, res, 503, {
-                error: 'FastAPI Purchase Authorisation Gateway Unreachable',
-                detail: err.message,
-                hint: 'Ensure fastapi_app.py is running on port 8000'
-            });
+            if (!res.headersSent) {
+                sendJson(req, res, 503, {
+                    error: 'FastAPI Purchase Authorisation Gateway Unreachable',
+                    detail: err.message,
+                    hint: 'Ensure fastapi_app.py is running on port 8000'
+                });
+            }
         });
 
         req.pipe(fastApiReq);

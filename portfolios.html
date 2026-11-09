@@ -355,10 +355,6 @@
                 <header class="app-header glass-box">
                     <div class="header-stats">
                         <div class="stat-bubble">
-                            <span class="stat-label">JSE Status</span>
-                            <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
-                        </div>
-                        <div class="stat-bubble">
                             <span class="stat-label">Data Engine</span>
                             <span class="stat-val" id="db-status-badge" style="color: var(--text-secondary); transition: all 0.3s ease;">
                                 <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
@@ -2249,7 +2245,8 @@
                     <div class="custom-builder-header" style="flex-wrap:wrap; gap:16px;">
                         <div class="builder-meta" style="flex:1;">
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                                <h3 id="custom-builder-title" style="margin:0;">Custom JSE ETF Portfolio Builder</h3>
+                                <h3 id="custom-builder-title" style="margin:0; cursor:pointer;" title="Click to rename active portfolio" onclick="if(window.renameUserPortfolio) window.renameUserPortfolio();">Custom JSE ETF Portfolio Builder</h3>
+                                <button type="button" id="btn-rename-active-portfolio" onclick="if(window.renameUserPortfolio) window.renameUserPortfolio();" title="Rename active portfolio" style="background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.28); color:var(--accent); font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="edit-3" style="width:10px; height:10px;"></i> Rename</button>
                                 <span class="builder-cloud-status-badge" id="builder-cloud-status-badge">
                                     <i data-lucide="hard-drive" style="width:11px; height:11px;"></i> Local Sandbox
                                 </span>

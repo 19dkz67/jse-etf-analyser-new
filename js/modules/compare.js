@@ -891,8 +891,15 @@ function attachCompareEventListeners(activeEtfs = []) {
             if (window.selectedEtfs && window.selectedEtfs.length >= 2) {
                 activeTickers = [...window.selectedEtfs];
             } else {
-                activeTickers = ["STX40", "SYG500", "GLD"];
+                const chips = Array.from(document.querySelectorAll(".compare-chip strong")).map(el => el.textContent.trim()).filter(Boolean);
+                if (chips.length >= 2) {
+                    activeTickers = chips;
+                } else {
+                    const savedList = typeof getCompareList === "function" ? getCompareList() : [];
+                    activeTickers = (savedList && savedList.length >= 2) ? [...savedList] : ["STX40", "SYG500", "GLD"];
+                }
             }
+            window.selectedEtfs = [...activeTickers];
 
             const count = activeTickers.length;
             const equalWeight = parseFloat((100 / count).toFixed(1));
@@ -905,9 +912,14 @@ function attachCompareEventListeners(activeEtfs = []) {
 
             if (typeof state !== 'undefined') {
                 state.customAllocations = { ...allocations };
+                state.optimizerSelectedTickers = [...activeTickers];
             }
             window.customAllocations = { ...allocations };
+            window.optimizerSelectedTickers = [...activeTickers];
             if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
+            if (typeof window.setOptimizerCandidates === 'function') {
+                window.setOptimizerCandidates(activeTickers);
+            }
 
             activeTickers.forEach(t => {
                 if (typeof ensureEtfHistoryLoaded === 'function') ensureEtfHistoryLoaded(t);
@@ -923,8 +935,13 @@ function attachCompareEventListeners(activeEtfs = []) {
                 history.pushState({ tab: 'optimizer' }, '', 'optimizer.html');
                 activateTabAndPanel('optimizer');
             } else {
-                window.location.href = 'optimizer.html';
+                window.location.href = `optimizer.html?candidates=${encodeURIComponent(activeTickers.join(','))}`;
             }
+
+            setTimeout(() => {
+                if (typeof window.populateOptimizerChecklist === 'function') window.populateOptimizerChecklist();
+                if (typeof window.setOptimizerCandidates === 'function') window.setOptimizerCandidates(activeTickers);
+            }, 60);
         });
     }
 

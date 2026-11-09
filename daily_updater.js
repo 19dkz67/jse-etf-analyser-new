@@ -24,8 +24,12 @@ if (supabaseUrl && supabaseKey) {
 // Check CLI arguments for manual force run
 const args = process.argv.slice(2);
 const isForceRun = args.includes('--force-run');
+const isForceSens = args.includes('--force-sens');
 
-if (isForceRun) {
+if (isForceSens) {
+    console.log("⚡ Manual SENS override active. Running SENS scraper + Neo4j graph ingestion immediately...");
+    runSensScraper();
+} else if (isForceRun) {
     console.log("⚡ Manual override active. Executing JSE price close update immediately...");
     triggerDailyUpdate();
 } else {
@@ -89,16 +93,92 @@ if (isForceRun) {
 }
 
 // ============================================================
+// SENS GRAPH INGESTION: classifies new SENS via LLM & pushes to Neo4j
+// ============================================================
+async function triggerSensGraphIngestion() {
+    const adminToken = process.env.SENS_ADMIN_TOKEN || 'jse_admin_secret_token_2026';
+    const appPort = process.env.PORT || 8080;
+
+    // 1. Pre-classify any newly arrived SENS announcements via LLM Controlled Taxonomy Classifier
+    try {
+        const llmClassifierPath = path.join(__dirname, 'sens_graph', 'llm_taxonomy_classifier.js');
+        if (fs.existsSync(llmClassifierPath)) {
+            const { classifyStoriesWithLlm } = require(llmClassifierPath);
+            const feedRes = await fetch(`http://127.0.0.1:${appPort}/api/sens-data`);
+            if (feedRes.ok) {
+                const stories = await feedRes.json();
+                const clsSummary = await classifyStoriesWithLlm(stories, { batchSize: 35, concurrency: 6 });
+                if (clsSummary.newlyClassifiedCount > 0) {
+                    console.log(`[sens-llm] ✅ Classified ${clsSummary.newlyClassifiedCount} new SENS notice(s) via LLM taxonomy engine.`);
+                }
+            }
+        }
+    } catch (clsErr) {
+        console.warn('[sens-llm] Pre-ingestion LLM classification notice:', clsErr.message);
+    }
+
+    const endpoints = [
+        `http://127.0.0.1:8000/api/sens/ingestion/run`,
+        `http://127.0.0.1:${appPort}/api/sens/ingestion/run`
+    ];
+
+    const payload = JSON.stringify({
+        admin_token: adminToken,
+        force_refresh: true
+    });
+
+    for (const url of endpoints) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 90000);
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Admin-Key': adminToken
+                },
+                body: payload,
+                signal: controller.signal
+            });
+            clearTimeout(timer);
+
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            }
+
+            const data = await res.json();
+            if (data && (data.success || data.status === 'SUCCESS')) {
+                console.log(
+                    `[sens-graph] ✅ Neo4j / SENS Graph synced: ${data.categories_ingested ?? 10} categories, ` +
+                    `${data.companies_ingested ?? 0} companies, ${data.announcements_ingested ?? 0} announcements, ` +
+                    `${data.etf_holdings_ingested ?? 0} ETF holdings.`
+                );
+                return data;
+            }
+        } catch (err) {
+            clearTimeout(timer);
+            const reason = err && err.name === 'AbortError' ? 'Timed out after 90s' : err.message;
+            console.warn(`[sens-graph] Graph sync attempt via ${url} failed: ${reason}`);
+        }
+    }
+
+    console.error('[sens-graph] ❌ Could not reach FastAPI SENS ingestion endpoint on port 8000 or gateway proxy.');
+    return null;
+}
+
+// ============================================================
 // SENS SCRAPER: spawns daily_scanner.js from the jse-sens dir
+// and automatically triggers Neo4j graph ingestion on completion
 // ============================================================
 function runSensScraper() {
     if (!fs.existsSync(SENS_SCANNER_PATH)) {
-        console.warn(`[warning] SENS scanner not found at: ${SENS_SCANNER_PATH}`);
+        console.warn(`[warning] SENS scanner not found at: ${SENS_SCANNER_PATH} — syncing existing SENS feed into Neo4j graph...`);
+        triggerSensGraphIngestion();
         return;
     }
 
     const sensDir = path.dirname(SENS_SCANNER_PATH);
-    const child = spawn(process.execPath, [SENS_SCANNER_PATH], {
+    const child = spawn(process.execPath, [SENS_SCANNER_PATH, '--scrape'], {
         cwd: sensDir,
         stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -113,7 +193,8 @@ function runSensScraper() {
     });
     child.on('close', code => {
         if (code === 0) {
-            console.log(`📰 SENS scraper completed successfully.`);
+            console.log(`📰 SENS scraper completed successfully. Syncing new disclosures into Neo4j graph...`);
+            triggerSensGraphIngestion();
         } else {
             console.warn(`⚠️  SENS scraper exited with code ${code}.`);
         }

@@ -97,6 +97,22 @@ c6 = SENSClassificationService.classify_announcement(
 )
 check("Assigns provisional unclassified fallback with lower confidence", c6["category"] == ControlledEventType.OTHER_OR_UNCLASSIFIED.value and c6["confidence"] <= 0.50)
 
+c7 = SENSClassificationService.classify_announcement(
+    headline="QUILTER PLC (QLT) - Transactions in own shares",
+    body_text="Quilter plc announces that it purchased 450,000 ordinary shares on the London Stock Exchange and JSE.",
+    ticker="QLT"
+)
+check("LLM classifies 'Transactions in own shares' as Share buybacks", c7["category"] == ControlledEventType.SHARE_BUYBACKS.value)
+check("Classification returns provenance and rationale", bool(c7.get("provenance")) and bool(c7.get("rationale")))
+
+c8 = SENSClassificationService.classify_announcement(
+    headline="Listing Of Additional Satrix 40 (JSE)",
+    body_text="The JSE Limited has granted a listing to Satrix Managers for additional Satrix 40 ETF securities.",
+    ticker="JSE"
+)
+check("LLM classifies routine ETF unit issuance under Listing notices and non-price-sensitive",
+      c8["category"] == ControlledEventType.LISTING_SUSPENSION_TERMINATION.value and c8["price_sensitive"] is False)
+
 
 # ==============================================================================
 # 3. IDEMPOTENT INGESTION & DEDUPLICATION
@@ -175,10 +191,37 @@ check("Returns clear unavailable state for missing announcement", unavail["avail
 graph_data = graph.get_graph_overview()
 check("Graph overview returns nodes array", len(graph_data["nodes"]) >= 20)
 check("Graph overview returns links array", len(graph_data["links"]) >= 20)
-check("Graph overview includes category, company, and ETF nodes",
+check("Graph overview includes category, company, security, ETF, and SENS nodes",
       any(n["type"] == "category" for n in graph_data["nodes"]) and
       any(n["type"] == "company" for n in graph_data["nodes"]) and
-      any(n["type"] == "etf" for n in graph_data["nodes"]))
+      any(n["type"] == "security" for n in graph_data["nodes"]) and
+      any(n["type"] == "etf" for n in graph_data["nodes"]) and
+      any(n["type"] == "sens" for n in graph_data["nodes"]))
+
+node_by_id = {n["id"]: n for n in graph_data["nodes"]}
+check("Graph overview has zero dangling or self-loop links",
+      all(l["source"] in node_by_id and l["target"] in node_by_id and l["source"] != l["target"]
+          for l in graph_data["links"]))
+check("Every HOLDS link connects ETF -> Security (canonical schema)",
+      any(l["type"] == "HOLDS" for l in graph_data["links"]) and
+      all(node_by_id[l["source"]]["type"] == "etf" and node_by_id[l["target"]]["type"] == "security"
+          for l in graph_data["links"] if l["type"] == "HOLDS"))
+check("Every HAS_SECURITY link connects Company -> Security",
+      any(l["type"] == "HAS_SECURITY" for l in graph_data["links"]) and
+      all(node_by_id[l["source"]]["type"] == "company" and node_by_id[l["target"]]["type"] == "security"
+          for l in graph_data["links"] if l["type"] == "HAS_SECURITY"))
+check("Every BELONGS_TO link connects Company -> Category",
+      any(l["type"] == "BELONGS_TO" for l in graph_data["links"]) and
+      all(node_by_id[l["source"]]["type"] == "company" and node_by_id[l["target"]]["type"] == "category"
+          for l in graph_data["links"] if l["type"] == "BELONGS_TO"))
+check("Every PUBLISHED link connects Company or ETF -> SENSAnnouncement",
+      any(l["type"] == "PUBLISHED" for l in graph_data["links"]) and
+      all(node_by_id[l["source"]]["type"] in ("company", "etf") and node_by_id[l["target"]]["type"] == "sens"
+          for l in graph_data["links"] if l["type"] == "PUBLISHED"))
+check("Offshore Security labels preserve canonical exchange prefix (no false .JSE suffix)",
+      all(not n["label"].endswith(".JSE")
+          for n in graph_data["nodes"]
+          if n["type"] == "security" and not n["id"].startswith("JSE:")))
 
 
 # ==============================================================================
@@ -199,7 +242,11 @@ r_anns = client.get("/api/sens/announcements?limit=5")
 check("GET /api/sens/announcements returns paginated response", r_anns.status_code == 200 and r_anns.json()["total"] >= 10)
 
 r_ann_detail = client.get("/api/sens/announcements/SENS-2026-NPN-001")
-check("GET /api/sens/announcements/{id} returns details and provenance", r_ann_detail.status_code == 200 and r_ann_detail.json()["headline"].startswith("Audited"))
+check("GET /api/sens/announcements/{id} returns details and provenance",
+      r_ann_detail.status_code == 200 and
+      r_ann_detail.json()["headline"].startswith("Audited") and
+      bool(r_ann_detail.json().get("classification_provenance")) and
+      bool(r_ann_detail.json().get("classification_rationale")))
 
 r_ann_exp = client.get("/api/sens/announcements/SENS-2026-NPN-001/etf-exposure")
 check("GET /api/sens/announcements/{id}/etf-exposure returns ETF look-through list", r_ann_exp.status_code == 200 and r_ann_exp.json()["available"] is True)
@@ -227,6 +274,73 @@ check("POST /api/sens/ingestion/run rejects invalid token with 403 Forbidden", r
 
 r_admin_auth = client.post("/api/sens/ingestion/run", json={"admin_token": "jse_admin_secret_token_2026"})
 check("POST /api/sens/ingestion/run succeeds with valid admin token", r_admin_auth.status_code == 200 and r_admin_auth.json()["status"] == "SUCCESS")
+
+
+# ==============================================================================
+# 6. GRAPHRAG (KNOWLEDGE GRAPH AUGMENTED RETRIEVAL) ENGINE & ENDPOINTS
+# ==============================================================================
+print("\n--- 6. GRAPHRAG (KNOWLEDGE GRAPH AUGMENTED RETRIEVAL) ENGINE & ENDPOINTS ---")
+
+from sens_graph.graphrag_service import GraphRAGService
+
+rag_service = GraphRAGService(graph)
+
+# Direct Subgraph Retrieval
+subgraph = rag_service.retrieve_announcement_subgraph("SENS-2026-NPN-001")
+check("GraphRAG retrieves 2-3 hop announcement subgraph",
+      subgraph is not None and
+      subgraph["target_announcement"]["headline"].startswith("Audited") and
+      subgraph["issuer"]["ticker"] == "NPN" and
+      len(subgraph["etf_lookthrough"]) > 0)
+
+# Deep Multi-Hop Announcement Explanation
+explanation = rag_service.explain_announcement_with_graph("SENS-2026-NPN-001")
+check("GraphRAG synthesizes structured multi-hop announcement briefing",
+      explanation.get("available") is True and
+      "Regulatory & Materiality Analysis" in explanation.get("graphrag_insight", "") and
+      "Portfolio & ETF Look-Through Impact" in explanation.get("graphrag_insight", ""))
+
+# Portfolio Subgraph & Executive Alerts
+port_summary = rag_service.generate_portfolio_alerts_summary(["STX40", "GFI"])
+check("GraphRAG generates portfolio look-through alert briefing",
+      port_summary.get("available") is True and
+      port_summary.get("total_announcements", 0) > 0 and
+      "graphrag_briefing" in port_summary)
+
+# Free-form Question Answering
+qa_res = rag_service.query_graphrag("What financial results were released for Naspers?")
+check("GraphRAG answers natural-language queries with grounded graph facts",
+      qa_res.get("matched_count", 0) > 0 and
+      "NPN" in qa_res.get("entities", []) and
+      len(qa_res.get("answer", "")) > 10)
+
+# REST Endpoint: GET /api/sens/graphrag/announcement/{id}
+r_rag_ann = client.get("/api/sens/graphrag/announcement/SENS-2026-NPN-001")
+check("GET /api/sens/graphrag/announcement/{id} returns 200 OK with briefing",
+      r_rag_ann.status_code == 200 and
+      r_rag_ann.json()["available"] is True and
+      "graphrag_insight" in r_rag_ann.json())
+
+# REST Endpoint: GET /api/sens/graphrag/subgraph/announcement/{id}
+r_rag_sub = client.get("/api/sens/graphrag/subgraph/announcement/SENS-2026-NPN-001")
+check("GET /api/sens/graphrag/subgraph/announcement/{id} returns 200 with raw subgraph",
+      r_rag_sub.status_code == 200 and
+      "target_announcement" in r_rag_sub.json() and
+      "etf_lookthrough" in r_rag_sub.json())
+
+# REST Endpoint: POST /api/sens/graphrag/portfolio-summary
+r_rag_port = client.post("/api/sens/graphrag/portfolio-summary", json={"tickers": ["STX40", "GFI"]})
+check("POST /api/sens/graphrag/portfolio-summary returns 200 with look-through analysis",
+      r_rag_port.status_code == 200 and
+      r_rag_port.json()["available"] is True and
+      r_rag_port.json()["exposed_companies_count"] > 0)
+
+# REST Endpoint: POST /api/sens/graphrag/query
+r_rag_qa = client.post("/api/sens/graphrag/query", json={"query": "trading statement gold fields", "focus_ticker": "GFI"})
+check("POST /api/sens/graphrag/query returns 200 with graph-grounded response",
+      r_rag_qa.status_code == 200 and
+      "answer" in r_rag_qa.json() and
+      "subgraph" in r_rag_qa.json())
 
 
 # ==============================================================================

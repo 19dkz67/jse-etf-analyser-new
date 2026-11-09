@@ -148,8 +148,8 @@ export function getMarketOverviewData() {
             id: "alsi",
             symbol: "JSE:J203",
             name: "FTSE/JSE All Share (ALSI)",
-            levelStr: alsiLevel.toLocaleString(),
-            changeStr: (alsiData.change >= 0 ? "+" : "") + alsiData.change.toLocaleString(),
+            levelStr: alsiLevel.toLocaleString() + " pts",
+            changeStr: (alsiData.change >= 0 ? "+" : "") + alsiData.change.toLocaleString() + " pts",
             changePct: alsiData.changePct,
             history: alsiData.history,
             status: "DELAYED",
@@ -161,8 +161,8 @@ export function getMarketOverviewData() {
             id: "top40",
             symbol: "JSE:J200",
             name: "FTSE/JSE Top 40",
-            levelStr: top40IndexLevel.toLocaleString(),
-            changeStr: (top40Data.change >= 0 ? "+" : "") + Math.round(top40Data.change * 698.5).toLocaleString(),
+            levelStr: top40IndexLevel.toLocaleString() + " pts",
+            changeStr: (top40Data.change >= 0 ? "+" : "") + Math.round(top40Data.change * 698.5).toLocaleString() + " pts",
             changePct: top40Data.changePct,
             history: top40Data.history.map(v => v * 698.5),
             status: "DELAYED",
@@ -174,8 +174,8 @@ export function getMarketOverviewData() {
             id: "midcap",
             symbol: "JSE:J201",
             name: "FTSE/JSE Mid Cap",
-            levelStr: midCapLevel.toLocaleString(),
-            changeStr: (midCapData.change >= 0 ? "+" : "") + Math.round(midCapData.change * 420).toLocaleString(),
+            levelStr: midCapLevel.toLocaleString() + " pts",
+            changeStr: (midCapData.change >= 0 ? "+" : "") + Math.round(midCapData.change * 420).toLocaleString() + " pts",
             changePct: midCapData.changePct,
             history: midCapData.history.map(v => v * 420),
             status: "DELAYED",
@@ -187,8 +187,8 @@ export function getMarketOverviewData() {
             id: "smallcap",
             symbol: "JSE:J202",
             name: "FTSE/JSE Small Cap",
-            levelStr: smallCapLevel.toLocaleString(),
-            changeStr: (smallCapData.change >= 0 ? "+" : "") + smallCapData.change.toLocaleString(),
+            levelStr: smallCapLevel.toLocaleString() + " pts",
+            changeStr: (smallCapData.change >= 0 ? "+" : "") + smallCapData.change.toLocaleString() + " pts",
             changePct: smallCapData.changePct,
             history: smallCapData.history,
             status: "DELAYED",
@@ -356,6 +356,50 @@ export function getIndexHistorySeries(indexId, len = 250) {
         case "global-bond":
             rawCurve = getEtfSeries("STXGVI", 89.60, 1);
             break;
+        case "nasdaq":
+            rawCurve = getEtfSeries("STXNDQ", 215.40, 102.5);
+            break;
+        case "dow":
+            rawCurve = getEtfSeries("SYG500", 108.40, 395);
+            break;
+        case "eurusd": {
+            const eurUsd = (typeof state !== "undefined" && state.eurUsdRate) ? state.eurUsdRate : 1.1265;
+            for (let i = 0; i < len; i++) {
+                const t = (len - 1 - i);
+                const drift = (t / len) * 0.04;
+                const wave = Math.sin(i / 14) * 0.015;
+                rawCurve.push(Number((eurUsd - drift + wave).toFixed(4)));
+            }
+            break;
+        }
+        case "gbpzar": {
+            const gbpZar = (typeof state !== "undefined" && state.gbpZarRate) ? state.gbpZarRate : 22.0356;
+            for (let i = 0; i < len; i++) {
+                const t = (len - 1 - i);
+                const drift = (t / len) * 1.6;
+                const wave = Math.sin(i / 15) * 0.35;
+                rawCurve.push(Number((gbpZar + drift + wave).toFixed(4)));
+            }
+            break;
+        }
+        case "silver":
+            rawCurve = getEtfSeries("SYGSIL", 48.50, 1);
+            if (rawCurve.length === 0 || rawCurve[0] === 0) {
+                const baseSil = (typeof state !== "undefined" && state.currencyMode === "USD") ? 49.71 : 49.71 * usdZar;
+                for (let i = 0; i < len; i++) {
+                    const wave = Math.sin(i / 12) * (baseSil * 0.04);
+                    rawCurve.push(Number((baseSil + wave).toFixed(2)));
+                }
+            }
+            break;
+        case "sacpi": {
+            const cpiRates = [5.4, 5.3, 5.1, 4.9, 4.8, 4.7, 4.5, 4.4, 4.3, 4.2, 4.1, 4.0, 3.8];
+            for (let i = 0; i < len; i++) {
+                const idx = Math.min(cpiRates.length - 1, Math.floor((i / len) * cpiRates.length));
+                rawCurve.push(cpiRates[idx]);
+            }
+            break;
+        }
         default:
             rawCurve = getEtfSeries("STX40", 110.51, 762.5);
             break;
@@ -761,6 +805,18 @@ export function getDetailedBenchmarksCatalog() {
 
     const usdZarVal = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.6203;
     const gbpZarVal = Number((usdZarVal * 1.3050).toFixed(4));
+    const isUsd = (typeof state !== "undefined" && state.currencyMode === "USD");
+    const silverUsd = 49.88;
+    const silverZar = Number((silverUsd * usdZarVal).toFixed(2));
+    const silverLevelStr = isUsd ? `${silverUsd.toFixed(2)} / oz` : `R ${silverZar.toFixed(2)} / oz`;
+    const silverChangeStr = isUsd ? "+$1.99" : `+R ${(1.99 * usdZarVal).toFixed(2)}`;
+    const silverRangeStr = isUsd ? "$28.50 - $63.20" : `R ${(28.5 * usdZarVal).toFixed(0)} - R ${(63.2 * usdZarVal).toFixed(0)}`;
+
+    const goldUsd = 3944.40;
+    const goldZar = Math.round(goldUsd * usdZarVal);
+    const goldLevelStr = isUsd ? `${goldUsd.toLocaleString('en-US', {maximumFractionDigits:0})} / oz` : `R ${goldZar.toLocaleString()} / oz`;
+    const goldChangeStr = isUsd ? "-$69.60" : `-R ${Math.round(69.60 * usdZarVal).toLocaleString()}`;
+    const goldRangeStr = isUsd ? "$2,700 - $4,250" : `R ${Math.round(2700 * usdZarVal).toLocaleString()} - R ${Math.round(4250 * usdZarVal).toLocaleString()}`;
 
     return [
         // ── THE 10 CORE MARKET OVERVIEW BENCHMARKS ──────────
@@ -774,8 +830,8 @@ export function getDetailedBenchmarksCatalog() {
             filterCategory: "equity",
             isCore10: true,
             icon: "trending-up",
-            levelStr: alsi.levelStr || "76 718",
-            changeStr: alsi.changeStr || "-412",
+            levelStr: alsi.levelStr || "76 718 pts",
+            changeStr: alsi.changeStr || "-412 pts",
             changePct: alsi.changePct !== undefined ? alsi.changePct : -0.53,
             return1y: "+14.85%",
             return3y: "+32.40%",
@@ -798,8 +854,8 @@ export function getDetailedBenchmarksCatalog() {
             filterCategory: "equity",
             isCore10: true,
             icon: "trending-up",
-            levelStr: top40.levelStr || "70 255",
-            changeStr: top40.changeStr || "-374",
+            levelStr: top40.levelStr || "70 255 pts",
+            changeStr: top40.changeStr || "-374 pts",
             changePct: top40.changePct !== undefined ? top40.changePct : -0.53,
             return1y: "+16.12%",
             return3y: "+35.80%",
@@ -822,8 +878,8 @@ export function getDetailedBenchmarksCatalog() {
             filterCategory: "equity",
             isCore10: true,
             icon: "bar-chart-2",
-            levelStr: midcap.levelStr || "22 764",
-            changeStr: midcap.changeStr || "+0",
+            levelStr: midcap.levelStr || "22 764 pts",
+            changeStr: midcap.changeStr || "+0 pts",
             changePct: midcap.changePct !== undefined ? midcap.changePct : 0.00,
             return1y: "+11.40%",
             return3y: "+24.15%",
@@ -846,8 +902,8 @@ export function getDetailedBenchmarksCatalog() {
             filterCategory: "equity",
             isCore10: true,
             icon: "pie-chart",
-            levelStr: smallcap.levelStr || "15 593",
-            changeStr: smallcap.changeStr || "+0",
+            levelStr: smallcap.levelStr || "15 593 pts",
+            changeStr: smallcap.changeStr || "+0 pts",
             changePct: smallcap.changePct !== undefined ? smallcap.changePct : 0.00,
             return1y: "+8.75%",
             return3y: "+18.90%",
@@ -900,7 +956,7 @@ export function getDetailedBenchmarksCatalog() {
             return1y: "+28.40%",
             return3y: "+68.50%",
             volatility30d: "15.1% Ann.",
-            range52w: "R 46 200 - R 62 800",
+            range52w: goldRangeStr,
             proxyEtf: "GLD",
             proxyName: "1nvest Gold ETF",
             status: "DELAYED",
@@ -1118,7 +1174,7 @@ export function getDetailedBenchmarksCatalog() {
             return1y: "+34.50%",
             return3y: "+78.20%",
             volatility30d: "24.6% Ann.",
-            range52w: "$28.50 - $63.20",
+            range52w: silverRangeStr,
             proxyEtf: "SLV",
             proxyName: "1nvest Silver ETF",
             status: "DELAYED",

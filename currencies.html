@@ -355,10 +355,6 @@
                 <header class="app-header glass-box">
                     <div class="header-stats">
                         <div class="stat-bubble">
-                            <span class="stat-label">JSE Status</span>
-                            <span class="stat-val status-open" id="market-status"><span class="pulse-dot"></span>Open / Active</span>
-                        </div>
-                        <div class="stat-bubble">
                             <span class="stat-label">Data Engine</span>
                             <span class="stat-val" id="db-status-badge" style="color: var(--text-secondary); transition: all 0.3s ease;">
                                 <span class="pulse-dot" style="background-color: var(--text-muted);"></span> Loading...
@@ -410,10 +406,10 @@
                 </div>
 
         <!-- --- MAIN DASHBOARD CONTAINER --- -->
-        <div class="dashboard-main-container chart-expanded">
+        <div class="dashboard-main-container full-width-mode">
 
-            <!-- Left panel: Sticky Performance Chart -->
-            <aside class="dashboard-chart-aside">
+            <!-- Left panel: Sticky Performance Chart (Hidden in Currencies & Indexes full-width view) -->
+            <aside class="dashboard-chart-aside hide">
                 <!-- --- TOP PORTION: HERO PERFORMANCE CHART --- -->
                 <section class="chart-section glass-box full-width-chart" style="display:flex; flex-direction:column; padding: 14px;">
             <div class="chart-body-container" style="display: flex; gap: 20px; align-items: stretch; height: 100%; width: 100%;">
@@ -1584,7 +1580,7 @@
                 </div>
 
                 <!-- MACRO & MARKET BENCHMARKS HUB (moved from SENS Alerts) -->
-                <div class="glass-box" id="sens-usdzar-card" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; border-radius: var(--radius-lg, 16px);">
+                <div class="glass-box" id="sens-usdzar-card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; border-radius: var(--radius-lg, 16px);">
                     <!-- Header Title + Quick Action Badges -->
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 14px; flex-wrap: wrap; gap: 14px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
@@ -1599,6 +1595,11 @@
 
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" id="sens-usdzar-badges">
                             <!-- Time Horizon Toggle (1Y vs 3Y) -->
+                            <!-- Currency Toggle (ZAR vs USD) -->
+                            <div style="display: flex; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);" id="macro-currency-group" title="Switch data display currency between South African Rand (ZAR) and US Dollars (USD)">
+                                <button type="button" class="macro-curr-btn active" id="btn-macro-curr-zar" data-curr="ZAR" onclick="window.switchMacroCurrency && window.switchMacroCurrency('ZAR')" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">ZAR (R)</button>
+                                <button type="button" class="macro-curr-btn" id="btn-macro-curr-usd" data-curr="USD" onclick="window.switchMacroCurrency && window.switchMacroCurrency('USD')" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">USD ($)</button>
+                            </div>
                             <div style="display: flex; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);" id="macro-timeframe-group">
                                 <button type="button" class="macro-time-btn" id="btn-macro-1y" data-time="1Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">1Y Daily</button>
                                 <button type="button" class="macro-time-btn active" id="btn-macro-3y" data-time="3Y" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">3Y History</button>

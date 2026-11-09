@@ -369,20 +369,45 @@
     width: 100%;
 }
 
-/* --- APP HEADER --- */
+/* --- APP HEADER (FROZEN / STICKY AS USER SCROLLS) --- */
 .app-header {
+    position: sticky;
+    top: 16px;
+    z-index: 1000;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 8px 18px;
-    background: var(--bg-panel);
+    background: rgba(10, 16, 32, 0.90);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
     min-height: 50px;
     gap: 16px;
+}
+
+/* Mask region above sticky header so scrolled content does not bleed through top margin */
+.app-header::before {
+    content: '';
+    position: absolute;
+    top: -16px;
+    left: 0;
+    right: 0;
+    height: 16px;
+    background: var(--bg-main, #050811);
+    pointer-events: none;
+}
+
+[data-theme="light"] .app-header {
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 20px rgba(20, 30, 20, 0.08);
+    border-color: #DCE1DC;
+}
+
+[data-theme="light"] .app-header::before {
+    background: var(--bg-main, #F4F5F2);
 }
 
 .header-logo-container {
@@ -839,8 +864,8 @@
     
     .dashboard-chart-aside {
         position: sticky;
-        top: 24px;
-        height: calc(100vh - 128px);
+        top: 80px;
+        height: calc(100vh - 110px);
         display: flex;
         flex-direction: column;
     }
@@ -1094,7 +1119,8 @@
 
 .app-workspace-panel,
 .dashboard-workspace-main {
-    overflow-x: hidden !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
 }

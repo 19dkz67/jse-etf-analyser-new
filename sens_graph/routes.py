@@ -22,6 +22,7 @@ from .models import (
 from .neo4j_service import Neo4jGraphService
 from .ingestion_service import SENSIngestionService
 from .exposure_service import ETFExposureService
+from .graphrag_service import GraphRAGService
 
 sens_router = APIRouter(prefix="/api/sens", tags=["SENS Intelligence"])
 
@@ -36,6 +37,7 @@ except Exception as _seed_err:
     pass
 
 exposure_service = ETFExposureService(graph_service)
+graphrag_service = GraphRAGService(graph_service)
 
 # Initialize with canonical JSE data on startup
 try:
@@ -270,4 +272,77 @@ class Neo4jConnectPayload(BaseModel):
 def connect_neo4j(req: Neo4jConnectPayload):
     """Dynamically connects to Neo4j instance and syncs canonical graph entities."""
     return graph_service.connect(req.uri, req.user, req.password, req.database)
+
+
+# ==============================================================================
+# 7. GRAPHRAG (KNOWLEDGE GRAPH AUGMENTED RETRIEVAL) ENDPOINTS
+# ==============================================================================
+
+class PortfolioSummaryRequest(BaseModel):
+    tickers: List[str] = Field(default_factory=list, description="List of direct equity or ETF tickers in the portfolio")
+
+
+class GraphRAGQueryRequest(BaseModel):
+    query: str = Field(..., description="Natural-language question over JSE SENS disclosures and knowledge graph")
+    focus_ticker: Optional[str] = Field(None, description="Optional equity or ETF ticker symbol to anchor graph retrieval")
+
+
+@sens_router.get("/graphrag/announcement/{announcement_id}")
+def get_announcement_graphrag_explanation(announcement_id: str):
+    """
+    GraphRAG Explanation for a single SENS disclosure:
+    Performs multi-hop graph retrieval (Announcement -> Company -> Category/Peers -> ETF Holdings)
+    and generates an institutional, grounded briefing on regulatory materiality, peer context,
+    and look-through ETF impact.
+    """
+    res = graphrag_service.explain_announcement_with_graph(announcement_id)
+    if not res.get("available"):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=res.get("error", f"Announcement {announcement_id} not found")
+        )
+    return res
+
+
+@sens_router.get("/graphrag/subgraph/announcement/{announcement_id}")
+def get_announcement_subgraph(announcement_id: str):
+    """Returns the raw 2-to-3-hop subgraph surrounding a SENS announcement."""
+    subgraph = graphrag_service.retrieve_announcement_subgraph(announcement_id)
+    if not subgraph:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Announcement {announcement_id} not found"
+        )
+    return subgraph
+
+
+@sens_router.post("/graphrag/portfolio-summary")
+def get_portfolio_graphrag_summary(req: PortfolioSummaryRequest):
+    """
+    GraphRAG Portfolio Intelligence Briefing:
+    Traverses ETF constituent look-through holdings for all tracked tickers, detects recent
+    material SENS announcements, and synthesizes an executive alert summary.
+    """
+    if not req.tickers:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="At least one ticker must be provided"
+        )
+    return graphrag_service.generate_portfolio_alerts_summary(req.tickers)
+
+
+@sens_router.post("/graphrag/query")
+def post_graphrag_query(req: GraphRAGQueryRequest):
+    """
+    Natural Language GraphRAG Question Answering:
+    Answers queries about JSE market events, trading statements, sector disclosures,
+    and ETF exposures using verified Knowledge Graph retrieval and LLM synthesis.
+    """
+    if not req.query.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Query cannot be empty"
+        )
+    return graphrag_service.query_graphrag(req.query, req.focus_ticker)
+
 

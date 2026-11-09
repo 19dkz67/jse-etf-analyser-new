@@ -173,6 +173,37 @@ export function saveCustomAllocations(allocations) {
         : ((typeof window !== "undefined" && window.customAllocations) || state.customAllocations || {});
 
     state.customAllocations = { ...target };
+
+    // Keep activeUserPortfolio and userPortfolios synchronized when customAllocations are updated
+    if (state.activeUserPortfolio && Object.keys(state.customAllocations).length > 0) {
+        state.activeUserPortfolio.allocations = { ...state.customAllocations };
+        if (Array.isArray(state.userPortfolios)) {
+            const activePid = state.activeUserPortfolio.portfolio_id || state.activeUserPortfolio.id || state.activePortfolioId;
+            state.userPortfolios = state.userPortfolios.map(p => {
+                if ((p.portfolio_id || p.id) === activePid) {
+                    return { ...p, allocations: { ...state.customAllocations } };
+                }
+                return p;
+            });
+        }
+        try {
+            if (typeof localStorage !== "undefined" && Array.isArray(state.userPortfolios) && state.userPortfolios.length > 0) {
+                localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+                const uid = typeof window !== "undefined" && window.currentUser ? window.currentUser.id : null;
+                if (uid) {
+                    localStorage.setItem(`local_portfolios_${uid}`, JSON.stringify(state.userPortfolios));
+                }
+            }
+        } catch (_) {}
+        if (typeof window !== "undefined" && typeof window.saveUserPortfolio === "function" && !state.isGuest) {
+            try {
+                window.saveUserPortfolio(state.activeUserPortfolio).catch(() => {});
+            } catch (_) {}
+        }
+        if (typeof window !== "undefined" && typeof window.updatePortfolioSwitcherUI === "function") {
+            try { window.updatePortfolioSwitcherUI(); } catch (_) {}
+        }
+    }
     if (typeof window !== "undefined") {
         window.customAllocations = state.customAllocations;
     }
@@ -192,6 +223,12 @@ export function saveCustomAllocations(allocations) {
 
     state.hasUnsavedGuestPortfolio = Object.keys(state.customAllocations || {}).length > 0 && state.isGuest;
     notify('customAllocations');
+    if (typeof window !== "undefined" && typeof window.renderPortfolioTrackerView === "function") {
+        const tp = typeof document !== "undefined" ? document.getElementById("tracker-panel") : null;
+        if (tp && !tp.classList.contains("hide")) {
+            try { window.renderPortfolioTrackerView(); } catch (_) {}
+        }
+    }
 }
 
 export function getGuestPortfolioSnapshot() {
@@ -231,6 +268,24 @@ export function setActiveUserPortfolio(portfolioId) {
             window.customAllocations = state.customAllocations;
         }
         notify("activeUserPortfolio");
+  if (typeof document !== "undefined") {
+    const titleEl = document.getElementById("custom-builder-title");
+    const activeName = state.activeUserPortfolio ? (state.activeUserPortfolio.portfolio_name || state.activeUserPortfolio.name) : "";
+    if (titleEl && activeName) titleEl.textContent = activeName;
+    const badgeEl = document.getElementById("builder-cloud-status-badge");
+    if (badgeEl) {
+      if (!state.isGuest && state.workspaceSyncStatus === "synced") {
+        badgeEl.textContent = "☁️ Cloud Synced";
+        badgeEl.className = "cloud-status-badge synced";
+      } else {
+        badgeEl.textContent = "🔒 Local Sandbox";
+        badgeEl.className = "cloud-status-badge local";
+      }
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.populateBuilderPresetSelect === "function") {
+    window.populateBuilderPresetSelect();
+  }
         notify("customAllocations");
         if (typeof window !== "undefined" && window.renderCommandCentreView) {
             const cmdPanel = document.getElementById("command-centre-panel");
@@ -330,7 +385,7 @@ export function toggleUserAlert(alertId) {
     }
 }
 
-export function saveNamedPortfolio(name, allocations, description = "") {
+export function saveNamedPortfolio(name, allocations, description = "", isTfsa = false) {
     if (!name) return null;
     const allocs = allocations || state.customAllocations || {};
     const pid = 'port_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
@@ -342,6 +397,8 @@ export function saveNamedPortfolio(name, allocations, description = "") {
         description: description.trim(),
         allocations: { ...allocs },
         risk_profile: 'Custom',
+        is_tfsa: Boolean(isTfsa || /\btfsa\b/i.test(name)),
+        account_type: (isTfsa || /\btfsa\b/i.test(name)) ? 'TFSA' : 'STANDARD',
         is_default: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -358,6 +415,24 @@ export function saveNamedPortfolio(name, allocations, description = "") {
     } catch (_) {}
     notify("userPortfolios");
     notify("activeUserPortfolio");
+  if (typeof document !== "undefined") {
+    const titleEl = document.getElementById("custom-builder-title");
+    const activeName = state.activeUserPortfolio ? (state.activeUserPortfolio.portfolio_name || state.activeUserPortfolio.name) : "";
+    if (titleEl && activeName) titleEl.textContent = activeName;
+    const badgeEl = document.getElementById("builder-cloud-status-badge");
+    if (badgeEl) {
+      if (!state.isGuest && state.workspaceSyncStatus === "synced") {
+        badgeEl.textContent = "☁️ Cloud Synced";
+        badgeEl.className = "cloud-status-badge synced";
+      } else {
+        badgeEl.textContent = "🔒 Local Sandbox";
+        badgeEl.className = "cloud-status-badge local";
+      }
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.populateBuilderPresetSelect === "function") {
+    window.populateBuilderPresetSelect();
+  }
     return newPortfolio;
 }
 

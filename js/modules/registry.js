@@ -3998,6 +3998,27 @@ FORMATTING RULES:
             if (activeDetailTicker) showEtfDetails(activeDetailTicker);
             if (window.drawComparisonChart) window.drawComparisonChart();
             if (window.initTickerTape) window.initTickerTape();
+            if (typeof window.renderUsdZar12mChart === "function") window.renderUsdZar12mChart();
+            if (typeof window.renderCurrenciesMarketIntelligence === "function") window.renderCurrenciesMarketIntelligence();
+            const mZar = document.getElementById("btn-macro-curr-zar");
+            const mUsd = document.getElementById("btn-macro-curr-usd");
+            if (mZar && mUsd) {
+                if (mode === "USD") {
+                    mUsd.style.background = "var(--accent)";
+                    mUsd.style.color = "#000";
+                    mUsd.classList.add("active");
+                    mZar.style.background = "transparent";
+                    mZar.style.color = "var(--text-muted)";
+                    mZar.classList.remove("active");
+                } else {
+                    mZar.style.background = "var(--accent)";
+                    mZar.style.color = "#000";
+                    mZar.classList.add("active");
+                    mUsd.style.background = "transparent";
+                    mUsd.style.color = "var(--text-muted)";
+                    mUsd.classList.remove("active");
+                }
+            }
         };
 
         zarBtn.addEventListener("click", () => handleCurrencySwitch("ZAR"));

@@ -38,7 +38,50 @@ export const JSE_DISTRIBUTION_PATTERNS = {
     "SYG500": [6, 12],
     "STXWDM": [6, 12],
     "SYGEU": [6, 12],
-    "STXEMG": [6, 12]
+    "STXEMG": [6, 12],
+
+    // JSE Listed Equities & SA REITs (Interim & Final cash dividend cycles)
+    "FSR": [4, 10],
+    "SBK": [4, 9],
+    "CPI": [5, 10],
+    "ABG": [4, 9],
+    "NED": [4, 9],
+    "SLM": [4, 9],
+    "DSY": [4, 10],
+    "OMU": [5, 10],
+    "OUT": [3, 9],
+    "INL": [6, 12],
+    "REM": [4, 11],
+    "SHP": [4, 9],
+    "CLS": [7, 1],
+    "MRP": [6, 12],
+    "TFG": [7, 1],
+    "WHL": [3, 9],
+    "TBS": [6, 12],
+    "AVI": [4, 10],
+    "BID": [3, 9],
+    "BVT": [3, 10],
+    "BTI": [2, 5, 8, 11],
+    "VOD": [6, 12],
+    "MTN": [4, 9],
+    "NPN": [11],
+    "PRX": [11],
+    "GFI": [3, 9],
+    "ANG": [3, 9],
+    "HAR": [4, 10],
+    "AGL": [4, 9],
+    "BHG": [3, 10],
+    "GLN": [5, 9],
+    "IMP": [3, 9],
+    "KIO": [3, 8],
+    "EXX": [4, 9],
+    "SOL": [3, 9],
+    "GRT": [6, 11],
+    "NRP": [5, 11],
+    "RDF": [5, 11],
+    "RES": [3, 9],
+    "VKE": [6, 12],
+    "EQU": [5, 11]
 };
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -69,8 +112,12 @@ export function evaluateDividendIntelligence({
     // Monthly bucket aggregation for the calendar
     const monthlyGrossZar = new Float64Array(12);
 
+    const equitiesCatalog = (typeof window !== "undefined" && Array.isArray(window.JSE_EQUITIES_CATALOG))
+        ? window.JSE_EQUITIES_CATALOG
+        : [];
+
     tickers.forEach(t => {
-        const etf = allEtfs.find(e => e.ticker === t) || {};
+        const etf = allEtfs.find(e => e.ticker === t) || equitiesCatalog.find(e => e.ticker === t) || {};
         const weightPct = normalized[t];
         const weightFrac = weightPct / 100;
         const etfCapital = portfolioCapital * weightFrac;
@@ -280,7 +327,7 @@ export function openDividendIntelligenceModal() {
                     <table style="width:100%; border-collapse:collapse; font-size:12px;">
                         <thead>
                             <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:var(--text-muted, #9ca3af); text-align:left;">
-                                <th style="padding:6px 8px;">ETF</th>
+                                <th style="padding:6px 8px;">Security</th>
                                 <th style="padding:6px 8px;">Weight</th>
                                 <th style="padding:6px 8px;">Allocated Capital</th>
                                 <th style="padding:6px 8px;">Trailing Yield</th>

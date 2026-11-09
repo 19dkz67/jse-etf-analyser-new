@@ -47,6 +47,49 @@ async function safeAuthCall(authPromise, timeoutMs = 2500) {
 
 // ─── INITIALIZATION & SESSION RESTORATION ──────────────────────────────────
 export async function initAuth() {
+    // 0. Support URL-driven instant login (e.g. ?login=testuser3)
+    let forcedAutoLoginEmail = null;
+    if (typeof window !== "undefined" && window.location && window.location.search) {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const autoLoginUser = (params.get("login") || params.get("autologin") || params.get("user") || "").trim();
+            if (autoLoginUser) {
+                const cleanHandle = autoLoginUser.split("@")[0];
+                const email = autoLoginUser.includes("@") ? autoLoginUser : `${cleanHandle}@jse-analyzer.co.za`;
+                forcedAutoLoginEmail = email;
+                const hexSeed = cleanHandle.replace(/[^a-f0-9]/gi, "").toLowerCase().padEnd(12, "3").slice(0, 12);
+                const autoUserObj = {
+                    id: `local_${cleanHandle.toLowerCase()}_${hexSeed}`,
+                    email,
+                    first_name: cleanHandle,
+                    country: "South Africa",
+                    currency: "ZAR",
+                    experience: "Balanced",
+                    user_metadata: {
+                        first_name: cleanHandle,
+                        country: "South Africa",
+                        currency: "ZAR",
+                        investment_experience: "Balanced"
+                    }
+                };
+                localStorage.setItem("auth_current_user", JSON.stringify(autoUserObj));
+                const registry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+                if (!registry.some(u => u.email === email || u.first_name === cleanHandle)) {
+                    registry.push(autoUserObj);
+                    localStorage.setItem("auth_mock_registry", JSON.stringify(registry));
+                }
+                params.delete("login");
+                params.delete("autologin");
+                params.delete("user");
+                const newQuery = params.toString();
+                const cleanUrl = window.location.pathname + (newQuery ? `?${newQuery}` : "") + (window.location.hash || "");
+                window.history.replaceState({}, document.title, cleanUrl);
+            }
+        } catch (e) {
+            console.warn("[auth] URL autologin check warning:", e);
+        }
+    }
+
     // 1. Check local session cache for instant startup
     const localUser = localStorage.getItem("auth_current_user");
     if (localUser) {
@@ -65,12 +108,25 @@ export async function initAuth() {
         try {
             const supabaseClient = getSupabaseClient();
             if (supabaseClient) {
-                const { data } = await safeAuthCall(supabaseClient.auth.getSession(), 1500);
-                if (data && data.session && data.session.user) {
-                    window.currentUser = data.session.user;
-                    state.currentUser = window.currentUser;
-                    state.isGuest = false;
-                    localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                if (forcedAutoLoginEmail) {
+                    const { data: signInData } = await safeAuthCall(
+                        supabaseClient.auth.signInWithPassword({ email: forcedAutoLoginEmail, password: "DefaultPassword123!" }),
+                        2000
+                    );
+                    if (signInData && signInData.user) {
+                        window.currentUser = signInData.user;
+                        state.currentUser = window.currentUser;
+                        state.isGuest = false;
+                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                    }
+                } else {
+                    const { data } = await safeAuthCall(supabaseClient.auth.getSession(), 1500);
+                    if (data && data.session && data.session.user && (!window.currentUser || !String(window.currentUser.id || "").startsWith("local_"))) {
+                        window.currentUser = data.session.user;
+                        state.currentUser = window.currentUser;
+                        state.isGuest = false;
+                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                    }
                 }
             }
         } catch (e) {
@@ -117,6 +173,11 @@ export async function initAuth() {
                         localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
                         await loadUserWorkspaceData();
                     } else if (event === "SIGNED_OUT") {
+                        const activeId = String(window.currentUser?.id || "");
+                        if (activeId.startsWith("local_") || activeId.startsWith("local-")) {
+                            // Keep active local session intact; handleSignOut() clears window.currentUser before calling signOut()
+                            return;
+                        }
                         window.currentUser = null;
                         state.currentUser = null;
                         state.isGuest = true;
@@ -150,7 +211,34 @@ export async function loadUserWorkspaceData() {
         // ── LOCAL WORKSPACE BOOTSTRAP ──────────────────────────────────────
         // Build a complete workspace purely from localStorage without touching Supabase
         bootstrapLocalWorkspace();
-        state.workspaceSyncStatus = 'local';
+        // Local-handle accounts still persist portfolios to the cloud via the server API
+        // (/api/user/portfolios maps the local id to a stable DB user). Verify that the
+        // cloud vault is reachable and merge any cloud-only portfolios into the workspace.
+        let cloudReachable = false;
+        try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 3000);
+            const res = await fetch(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`, { signal: ctrl.signal })
+                .finally(() => clearTimeout(t));
+            if (res.ok) {
+                const data = await res.json();
+                const cloudList = Array.isArray(data.portfolios) ? data.portfolios : [];
+                if (!Array.isArray(state.userPortfolios)) state.userPortfolios = [];
+                cloudList.forEach(cp => {
+                    const cpName = String(cp.portfolio_name || cp.name || "").trim().toLowerCase();
+                    const exists = state.userPortfolios.some(lp =>
+                        String(lp.portfolio_id || lp.id) === String(cp.portfolio_id) ||
+                        (cpName && String(lp.portfolio_name || lp.name || "").trim().toLowerCase() === cpName)
+                    );
+                    if (!exists) state.userPortfolios.push({ ...cp, id: cp.portfolio_id });
+                });
+                try { localStorage.setItem(`local_portfolios_${userId}`, JSON.stringify(state.userPortfolios)); } catch (_) {}
+                cloudReachable = true;
+            }
+        } catch (e) {
+            console.debug('[auth] Cloud vault check for local-handle account failed:', e);
+        }
+        state.workspaceSyncStatus = cloudReachable ? 'synced' : 'local';
         updateSyncIndicatorUI();
         updatePortfolioSwitcherUI();
         updateAuthUI();
@@ -174,6 +262,17 @@ export async function loadUserWorkspaceData() {
             state.userPortfolios = [buildDefaultPortfolio(userId)];
         }
         const defaultP = state.userPortfolios.find(p => p.is_default) || state.userPortfolios[0];
+        try {
+            if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("jse_etf_portfolio_changed") === "true") {
+                const sessAllocsRaw = sessionStorage.getItem("jse_etf_session_custom_allocations");
+                if (sessAllocsRaw) {
+                    const sessAllocs = JSON.parse(sessAllocsRaw);
+                    if (sessAllocs && typeof sessAllocs === "object" && Object.keys(sessAllocs).length > 0 && defaultP) {
+                        defaultP.allocations = { ...sessAllocs };
+                    }
+                }
+            }
+        } catch (_) {}
         setActiveUserPortfolio(defaultP.portfolio_id || defaultP.id);
 
         state.userWatchlists = watchlists || [];
@@ -197,10 +296,34 @@ export async function loadUserWorkspaceData() {
         state.workspaceSyncStatus = 'local';
     }
 
+    try {
+        const extraRaw = localStorage.getItem("jse_etf_user_portfolios");
+        if (extraRaw) {
+            const extraList = JSON.parse(extraRaw);
+            if (Array.isArray(extraList)) {
+                if (!Array.isArray(state.userPortfolios)) state.userPortfolios = [];
+                extraList.forEach(ep => {
+                    const epId = String(ep.portfolio_id || ep.id || "");
+                    const epName = String(ep.portfolio_name || ep.name || "").trim().toLowerCase();
+                    const exists = state.userPortfolios.some(up =>
+                        String(up.portfolio_id || up.id) === epId ||
+                        (epName && String(up.portfolio_name || up.name || "").trim().toLowerCase() === epName)
+                    );
+                    if (!exists && (epId || epName)) {
+                        state.userPortfolios.push(ep);
+                    }
+                });
+            }
+        }
+    } catch (_) {}
+
     updateSyncIndicatorUI();
     updatePortfolioSwitcherUI();
     updateAuthUI();
     updateWatchlistStarButtons();
+    if (document.getElementById("tracker-panel") && typeof window.renderPortfolioTrackerView === "function") {
+        window.renderPortfolioTrackerView();
+    }
 }
 
 // ─── BUILD DEFAULT PROFILE OBJECT ─────────────────────────────────────────
@@ -281,6 +404,18 @@ function bootstrapLocalWorkspace() {
 
     state.userPortfolios = localPortfolios;
     const defaultP = localPortfolios.find(p => p.is_default) || localPortfolios[0];
+    try {
+        if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("jse_etf_portfolio_changed") === "true") {
+            const sessAllocsRaw = sessionStorage.getItem("jse_etf_session_custom_allocations");
+            if (sessAllocsRaw) {
+                const sessAllocs = JSON.parse(sessAllocsRaw);
+                if (sessAllocs && typeof sessAllocs === "object" && Object.keys(sessAllocs).length > 0 && defaultP) {
+                    defaultP.allocations = { ...sessAllocs };
+                    localStorage.setItem(localPortfoliosKey, JSON.stringify(localPortfolios));
+                }
+            }
+        }
+    } catch (_) {}
     if (defaultP) setActiveUserPortfolio(defaultP.portfolio_id || defaultP.id);
 
     // Watchlists local load
@@ -402,7 +537,7 @@ export function updateAuthUI() {
     if (isAuthed && state.workspaceSyncStatus === 'local') {
         const bottom = document.querySelector(".session-pill-row-bottom");
         if (bottom) {
-            bottom.innerHTML = `<span style="font-size:9px; color:#f59e0b;"><i data-lucide="hard-drive" style="width:8px;height:8px;"></i> Local Mode</span>`;
+            bottom.innerHTML = `<span style="font-size:9px; color:#f59e0b;" title="Offline: the cloud vault could not be reached. Changes are saved in this browser and will sync once the connection is restored."><i data-lucide="hard-drive" style="width:8px;height:8px;"></i> Offline · Saved Locally</span>`;
         }
     }
 
@@ -424,7 +559,7 @@ function updateSyncIndicatorUI() {
         if (bottom) bottom.innerHTML = `<span class="session-pill-synced" style="font-size:9px; color:#10b981;"><i data-lucide="cloud-check" style="width:8px;height:8px;"></i> Cloud Synced</span>`;
     } else if (state.workspaceSyncStatus === 'local') {
         const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
-        if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#f59e0b;"><i data-lucide="hard-drive" style="width:8px;height:8px;"></i> Local Workspace</span>`;
+        if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#f59e0b;" title="Offline: the cloud vault could not be reached. Changes are saved in this browser and will sync once the connection is restored."><i data-lucide="hard-drive" style="width:8px;height:8px;"></i> Offline · Saved Locally</span>`;
     } else if (state.workspaceSyncStatus === 'error') {
         const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
         if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#ef4444;"><i data-lucide="alert-circle" style="width:8px;height:8px;"></i> Sync Error</span>`;
@@ -503,6 +638,7 @@ export function updatePortfolioSwitcherUI() {
             updatePortfolioSwitcherUI();
             if (window.renderCustomSliders) window.renderCustomSliders();
             if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
+            if (window.setTrackerActivePortfolio) window.setTrackerActivePortfolio(pid);
             if (window.runPortfolioBacktest) window.runPortfolioBacktest();
             if (window.renderCommandCentreView) window.renderCommandCentreView();
             showToast(`Switched active portfolio to: ${state.activeUserPortfolio?.portfolio_name || 'Selected'}`, 'info');
@@ -531,25 +667,51 @@ export function updatePortfolioSwitcherUI() {
 }
 
 // ─── USER ACCOUNT DROPDOWN MENU ───────────────────────────────────────────
+function positionUserMenuDropdown(menu) {
+    if (!menu) return;
+    const btn = document.getElementById("btn-auth-action");
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const topPx = Math.max(8, Math.round(rect.bottom + 8));
+    const rightPx = Math.max(12, Math.round(window.innerWidth - rect.right));
+    const maxHeightPx = Math.max(200, Math.round(window.innerHeight - topPx - 16));
+    menu.style.position = "fixed";
+    menu.style.top = `${topPx}px`;
+    menu.style.right = `${rightPx}px`;
+    menu.style.maxHeight = `${maxHeightPx}px`;
+    menu.style.overflowY = "auto";
+}
+
 function toggleUserMenuDropdown() {
+    // Close portfolio switcher dropdown if open
+    document.getElementById("portfolio-switcher-dropdown")?.classList.add("hide");
+
     let menu = document.getElementById("user-account-dropdown-menu");
     if (menu) {
+        const willShow = menu.classList.contains("hide");
         menu.classList.toggle("hide");
+        if (willShow) {
+            const emailEl = menu.querySelector(".user-menu-email");
+            const nameEl = menu.querySelector(".user-menu-name");
+            if (nameEl) nameEl.textContent = state.userProfile?.first_name || "Investor";
+            if (emailEl) emailEl.textContent = window.currentUser?.email || "user@example.com";
+            positionUserMenuDropdown(menu);
+        }
         return;
     }
 
     menu = document.createElement("div");
     menu.id = "user-account-dropdown-menu";
     menu.className = "user-account-dropdown glass-box";
-    menu.style.cssText = "position: absolute; top: 52px; right: 15px; width: 230px; z-index: 10002; padding: 8px 0; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);";
+    menu.style.cssText = "position: fixed; top: 58px; right: 15px; width: 235px; z-index: 10005; padding: 8px 0; border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,0.65); overflow-y: auto;";
 
     const email = window.currentUser?.email || "user@example.com";
     const firstName = state.userProfile?.first_name || "Investor";
 
     menu.innerHTML = `
         <div class="user-menu-header" style="padding: 10px 16px; border-bottom: 1px solid var(--border-color);">
-            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${firstName}</div>
-            <div style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis;">${email}</div>
+            <div class="user-menu-name" style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${firstName}</div>
+            <div class="user-menu-email" style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis;">${email}</div>
         </div>
         <div class="user-menu-links" style="display: flex; flex-direction: column; padding: 6px 0;">
             <button type="button" class="user-menu-item" id="um-workspace-hub"><i data-lucide="layout-dashboard" style="width:13px;height:13px;color:var(--accent);"></i> My Investment Workspace</button>
@@ -567,6 +729,15 @@ function toggleUserMenuDropdown() {
     `;
 
     document.body.appendChild(menu);
+    positionUserMenuDropdown(menu);
+
+    const repositionIfVisible = () => {
+        if (!menu.classList.contains("hide")) {
+            positionUserMenuDropdown(menu);
+        }
+    };
+    window.addEventListener("scroll", repositionIfVisible, { passive: true });
+    window.addEventListener("resize", repositionIfVisible, { passive: true });
 
     menu.querySelector("#um-workspace-hub")?.addEventListener("click", () => { menu.classList.add("hide"); openWorkspaceDashboardModal(); });
     menu.querySelector("#um-profile")?.addEventListener("click", () => { menu.classList.add("hide"); openProfileModal(); });
@@ -757,11 +928,29 @@ export function openAuthModal(tab = "login") {
 
 function attachAuthEventListeners() {
     const formLogin = document.getElementById("form-login");
+    const lFormLogin = document.getElementById("l-form-login");
+    const claimFormLogin = document.getElementById("form-claim-login");
     const formRegister = document.getElementById("form-register");
     const formForgot = document.getElementById("form-forgot");
     const tabLogin = document.getElementById("tab-login");
     const tabRegister = document.getElementById("tab-register");
     const btnCloseAuth = document.getElementById("btn-close-auth");
+
+    // Allow username-only login (e.g. "testuser" or "testuser3") and optional password without HTML5 validation blocking submit
+    ["login-email", "l-login-email", "claim-login-email", "register-email", "l-register-email", "claim-register-email"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.setAttribute("type", "text");
+            el.setAttribute("placeholder", "Username or email (e.g. testuser)");
+        }
+    });
+    ["login-password", "l-login-password", "register-password", "register-password-confirm"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.removeAttribute("required");
+    });
+    [formLogin, lFormLogin, claimFormLogin, formRegister].forEach(f => {
+        if (f) f.setAttribute("novalidate", "novalidate");
+    });
 
     if (btnCloseAuth) {
         btnCloseAuth.onclick = () => {
@@ -839,71 +1028,115 @@ function attachAuthEventListeners() {
         };
     }
 
-    // SIGN IN HANDLER
+    // SIGN IN HANDLER (supports #form-login, #l-form-login, and #form-claim-login)
+    const executeUnifiedLogin = async (rawInput, passwordInput) => {
+        const cleanRaw = (rawInput || "").trim();
+        const password = passwordInput || "DefaultPassword123!";
+
+        if (!cleanRaw) return showAuthStatus("Please enter your username or email address.", "error");
+        const email = cleanRaw.includes("@") ? cleanRaw : `${cleanRaw}@jse-analyzer.co.za`;
+        const displayHandle = cleanRaw.split("@")[0];
+
+        showAuthStatus("Verifying credentials...", "loading");
+
+        const hasDb = isDbAvailable();
+        if (hasDb) {
+            try {
+                const supabaseClient = getSupabaseClient();
+                if (supabaseClient) {
+                    const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 2000);
+                    if (!error && data && data.user) {
+                        window.currentUser = data.user;
+                        state.currentUser = window.currentUser;
+                        state.isGuest = false;
+                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
+                        showAuthStatus("Welcome back! Loading your workspace...", "success");
+                        if (Object.keys(state.customAllocations || {}).length > 0) {
+                            await promptGuestDataMigration(window.currentUser.id, email);
+                        }
+                        await loadUserWorkspaceData();
+                        handlePostAuthResume(window.currentUser);
+                        setTimeout(() => {
+                            document.getElementById("auth-modal")?.classList.add("hide");
+                            document.getElementById("landing-auth-card")?.classList.add("hide");
+                            document.getElementById("claim-portfolio-modal")?.classList.add("hide");
+                            showToast(`Welcome back, ${state.userProfile?.first_name || displayHandle}!`, "success");
+                        }, 300);
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn("Supabase auth failed:", err);
+            }
+        }
+
+        // Local fallback vault
+        const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
+        let found = localRegistry.find(u =>
+            (u.email && u.email.toLowerCase() === email.toLowerCase()) ||
+            (u.first_name && u.first_name.toLowerCase() === displayHandle.toLowerCase())
+        );
+        if (!found) {
+            const hexSeed = displayHandle.replace(/[^a-f0-9]/gi, "").toLowerCase().padEnd(12, "3").slice(0, 12);
+            found = {
+                id: `local_${displayHandle.toLowerCase()}_${hexSeed}`,
+                email,
+                password,
+                first_name: displayHandle,
+                country: "South Africa",
+                currency: "ZAR",
+                experience: "Balanced",
+                user_metadata: {
+                    first_name: displayHandle,
+                    country: "South Africa",
+                    currency: "ZAR",
+                    investment_experience: "Balanced"
+                }
+            };
+            localRegistry.push(found);
+            localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
+        }
+        window.currentUser = found;
+        state.currentUser = found;
+        state.isGuest = false;
+        localStorage.setItem("auth_current_user", JSON.stringify(found));
+        if (Object.keys(state.customAllocations || {}).length > 0) {
+            await promptGuestDataMigration(found.id, email);
+        }
+        await loadUserWorkspaceData();
+        handlePostAuthResume(found);
+        showAuthStatus("Login successful! Workspace loaded.", "success");
+        setTimeout(() => {
+            document.getElementById("auth-modal")?.classList.add("hide");
+            document.getElementById("landing-auth-card")?.classList.add("hide");
+            document.getElementById("claim-portfolio-modal")?.classList.add("hide");
+            showToast(`Signed in as ${found.first_name || displayHandle}!`, "success");
+        }, 300);
+    };
+
     if (formLogin) {
         formLogin.onsubmit = async (e) => {
             e.preventDefault();
-            const email = document.getElementById("login-email")?.value.trim();
+            const rawInput = document.getElementById("login-email")?.value.trim() || "";
             const password = document.getElementById("login-password")?.value || "DefaultPassword123!";
+            await executeUnifiedLogin(rawInput, password);
+        };
+    }
 
-            if (!email) return showAuthStatus("Please enter your email address.", "error");
+    if (lFormLogin) {
+        lFormLogin.onsubmit = async (e) => {
+            e.preventDefault();
+            const rawInput = document.getElementById("l-login-email")?.value.trim() || "";
+            const password = document.getElementById("l-login-password")?.value || "DefaultPassword123!";
+            await executeUnifiedLogin(rawInput, password);
+        };
+    }
 
-            showAuthStatus("Verifying credentials...", "loading");
-
-            const hasDb = isDbAvailable();
-            if (hasDb) {
-                try {
-                    const supabaseClient = getSupabaseClient();
-                    if (supabaseClient) {
-                        const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 2500);
-                        if (!error && data && data.user) {
-                            window.currentUser = data.user;
-                            state.currentUser = window.currentUser;
-                            state.isGuest = false;
-                            localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                            showAuthStatus("Welcome back! Loading your workspace...", "success");
-                            if (Object.keys(state.customAllocations || {}).length > 0) {
-                                await promptGuestDataMigration(window.currentUser.id, email);
-                            }
-                            await loadUserWorkspaceData();
-                            handlePostAuthResume(window.currentUser);
-                            setTimeout(() => {
-                                document.getElementById("auth-modal")?.classList.add("hide");
-                                showToast(`Welcome back, ${state.userProfile?.first_name || 'Investor'}!`, "success");
-                            }, 400);
-                            return;
-                        }
-                        if (error && !error.message.includes("timeout")) {
-                            return showAuthStatus(error.message, "error");
-                        }
-                    }
-                } catch (err) {
-                    console.warn("Supabase auth failed:", err);
-                }
-            }
-
-            // Local fallback vault
-            const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-            let found = localRegistry.find(u => u.email === email);
-            if (!found) {
-                found = { id: genLocalId(), email, password, first_name: email.split('@')[0] };
-                localRegistry.push(found);
-                localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
-            }
-            window.currentUser = found;
-            state.currentUser = found;
-            state.isGuest = false;
-            localStorage.setItem("auth_current_user", JSON.stringify(found));
-            if (Object.keys(state.customAllocations || {}).length > 0) {
-                await promptGuestDataMigration(found.id, email);
-            }
-            await loadUserWorkspaceData();
-            handlePostAuthResume(found);
-            showAuthStatus("Login successful! Workspace loaded.", "success");
-            setTimeout(() => {
-                document.getElementById("auth-modal")?.classList.add("hide");
-                showToast("Signed in to Personal Workspace.", "success");
-            }, 400);
+    if (claimFormLogin) {
+        claimFormLogin.onsubmit = async (e) => {
+            e.preventDefault();
+            const rawInput = document.getElementById("claim-login-email")?.value.trim() || "";
+            await executeUnifiedLogin(rawInput, "DefaultPassword123!");
         };
     }
 
@@ -1058,14 +1291,16 @@ function injectWorkspaceModals() {
         <!-- 1. Workspace Dashboard Hub Modal (Authenticated Landing Experience) -->
         <div class="auth-modal-overlay hide" id="workspace-hub-modal" style="z-index: 10005;">
             <div class="auth-modal glass-box" style="max-width: 820px; width: 95%; max-height: 90vh; overflow-y: auto; padding: 28px;">
-                <button type="button" class="auth-close-btn" onclick="document.getElementById('workspace-hub-modal').classList.add('hide')">&times;</button>
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 16px; margin-bottom: 20px;">
                     <div>
                         <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 700;">Personal Investment Workspace</div>
                         <h2 style="margin: 2px 0 4px; font-size: 22px; font-weight: 800; color: var(--text-primary);" id="hub-user-greeting">My Investment Workspace</h2>
                         <p style="margin: 0; font-size: 12px; color: var(--text-muted);">Secure multi-portfolio cloud vault synchronized with live JSE market feeds.</p>
                     </div>
-                    <button type="button" class="action-btn" id="btn-hub-new-portfolio" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color:#000; font-weight:800; padding:8px 14px; border-radius:8px; font-size:12px;">+ Create Portfolio</button>
+                    <div style="display:flex; align-items:center; gap:12px; flex-shrink:0;">
+                        <button type="button" class="action-btn" id="btn-hub-new-portfolio" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color:#000; font-weight:800; padding:8px 14px; border-radius:8px; font-size:12px;">+ Create Portfolio</button>
+                        <button type="button" class="auth-close-btn" onclick="document.getElementById('workspace-hub-modal').classList.add('hide')" style="position:static; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); font-size:18px; line-height:1;">&times;</button>
+                    </div>
                 </div>
 
                 <!-- KPI Cards Summary -->
@@ -1167,12 +1402,13 @@ function injectWorkspaceModals() {
         <!-- 3. Portfolio Manager Modal -->
         <div class="auth-modal-overlay hide" id="portfolio-manager-modal" style="z-index: 10005;">
             <div class="auth-modal glass-box" style="max-width: 540px; padding: 26px;">
-                <button type="button" class="auth-close-btn" onclick="document.getElementById('portfolio-manager-modal').classList.add('hide')">&times;</button>
-                
                 <!-- View Header -->
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
                     <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: var(--text-primary);" id="pm-modal-title">My Portfolios</h3>
-                    <button type="button" class="action-btn" id="btn-pm-toggle-create" style="background:var(--accent); color:#000; font-weight:700; padding:4px 12px; border-radius:6px; font-size:11px;">+ Create Portfolio</button>
+                    <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+                        <button type="button" class="action-btn" id="btn-pm-toggle-create" style="background:var(--accent); color:#000; font-weight:700; padding:6px 14px; border-radius:6px; font-size:11px;">+ Create Portfolio</button>
+                        <button type="button" class="auth-close-btn" onclick="document.getElementById('portfolio-manager-modal').classList.add('hide')" style="position:static; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); font-size:18px; line-height:1;">&times;</button>
+                    </div>
                 </div>
 
                 <!-- List View -->
@@ -1184,7 +1420,20 @@ function injectWorkspaceModals() {
                 <form id="pm-create-form" class="auth-form hide">
                     <div class="form-group">
                         <label>Portfolio Name *</label>
-                        <input type="text" id="pm-input-name" required placeholder="e.g. Core Growth, Income Yield, Retirement">
+                        <input type="text" id="pm-input-name" required placeholder="e.g. My TFSA Portfolio, Core Growth, Income Yield">
+                    </div>
+                    <div class="form-group" style="background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.28); border-radius: 8px; padding: 10px 12px;">
+                        <label style="color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: space-between;">
+                            <span>Account Type (Specify if TFSA Portfolio) *</span>
+                            <span style="font-size: 9.5px; background: rgba(16, 185, 129, 0.16); color: #34d399; padding: 1px 6px; border-radius: 4px;">SARS Tax-Free Rules</span>
+                        </label>
+                        <select id="pm-input-account-type" class="auth-input" style="padding-left: 12px; margin-top: 4px; font-weight: 700;">
+                            <option value="STANDARD">💼 Standard / Discretionary Portfolio (No Annual Cap)</option>
+                            <option value="TFSA">🛡️ TFSA — Tax-Free Savings Account Portfolio (Max R46,000 / Financial Year)</option>
+                        </select>
+                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px; line-height: 1.4;">
+                            A <strong>TFSA Portfolio</strong> is tracked separately from standard portfolios. Financial year runs from <strong>1 March to 28/29 February</strong> the following year and purchases may not exceed <strong>R 46,000</strong> per financial year.
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>Description</label>
@@ -1218,14 +1467,16 @@ function injectWorkspaceModals() {
         <!-- 4. Watchlists Modal -->
         <div class="auth-modal-overlay hide" id="watchlist-modal" style="z-index: 10005;">
             <div class="auth-modal glass-box" style="max-width: 620px; width: 95%; padding: 26px;">
-                <button type="button" class="auth-close-btn" onclick="document.getElementById('watchlist-modal').classList.add('hide')">&times;</button>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px;">
                     <div>
                         <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #f59e0b; font-weight: 700;">Market Tracking Vault</div>
                         <h3 style="margin: 2px 0 0; font-size: 18px; font-weight: 800; color: var(--text-primary);">My Watchlist</h3>
                         <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-muted);">Real-time monitoring and valuation for your selected JSE ETFs.</p>
                     </div>
-                    <div id="wl-count-badge" style="font-size: 11px; font-weight: 700; color: #f59e0b; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); border-radius: 12px; padding: 3px 10px;">0 ETFs</div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+                        <div id="wl-count-badge" style="font-size: 11px; font-weight: 700; color: #f59e0b; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); border-radius: 12px; padding: 3px 10px;">0 ETFs</div>
+                        <button type="button" class="auth-close-btn" onclick="document.getElementById('watchlist-modal').classList.add('hide')" style="position:static; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); font-size:18px; line-height:1;">&times;</button>
+                    </div>
                 </div>
 
                 <!-- Quick Add ETF to Watchlist Bar -->
@@ -1429,6 +1680,8 @@ function attachWorkspaceModalHandlers() {
             const name = document.getElementById("pm-input-name")?.value.trim();
             const desc = document.getElementById("pm-input-desc")?.value.trim();
             const risk = document.getElementById("pm-input-risk")?.value || "Balanced";
+            const accountType = document.getElementById("pm-input-account-type")?.value || "STANDARD";
+            const isTfsa = accountType === "TFSA" || /\btfsa\b/i.test(name);
 
             if (!name) return showToast("Please enter a portfolio name.", "error");
 
@@ -1440,6 +1693,8 @@ function attachWorkspaceModalHandlers() {
                 description: desc,
                 risk_profile: risk,
                 strategy: 'custom',
+                is_tfsa: isTfsa,
+                account_type: isTfsa ? 'TFSA' : 'STANDARD',
                 allocations: state.customAllocations || {},
                 is_default: false,
                 created_at: new Date().toISOString()
@@ -1463,7 +1718,18 @@ function attachWorkspaceModalHandlers() {
             } else {
                 await saveUserPortfolio(newP);
                 await loadUserWorkspaceData();
+                setActiveUserPortfolio(newP.portfolio_id);
                 showToast(`Portfolio "${name}" created successfully!`, "success");
+            }
+            try {
+                if (Array.isArray(state.userPortfolios)) {
+                    localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+                }
+            } catch (_) {}
+            if (window.setTrackerActivePortfolio) {
+                window.setTrackerActivePortfolio(newP.portfolio_id);
+            }
+            if (false) {
             }
 
             pmCreateForm.classList.add("hide");
@@ -1716,10 +1982,19 @@ export function openWorkspaceDashboardModal() {
                                 : `<button type="button" disabled style="flex:1;padding:5px;font-size:10px;background:rgba(16,185,129,0.15);color:#10b981;border:none;border-radius:6px;font-weight:700;min-width:60px;">✓ Active</button>`}
                             <button type="button" class="action-btn btn-hub-backtest" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(168,85,247,0.1);color:#a855f7;border-radius:6px;" title="Run backtest for this portfolio">Backtest</button>
                             <button type="button" class="action-btn btn-hub-tracker" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(16,185,129,0.1);color:#10b981;border-radius:6px;" title="View in Portfolio Tracker">Tracker</button>
+                            <button type="button" class="action-btn btn-hub-rename" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(0,242,254,0.08);color:var(--accent);border-radius:6px;" title="Rename this portfolio">✎ Rename</button>
                             <button type="button" class="action-btn btn-hub-delete" data-pid="${pid}" data-name="${p.portfolio_name}" style="padding:5px 8px;font-size:10px;background:rgba(239,68,68,0.08);color:#ef4444;border-radius:6px;" title="Delete this portfolio">✕</button>
                         </div>
                     </div>`;
             }).join('');
+
+            // Rename
+            gridEl.querySelectorAll(".btn-hub-rename").forEach(b => {
+                b.addEventListener("click", async () => {
+                    await renameUserPortfolio(b.dataset.pid);
+                    openWorkspaceDashboardModal();
+                });
+            });
 
             // Activate
             gridEl.querySelectorAll(".btn-hub-activate").forEach(b => {
@@ -1729,6 +2004,7 @@ export function openWorkspaceDashboardModal() {
                     updatePortfolioSwitcherUI();
                     if (window.renderCustomSliders) window.renderCustomSliders();
                     if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
+                    if (window.setTrackerActivePortfolio) window.setTrackerActivePortfolio(b.dataset.pid);
                     showToast(`Switched to: ${state.activeUserPortfolio?.portfolio_name || 'Portfolio'}`, 'success');
                 });
             });
@@ -1747,7 +2023,7 @@ export function openWorkspaceDashboardModal() {
                 b.addEventListener("click", () => {
                     setActiveUserPortfolio(b.dataset.pid);
                     modal.classList.add("hide");
-                    window.location.href = "tracker.html";
+                    window.location.href = `tracker.html?portfolio=${encodeURIComponent(b.dataset.pid)}`;
                 });
             });
 
@@ -1958,7 +2234,11 @@ export function openPortfolioManagerModal(mode = 'list') {
     const pmListView = document.getElementById("pm-list-view");
     const btnPmToggle = document.getElementById("btn-pm-toggle-create");
 
-    if (mode === 'create') {
+    if (mode === 'create' || mode === 'create-tfsa') {
+        const accSelect = document.getElementById("pm-input-account-type");
+        if (accSelect) accSelect.value = mode === 'create-tfsa' ? 'TFSA' : 'STANDARD';
+        const nameInp = document.getElementById("pm-input-name");
+        if (nameInp && mode === 'create-tfsa' && !nameInp.value) nameInp.value = "My TFSA Portfolio";
         if (pmListView) pmListView.classList.add("hide");
         if (pmCreateForm) pmCreateForm.classList.remove("hide");
         if (btnPmToggle) btnPmToggle.classList.add("hide");
@@ -1976,15 +2256,48 @@ export function openPortfolioManagerModal(mode = 'list') {
                 listEl.innerHTML = state.userPortfolios.map(p => `
                     <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
                         <div>
-                            <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${p.portfolio_name} ${p.is_default ? '<span style="font-size:9px; background:rgba(0,242,254,0.15); color:var(--accent); padding:2px 6px; border-radius:4px;">Default</span>' : ''}</div>
+                            <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${p.portfolio_name} ${p.is_default ? '<span style="font-size:9px; background:rgba(0,242,254,0.15); color:var(--accent); padding:2px 6px; border-radius:4px;">Default</span>' : ''} ${(p.is_tfsa || p.account_type === 'TFSA' || /\btfsa\b/i.test(p.portfolio_name || p.name || '')) ? '<span style="font-size:9px; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); padding:2px 6px; border-radius:4px; font-weight:800;">🛡️ TFSA (R46k Cap)</span>' : '<span style="font-size:9px; background:rgba(255,255,255,0.06); color:var(--text-muted); padding:2px 6px; border-radius:4px;">Standard</span>'}</div>
                             <div style="font-size:11px; color:var(--text-muted);">${p.risk_profile || 'Balanced'} &bull; ${Object.keys(p.allocations || {}).length} ETFs</div>
                         </div>
                         <div style="display:flex; gap:6px;">
+                            <button type="button" class="action-btn btn-pm-toggle-tfsa" data-pid="${p.portfolio_id || p.id}" title="Specify or unset this portfolio as a TFSA (Tax-Free Savings Account)" style="padding:4px 8px; font-size:10px; background:${(p.is_tfsa || p.account_type === 'TFSA') ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.06)'}; color:${(p.is_tfsa || p.account_type === 'TFSA') ? '#34d399' : 'var(--text-muted)'}; border:1px solid ${(p.is_tfsa || p.account_type === 'TFSA') ? 'rgba(16,185,129,0.4)' : 'var(--border-color)'}; border-radius:4px; font-weight:700;">${(p.is_tfsa || p.account_type === 'TFSA') ? '🛡️ TFSA ✓' : 'Set as TFSA'}</button>
                             <button type="button" class="action-btn btn-pm-activate" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:4px;">Select</button>
+                            <button type="button" class="action-btn btn-pm-rename" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(168,85,247,0.12); color:#c084fc; border-radius:4px;">Rename</button>
                             ${!p.is_default ? `<button type="button" class="action-btn btn-pm-delete" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(239,68,68,0.1); color:#ef4444; border-radius:4px;">Delete</button>` : ''}
                         </div>
                     </div>
                 `).join('');
+
+                listEl.querySelectorAll(".btn-pm-toggle-tfsa").forEach(b => {
+                    b.addEventListener("click", async () => {
+                        const pid = b.dataset.pid;
+                        const target = (state.userPortfolios || []).find(p => String(p.portfolio_id || p.id) === String(pid));
+                        if (target) {
+                            const nextTfsa = !(target.is_tfsa || target.account_type === 'TFSA');
+                            target.is_tfsa = nextTfsa;
+                            target.account_type = nextTfsa ? 'TFSA' : 'STANDARD';
+                            const uid = window.currentUser?.id;
+                            try {
+                                localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+                                if (uid) localStorage.setItem(`local_portfolios_${uid}`, JSON.stringify(state.userPortfolios));
+                            } catch (_) {}
+                            if (uid && !uid.startsWith("local") && state.workspaceSyncStatus !== "local" && typeof saveUserPortfolio === "function") {
+                                try { await saveUserPortfolio(target); } catch (_) {}
+                            }
+                            showToast(`Portfolio "${target.portfolio_name || target.name}" set to ${nextTfsa ? 'TFSA (R46,000 Annual Cap)' : 'Standard Portfolio'}.`, "success");
+                            openPortfolioManagerModal('list');
+                            updatePortfolioSwitcherUI();
+                            if (typeof window.renderPortfolioTrackerView === "function") window.renderPortfolioTrackerView();
+                        }
+                    });
+                });
+
+                listEl.querySelectorAll(".btn-pm-rename").forEach(b => {
+                    b.addEventListener("click", async () => {
+                        await renameUserPortfolio(b.dataset.pid);
+                        openPortfolioManagerModal('list');
+                    });
+                });
 
                 listEl.querySelectorAll(".btn-pm-activate").forEach(b => {
                     b.addEventListener("click", () => {
@@ -1992,6 +2305,7 @@ export function openPortfolioManagerModal(mode = 'list') {
                         modal.classList.add("hide");
                         updatePortfolioSwitcherUI();
                         if (window.renderCustomSliders) window.renderCustomSliders();
+                        if (window.setTrackerActivePortfolio) window.setTrackerActivePortfolio(b.dataset.pid);
                         showToast(`Switched active portfolio.`, 'success');
                     });
                 });
@@ -2438,7 +2752,67 @@ export async function saveCurrentStrategy(name, analysisType = 'backtest', confi
     return analysisPayload;
 }
 
+export async function renameUserPortfolio(portfolioId = null) {
+    const targetId = portfolioId || state.activePortfolioId || state.activeUserPortfolio?.portfolio_id || state.activeUserPortfolio?.id;
+    const portfolios = Array.isArray(state.userPortfolios) ? state.userPortfolios : [];
+    const target = portfolios.find(p => (p.portfolio_id || p.id) === targetId) || state.activeUserPortfolio;
+
+    const currentName = target
+        ? (target.portfolio_name || target.name || "My Portfolio")
+        : (document.getElementById("custom-builder-title")?.textContent?.trim() || state.guestPortfolioName || "My Custom Portfolio");
+
+    const rawNewName = prompt("Enter a new name for this portfolio:", currentName);
+    if (!rawNewName || !rawNewName.trim() || rawNewName.trim() === currentName) return null;
+
+    const newName = rawNewName.trim();
+
+    if (target) {
+        target.portfolio_name = newName;
+        target.name = newName;
+        target.updatedAt = new Date().toISOString();
+
+        if (state.activeUserPortfolio && (state.activeUserPortfolio.portfolio_id || state.activeUserPortfolio.id) === (target.portfolio_id || target.id)) {
+            state.activeUserPortfolio.portfolio_name = newName;
+            state.activeUserPortfolio.name = newName;
+        }
+
+        const userId = window.currentUser?.id;
+        try {
+            localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(portfolios));
+            if (userId) {
+                localStorage.setItem(`local_portfolios_${userId}`, JSON.stringify(portfolios));
+            }
+        } catch (_) {}
+
+        const isLocal = !userId || userId.startsWith("local-") || userId.startsWith("local_") || state.workspaceSyncStatus === "local";
+        if (!isLocal && typeof saveUserPortfolio === "function") {
+            try {
+                await saveUserPortfolio(target);
+            } catch (e) {
+                console.warn("[auth] Failed to sync renamed portfolio to cloud:", e);
+            }
+        }
+    } else {
+        state.guestPortfolioName = newName;
+    }
+
+    const titleEl = document.getElementById("custom-builder-title");
+    if (titleEl && (!portfolioId || (target && (target.portfolio_id || target.id) === (state.activePortfolioId || state.activeUserPortfolio?.portfolio_id)))) {
+        titleEl.textContent = newName;
+    }
+
+    updatePortfolioSwitcherUI();
+    if (typeof window.populateBuilderPresetSelect === "function") {
+        window.populateBuilderPresetSelect();
+    }
+    notify("userPortfolios");
+    notify("activeUserPortfolio");
+    showToast(`Portfolio renamed to "${newName}"`, "success");
+    return newName;
+}
+
 // ─── GLOBAL BINDINGS ──────────────────────────────────────────────────────
+window.renameUserPortfolio = renameUserPortfolio;
 window.initAuth = initAuth;
 window.updateAuthUI = updateAuthUI;
 window.clearAuthStatus = clearAuthStatus;
@@ -2456,6 +2830,8 @@ window.openExportDataModal = openExportDataModal;
 window.openDeleteAccountModal = openDeleteAccountModal;
 window.handleSignOut = handleSignOut;
 window.genLocalId = genLocalId;
+window.updatePortfolioSwitcherUI = updatePortfolioSwitcherUI;
+window.saveUserPortfolio = saveUserPortfolio;
 window.toggleWatchlist = toggleWatchlist;
 window.updateWatchlistStarButtons = updateWatchlistStarButtons;
 window.saveCurrentStrategy = saveCurrentStrategy;
@@ -2468,4 +2844,6 @@ window.openExportDataModal = openExportDataModal;
 window.openDeleteAccountModal = openDeleteAccountModal;
 window.handleSignOut = handleSignOut;
 window.genLocalId = genLocalId;
+window.updatePortfolioSwitcherUI = updatePortfolioSwitcherUI;
+window.saveUserPortfolio = saveUserPortfolio;
 

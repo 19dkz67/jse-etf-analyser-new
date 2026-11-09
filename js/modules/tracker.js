@@ -115,8 +115,9 @@ function initTrackerEventListeners() {
                 // Check selling limit
                 if (type === 'SELL') {
                     let currentHeld = 0;
+                    const targetPortId = activeTrackerPortfolioId || "ledger";
                     trackerTransactions.forEach(t => {
-                        if (t.ticker === ticker) {
+                        if (t.ticker === ticker && doesEntryBelongToTrackerPortfolio(t, targetPortId)) {
                             if (t.type === 'BUY') currentHeld += parseFloat(t.quantity);
                             else currentHeld -= parseFloat(t.quantity);
                         }
@@ -130,6 +131,8 @@ function initTrackerEventListeners() {
 
                 const tx = {
                     user_id: null,
+                    portfolio_id: activeTrackerPortfolioId || "ledger",
+                    portfolio_name: resolveTrackerPortfolioDisplayName(activeTrackerPortfolioId || "ledger"),
                     ticker: ticker,
                     trade_date: date,
                     type: type,
@@ -193,6 +196,8 @@ function initTrackerEventListeners() {
                 const type = typeEl ? typeEl.value : (cashTypeSelect ? cashTypeSelect.value : "DEPOSIT");
                 const date = (dateEl && dateEl.value) ? dateEl.value : new Date().toISOString().split('T')[0];
                 const amount = amountEl ? parseFloat(amountEl.value) : (cashAmountInput ? parseFloat(cashAmountInput.value) : NaN);
+                const targetPortfolioId = activeTrackerPortfolioId || "ledger";
+                const targetPortfolioName = resolveTrackerPortfolioDisplayName(targetPortfolioId);
 
                 if (!type || !date || isNaN(amount) || amount <= 0) {
                     showTrackerStatus("Please enter a valid cash amount greater than zero.", "error");
@@ -214,8 +219,14 @@ function initTrackerEventListeners() {
 
                 const entry = {
                     ledger_id: genLocalId(),
+                    ...(function() { const targetPortfolioId = activeTrackerPortfolioId || "ledger"; const targetPortfolioName = resolveTrackerPortfolioDisplayName(targetPortfolioId); return { portfolio_id: targetPortfolioId, portfolio_name: targetPortfolioName }; })(),
                     user_id: window.currentUser ? window.currentUser.id : "local_sandbox_user",
+                    portfolio_id: activeTrackerPortfolioId || "ledger",
+                    portfolio_name: resolveTrackerPortfolioDisplayName(activeTrackerPortfolioId || "ledger"),
                     entry_date: date,
+                    /* linked portfolio */
+                    is_tfsa: isTfsaPortfolioId(activeTrackerPortfolioId || "ledger"),
+                    account_type: isTfsaPortfolioId(activeTrackerPortfolioId || "ledger") ? "TFSA" : "STANDARD",
                     type: type,
                     amount: amount
                 };
@@ -886,19 +897,733 @@ function initTrackerEventListeners() {
             ex_date: "2026-08-26",
             record_date: "2026-08-28",
             payment_date: "2026-08-31"
+        },
+        // === JSE LISTED EQUITIES & SA REITs — DECLARED & PAID 2026 DIVIDENDS ===
+        {
+            dividend_id: "jse_eq_div_2026_fsr_fin",
+            ticker: "FSR",
+            company_name: "FirstRand Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 215.00,
+            declaration_date: "2026-09-10",
+            last_day_to_trade: "2026-10-06",
+            ex_date: "2026-10-07",
+            record_date: "2026-10-09",
+            payment_date: "2026-10-12"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_cpi_int",
+            ticker: "CPI",
+            company_name: "Capitec Bank Holdings Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 1685.00,
+            declaration_date: "2026-09-30",
+            last_day_to_trade: "2026-10-20",
+            ex_date: "2026-10-21",
+            record_date: "2026-10-23",
+            payment_date: "2026-10-26"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_sbk_int",
+            ticker: "SBK",
+            company_name: "Standard Bank Group Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 744.00,
+            declaration_date: "2026-08-15",
+            last_day_to_trade: "2026-09-08",
+            ex_date: "2026-09-09",
+            record_date: "2026-09-11",
+            payment_date: "2026-09-14"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_abg_int",
+            ticker: "ABG",
+            company_name: "Absa Group Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 685.00,
+            declaration_date: "2026-08-19",
+            last_day_to_trade: "2026-09-15",
+            ex_date: "2026-09-16",
+            record_date: "2026-09-18",
+            payment_date: "2026-09-21"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_ned_int",
+            ticker: "NED",
+            company_name: "Nedbank Group Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 1062.00,
+            declaration_date: "2026-08-06",
+            last_day_to_trade: "2026-09-01",
+            ex_date: "2026-09-02",
+            record_date: "2026-09-04",
+            payment_date: "2026-09-07"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_slm_int",
+            ticker: "SLM",
+            company_name: "Sanlam Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 400.00,
+            declaration_date: "2026-09-05",
+            last_day_to_trade: "2026-09-29",
+            ex_date: "2026-09-30",
+            record_date: "2026-10-02",
+            payment_date: "2026-10-05"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_dsy_fin",
+            ticker: "DSY",
+            company_name: "Discovery Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 152.00,
+            declaration_date: "2026-09-19",
+            last_day_to_trade: "2026-10-13",
+            ex_date: "2026-10-14",
+            record_date: "2026-10-16",
+            payment_date: "2026-10-19"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_shp_fin",
+            ticker: "SHP",
+            company_name: "Shoprite Holdings Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 448.00,
+            declaration_date: "2026-09-03",
+            last_day_to_trade: "2026-09-22",
+            ex_date: "2026-09-23",
+            record_date: "2026-09-25",
+            payment_date: "2026-09-28"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_bvt_fin",
+            ticker: "BVT",
+            company_name: "The Bidvest Group Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 447.00,
+            declaration_date: "2026-09-02",
+            last_day_to_trade: "2026-09-29",
+            ex_date: "2026-09-30",
+            record_date: "2026-10-02",
+            payment_date: "2026-10-05"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_gfi_int",
+            ticker: "GFI",
+            company_name: "Gold Fields Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 300.00,
+            declaration_date: "2026-08-22",
+            last_day_to_trade: "2026-09-08",
+            ex_date: "2026-09-09",
+            record_date: "2026-09-11",
+            payment_date: "2026-09-14"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_ang_int",
+            ticker: "ANG",
+            company_name: "AngloGold Ashanti plc",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 410.00,
+            declaration_date: "2026-08-09",
+            last_day_to_trade: "2026-08-25",
+            ex_date: "2026-08-26",
+            record_date: "2026-08-28",
+            payment_date: "2026-09-11"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_har_fin",
+            ticker: "HAR",
+            company_name: "Harmony Gold Mining Company Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 94.00,
+            declaration_date: "2026-09-05",
+            last_day_to_trade: "2026-10-13",
+            ex_date: "2026-10-14",
+            record_date: "2026-10-16",
+            payment_date: "2026-10-19"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_kio_int",
+            ticker: "KIO",
+            company_name: "Kumba Iron Ore Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 1877.00,
+            declaration_date: "2026-07-24",
+            last_day_to_trade: "2026-08-18",
+            ex_date: "2026-08-19",
+            record_date: "2026-08-21",
+            payment_date: "2026-08-24"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_exx_int",
+            ticker: "EXX",
+            company_name: "Exxaro Resources Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 796.00,
+            declaration_date: "2026-08-15",
+            last_day_to_trade: "2026-09-22",
+            ex_date: "2026-09-23",
+            record_date: "2026-09-25",
+            payment_date: "2026-09-28"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_bhg_fin",
+            ticker: "BHG",
+            company_name: "BHP Group Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 1325.00,
+            declaration_date: "2026-08-27",
+            last_day_to_trade: "2026-09-15",
+            ex_date: "2026-09-16",
+            record_date: "2026-09-18",
+            payment_date: "2026-10-05"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_mtn_fin",
+            ticker: "MTN",
+            company_name: "MTN Group Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 330.00,
+            declaration_date: "2026-03-25",
+            last_day_to_trade: "2026-04-21",
+            ex_date: "2026-04-22",
+            record_date: "2026-04-24",
+            payment_date: "2026-04-28"
+        },
+        {
+            dividend_id: "jse_reit_div_2026_nrp_int",
+            ticker: "NRP",
+            company_name: "NEPI Rockcastle N.V.",
+            security_type: "REIT",
+            dividend_type: "Interim",
+            rate_cents: 522.00,
+            declaration_date: "2026-08-20",
+            last_day_to_trade: "2026-09-15",
+            ex_date: "2026-09-16",
+            record_date: "2026-09-18",
+            payment_date: "2026-10-05"
+        },
+        {
+            dividend_id: "jse_reit_div_2026_res_int",
+            ticker: "RES",
+            company_name: "Resilient REIT Limited",
+            security_type: "REIT",
+            dividend_type: "Interim",
+            rate_cents: 218.82,
+            declaration_date: "2026-08-14",
+            last_day_to_trade: "2026-09-08",
+            ex_date: "2026-09-09",
+            record_date: "2026-09-11",
+            payment_date: "2026-09-14"
+        },
+        // === ACTIVE / UPCOMING CUM-DIVIDEND WINDOWS (EQUITIES, REITs & Q4 ETFs) ===
+        {
+            dividend_id: "jse_eq_div_2026_avi_fin",
+            ticker: "AVI",
+            company_name: "AVI Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 380.00,
+            declaration_date: "2026-09-09",
+            last_day_to_trade: "2026-11-03",
+            ex_date: "2026-11-04",
+            record_date: "2026-11-06",
+            payment_date: "2026-11-09"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_rem_fin",
+            ticker: "REM",
+            company_name: "Remgro Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 180.00,
+            declaration_date: "2026-09-24",
+            last_day_to_trade: "2026-11-10",
+            ex_date: "2026-11-11",
+            record_date: "2026-11-13",
+            payment_date: "2026-11-16"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_bti_q4",
+            ticker: "BTI",
+            company_name: "British American Tobacco plc",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 1472.00,
+            declaration_date: "2026-10-05",
+            last_day_to_trade: "2026-11-10",
+            ex_date: "2026-11-11",
+            record_date: "2026-11-13",
+            payment_date: "2026-12-18"
+        },
+        {
+            dividend_id: "jse_reit_div_2026_equ_int",
+            ticker: "EQU",
+            company_name: "Equites Property Fund Limited",
+            security_type: "REIT",
+            dividend_type: "Interim",
+            rate_cents: 66.50,
+            declaration_date: "2026-10-14",
+            last_day_to_trade: "2026-11-10",
+            ex_date: "2026-11-11",
+            record_date: "2026-11-13",
+            payment_date: "2026-11-16"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_cls_fin",
+            ticker: "CLS",
+            company_name: "Clicks Group Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 566.00,
+            declaration_date: "2026-10-22",
+            last_day_to_trade: "2026-11-17",
+            ex_date: "2026-11-18",
+            record_date: "2026-11-20",
+            payment_date: "2026-11-23"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_npn_ann",
+            ticker: "NPN",
+            company_name: "Naspers Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 1025.00,
+            declaration_date: "2026-10-15",
+            last_day_to_trade: "2026-11-17",
+            ex_date: "2026-11-18",
+            record_date: "2026-11-20",
+            payment_date: "2026-11-25"
+        },
+        {
+            dividend_id: "jse_reit_div_2026_grt_fin",
+            ticker: "GRT",
+            company_name: "Growthpoint Properties Limited",
+            security_type: "REIT",
+            dividend_type: "Final",
+            rate_cents: 58.80,
+            declaration_date: "2026-09-18",
+            last_day_to_trade: "2026-11-17",
+            ex_date: "2026-11-18",
+            record_date: "2026-11-20",
+            payment_date: "2026-11-23"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_vod_int",
+            ticker: "VOD",
+            company_name: "Vodacom Group Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 285.00,
+            declaration_date: "2026-10-26",
+            last_day_to_trade: "2026-11-24",
+            ex_date: "2026-11-25",
+            record_date: "2026-11-27",
+            payment_date: "2026-11-30"
+        },
+        {
+            dividend_id: "jse_reit_div_2026_rdf_fin",
+            ticker: "RDF",
+            company_name: "Redefine Properties Limited",
+            security_type: "REIT",
+            dividend_type: "Final",
+            rate_cents: 22.40,
+            declaration_date: "2026-10-26",
+            last_day_to_trade: "2026-11-24",
+            ex_date: "2026-11-25",
+            record_date: "2026-11-27",
+            payment_date: "2026-11-30"
+        },
+        {
+            dividend_id: "jse_reit_div_2026_vke_int",
+            ticker: "VKE",
+            company_name: "Vukile Property Fund Limited",
+            security_type: "REIT",
+            dividend_type: "Interim",
+            rate_cents: 55.20,
+            declaration_date: "2026-10-27",
+            last_day_to_trade: "2026-11-24",
+            ex_date: "2026-11-25",
+            record_date: "2026-11-27",
+            payment_date: "2026-11-30"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_inl_int",
+            ticker: "INL",
+            company_name: "Investec Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 365.00,
+            declaration_date: "2026-10-23",
+            last_day_to_trade: "2026-12-01",
+            ex_date: "2026-12-02",
+            record_date: "2026-12-04",
+            payment_date: "2026-12-14"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_mrp_int",
+            ticker: "MRP",
+            company_name: "Mr Price Group Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 315.60,
+            declaration_date: "2026-10-27",
+            last_day_to_trade: "2026-12-08",
+            ex_date: "2026-12-09",
+            record_date: "2026-12-11",
+            payment_date: "2026-12-14"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_tbs_fin",
+            ticker: "TBS",
+            company_name: "Tiger Brands Limited",
+            security_type: "Equity",
+            dividend_type: "Final",
+            rate_cents: 684.00,
+            declaration_date: "2026-10-27",
+            last_day_to_trade: "2026-12-08",
+            ex_date: "2026-12-09",
+            record_date: "2026-12-11",
+            payment_date: "2026-12-14"
+        },
+        {
+            dividend_id: "jse_eq_div_2026_tfg_int",
+            ticker: "TFG",
+            company_name: "The Foschini Group Limited",
+            security_type: "Equity",
+            dividend_type: "Interim",
+            rate_cents: 160.00,
+            declaration_date: "2026-10-28",
+            last_day_to_trade: "2026-12-15",
+            ex_date: "2026-12-17",
+            record_date: "2026-12-18",
+            payment_date: "2026-12-21"
+        },
+        {
+            dividend_id: "jse_etf_div_2026_stxdiv_q4",
+            ticker: "STXDIV",
+            company_name: "Satrix DIVI Plus ETF",
+            security_type: "ETF",
+            dividend_type: "Interim",
+            rate_cents: 72.50,
+            declaration_date: "2026-10-21",
+            last_day_to_trade: "2026-11-10",
+            ex_date: "2026-11-11",
+            record_date: "2026-11-13",
+            payment_date: "2026-11-16"
+        },
+        {
+            dividend_id: "jse_etf_div_2026_stx40_q4",
+            ticker: "STX40",
+            company_name: "Satrix 40 ETF",
+            security_type: "ETF",
+            dividend_type: "Interim",
+            rate_cents: 84.20,
+            declaration_date: "2026-10-21",
+            last_day_to_trade: "2026-11-10",
+            ex_date: "2026-11-11",
+            record_date: "2026-11-13",
+            payment_date: "2026-11-16"
+        },
+        {
+            dividend_id: "jse_etf_div_2026_stxpro_q4",
+            ticker: "STXPRO",
+            company_name: "Satrix Property ETF",
+            security_type: "ETF",
+            dividend_type: "Interim",
+            rate_cents: 28.40,
+            declaration_date: "2026-10-22",
+            last_day_to_trade: "2026-11-17",
+            ex_date: "2026-11-18",
+            record_date: "2026-11-20",
+            payment_date: "2026-11-23"
+        },
+        {
+            dividend_id: "jse_etf_div_2026_stxgvi_q4",
+            ticker: "STXGVI",
+            company_name: "Satrix SA Bond ETF",
+            security_type: "ETF",
+            dividend_type: "Interim",
+            rate_cents: 41.80,
+            declaration_date: "2026-10-22",
+            last_day_to_trade: "2026-11-17",
+            ex_date: "2026-11-18",
+            record_date: "2026-11-20",
+            payment_date: "2026-11-23"
         }
     ];
 
+    // Master catalog of JSE Listed Equities & SA REITs so Dividends & Portfolio Tracker
+    // support the full JSE market universe (not restricted to ETFs).
+    const JSE_EQUITIES_CATALOG = [
+        // Banking & Financials
+        { ticker: "FSR", name: "FirstRand Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 82.40, dividendYield: 5.1 },
+        { ticker: "SBK", name: "Standard Bank Group Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 242.50, dividendYield: 6.1 },
+        { ticker: "CPI", name: "Capitec Bank Holdings Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 3120.00, dividendYield: 1.8 },
+        { ticker: "ABG", name: "Absa Group Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 176.80, dividendYield: 7.8 },
+        { ticker: "NED", name: "Nedbank Group Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 294.20, dividendYield: 7.1 },
+        { ticker: "SLM", name: "Sanlam Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 88.60, dividendYield: 4.5 },
+        { ticker: "DSY", name: "Discovery Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 179.40, dividendYield: 1.3 },
+        { ticker: "OMU", name: "Old Mutual Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 12.90, dividendYield: 6.4 },
+        { ticker: "OUT", name: "OUTsurance Group Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 62.10, dividendYield: 2.9 },
+        { ticker: "INL", name: "Investec Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 138.50, dividendYield: 5.7 },
+        { ticker: "REM", name: "Remgro Limited", assetClass: "JSE Equity", sector: "Financials & Holdings", price: 156.20, dividendYield: 1.9 },
+        { ticker: "JSE", name: "JSE Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 121.40, dividendYield: 6.5 },
+        { ticker: "KST", name: "PSG Financial Services Limited", assetClass: "JSE Equity", sector: "Banking & Financials", price: 19.20, dividendYield: 2.4 },
+        // Mining & Resources
+        { ticker: "GFI", name: "Gold Fields Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 312.80, dividendYield: 2.4 },
+        { ticker: "ANG", name: "AngloGold Ashanti plc", assetClass: "JSE Equity", sector: "Mining & Resources", price: 518.60, dividendYield: 1.9 },
+        { ticker: "HAR", name: "Harmony Gold Mining Company Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 184.50, dividendYield: 1.3 },
+        { ticker: "AGL", name: "Anglo American plc", assetClass: "JSE Equity", sector: "Mining & Resources", price: 545.00, dividendYield: 3.1 },
+        { ticker: "BHG", name: "BHP Group Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 512.00, dividendYield: 5.2 },
+        { ticker: "GLN", name: "Glencore plc", assetClass: "JSE Equity", sector: "Mining & Resources", price: 96.40, dividendYield: 3.4 },
+        { ticker: "IMP", name: "Impala Platinum Holdings Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 108.20, dividendYield: 1.8 },
+        { ticker: "SSW", name: "Sibanye Stillwater Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 21.80, dividendYield: 1.2 },
+        { ticker: "NPH", name: "Northam Platinum Holdings Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 128.90, dividendYield: 2.1 },
+        { ticker: "KIO", name: "Kumba Iron Ore Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 368.50, dividendYield: 10.2 },
+        { ticker: "ARI", name: "African Rainbow Minerals Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 174.00, dividendYield: 6.8 },
+        { ticker: "EXX", name: "Exxaro Resources Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 172.30, dividendYield: 9.8 },
+        { ticker: "THA", name: "Thungela Resources Limited", assetClass: "JSE Equity", sector: "Mining & Resources", price: 118.60, dividendYield: 11.4 },
+        { ticker: "MNP", name: "Mondi plc", assetClass: "JSE Equity", sector: "Industrials & Materials", price: 326.00, dividendYield: 4.1 },
+        { ticker: "SOL", name: "Sasol Limited", assetClass: "JSE Equity", sector: "Chemicals & Energy", price: 108.40, dividendYield: 2.0 },
+        // Retail, Consumer & Healthcare
+        { ticker: "SHP", name: "Shoprite Holdings Limited", assetClass: "JSE Equity", sector: "Retail & Consumer", price: 304.50, dividendYield: 2.3 },
+        { ticker: "CLS", name: "Clicks Group Limited", assetClass: "JSE Equity", sector: "Healthcare & Retail", price: 386.20, dividendYield: 2.0 },
+        { ticker: "MRP", name: "Mr Price Group Limited", assetClass: "JSE Equity", sector: "Retail & Consumer", price: 258.40, dividendYield: 3.3 },
+        { ticker: "TFG", name: "The Foschini Group Limited", assetClass: "JSE Equity", sector: "Retail & Consumer", price: 158.90, dividendYield: 2.8 },
+        { ticker: "WHL", name: "Woolworths Holdings Limited", assetClass: "JSE Equity", sector: "Retail & Consumer", price: 66.80, dividendYield: 4.2 },
+        { ticker: "PIK", name: "Pick n Pay Stores Limited", assetClass: "JSE Equity", sector: "Retail & Consumer", price: 28.40, dividendYield: 0.0 },
+        { ticker: "TBS", name: "Tiger Brands Limited", assetClass: "JSE Equity", sector: "Consumer Staples", price: 248.60, dividendYield: 4.3 },
+        { ticker: "AVI", name: "AVI Limited", assetClass: "JSE Equity", sector: "Consumer Staples", price: 108.20, dividendYield: 5.4 },
+        { ticker: "BID", name: "Bid Corporation Limited", assetClass: "JSE Equity", sector: "Consumer & Foodservice", price: 446.00, dividendYield: 2.4 },
+        { ticker: "BVT", name: "The Bidvest Group Limited", assetClass: "JSE Equity", sector: "Industrials", price: 284.50, dividendYield: 3.2 },
+        { ticker: "PEP", name: "Pepkor Holdings Limited", assetClass: "JSE Equity", sector: "Retail & Consumer", price: 24.80, dividendYield: 2.1 },
+        { ticker: "BTI", name: "British American Tobacco plc", assetClass: "JSE Equity", sector: "Consumer Defensive", price: 648.00, dividendYield: 8.8 },
+        { ticker: "ANH", name: "Anheuser-Busch InBev SA/NV", assetClass: "JSE Equity", sector: "Consumer Defensive", price: 1125.00, dividendYield: 1.5 },
+        { ticker: "CFR", name: "Compagnie Financiere Richemont SA", assetClass: "JSE Equity", sector: "Luxury Consumer", price: 2780.00, dividendYield: 2.0 },
+        { ticker: "APN", name: "Aspen Pharmacare Holdings Limited", assetClass: "JSE Equity", sector: "Healthcare", price: 194.20, dividendYield: 1.9 },
+        // Telecoms & Technology
+        { ticker: "VOD", name: "Vodacom Group Limited", assetClass: "JSE Equity", sector: "Telecommunications", price: 112.60, dividendYield: 5.3 },
+        { ticker: "MTN", name: "MTN Group Limited", assetClass: "JSE Equity", sector: "Telecommunications", price: 96.80, dividendYield: 3.4 },
+        { ticker: "NPN", name: "Naspers Limited", assetClass: "JSE Equity", sector: "Technology & Internet", price: 4180.00, dividendYield: 0.3 },
+        { ticker: "PRX", name: "Prosus N.V.", assetClass: "JSE Equity", sector: "Technology & Internet", price: 765.00, dividendYield: 0.3 },
+        // SA Listed Property / REITs
+        { ticker: "GRT", name: "Growthpoint Properties Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 13.85, dividendYield: 8.6 },
+        { ticker: "NRP", name: "NEPI Rockcastle N.V.", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 142.60, dividendYield: 7.4 },
+        { ticker: "RDF", name: "Redefine Properties Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 4.82, dividendYield: 8.9 },
+        { ticker: "RES", name: "Resilient REIT Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 56.40, dividendYield: 7.7 },
+        { ticker: "VKE", name: "Vukile Property Fund Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 18.20, dividendYield: 7.1 },
+        { ticker: "HYP", name: "Hyprop Investments Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 42.90, dividendYield: 6.9 },
+        { ticker: "EQU", name: "Equites Property Fund Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 14.30, dividendYield: 9.2 },
+        { ticker: "FFB", name: "Fortress Real Estate Investments Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 19.60, dividendYield: 7.5 },
+        { ticker: "SRE", name: "Sirius Real Estate Limited", assetClass: "SA REIT", sector: "Real Estate (REIT)", price: 22.10, dividendYield: 5.6 }
+    ];
+
+    if (typeof window !== "undefined") {
+        window.JSE_EQUITIES_CATALOG = JSE_EQUITIES_CATALOG;
+    }
+
+    // Module-scoped & window-synchronized dividend registry — initialized immediately
+    // so Dividends & Tracker views never crash or show empty ETF-only lists on boot.
+    let dividendRegistry = [...DEFAULT_DIVIDENDS];
+    if (typeof window !== "undefined") {
+        window.dividendRegistry = Array.isArray(window.dividendRegistry) && window.dividendRegistry.length > 0
+            ? window.dividendRegistry
+            : dividendRegistry;
+        dividendRegistry = window.dividendRegistry;
+    }
+
+    function getEtfCatalogSafe() {
+        if (typeof window !== "undefined" && Array.isArray(window.etfs) && window.etfs.length > 0) return window.etfs;
+        if (state && Array.isArray(state.etfs) && state.etfs.length > 0) return state.etfs;
+        return [];
+    }
+
+    function classifySecurity(ticker, entry = null) {
+        const clean = String(ticker || "").trim().toUpperCase();
+        const etfList = getEtfCatalogSafe();
+        const etfMatch = etfList.find(e => e.ticker && e.ticker.toUpperCase() === clean);
+        if (etfMatch) {
+            return {
+                kind: "ETF",
+                badge: "ETF",
+                color: "#00f2fe",
+                bg: "rgba(0, 242, 254, 0.12)",
+                border: "rgba(0, 242, 254, 0.35)",
+                name: etfMatch.name || entry?.company_name || clean,
+                price: etfMatch.price || (etfMatch.history && etfMatch.history.length > 0 ? etfMatch.history[etfMatch.history.length - 1] : 80),
+                assetClass: etfMatch.assetClass || "ETF",
+                sector: etfMatch.sector || etfMatch.category || "Broad Market",
+                geography: etfMatch.geography || "South Africa",
+                isEtf: true
+            };
+        }
+
+        const eqMatch = JSE_EQUITIES_CATALOG.find(c => c.ticker.toUpperCase() === clean);
+        if (eqMatch) {
+            const isReit = eqMatch.assetClass === "SA REIT";
+            return {
+                kind: isReit ? "REIT" : "Equity",
+                badge: isReit ? "REIT" : "EQUITY",
+                color: isReit ? "#f59e0b" : "#34d399",
+                bg: isReit ? "rgba(245, 158, 11, 0.14)" : "rgba(16, 185, 129, 0.14)",
+                border: isReit ? "rgba(245, 158, 11, 0.35)" : "rgba(16, 185, 129, 0.35)",
+                name: eqMatch.name || entry?.company_name || clean,
+                price: eqMatch.price || 100,
+                assetClass: eqMatch.assetClass,
+                sector: eqMatch.sector || "JSE Listed",
+                geography: "South Africa",
+                isEtf: false
+            };
+        }
+
+        const hintType = String(entry?.security_type || "").toUpperCase();
+        const hintName = String(entry?.company_name || "");
+        // Known ETF prefixes on JSE when window.etfs is still loading
+        if (hintType === "ETF" || /\b(ETF|AMETF)\b/i.test(hintName) || /^(STX|SYG|CSP|CSPROP|NF|10X|ETF|AMI|ASH|FN|GLD|NEW|PMX|PRE|PTY)/.test(clean)) {
+            return {
+                kind: "ETF",
+                badge: "ETF",
+                color: "#00f2fe",
+                bg: "rgba(0, 242, 254, 0.12)",
+                border: "rgba(0, 242, 254, 0.35)",
+                name: hintName || clean,
+                price: 85,
+                assetClass: "ETF",
+                sector: "Exchange Traded Fund",
+                geography: "South Africa",
+                isEtf: true
+            };
+        }
+        if (hintType === "REIT" || /\b(REIT|Property|Properties)\b/i.test(hintName)) {
+            return {
+                kind: "REIT",
+                badge: "REIT",
+                color: "#f59e0b",
+                bg: "rgba(245, 158, 11, 0.14)",
+                border: "rgba(245, 158, 11, 0.35)",
+                name: hintName || clean,
+                price: 25,
+                assetClass: "SA REIT",
+                sector: "Real Estate (REIT)",
+                geography: "South Africa",
+                isEtf: false
+            };
+        }
+        return {
+            kind: "Equity",
+            badge: "EQUITY",
+            color: "#34d399",
+            bg: "rgba(16, 185, 129, 0.14)",
+            border: "rgba(16, 185, 129, 0.35)",
+            name: hintName || clean,
+            price: 100,
+            assetClass: "JSE Equity",
+            sector: "JSE Listed Equity",
+            geography: "South Africa",
+            isEtf: false
+        };
+    }
+
+    if (typeof window !== "undefined") {
+        window.classifySecurity = classifySecurity;
+    }
+
     function getCompanyFullName(ticker) {
-        const found = etfs.find(e => e.ticker.toUpperCase() === ticker.toUpperCase());
-        return found ? found.name : ticker;
+        if (!ticker) return "";
+        const clean = String(ticker).trim().toUpperCase();
+        const etfList = getEtfCatalogSafe();
+        const foundEtf = etfList.find(e => e.ticker && e.ticker.toUpperCase() === clean);
+        if (foundEtf) return foundEtf.name;
+
+        const foundEq = JSE_EQUITIES_CATALOG.find(c => c.ticker.toUpperCase() === clean);
+        if (foundEq) return foundEq.name;
+
+        const foundDiv = (dividendRegistry || DEFAULT_DIVIDENDS).find(d => d.ticker && d.ticker.toUpperCase() === clean && d.company_name);
+        if (foundDiv) return foundDiv.company_name;
+
+        if (typeof window !== "undefined" && window.etfHoldings && typeof window.etfHoldings === "object") {
+            for (const hList of Object.values(window.etfHoldings)) {
+                if (Array.isArray(hList)) {
+                    const h = hList.find(item => {
+                        const ht = String(item.ticker || item.holding_ticker || "").replace(/\.JSE?$/i, "").toUpperCase();
+                        return ht === clean;
+                    });
+                    if (h && (h.name || h.holding_name)) return h.name || h.holding_name;
+                }
+            }
+        }
+        return clean;
+    }
+
+    function getDeletedDividendIds() {
+        try {
+            const raw = localStorage.getItem("etf_dividend_deleted_ids");
+            return new Set(raw ? JSON.parse(raw) : []);
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    function recordDeletedDividendId(id) {
+        if (!id) return;
+        try {
+            const set = getDeletedDividendIds();
+            set.add(id);
+            localStorage.setItem("etf_dividend_deleted_ids", JSON.stringify([...set]));
+        } catch (e) {}
+    }
+
+    function mergeDividendEntries(...lists) {
+        const deleted = getDeletedDividendIds();
+        const seenIds = new Set();
+        const seenComposite = new Set();
+        const merged = [];
+
+        for (const list of lists) {
+            if (!Array.isArray(list)) continue;
+            for (const item of list) {
+                if (!item || !item.ticker) continue;
+                const id = item.dividend_id || `div_${item.ticker}_${item.payment_date || item.last_day_to_trade}`;
+                if (deleted.has(id)) continue;
+                const compKey = `${String(item.ticker).toUpperCase()}|${item.payment_date || ""}|${Number(item.rate_cents || 0).toFixed(2)}`;
+                if (seenIds.has(id) || seenComposite.has(compKey)) continue;
+                seenIds.add(id);
+                seenComposite.add(compKey);
+                merged.push({
+                    ...item,
+                    dividend_id: id,
+                    ticker: String(item.ticker).toUpperCase(),
+                    company_name: item.company_name || getCompanyFullName(item.ticker)
+                });
+            }
+        }
+        return merged;
     }
 
 
     function ensurePricesDataFromHistory() {
+        const etfList = getEtfCatalogSafe();
         if (!window.pricesData || window.pricesData.length === 0) {
             window.pricesData = [];
-            etfs.forEach(etf => {
+            etfList.forEach(etf => {
                 if (etf.history && etf.history.length > 0) {
                     const dates = generateTradingDates(etf.history.length);
                     etf.history.forEach((price, idx) => {
@@ -918,6 +1643,12 @@ function initTrackerEventListeners() {
     }
 
     async function loadDividendRegistry() {
+        let localStored = [];
+        try {
+            const raw = localStorage.getItem("etf_dividend_registry");
+            if (raw) localStored = JSON.parse(raw) || [];
+        } catch (e) {}
+
         if (window.dividendSyncMode === "supabase") {
             try {
                 const supabaseClient = getSupabaseClient();
@@ -927,7 +1658,10 @@ function initTrackerEventListeners() {
                     .order('payment_date', { ascending: true });
 
                 if (error) throw error;
-                window.dividendRegistry = data || [];
+                // Merge Supabase ETF dividends with locally stored JSE Equity/REIT dividends and defaults
+                dividendRegistry = mergeDividendEntries(data || [], localStored, DEFAULT_DIVIDENDS);
+                window.dividendRegistry = dividendRegistry;
+                localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
             } catch (err) {
                 console.error("Failed to load dividend registry from Supabase:", err);
                 showTrackerStatus(`[warning] Failed to load dividend registry from cloud database: ${err.message || err}. Falling back to local storage.`, "error");
@@ -942,28 +1676,26 @@ function initTrackerEventListeners() {
     function loadDividendRegistryLocal() {
         try {
             const stored = localStorage.getItem("etf_dividend_registry");
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                // If stored data is empty or has no entries, repopulate from defaults
-                if (parsed && parsed.length > 0) {
-                    window.dividendRegistry = parsed;
-                } else {
-                    console.log("[info] Dividend registry empty in storage - loading defaults.");
-                    window.dividendRegistry = [...DEFAULT_DIVIDENDS];
-                    localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
-                }
-            } else {
-                window.dividendRegistry = [...DEFAULT_DIVIDENDS];
-                localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
-            }
+            const parsed = stored ? JSON.parse(stored) : [];
+            // Always merge stored entries with DEFAULT_DIVIDENDS so JSE Equities & REITs are never missing
+            dividendRegistry = mergeDividendEntries(parsed || [], DEFAULT_DIVIDENDS);
+            window.dividendRegistry = dividendRegistry;
+            localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
         } catch (err) {
             console.error("Failed to load local dividend registry:", err);
-            window.dividendRegistry = [...DEFAULT_DIVIDENDS];
+            dividendRegistry = [...DEFAULT_DIVIDENDS];
+            window.dividendRegistry = dividendRegistry;
         }
     }
 
     async function saveDividendRegistryEntry(entry) {
-        if (window.dividendSyncMode === "supabase") {
+        const meta = classifySecurity(entry.ticker, entry);
+        entry.company_name = entry.company_name || meta.name;
+        entry.security_type = entry.security_type || meta.kind;
+
+        // Supabase etf_dividends table has an FK to etfs(ticker), so only upsert ETF tickers to cloud;
+        // JSE Equities & REITs are persisted seamlessly in merged local registry.
+        if (window.dividendSyncMode === "supabase" && meta.isEtf) {
             try {
                 const supabaseClient = getSupabaseClient();
                 const dbEntry = {
@@ -977,8 +1709,7 @@ function initTrackerEventListeners() {
                     payment_date: entry.payment_date
                 };
                 
-                // If it is an update and not a sample or local UUID
-                if (entry.dividend_id && !entry.dividend_id.startsWith("local_") && !entry.dividend_id.startsWith("sample_")) {
+                if (entry.dividend_id && !entry.dividend_id.startsWith("local_") && !entry.dividend_id.startsWith("sample_") && !entry.dividend_id.startsWith("jse_")) {
                     dbEntry.dividend_id = entry.dividend_id;
                 }
 
@@ -987,6 +1718,7 @@ function initTrackerEventListeners() {
                     .upsert(dbEntry);
 
                 if (error) throw error;
+                saveDividendRegistryEntryLocal(entry, true);
                 showTrackerStatus("[success] Dividend announcement saved to cloud database.", "success");
             } catch (err) {
                 console.error("Failed to save dividend to Supabase:", err);
@@ -997,22 +1729,31 @@ function initTrackerEventListeners() {
             saveDividendRegistryEntryLocal(entry);
         }
         await loadDividendRegistry();
+        renderDividendRegistry();
         calculateAndRenderTracker();
+        const tp = document.getElementById("tracker-panel");
+        if (tp && !tp.classList.contains("hide") && typeof renderPortfolioTrackerView === "function") {
+            renderPortfolioTrackerView();
+        }
     }
 
-    function saveDividendRegistryEntryLocal(entry) {
+    function saveDividendRegistryEntryLocal(entry, silent = false) {
         const idx = dividendRegistry.findIndex(d => d.dividend_id === entry.dividend_id);
         if (idx !== -1) {
             dividendRegistry[idx] = entry;
         } else {
             dividendRegistry.push(entry);
         }
+        window.dividendRegistry = dividendRegistry;
         localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
-        showTrackerStatus("[success] Dividend announcement saved locally.", "success");
+        if (!silent) {
+            showTrackerStatus("[success] Dividend announcement saved locally.", "success");
+        }
     }
 
     async function deleteDividendRegistryEntry(id) {
-        if (window.dividendSyncMode === "supabase" && !id.startsWith("local_") && !id.startsWith("sample_")) {
+        recordDeletedDividendId(id);
+        if (window.dividendSyncMode === "supabase" && !id.startsWith("local_") && !id.startsWith("sample_") && !id.startsWith("jse_")) {
             try {
                 const supabaseClient = getSupabaseClient();
                 const { error } = await supabaseClient
@@ -1024,16 +1765,31 @@ function initTrackerEventListeners() {
                 showTrackerStatus("[success] Dividend entry deleted from database.", "success");
             } catch (err) {
                 console.error("Failed to delete dividend from Supabase:", err);
-                showTrackerStatus(`[error] Failed to delete dividend entry: ${err.message || err}`, "error");
-                return;
             }
-        } else {
-            window.dividendRegistry = dividendRegistry.filter(d => d.dividend_id !== id);
-            localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
-            showTrackerStatus("[success] Dividend entry deleted locally.", "success");
         }
+        dividendRegistry = dividendRegistry.filter(d => d.dividend_id !== id);
+        window.dividendRegistry = dividendRegistry;
+        localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+        showTrackerStatus("[success] Dividend entry deleted.", "success");
         await loadDividendRegistry();
+        renderDividendRegistry();
         calculateAndRenderTracker();
+        const tp = document.getElementById("tracker-panel");
+        if (tp && !tp.classList.contains("hide") && typeof renderPortfolioTrackerView === "function") {
+            renderPortfolioTrackerView();
+        }
+    }
+
+    function addBusinessDays(isoDateStr, businessDays) {
+        const d = new Date(isoDateStr);
+        if (isNaN(d.getTime())) return null;
+        let remaining = businessDays;
+        while (remaining > 0) {
+            d.setDate(d.getDate() + 1);
+            const day = d.getDay();
+            if (day !== 0 && day !== 6) remaining--;
+        }
+        return d.toISOString().split("T")[0];
     }
 
     function parseMoneywebSens(text) {
@@ -1057,26 +1813,37 @@ function initTrackerEventListeners() {
             result.dividend_type = "Interest";
         }
 
-        const found = etfs.find(e => {
+        const etfList = getEtfCatalogSafe();
+        const foundEtf = etfList.find(e => {
             const t = e.ticker.toUpperCase();
             const regex = new RegExp("\\b" + t + "\\b", "i");
             return regex.test(text);
         });
-        
-        if (found) {
-            result.ticker = found.ticker;
+        const foundEq = !foundEtf ? JSE_EQUITIES_CATALOG.find(c => {
+            const t = c.ticker.toUpperCase();
+            const regex = new RegExp("\\b" + t + "\\b", "i");
+            return regex.test(text) || text.toLowerCase().includes(c.name.toLowerCase().replace(/\s+(limited|ltd|plc|n\.v\.)$/i, ""));
+        }) : null;
+
+        if (foundEtf) {
+            result.ticker = foundEtf.ticker;
+        } else if (foundEq) {
+            result.ticker = foundEq.ticker;
         } else {
-            const match = text.match(/(?:JSE [Cc]ode|Share [Cc]ode|JSE [Ss]hare [Cc]ode|Ticker):\s*([A-Z0-9]{3,6})/i);
-            if (match) result.ticker = match[1].toUpperCase();
+            const codeMatch = text.match(/(?:JSE [Cc]ode|Share [Cc]ode|JSE [Ss]hare [Cc]ode|Ticker):\s*([A-Z0-9]{3,6})/i)
+                || text.match(/\(([A-Z]{3,6})(?:\.JSE)?\)/);
+            if (codeMatch) result.ticker = codeMatch[1].toUpperCase();
         }
 
-        const centsMatch = text.match(/(?:distribution of|amount of|aggregate distribution of|distribution of aggregate|declaring)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:cents|c)/i) ||
-                           text.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:cents per security|cents per share|cents per unit|c per security)/i) ||
-                           text.match(/distribution\s+of\s+([0-9]+(?:\.[0-9]+)?)\s+cents/i);
+        const centsMatch = text.match(/(?:cash dividend of|gross dividend of|ordinary dividend of|final dividend of|interim dividend of|special dividend of|dividend of|distribution of|amount of|aggregate distribution of|distribution of aggregate|declaring)\s*(?:ZAR\s*)?([0-9]+(?:\.[0-9]+)?)\s*(?:cents|c\b)/i) ||
+                           text.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:cents per security|cents per share|cents per ordinary share|cents per unit|c per share|c per security|cps\b)/i) ||
+                           text.match(/(?:dividend|distribution)\s+of\s+([0-9]+(?:\.[0-9]+)?)\s+cents/i);
         if (centsMatch) {
             result.rate_cents = parseFloat(centsMatch[1]);
         } else {
-            const randMatch = text.match(/R\s*([0-9]+\.[0-9]+)/) || text.match(/([0-9]+\.[0-9]+)\s*Rand/i);
+            const randMatch = text.match(/(?:dividend|distribution)[^0-9R]{0,25}R\s*([0-9]+(?:\.[0-9]+)?)/i)
+                || text.match(/R\s*([0-9]+\.[0-9]+)\s*(?:per share|per security|per unit)?/i)
+                || text.match(/([0-9]+\.[0-9]+)\s*Rand/i);
             if (randMatch) {
                 result.rate_cents = parseFloat(randMatch[1]) * 100;
             }
@@ -1112,25 +1879,13 @@ function initTrackerEventListeners() {
         if (declMatch) result.declaration_date = parseSensDate(declMatch[1]);
 
         if (!result.ex_date && result.last_day_to_trade) {
-            const date = new Date(result.last_day_to_trade);
-            const day = date.getDay();
-            const offset = (day === 5) ? 3 : (day === 6) ? 2 : 1;
-            date.setDate(date.getDate() + offset);
-            result.ex_date = date.toISOString().split('T')[0];
+            result.ex_date = addBusinessDays(result.last_day_to_trade, 1);
         }
         if (!result.record_date && result.ex_date) {
-            const date = new Date(result.ex_date);
-            const day = date.getDay();
-            const offset = (day === 5) ? 3 : (day === 6) ? 2 : 1;
-            date.setDate(date.getDate() + offset);
-            result.record_date = date.toISOString().split('T')[0];
+            result.record_date = addBusinessDays(result.ex_date, 2);
         }
         if (!result.payment_date && result.record_date) {
-            const date = new Date(result.record_date);
-            const day = date.getDay();
-            const offset = (day === 5) ? 3 : (day === 6) ? 2 : 1;
-            date.setDate(date.getDate() + offset);
-            result.payment_date = date.toISOString().split('T')[0];
+            result.payment_date = addBusinessDays(result.record_date, 1);
         }
 
         return result;
@@ -1139,14 +1894,30 @@ function initTrackerEventListeners() {
     function populateDividendFormDropdown() {
         const dropdown = document.getElementById("div-form-ticker");
         if (!dropdown) return;
-        dropdown.innerHTML = '<option value="" disabled selected>Select...</option>';
-        const sortedEtfs = [...etfs].sort((a,b) => a.ticker.localeCompare(b.ticker));
-        sortedEtfs.forEach(etf => {
+        dropdown.innerHTML = '<option value="" disabled selected>Select JSE Equity, REIT, or ETF...</option>';
+
+        const eqGroup = document.createElement("optgroup");
+        eqGroup.label = "JSE Listed Equities & SA REITs";
+        [...JSE_EQUITIES_CATALOG].sort((a, b) => a.ticker.localeCompare(b.ticker)).forEach(sec => {
             const opt = document.createElement("option");
-            opt.value = etf.ticker;
-            opt.textContent = `${etf.ticker} - ${etf.name}`;
-            dropdown.appendChild(opt);
+            opt.value = sec.ticker;
+            opt.textContent = `${sec.ticker} - ${sec.name} (${sec.assetClass})`;
+            eqGroup.appendChild(opt);
         });
+        dropdown.appendChild(eqGroup);
+
+        const etfList = getEtfCatalogSafe();
+        if (etfList.length > 0) {
+            const etfGroup = document.createElement("optgroup");
+            etfGroup.label = "JSE Listed ETFs & AMETFs";
+            [...etfList].sort((a, b) => a.ticker.localeCompare(b.ticker)).forEach(etf => {
+                const opt = document.createElement("option");
+                opt.value = etf.ticker;
+                opt.textContent = `${etf.ticker} - ${etf.name}`;
+                etfGroup.appendChild(opt);
+            });
+            dropdown.appendChild(etfGroup);
+        }
     }
 
     async function syncDividendRegistryFromModal(isSilent = false) {
@@ -1155,102 +1926,179 @@ function initTrackerEventListeners() {
         if (btnSyncSensModal && !isSilent) {
             btnSyncSensModal.disabled = true;
             originalHtml = btnSyncSensModal.innerHTML;
-            btnSyncSensModal.innerHTML = `<i data-lucide="refresh-cw" class="loading-icon-pulse" style="width: 12px; height: 12px;"></i> Syncing...`;
+            btnSyncSensModal.innerHTML = `<i data-lucide="refresh-cw" class="loading-icon-pulse" style="width: 12px; height: 12px;"></i> Syncing All JSE...`;
             if (window.lucide) window.lucide.createIcons();
         }
 
         try {
             if (!isSilent) {
-                console.log("Syncing SENS dividends from local data source...");
+                console.log("Syncing all JSE SENS dividends (Equities, REITs & ETFs)...");
             }
-            
-            // Try the local server proxy first (reads from jse-sens/data.js - always ETF-only)
+
+            // 1. Fetch local SENS feed (/api/sens-data) + Neo4j SENS announcements (/api/sens/announcements)
             let data = null;
-            let sourceUsed = "local";
             try {
                 const localResponse = await fetch("/api/sens-data");
                 if (localResponse.ok) {
                     data = await localResponse.json();
-                    if (!isSilent) console.log(`[sync] Loaded ${data.length} ETF SENS records from local database.`);
                 }
             } catch (localErr) {
                 console.warn("Local SENS endpoint unavailable, trying Modal cloud...", localErr.message);
             }
-            
-            // Fallback to Modal cloud if local unavailable
+
             if (!data) {
-                sourceUsed = "modal";
-                const response = await fetch("https://19dkz67--sens-historical-aggregator.modal.run");
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                data = await response.json();
-                if (!isSilent) console.log(`[info] Loaded ${data.length} records from Modal cloud endpoint.`);
+                try {
+                    const response = await fetch("https://19dkz67--sens-historical-aggregator.modal.run");
+                    if (response.ok) data = await response.json();
+                } catch (modalErr) {
+                    console.warn("Modal cloud endpoint unavailable:", modalErr.message);
+                }
             }
-            
+
+            let graphAnnouncements = [];
+            try {
+                const graphRes = await fetch("/api/sens/announcements?page_size=200");
+                if (graphRes.ok) {
+                    const graphJson = await graphRes.json();
+                    graphAnnouncements = Array.isArray(graphJson) ? graphJson : (graphJson.items || graphJson.announcements || []);
+                }
+            } catch (e) {}
+
             let importedCount = 0;
             const activeIds = new Set(dividendRegistry.map(d => d.dividend_id));
-            
-            for (const story of data) {
+            const activeComposites = new Set(dividendRegistry.map(d => `${String(d.ticker).toUpperCase()}|${d.payment_date || ""}`));
+
+            const tryRegisterCandidate = async (entry) => {
+                if (!entry || !entry.ticker || !entry.rate_cents || isNaN(entry.rate_cents) || entry.rate_cents <= 0) return;
+                const compKey = `${entry.ticker}|${entry.payment_date || ""}`;
+                if (activeIds.has(entry.dividend_id) || activeComposites.has(compKey)) return;
+
+                const meta = classifySecurity(entry.ticker, entry);
+                entry.company_name = entry.company_name || meta.name;
+                entry.security_type = entry.security_type || meta.kind;
+
+                if (window.dividendSyncMode === "supabase" && meta.isEtf) {
+                    try {
+                        const supabaseClient = getSupabaseClient();
+                        await supabaseClient
+                            .from('etf_dividends')
+                            .upsert({
+                                dividend_id: entry.dividend_id,
+                                ticker: entry.ticker,
+                                dividend_type: entry.dividend_type,
+                                rate_cents: entry.rate_cents,
+                                declaration_date: entry.declaration_date,
+                                last_day_to_trade: entry.last_day_to_trade,
+                                ex_date: entry.ex_date,
+                                record_date: entry.record_date,
+                                payment_date: entry.payment_date
+                            });
+                    } catch (e) {
+                        console.warn("Supabase dividend sync fallback to local:", e.message);
+                    }
+                }
+                dividendRegistry.push(entry);
+                activeIds.add(entry.dividend_id);
+                activeComposites.add(compKey);
+                importedCount++;
+            };
+
+            // Process /api/sens-data (structured + text-parsed JSE equity/REIT/ETF dividend stories)
+            for (const story of (data || [])) {
                 if (story.dividend && story.companyTicker) {
-                    const ticker = story.companyTicker.toUpperCase();
-                    const divId = story.id;
-                    if (!activeIds.has(divId)) {
-                        const entry = {
-                            dividend_id: divId,
-                            ticker: ticker,
-                            company_name: story.companyName || getCompanyFullName(ticker),
-                            dividend_type: story.dividend.type || "Final",
-                            rate_cents: parseFloat(story.dividend.amountCents),
-                            declaration_date: story.dividend.declarationDate,
-                            last_day_to_trade: story.dividend.ldt,
-                            ex_date: story.dividend.exDate,
-                            record_date: story.dividend.recordDate,
-                            payment_date: story.dividend.paymentDate
-                        };
-                        
-                        if (window.dividendSyncMode === "supabase") {
-                            try {
-                                const supabaseClient = getSupabaseClient();
-                                await supabaseClient
-                                    .from('etf_dividends')
-                                    .upsert({
-                                        dividend_id: entry.dividend_id,
-                                        ticker: entry.ticker,
-                                        dividend_type: entry.dividend_type,
-                                        rate_cents: entry.rate_cents,
-                                        declaration_date: entry.declaration_date,
-                                        last_day_to_trade: entry.last_day_to_trade,
-                                        ex_date: entry.ex_date,
-                                        record_date: entry.record_date,
-                                        payment_date: entry.payment_date
-                                    });
-                            } catch (e) {
-                                console.warn("Supabase dividend sync fallback to local:", e.message);
-                            }
+                    const ticker = String(story.companyTicker).replace(/\.JSE?$/i, "").toUpperCase();
+                    await tryRegisterCandidate({
+                        dividend_id: story.id,
+                        ticker,
+                        company_name: story.companyName || getCompanyFullName(ticker),
+                        dividend_type: story.dividend.type || "Final",
+                        rate_cents: parseFloat(story.dividend.amountCents),
+                        declaration_date: story.dividend.declarationDate,
+                        last_day_to_trade: story.dividend.ldt,
+                        ex_date: story.dividend.exDate,
+                        record_date: story.dividend.recordDate,
+                        payment_date: story.dividend.paymentDate
+                    });
+                } else {
+                    const fullText = `${story.title || ""} ${story.summary || ""} ${story.body || ""}`;
+                    if (/\b(dividend|distribution)\b/i.test(fullText)) {
+                        const parsed = parseMoneywebSens(fullText);
+                        const ticker = (story.companyTicker ? String(story.companyTicker).replace(/\.JSE?$/i, "").toUpperCase() : parsed.ticker);
+                        if (ticker && parsed.rate_cents) {
+                            const declIso = parsed.declaration_date || (story.publishedAt || story.date || "").slice(0, 10) || new Date().toISOString().split("T")[0];
+                            const ldt = parsed.last_day_to_trade || addBusinessDays(declIso, 14);
+                            const exDate = parsed.ex_date || addBusinessDays(ldt, 1);
+                            const recDate = parsed.record_date || addBusinessDays(exDate, 2);
+                            const payDate = parsed.payment_date || addBusinessDays(recDate, 1);
+                            await tryRegisterCandidate({
+                                dividend_id: story.id || `sens_parsed_${ticker}_${payDate}`,
+                                ticker,
+                                company_name: story.companyName || getCompanyFullName(ticker),
+                                dividend_type: parsed.dividend_type || "Final",
+                                rate_cents: parsed.rate_cents,
+                                declaration_date: declIso,
+                                last_day_to_trade: ldt,
+                                ex_date: exDate,
+                                record_date: recDate,
+                                payment_date: payDate
+                            });
                         }
-                        dividendRegistry.push(entry);
-                        activeIds.add(divId);
-                        importedCount++;
                     }
                 }
             }
-            
-            if (!dividendSyncMode || dividendSyncMode !== "supabase") {
-                localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+
+            // Process Neo4j SENS Graph Announcements (/api/sens/announcements) for all JSE Companies & REITs
+            for (const ann of graphAnnouncements) {
+                const fullText = `${ann.headline || ann.title || ""} ${ann.summary || ""} ${ann.raw_text || ann.body || ""}`;
+                const evtType = String(ann.event_type || ann.category || "");
+                if (!/\b(dividend|distribution)\b/i.test(fullText) && !/dividend|distribution/i.test(evtType)) continue;
+
+                const parsed = parseMoneywebSens(fullText);
+                const rawTicker = ann.ticker || ann.company_ticker || ann.jse_code || parsed.ticker || "";
+                const ticker = String(rawTicker).replace(/\.JSE?$/i, "").trim().toUpperCase();
+                if (!ticker || !parsed.rate_cents) continue;
+
+                const declIso = parsed.declaration_date || String(ann.published_at || ann.timestamp || "").slice(0, 10) || new Date().toISOString().split("T")[0];
+                const ldt = parsed.last_day_to_trade || addBusinessDays(declIso, 14);
+                const exDate = parsed.ex_date || addBusinessDays(ldt, 1);
+                const recDate = parsed.record_date || addBusinessDays(exDate, 2);
+                const payDate = parsed.payment_date || addBusinessDays(recDate, 1);
+
+                await tryRegisterCandidate({
+                    dividend_id: `neo4j_div_${ann.announcement_id || ann.id || (ticker + '_' + payDate)}`,
+                    ticker,
+                    company_name: ann.company_name || getCompanyFullName(ticker),
+                    dividend_type: parsed.dividend_type || "Final",
+                    rate_cents: parsed.rate_cents,
+                    declaration_date: declIso,
+                    last_day_to_trade: ldt,
+                    ex_date: exDate,
+                    record_date: recDate,
+                    payment_date: payDate
+                });
             }
-            
+
+            window.dividendRegistry = dividendRegistry;
+            localStorage.setItem("etf_dividend_registry", JSON.stringify(dividendRegistry));
+
             await loadDividendRegistry();
+            renderDividendRegistry();
             calculateAndRenderTracker();
-            
+            const tp = document.getElementById("tracker-panel");
+            if (tp && !tp.classList.contains("hide") && typeof renderPortfolioTrackerView === "function") {
+                renderPortfolioTrackerView();
+            }
+
             if (!isSilent) {
                 if (importedCount > 0) {
-                    showTrackerStatus(`[sync] Successfully synced <strong>${importedCount}</strong> new ETF dividend announcements via Modal Serverless!`, "success");
+                    showTrackerStatus(`[sync] Synced <strong>${importedCount}</strong> new JSE dividend declarations (Equities, REITs & ETFs)!`, "success");
                 } else {
-                    showTrackerStatus("[success] Synced complete: Local ETF database is already up to date.", "success");
+                    showTrackerStatus(`[success] Sync complete: All ${dividendRegistry.length} JSE Equity, REIT & ETF dividends are up to date.`, "success");
                 }
             } else if (importedCount > 0) {
-                console.log(`[sync] Auto-synced SENS: Added ${importedCount} new dividend entries.`);
+                console.log(`[sync] Auto-synced JSE SENS: Added ${importedCount} new dividend entries.`);
             }
-            
+
         } catch (err) {
             console.error("Modal sync failed:", err);
             if (!isSilent) {
@@ -1266,28 +2114,29 @@ function initTrackerEventListeners() {
     }
 
     let activeDividendFilter = "all";
+    let activeDividendAssetScope = "all"; // "all" | "Equity" | "REIT" | "ETF"
     let divSearchQuery = "";
 
     /**
      * Exports complete Dividend & Distribution Calendar to standard RFC 4180 CSV
      */
     function exportDividendRegistryCsv(registry) {
-        const list = registry || window.dividendRegistry || DEFAULT_DIVIDENDS || [];
+        const list = registry || window.dividendRegistry || dividendRegistry || DEFAULT_DIVIDENDS || [];
         if (!list || list.length === 0) {
             alert("No dividend announcements available to export.");
             return;
         }
         const lines = [];
         const dateStr = new Date().toISOString().split("T")[0];
-        lines.push(`"JSE ETF ANALYZER - DIVIDEND & DISTRIBUTION CALENDAR AUDIT"`);
+        lines.push(`"JSE INTELLIGENCE PLATFORM - COMPLETE JSE DIVIDEND & DISTRIBUTION CALENDAR (EQUITIES, REITs & ETFs)"`);
         lines.push(`"Export Date","${dateStr}"`);
         lines.push(`"Tax Treatment","South African 20% Dividend Withholding Tax (DWT) Applied"`);
         lines.push(`"Total Announcements","${list.length}"`);
         lines.push("");
 
-        lines.push(`"Ticker","Fund Name","Dividend Type","Declaration Date","Last Day to Trade (LDT)","Ex-Dividend Date","Record Date","Payment Date","Gross Distribution (cents/share)","Gross Distribution (ZAR/share)","SA 20% DWT Tax (ZAR/share)","Net Distribution (ZAR/share)","Trade Window Status"`);
+        lines.push(`"Ticker","Company / Fund Name","Security Type","Dividend Type","Declaration Date","Last Day to Trade (LDT)","Ex-Dividend Date","Record Date","Payment Date","Gross Distribution (cents/share)","Gross Distribution (ZAR/share)","SA 20% DWT Tax (ZAR/share)","Net Distribution (ZAR/share)","Trade Window Status"`);
 
-        const anchor = chartAnchorDate || new Date().toISOString().split('T')[0];
+        const anchor = (typeof window !== "undefined" && window.chartAnchorDate) || new Date().toISOString().split('T')[0];
         list.forEach(d => {
             const rateCents = parseFloat(d.rate_cents || 0);
             const grossZar = (rateCents / 100);
@@ -1298,9 +2147,10 @@ function initTrackerEventListeners() {
             if (d.last_day_to_trade === anchor) status = "Closes Today";
             else if (d.last_day_to_trade < anchor) status = "Ex-Dividend / Paid";
 
-            const name = d.company_name || getCompanyFullName(d.ticker) || d.ticker;
+            const meta = classifySecurity(d.ticker, d);
+            const name = d.company_name || meta.name || getCompanyFullName(d.ticker) || d.ticker;
 
-            lines.push(`"${d.ticker}","${(name || '').replace(/"/g, '""')}","${d.dividend_type || 'Final'}","${d.declaration_date || '-'}","${d.last_day_to_trade || '-'}","${d.ex_date || '-'}","${d.record_date || '-'}","${d.payment_date || '-'}","${rateCents.toFixed(2)}","R ${grossZar.toFixed(4)}","R ${taxZar.toFixed(4)}","R ${netZar.toFixed(4)}","${status}"`);
+            lines.push(`"${d.ticker}","${(name || '').replace(/"/g, '""')}","${meta.kind}","${d.dividend_type || 'Final'}","${d.declaration_date || '-'}","${d.last_day_to_trade || '-'}","${d.ex_date || '-'}","${d.record_date || '-'}","${d.payment_date || '-'}","${rateCents.toFixed(2)}","R ${grossZar.toFixed(4)}","R ${taxZar.toFixed(4)}","R ${netZar.toFixed(4)}","${status}"`);
         });
 
         const csvContent = lines.join("\r\n");
@@ -1323,11 +2173,26 @@ function initTrackerEventListeners() {
         if (!tableBody) return;
         tableBody.innerHTML = "";
 
+        // Ensure dividendRegistry always includes merged local + JSE Equity/REIT/ETF defaults even on immediate synchronous boot
+        if (!Array.isArray(window.dividendRegistry) || window.dividendRegistry.length === 0) {
+            loadDividendRegistryLocal();
+        } else {
+            dividendRegistry = mergeDividendEntries(window.dividendRegistry, DEFAULT_DIVIDENDS);
+            window.dividendRegistry = dividendRegistry;
+        }
+
+        // Populate form dropdown if available
+        populateDividendFormDropdown();
+
         // Ensure Dividend Explorer Institutional Action Bar exists
         let divActionBar = document.getElementById("div-action-bar-container");
         if (!divActionBar) {
             const panelHeader = document.querySelector("#dividend-explorer-panel .panel-header") || document.querySelector(".dividend-explorer-panel .panel-header");
             if (panelHeader) {
+                const titleH2 = panelHeader.querySelector("h2");
+                if (titleH2 && /Dividend Income Forecaster/i.test(titleH2.textContent)) {
+                    titleH2.textContent = "JSE Dividend & Distribution Forecaster (All Equities, REITs & ETFs)";
+                }
                 divActionBar = document.createElement("div");
                 divActionBar.id = "div-action-bar-container";
                 divActionBar.style.cssText = "display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; width: 100%; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);";
@@ -1402,15 +2267,79 @@ function initTrackerEventListeners() {
             }
         }
 
-        const anchor = chartAnchorDate || new Date().toISOString().split('T')[0];
+        // Inject Universe Scope Filter (All JSE / Equities / REITs / ETFs) + Live Search Bar above the table
+        const splitSection = document.getElementById("div-registry-content-split");
+        let universeToolbar = document.getElementById("div-universe-toolbar");
+        if (splitSection && !universeToolbar) {
+            universeToolbar = document.createElement("div");
+            universeToolbar.id = "div-universe-toolbar";
+            universeToolbar.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 8px 12px; background: rgba(15, 23, 42, 0.45); border: 1px solid var(--border-color); border-radius: 8px;";
+            universeToolbar.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;" id="div-asset-scope-pills">
+                    <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-right: 4px;">Universe:</span>
+                    <button type="button" class="div-scope-pill active" data-scope="all" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid rgba(0, 242, 254, 0.4); background: rgba(0, 242, 254, 0.15); color: var(--accent); cursor: pointer;">All JSE Dividends</button>
+                    <button type="button" class="div-scope-pill" data-scope="Equity" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">JSE Equities</button>
+                    <button type="button" class="div-scope-pill" data-scope="REIT" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">SA REITs</button>
+                    <button type="button" class="div-scope-pill" data-scope="ETF" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">ETFs &amp; AMETFs</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex: 1; max-width: 280px; min-width: 190px;">
+                    <input type="text" id="div-registry-search" placeholder="Search ticker, company, REIT or ETF..." value="${divSearchQuery.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.28); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; font-size: 11px; color: var(--text-primary); outline: none;">
+                </div>
+            `;
+            splitSection.parentNode.insertBefore(universeToolbar, splitSection);
+
+            universeToolbar.querySelectorAll(".div-scope-pill").forEach(pill => {
+                pill.addEventListener("click", (e) => {
+                    activeDividendAssetScope = e.currentTarget.getAttribute("data-scope") || "all";
+                    renderDividendRegistry();
+                });
+            });
+            const searchInp = universeToolbar.querySelector("#div-registry-search");
+            if (searchInp) {
+                searchInp.addEventListener("input", (e) => {
+                    divSearchQuery = e.target.value.trim();
+                    renderDividendRegistry();
+                });
+            }
+        }
+
+        // Update scope pill counts & active highlight dynamically
+        if (universeToolbar) {
+            const counts = { all: dividendRegistry.length, Equity: 0, REIT: 0, ETF: 0 };
+            dividendRegistry.forEach(d => {
+                const k = classifySecurity(d.ticker, d).kind;
+                if (counts[k] !== undefined) counts[k]++;
+            });
+            const labelMap = {
+                all: `All JSE (${counts.all})`,
+                Equity: `JSE Equities (${counts.Equity})`,
+                REIT: `SA REITs (${counts.REIT})`,
+                ETF: `ETFs (${counts.ETF})`
+            };
+            universeToolbar.querySelectorAll(".div-scope-pill").forEach(pill => {
+                const sc = pill.getAttribute("data-scope");
+                const isActive = sc === activeDividendAssetScope;
+                pill.textContent = labelMap[sc] || sc;
+                pill.style.background = isActive ? "rgba(0, 242, 254, 0.16)" : "transparent";
+                pill.style.borderColor = isActive ? "rgba(0, 242, 254, 0.45)" : "var(--border-color)";
+                pill.style.color = isActive ? "var(--accent)" : "var(--text-secondary)";
+            });
+        }
+
+        const anchor = (typeof window !== "undefined" && window.chartAnchorDate) || new Date().toISOString().split('T')[0];
+
+        // Filter by selected asset scope first for KPI context, or show universe-wide counts
+        const scopedRegistry = activeDividendAssetScope === "all"
+            ? dividendRegistry
+            : dividendRegistry.filter(d => classifySecurity(d.ticker, d).kind === activeDividendAssetScope);
 
         // Update KPI card metrics
         // 1. Highest Declared Payout
         let highestEntry = null;
-        if (dividendRegistry.length > 0) {
-            highestEntry = dividendRegistry.reduce((max, entry) => 
+        if (scopedRegistry.length > 0) {
+            highestEntry = scopedRegistry.reduce((max, entry) => 
                 (parseFloat(entry.rate_cents) > parseFloat(max.rate_cents)) ? entry : max, 
-                dividendRegistry[0]
+                scopedRegistry[0]
             );
         }
         const highestValEl = document.getElementById("div-kpi-highest-val");
@@ -1418,30 +2347,46 @@ function initTrackerEventListeners() {
         if (highestValEl && highestSubEl) {
             if (highestEntry) {
                 const randAmt = (parseFloat(highestEntry.rate_cents) / 100).toFixed(2);
+                const hMeta = classifySecurity(highestEntry.ticker, highestEntry);
                 highestValEl.textContent = `R ${randAmt}`;
-                highestSubEl.textContent = `${getCompanyFullName(highestEntry.ticker)} (${highestEntry.dividend_type || 'Final'} Dividend, Paid ${highestEntry.payment_date})`;
+                highestSubEl.textContent = `${highestEntry.company_name || hMeta.name} [${hMeta.badge}] (${highestEntry.dividend_type || 'Final'} Dividend, Pay ${highestEntry.payment_date})`;
             } else {
                 highestValEl.textContent = "R 0.00";
                 highestSubEl.textContent = "No declared payouts tracked yet.";
             }
         }
 
-        // 2. Active Trade Windows
-        const activeList = dividendRegistry.filter(d => d.last_day_to_trade >= anchor);
-        const uniqueActiveTickers = new Set(activeList.map(d => d.ticker));
+        // 2. Active Trade Windows across all JSE Equities, REITs & ETFs
+        const activeList = scopedRegistry.filter(d => d.last_day_to_trade >= anchor);
+        const activeByTicker = new Map();
+        activeList.forEach(d => {
+            if (!activeByTicker.has(d.ticker)) activeByTicker.set(d.ticker, classifySecurity(d.ticker, d).kind);
+        });
         const activeValEl = document.getElementById("div-kpi-active-val");
         const activeSubEl = document.getElementById("div-kpi-active-sub");
         if (activeValEl && activeSubEl) {
-            const count = uniqueActiveTickers.size;
-            activeValEl.textContent = `${count} ${count === 1 ? 'Fund' : 'Funds'}`;
-            activeSubEl.textContent = `JSE ETFs currently cum-dividend (LDT yet to pass).`;
+            const count = activeByTicker.size;
+            let eqCnt = 0, reitCnt = 0, etfCnt = 0;
+            activeByTicker.forEach(k => {
+                if (k === "Equity") eqCnt++;
+                else if (k === "REIT") reitCnt++;
+                else etfCnt++;
+            });
+            activeValEl.textContent = `${count} ${count === 1 ? 'Security' : 'Securities'}`;
+            activeSubEl.textContent = `${eqCnt} JSE Equities · ${reitCnt} SA REITs · ${etfCnt} ETFs currently cum-dividend (LDT yet to pass).`;
         }
 
-        // Apply filters
-        let list = dividendRegistry.filter(d => 
-            d.ticker.toUpperCase().includes(divSearchQuery.toUpperCase()) ||
-            getCompanyFullName(d.ticker).toUpperCase().includes(divSearchQuery.toUpperCase())
-        );
+        // Apply search + trade-window status filters
+        const qUpper = divSearchQuery.toUpperCase();
+        let list = scopedRegistry.filter(d => {
+            if (!qUpper) return true;
+            const meta = classifySecurity(d.ticker, d);
+            const compName = d.company_name || meta.name || getCompanyFullName(d.ticker);
+            return d.ticker.toUpperCase().includes(qUpper) ||
+                compName.toUpperCase().includes(qUpper) ||
+                meta.badge.toUpperCase().includes(qUpper) ||
+                (meta.sector || "").toUpperCase().includes(qUpper);
+        });
         
         if (activeDividendFilter === "upcoming") {
             list = list.filter(d => d.last_day_to_trade > anchor);
@@ -1455,7 +2400,7 @@ function initTrackerEventListeners() {
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 20px;">
-                        No announcements found for this filter.
+                        No JSE dividend announcements found for this filter.
                     </td>
                 </tr>
             `;
@@ -1466,6 +2411,7 @@ function initTrackerEventListeners() {
 
         list.forEach(d => {
             const row = document.createElement("tr");
+            const meta = classifySecurity(d.ticker, d);
 
             let statusTagHtml = "";
             const ldtDate = new Date(d.last_day_to_trade);
@@ -1474,20 +2420,22 @@ function initTrackerEventListeners() {
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
             if (diffDays > 0) {
-                statusTagHtml = `<span class="div-status-tag upcoming">Upcoming (${diffDays} days left)</span>`;
+                statusTagHtml = `<span class="div-status-tag upcoming">Upcoming (${diffDays}d left)</span>`;
             } else if (diffDays === 0) {
                 statusTagHtml = `<span class="div-status-tag closes-today">Closes Today</span>`;
             } else {
                 statusTagHtml = `<span class="div-status-tag paid">Ex-Div / Paid</span>`;
             }
 
-            const randAmt = (parseFloat(d.rate_cents) / 100).toFixed(2);
+            const grossZar = (parseFloat(d.rate_cents) / 100);
+            const netZar = grossZar * 0.80; // 20% SA DWT
 
             row.innerHTML = `
                 <td>
-                    <div style="display: flex; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                         <span class="ticker-badge">${d.ticker}</span>
-                        <span style="font-weight: 600; color: var(--text-primary);">${d.company_name || getCompanyFullName(d.ticker)}</span>
+                        <span style="font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: ${meta.bg}; color: ${meta.color}; border: 1px solid ${meta.border}; letter-spacing: 0.3px;">${meta.badge}</span>
+                        <span style="font-weight: 600; color: var(--text-primary);">${d.company_name || meta.name}</span>
                     </div>
                 </td>
                 <td>${d.dividend_type || 'Final'}</td>
@@ -1495,7 +2443,10 @@ function initTrackerEventListeners() {
                 <td><strong>${d.last_day_to_trade}</strong></td>
                 <td>${d.record_date || '-'}</td>
                 <td>${d.payment_date || '-'}</td>
-                <td style="font-weight: 700; color: var(--text-primary);">R ${randAmt}</td>
+                <td title="Gross: R ${grossZar.toFixed(2)} (${parseFloat(d.rate_cents).toFixed(1)}c) | Net after 20% SA DWT: R ${netZar.toFixed(2)}">
+                    <div style="font-weight: 700; color: var(--text-primary);">R ${grossZar.toFixed(2)}</div>
+                    <div style="font-size: 9.5px; color: #34d399;">Net R ${netZar.toFixed(2)}</div>
+                </td>
                 <td>${statusTagHtml}</td>
                 <td>
                     <button type="button" class="div-delete-btn" data-delete-id="${d.dividend_id}" title="Delete announcement">&times;</button>
@@ -1517,15 +2468,19 @@ function initTrackerEventListeners() {
     async function initTrackerSyncMode() {
         populateTrackerTickerDropdown();
 
-        const defaultDate = chartAnchorDate || new Date().toISOString().split('T')[0];
+        const defaultDate = (typeof window !== "undefined" && window.chartAnchorDate) || new Date().toISOString().split('T')[0];
         if (tradeDateInput) tradeDateInput.value = defaultDate;
         if (cashDateInput) cashDateInput.value = defaultDate;
 
         const savedDrip = localStorage.getItem("tracker_drip_enabled");
-        if (savedDrip !== null) {
-            dripToggle.checked = (savedDrip === "true");
+        if (dripToggle) {
+            if (savedDrip !== null) {
+                dripToggle.checked = (savedDrip === "true");
+            }
+            window.dripEnabled = dripToggle.checked;
+        } else {
+            window.dripEnabled = savedDrip !== null ? (savedDrip === "true") : true;
         }
-        window.dripEnabled = dripToggle.checked;
 
         ensurePricesDataFromHistory();
 
@@ -1539,7 +2494,7 @@ function initTrackerEventListeners() {
             window.dividendSyncMode = "supabase";
             console.log("[sync] Transaction Tracker synced with Supabase cloud database.");
             
-            if (trackerSyncStatus) {
+            if (typeof trackerSyncStatus !== "undefined" && trackerSyncStatus) {
                 trackerSyncStatus.innerHTML = `
                     <span class="status-indicator synced" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
                         <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.5s infinite;"></span> Cloud Synced (Supabase)
@@ -1550,7 +2505,7 @@ function initTrackerEventListeners() {
 
         if (trackerSyncMode === "local") {
             console.log("[info] Transaction Tracker running in Local Sandbox Mode.");
-            if (trackerSyncStatus) {
+            if (typeof trackerSyncStatus !== "undefined" && trackerSyncStatus) {
                 trackerSyncStatus.innerHTML = `
                     <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
                         <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
@@ -1578,16 +2533,28 @@ function initTrackerEventListeners() {
 
         await loadDividendRegistry();
         populateDividendFormDropdown();
+        renderDividendRegistry();
         await loadTrackerData();
     }
 
     function populateTrackerTickerDropdown() {
         if (!tradeTickerSelect) return;
-        tradeTickerSelect.innerHTML = "<option value='' disabled selected>Select ETF...</option>";
+        tradeTickerSelect.innerHTML = "<option value='' disabled selected>Select JSE Listed ETF...</option>";
+
+        // JSE Listed Equities & REITs optgroup
+        const eqOptGroup = document.createElement("optgroup");
+        eqOptGroup.label = "JSE Listed Equities & SA REITs";
+        [...JSE_EQUITIES_CATALOG].sort((a, b) => a.ticker.localeCompare(b.ticker)).forEach(sec => {
+            const opt = document.createElement("option");
+            opt.value = sec.ticker;
+            opt.textContent = `${sec.ticker} - ${sec.name} (${sec.assetClass})`;
+            eqOptGroup.appendChild(opt);
+        });
+        // ETFs only (do not append eqOptGroup)
         
         // Group ETFs by issuer
         const grouped = {};
-        etfs.forEach(etf => {
+        getEtfCatalogSafe().forEach(etf => {
             const issuer = etf.issuer || "Other";
             if (!grouped[issuer]) {
                 grouped[issuer] = [];
@@ -1600,7 +2567,7 @@ function initTrackerEventListeners() {
         
         sortedIssuers.forEach(issuer => {
             const optGroup = document.createElement("optgroup");
-            optGroup.label = issuer === "10X" ? "10X / CoreShares" : issuer;
+            optGroup.label = issuer === "10X" ? "10X / CoreShares (ETF)" : `${issuer} (ETF)`;
             
             // Sort ETFs within the group by ticker
             const groupEtfs = grouped[issuer].sort((a, b) => a.ticker.localeCompare(b.ticker));
@@ -2034,11 +3001,12 @@ function initTrackerEventListeners() {
                         }
                     }
                 } else {
-                    const etf = etfs.find(e => e.ticker === ticker);
+                    const etf = getEtfCatalogSafe().find(e => e.ticker === ticker);
                     if (etf && etf.history && etf.history.length > 0) {
                         closePrice = etf.history[etf.history.length - 1];
                     } else {
-                        closePrice = 100.0;
+                        const secMeta = classifySecurity(ticker, div);
+                        closePrice = secMeta.price || 100.0;
                     }
                 }
 
@@ -2084,10 +3052,14 @@ function initTrackerEventListeners() {
             totalCurrentSharesHeld += h.qty;
             totalBookValue += h.totalCost;
 
-            const etf = etfs.find(e => e.ticker === ticker);
+            const etf = getEtfCatalogSafe().find(e => e.ticker === ticker);
             let currentPrice = 0;
             if (etf && etf.history && etf.history.length > 0) {
                 currentPrice = etf.history[etf.history.length - 1];
+            } else if (etf && etf.price) {
+                currentPrice = etf.price;
+            } else {
+                currentPrice = classifySecurity(ticker).price || h.avgPrice || 0;
             }
             totalMarketValue += h.qty * currentPrice;
         });
@@ -2142,9 +3114,9 @@ function initTrackerEventListeners() {
         let lifetimeBuys = 0;
         txs.forEach(t => {
             if (t.type === 'BUY') {
-                const cost = Number(t.shares || t.qty || 0) * Number(t.price || 0);
+                const cost = Number(t.quantity || t.shares || t.qty || 0) * Number(t.price_per_share || t.price || 0);
                 lifetimeBuys += cost;
-                const d = new Date(t.date);
+                const d = new Date(t.trade_date || t.date);
                 if (!isNaN(d.getTime()) && d.getFullYear() === currentYear) {
                     currentYearBuys += cost;
                 }
@@ -2263,12 +3235,14 @@ function initTrackerEventListeners() {
 
         tickers.forEach(ticker => {
             const h = holdings[ticker];
-            const etf = etfs.find(e => e.ticker === ticker);
-            if (!etf) return;
+            const etf = getEtfCatalogSafe().find(e => e.ticker === ticker);
+            const secMeta = classifySecurity(ticker);
 
-            let currentPrice = 0;
-            if (etf.history && etf.history.length > 0) {
+            let currentPrice = secMeta.price || h.avgPrice || 0;
+            if (etf && etf.history && etf.history.length > 0) {
                 currentPrice = etf.history[etf.history.length - 1];
+            } else if (etf && etf.price) {
+                currentPrice = etf.price;
             }
 
             const bookValue = h.totalCost;
@@ -2282,8 +3256,11 @@ function initTrackerEventListeners() {
             const row = document.createElement("tr");
             row.style.borderBottom = "1px solid rgba(255, 255, 255, 0.03)";
             row.innerHTML = `
-                <td style="padding: 8px 10px; font-weight: 700; color: var(--accent);">${ticker}</td>
-                <td style="padding: 8px 10px; color: var(--text-secondary);">${etf.name}</td>
+                <td style="padding: 8px 10px; font-weight: 700; color: var(--accent);">
+                    ${ticker}
+                    <span style="font-size: 8.5px; font-weight: 800; margin-left: 4px; padding: 1px 5px; border-radius: 3px; background: ${secMeta.bg}; color: ${secMeta.color}; border: 1px solid ${secMeta.border};">${secMeta.badge}</span>
+                </td>
+                <td style="padding: 8px 10px; color: var(--text-secondary);">${etf ? etf.name : secMeta.name}</td>
                 <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${h.qty.toLocaleString(undefined, {maximumFractionDigits: 4})}</td>
                 <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(h.avgPrice)}</td>
                 <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(currentPrice)}</td>
@@ -2486,12 +3463,13 @@ function initTrackerEventListeners() {
         if (window.lucide) window.lucide.createIcons();
 
         try {
-            const etf = etfs.find(e => e.ticker === ticker);
-            if (!etf) throw new Error("ETF not found in catalog");
+            const etf = getEtfCatalogSafe().find(e => e.ticker === ticker);
+            const eqSec = !etf ? JSE_EQUITIES_CATALOG.find(c => c.ticker === ticker) : null;
+            if (!etf && !eqSec) throw new Error("Security not found in catalog");
 
             let price = null;
             
-            if (isDbAvailable()) {
+            if (etf && isDbAvailable()) {
                 const supabaseClient = getSupabaseClient();
                 const { data, error } = await supabaseClient
                     .from('etf_price_history')
@@ -2505,8 +3483,8 @@ function initTrackerEventListeners() {
                 }
             }
 
-            if (price === null && etf.history && etf.history.length > 0) {
-                const anchorDate = new Date(chartAnchorDate);
+            if (price === null && etf && etf.history && etf.history.length > 0) {
+                const anchorDate = new Date((typeof window !== "undefined" && window.chartAnchorDate) || new Date().toISOString().split('T')[0]);
                 const queryDate = new Date(dateStr);
                 
                 const diffTime = anchorDate - queryDate;
@@ -2518,6 +3496,8 @@ function initTrackerEventListeners() {
                 } else {
                     price = etf.history[etf.history.length - 1];
                 }
+            } else if (price === null && eqSec) {
+                price = eqSec.price;
             }
 
             if (price !== null) {
@@ -2582,7 +3562,7 @@ function exportTrackerPositionsCsv(holdingsData, portfolioName, totalPortfolioVa
     lines.push("");
 
     lines.push(`"PORTFOLIO HOLDINGS & POSITION VALUATION"`);
-    lines.push(`"Ticker","Fund Name","Units Held","Average Cost (ZAR)","Market Price (ZAR)","Market Value (ZAR)","Book Cost (ZAR)","Unrealized P&L (ZAR)","Return (%)","1-Day Change (%)","Weight (%)","Asset Class","Sector","Geography"`);
+    lines.push(`"Ticker","Fund Name","Trade Execution Date","Units Held","Average Cost (ZAR)","Market Price (ZAR)","Market Value (ZAR)","Book Cost (ZAR)","Unrealized P&L (ZAR)","Return (%)","1-Day Change (%)","Weight (%)","Asset Class","Sector","Geography"`);
 
     holdingsData.forEach(h => {
         const units = Number(h.units || 0).toFixed(4);
@@ -2598,7 +3578,7 @@ function exportTrackerPositionsCsv(holdingsData, portfolioName, totalPortfolioVa
         const sector = h.sector || "Broad Market";
         const geo = h.geography || "South Africa";
 
-        lines.push(`"${h.ticker}","${(h.name || h.ticker).replace(/"/g, '""')}","${units}","R ${avgPrice}","R ${curPrice}","R ${mktVal}","R ${cost}","R ${pnl}","${retPct}%","${dayPct}%","${weight}%","${assetClass}","${sector}","${geo}"`);
+        lines.push(`"${h.ticker}","${(h.name || h.ticker).replace(/"/g, '""')}","${h.lastTradeDate || 'Model Target'}","${units}","R ${avgPrice}","R ${curPrice}","R ${mktVal}","R ${cost}","R ${pnl}","${retPct}%","${dayPct}%","${weight}%","${assetClass}","${sector}","${geo}"`);
     });
 
     const csvContent = lines.join("\r\n");
@@ -2670,10 +3650,288 @@ let trackerChartInstance = null;
 let trackerSortCol = "value";
 let trackerSortAsc = false;
 let activeAllocationView = "etf"; // "etf" | "asset" | "sector" | "geo"
+let activeTrackerDividendScope = "all"; // "all" | "portfolio" | "Equity" | "REIT" | "ETF" | "upcoming"
+let trackerDividendSearch = "";
+
+function getSavedUserPortfoliosForTracker() {
+    const list = [];
+    const seenIds = new Set();
+    const seenNames = new Set();
+    const pushIfNew = (p) => {
+        if (!p || typeof p !== "object") return;
+        const id = String(p.portfolio_id || p.id || "");
+        const name = String(p.portfolio_name || p.name || "").trim();
+        if (!id && !name) return;
+        if (id && seenIds.has(id)) return;
+        if (name && seenNames.has(name.toLowerCase()) && id.startsWith("local_")) return;
+        if (id) seenIds.add(id);
+        if (name) seenNames.add(name.toLowerCase());
+        list.push(p);
+    };
+
+    if (state && Array.isArray(state.userPortfolios)) {
+        state.userPortfolios.forEach(pushIfNew);
+    }
+    if (state && Array.isArray(state.savedPortfolios)) {
+        state.savedPortfolios.forEach(pushIfNew);
+    }
+    try {
+        const rawGlobal = localStorage.getItem("jse_etf_user_portfolios");
+        if (rawGlobal) {
+            const parsed = JSON.parse(rawGlobal);
+            if (Array.isArray(parsed)) parsed.forEach(pushIfNew);
+        }
+        const uid = (typeof window !== "undefined" && window.currentUser && window.currentUser.id) ? window.currentUser.id : null;
+        if (uid) {
+            const rawUser = localStorage.getItem(`local_portfolios_${uid}`);
+            if (rawUser) {
+                const parsedU = JSON.parse(rawUser);
+                if (Array.isArray(parsedU)) parsedU.forEach(pushIfNew);
+            }
+        }
+    } catch (_) {}
+
+    return list;
+}
+
+function setTrackerActivePortfolio(portfolioId) {
+    if (!portfolioId) return;
+    activeTrackerPortfolioId = String(portfolioId);
+    if (typeof window !== "undefined") {
+        window._trackerManualSelection = true;
+    }
+    const container = document.getElementById("tracker-panel");
+    if (container) {
+        renderPortfolioTrackerView();
+    }
+}
+if (typeof window !== "undefined") {
+    window.setTrackerActivePortfolio = setTrackerActivePortfolio;
+}
+
+const TFSA_ANNUAL_CAP_ZAR = 46000;
+const TFSA_LIFETIME_CAP_ZAR = 500000;
+let activeTrackerTfsaFyFilter = "current";
+
+function isTfsaPortfolioObj(p) {
+    if (!p || typeof p !== "object") return false;
+    const pid = String(p.portfolio_id || p.id || "").toLowerCase();
+    const pName = String(p.portfolio_name || p.name || "");
+    return Boolean(
+        p.is_tfsa === true ||
+        String(p.account_type || "").toUpperCase() === "TFSA" ||
+        pid === "tfsa" ||
+        pid.startsWith("tfsa_") ||
+        pid.startsWith("tfsa-") ||
+        /\btfsa\b/i.test(pName) ||
+        /tax[\s-]*free/i.test(pName)
+    );
+}
+
+function isTfsaPortfolioId(portfolioId) {
+    const pid = String(portfolioId || "").trim();
+    if (!pid) return false;
+    const pidLower = pid.toLowerCase();
+    if (pidLower === "tfsa" || pidLower.startsWith("tfsa_") || pidLower.startsWith("tfsa-")) return true;
+    const saved = getSavedUserPortfoliosForTracker().find(p => String(p.portfolio_id || p.id) === pid);
+    return saved ? isTfsaPortfolioObj(saved) : false;
+}
+
+function getSaTaxYearInfo(dateInput) {
+    let d;
+    if (dateInput && typeof dateInput === "string" && /^\d{4}-\d{2}-\d{2}/.test(dateInput.trim())) {
+        const parts = dateInput.trim().split("T")[0].split("-").map(Number);
+        d = new Date(parts[0], parts[1] - 1, parts[2] || 1);
+    } else if (dateInput instanceof Date && !isNaN(dateInput.getTime())) {
+        d = dateInput;
+    } else {
+        d = new Date();
+    }
+    const year = d.getFullYear();
+    const month1 = d.getMonth() + 1; // 1 = Jan, 2 = Feb, 3 = Mar ...
+    const startYear = month1 >= 3 ? year : (year - 1);
+    const endYear = startYear + 1;
+    const isLeapEnd = (endYear % 4 === 0 && endYear % 100 !== 0) || (endYear % 400 === 0);
+    const endDay = isLeapEnd ? 29 : 28;
+    const startIso = `${startYear}-03-01`;
+    const endIso = `${endYear}-02-${String(endDay).padStart(2, "0")}`;
+    const fyKey = `${startYear}/${endYear}`;
+    return {
+        startYear,
+        endYear,
+        endDay,
+        startIso,
+        endIso,
+        fyKey,
+        shortLabel: `FY ${startYear}/${endYear} (1 Mar ${startYear} – ${endDay} Feb ${endYear})`,
+        fullLabel: `1 March ${startYear} – ${endDay} February ${endYear}`
+    };
+}
+
+function isEntryTfsa(entry) {
+    if (!entry) return false;
+    if (entry.is_tfsa === true || String(entry.account_type || "").toUpperCase() === "TFSA") return true;
+    if (entry.portfolio_id && isTfsaPortfolioId(entry.portfolio_id)) return true;
+    if (entry.portfolio_name && (/\btfsa\b/i.test(entry.portfolio_name) || /tax[\s-]*free/i.test(entry.portfolio_name))) return true;
+    return false;
+}
+
+function getTfsaFyPurchaseSummary(dateInput, excludeTxId = null) {
+    const fy = getSaTaxYearInfo(dateInput);
+    const allTxs = [...(window.trackerTransactions || trackerTransactions || [])];
+    const tfsaBuys = allTxs.filter(t =>
+        t &&
+        String(t.type || t.transaction_type || "").toUpperCase() === "BUY" &&
+        isEntryTfsa(t) &&
+        (!excludeTxId || String(t.transaction_id || t.id) !== String(excludeTxId))
+    );
+    let fyUsedZar = 0;
+    let lifetimeUsedZar = 0;
+    const fyTrades = [];
+    tfsaBuys.forEach(t => {
+        const qty = parseFloat(t.quantity || t.shares || t.qty || 0);
+        const price = parseFloat(t.price_per_share || t.price || 0);
+        const fees = parseFloat(t.brokerage_fees || t.fees || 0);
+        const cost = (qty * price) + fees;
+        lifetimeUsedZar += cost;
+        const tDate = String(t.trade_date || t.date || "").split("T")[0];
+        if (tDate >= fy.startIso && tDate <= fy.endIso) {
+            fyUsedZar += cost;
+            fyTrades.push({ ...t, cost, tDate });
+        }
+    });
+    return {
+        fy,
+        fyUsedZar,
+        fyRemainingZar: Math.max(0, TFSA_ANNUAL_CAP_ZAR - fyUsedZar),
+        fyPct: Math.min(100, (fyUsedZar / TFSA_ANNUAL_CAP_ZAR) * 100),
+        lifetimeUsedZar,
+        lifetimeRemainingZar: Math.max(0, TFSA_LIFETIME_CAP_ZAR - lifetimeUsedZar),
+        lifetimePct: Math.min(100, (lifetimeUsedZar / TFSA_LIFETIME_CAP_ZAR) * 100),
+        fyTrades,
+        allTfsaBuys: tfsaBuys
+    };
+}
+
+function validateTfsaPurchaseAllowance(portfolioId, tradeDateStr, purchaseAmountZar) {
+    if (!isTfsaPortfolioId(portfolioId)) {
+        return { allowed: true, isTfsa: false };
+    }
+    const summary = getTfsaFyPurchaseSummary(tradeDateStr);
+    const projectedFy = summary.fyUsedZar + purchaseAmountZar;
+    if (projectedFy > TFSA_ANNUAL_CAP_ZAR + 0.01) {
+        const excess = projectedFy - TFSA_ANNUAL_CAP_ZAR;
+        return {
+            allowed: false,
+            isTfsa: true,
+            summary,
+            excessZar: excess,
+            message: `⚠️ TFSA Annual Limit Exceeded (Max R 46,000 per Financial Year)\n\n` +
+                `• Financial Year: ${summary.fy.fullLabel}\n` +
+                `• Annual TFSA Cap: R 46,000.00\n` +
+                `• Already Purchased in ${summary.fy.fyKey}: ${formatZar(summary.fyUsedZar)}\n` +
+                `• Remaining Tax-Free Allowance: ${formatZar(summary.fyRemainingZar)}\n` +
+                `• Attempted Purchase: ${formatZar(purchaseAmountZar)} (Exceeds cap by ${formatZar(excess)})\n\n` +
+                `SARS rules prohibit contributing/purchasing more than R 46,000 between 1 March ${summary.fy.startYear} and ${summary.fy.endDay} February ${summary.fy.endYear} (excess attracts a 40% SARS penalty). Please reduce the purchase amount to ${formatZar(summary.fyRemainingZar)} or less, or log the excess into a Standard Portfolio.`
+        };
+    }
+    const projectedLife = summary.lifetimeUsedZar + purchaseAmountZar;
+    if (projectedLife > TFSA_LIFETIME_CAP_ZAR + 0.01) {
+        const excessLife = projectedLife - TFSA_LIFETIME_CAP_ZAR;
+        return {
+            allowed: false,
+            isTfsa: true,
+            summary,
+            excessZar: excessLife,
+            message: `⚠️ TFSA Lifetime Limit Exceeded (Max R 500,000 Lifetime)\n\n` +
+                `• Lifetime TFSA Cap: R 500,000.00\n` +
+                `• Already Contributed: ${formatZar(summary.lifetimeUsedZar)}\n` +
+                `• Remaining Lifetime Allowance: ${formatZar(summary.lifetimeRemainingZar)}\n` +
+                `• Attempted Purchase: ${formatZar(purchaseAmountZar)}`
+        };
+    }
+    return { allowed: true, isTfsa: true, summary };
+}
+
+function buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, selectedPid) {
+    const selStr = String(selectedPid || "");
+    const tfsaSaved = (savedUserPortfolios || []).filter(p => isTfsaPortfolioObj(p));
+    const stdSaved = (savedUserPortfolios || []).filter(p => !isTfsaPortfolioObj(p));
+    const hasCustomTfsaId = tfsaSaved.some(p => String(p.portfolio_id || p.id).toLowerCase() === "tfsa");
+
+    const tfsaOptions = [];
+    if (!hasCustomTfsaId) {
+        tfsaOptions.push(`<option value="tfsa" style="background: var(--bg-card); color: #34d399; font-weight: 700;" ${selStr === "tfsa" ? "selected" : ""}>🛡️ My TFSA Portfolio (Tax-Free Account · R46k Cap)</option>`);
+    }
+    tfsaSaved.forEach(p => {
+        const pid = String(p.portfolio_id || p.id);
+        const pName = p.portfolio_name || p.name || "TFSA Portfolio";
+        const count = Object.keys(p.allocations || {}).length;
+        const isSel = selStr === pid;
+        tfsaOptions.push(`<option value="${pid}" style="background: var(--bg-card); color: #34d399; font-weight: 700;" ${isSel ? "selected" : ""}>🛡️ ${pName} [TFSA · R46k Cap]${count > 0 ? ` (${count} ETF${count === 1 ? "" : "s"})` : ""}</option>`);
+    });
+
+    const stdOptions = stdSaved.map(p => {
+        const pid = String(p.portfolio_id || p.id);
+        const pName = p.portfolio_name || p.name || "Saved Portfolio";
+        const count = Object.keys(p.allocations || {}).length;
+        const isSel = selStr === pid;
+        return `<option value="${pid}" style="background: var(--bg-card); color: var(--text-primary);" ${isSel ? "selected" : ""}>💼 ${pName} (Standard · ${count} ETF${count === 1 ? "" : "s"})</option>`;
+    });
+
+    return `
+        <optgroup label="🛡️ TFSA — Tax-Free Savings Portfolios (1 Mar – 28 Feb | Max R46,000)" style="background: var(--bg-card); color: #34d399;">
+            ${tfsaOptions.join("")}
+        </optgroup>
+        ${stdOptions.length > 0 ? `
+        <optgroup label="💼 My Saved Portfolios (Standard / Discretionary)" style="background: var(--bg-card); color: var(--accent);">
+            ${stdOptions.join("")}
+        </optgroup>
+        ` : ""}
+    `;
+}
+
+function resolveTrackerPortfolioDisplayName(portfolioId) {
+    const pid = String(portfolioId || "ledger");
+    if (pid === "all") return "All Portfolios (Combined Sum)";
+    if (pid === "ledger") return "My Active Ledger";
+    if (pid.toLowerCase() === "tfsa") return "My TFSA Portfolio (Tax-Free)";
+    if (pid === "custom") return "Custom Builder Portfolio";
+    if (pid === "aggressive") return "Aggressive Portfolio";
+    if (pid === "growth") return "Growth Portfolio";
+    if (pid === "stable") return "Stable Portfolio";
+    if (pid === "income") return "Income Portfolio";
+    if (pid === "ai") return "AI Architect Portfolio";
+    const saved = getSavedUserPortfoliosForTracker().find(p => String(p.portfolio_id || p.id) === pid);
+    if (saved) {
+        const baseName = saved.portfolio_name || saved.name || "Saved Portfolio";
+        return isTfsaPortfolioObj(saved) && !/\btfsa\b/i.test(baseName) ? `${baseName} (TFSA)` : baseName;
+    }
+    return pid;
+}
+
+function doesEntryBelongToTrackerPortfolio(entry, portfolioId) {
+    if (!entry) return false;
+    const targetPid = String(portfolioId || "ledger");
+    if (targetPid === "all") return true;
+    if (targetPid.toLowerCase() === "tfsa") {
+        return isEntryTfsa(entry);
+    }
+    const entryPid = entry.portfolio_id ? String(entry.portfolio_id) : "ledger";
+    return entryPid === targetPid;
+}
 
 function renderPortfolioTrackerView() {
     const container = document.getElementById("tracker-panel");
     if (!container) return;
+
+    // Ensure dividendRegistry is populated with all JSE Equities, SA REITs & ETFs
+    if (!Array.isArray(window.dividendRegistry) || window.dividendRegistry.length === 0) {
+        loadDividendRegistryLocal();
+    } else {
+        dividendRegistry = mergeDividendEntries(window.dividendRegistry, DEFAULT_DIVIDENDS);
+        window.dividendRegistry = dividendRegistry;
+    }
 
     // Ensure the top cumulative returns chart card is hidden when viewing Portfolio Tracker
     const chartAside = document.querySelector(".dashboard-chart-aside");
@@ -2683,7 +3941,16 @@ function renderPortfolioTrackerView() {
     if (typeof window !== "undefined" && window.location.search) {
         const urlParams = new URLSearchParams(window.location.search);
         const qPort = urlParams.get("portfolio") || urlParams.get("strategy");
-        if (qPort && ["ledger", "aggressive", "growth", "stable", "income", "ai", "custom"].includes(qPort.toLowerCase())) {
+        const savedForUrl = getSavedUserPortfoliosForTracker();
+        if (!window._trackerUrlParamsProcessed && qPort) {
+            window._trackerUrlParamsProcessed = true;
+            const matchedSavedUrl = savedForUrl.find(p => String(p.portfolio_id || p.id) === qPort || String(p.portfolio_name || p.name || "").toLowerCase() === qPort.toLowerCase());
+            if (matchedSavedUrl) {
+                activeTrackerPortfolioId = String(matchedSavedUrl.portfolio_id || matchedSavedUrl.id);
+            } else if (["ledger", "aggressive", "growth", "stable", "income", "ai", "custom"].includes(qPort.toLowerCase())) {
+                activeTrackerPortfolioId = qPort.toLowerCase();
+            }
+        } else if (false) {
             activeTrackerPortfolioId = qPort.toLowerCase();
         }
         const qTickers = urlParams.get("tickers");
@@ -2704,6 +3971,7 @@ function renderPortfolioTrackerView() {
 
     // 1. Gather active portfolio data & holdings
     const etfUniverse = window.etfs || [];
+    const savedUserPortfolios = getSavedUserPortfoliosForTracker();
     let portfolioName = "My Investment Ledger";
     let holdingsData = [];
     let totalPortfolioVal = 0;
@@ -2712,16 +3980,16 @@ function renderPortfolioTrackerView() {
     let totalDividendsReceived = 0;
 
     // Check if user is using ledger or predefined/custom portfolio
-    if (activeTrackerPortfolioId === "ledger") {
-        portfolioName = "Live Transaction Ledger";
+    if (activeTrackerPortfolioId === "ledger" || activeTrackerPortfolioId === "all" || String(activeTrackerPortfolioId).toLowerCase() === "tfsa") {
+        portfolioName = activeTrackerPortfolioId === "all" ? "All Portfolios (Combined Sum)" : (String(activeTrackerPortfolioId).toLowerCase() === "tfsa" ? "My TFSA Portfolio (Tax-Free Account)" : "Live Transaction Ledger");
         // Calculate holdings and cash strictly from actual logged transactions & cash entries
-        const txs = [...(window.trackerTransactions || trackerTransactions || [])].sort((a, b) => new Date(a.trade_date) - new Date(b.trade_date));
-        const cashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])].sort((a, b) => new Date(a.entry_date) - new Date(b.entry_date));
+        const txs = [...(window.trackerTransactions || trackerTransactions || [])].filter(t => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId)).sort((a, b) => new Date(a.trade_date) - new Date(b.trade_date));
+        const cashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])].filter(c => doesEntryBelongToTrackerPortfolio(c, activeTrackerPortfolioId)).sort((a, b) => new Date(a.entry_date) - new Date(b.entry_date));
 
         let initialCash = 0;
         cashLogs.forEach(c => {
             const val = parseFloat(c.amount) || 0;
-            if (c.type === 'DEPOSIT') initialCash += val;
+            if (c.type === 'DEPOSIT' || c.type === 'DIVIDEND') initialCash += val;
             else if (c.type === 'WITHDRAW') initialCash -= val;
         });
 
@@ -2742,6 +4010,10 @@ function renderPortfolioTrackerView() {
             const h = rawHoldings[ticker];
             if (type === 'BUY') {
                 cashSpentOnBuys += (qty * price) + fees;
+                if (!h.portfolios) h.portfolios = new Set();
+                h.portfolios.add(t.portfolio_name || resolveTrackerPortfolioDisplayName(t.portfolio_id || "ledger"));
+                if (!h.tradeDates) h.tradeDates = [];
+                if (t.trade_date) h.tradeDates.push(t.trade_date);
                 h.qty += qty;
                 h.totalCost += (qty * price) + fees;
                 h.avgPrice = h.qty > 0 ? (h.totalCost / h.qty) : 0;
@@ -2759,15 +4031,42 @@ function renderPortfolioTrackerView() {
         });
 
         availableCash = initialCash - cashSpentOnBuys + cashEarnedFromSells;
+        if (activeTrackerPortfolioId === "all" && savedUserPortfolios.length > 0) {
+            savedUserPortfolios.forEach(sp => {
+                const spId = String(sp.portfolio_id || sp.id);
+                const spName = sp.portfolio_name || sp.name || "Saved Portfolio";
+                const hasTradesForSp = txs.some(t => doesEntryBelongToTrackerPortfolio(t, spId));
+                if (!hasTradesForSp && !isTfsaPortfolioObj(sp) && sp.allocations && Object.keys(sp.allocations).length > 0) {
+                    const spBase = 1000000;
+                    Object.entries(sp.allocations).forEach(([tk, rawW]) => {
+                        const w = (parseFloat(rawW) || 0) / 100;
+                        if (w <= 0) return;
+                        const secMeta = classifySecurity(tk);
+                        const etf = etfUniverse.find(e => e.ticker === tk) || { ticker: tk, price: secMeta.price || 100, r1y: 14 };
+                        const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : (secMeta.price || 100));
+                        const gainMult = 1.0 + (etf.r1y ? etf.r1y / 100 : 0.14);
+                        const bCost = spBase * w;
+                        const uQty = bCost / (curPrice / gainMult);
+                        if (!rawHoldings[tk]) rawHoldings[tk] = { qty: 0, totalCost: 0, avgPrice: 0, portfolios: new Set() };
+                        if (!rawHoldings[tk].portfolios) rawHoldings[tk].portfolios = new Set();
+                        rawHoldings[tk].qty += uQty;
+                        rawHoldings[tk].totalCost += bCost;
+                        rawHoldings[tk].avgPrice = rawHoldings[tk].qty > 0 ? (rawHoldings[tk].totalCost / rawHoldings[tk].qty) : 0;
+                        rawHoldings[tk].portfolios.add(spName);
+                    });
+                }
+            });
+        }
         currentCashBalance = availableCash;
         window.currentCashBalance = availableCash;
 
-        // Compute current market prices & P&L from real registry/database ETF prices
+        // Compute current market prices & P&L across both JSE ETFs and JSE Equities / SA REITs
         Object.keys(rawHoldings).forEach(ticker => {
             const h = rawHoldings[ticker];
             if (h.qty <= 0.0001) return;
-            const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: ticker, price: h.avgPrice, r1y: 0, r1d: 0, assetClass: "Equity", sector: "Broad Market", geography: "South Africa" };
-            const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : h.avgPrice);
+            const secMeta = classifySecurity(ticker);
+            const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: secMeta.name, price: secMeta.price || h.avgPrice, r1y: 0, r1d: 0, assetClass: secMeta.assetClass, sector: secMeta.sector, geography: secMeta.geography };
+            const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : (secMeta.price || h.avgPrice));
             const mktVal = h.qty * curPrice;
             const bookCost = h.totalCost;
             const pnl = mktVal - bookCost;
@@ -2779,7 +4078,11 @@ function renderPortfolioTrackerView() {
 
             holdingsData.push({
                 ticker,
-                name: etf.name || ticker,
+                name: etf.name || secMeta.name || ticker,
+                securityBadge: secMeta.badge,
+                securityColor: secMeta.color,
+                securityBg: secMeta.bg,
+                securityBorder: secMeta.border,
                 units: h.qty,
                 avgPrice: h.avgPrice,
                 curPrice,
@@ -2788,16 +4091,26 @@ function renderPortfolioTrackerView() {
                 pnl,
                 returnPct,
                 dayChangePct,
-                assetClass: etf.assetClass || (ticker === "GLD" ? "Commodity" : ticker.includes("TRA") || ticker.includes("GOV") ? "Fixed Income" : "Equity"),
-                sector: etf.sector || etf.category || "Broad Market",
-                geography: etf.geography || (ticker.includes("500") || ticker.includes("WDM") ? "Global / US" : ticker === "GLD" ? "Global" : "South Africa")
+                portfolioLabels: (h.portfolios && h.portfolios.size > 0) ? Array.from(h.portfolios) : [portfolioName],
+                lastTradeDate: (h.tradeDates && h.tradeDates.length > 0) ? h.tradeDates[h.tradeDates.length - 1] : "Model Target",
+                firstTradeDate: (h.tradeDates && h.tradeDates.length > 0) ? h.tradeDates[0] : "Model Target",
+                tradeCount: (h.tradeDates && h.tradeDates.length > 0) ? h.tradeDates.length : 0,
+                assetClass: etf.assetClass || secMeta.assetClass || "Equity",
+                sector: etf.sector || etf.category || secMeta.sector || "Broad Market",
+                geography: etf.geography || secMeta.geography || "South Africa"
             });
         });
     } else {
         // Modeled Portfolio (Aggressive, Growth, Stable, Income, AI Architect, Custom)
         let alloc = {};
         const presets = window.BL_PORTFOLIO_PRESETS || {};
-        if (activeTrackerPortfolioId === "custom") {
+        const matchedUserPortfolio = savedUserPortfolios.find(p => String(p.portfolio_id || p.id) === String(activeTrackerPortfolioId));
+        if (matchedUserPortfolio) {
+            portfolioName = matchedUserPortfolio.portfolio_name || matchedUserPortfolio.name || "Saved Portfolio";
+            alloc = (matchedUserPortfolio.allocations && Object.keys(matchedUserPortfolio.allocations).length > 0)
+                ? matchedUserPortfolio.allocations
+                : {};
+        } else if (activeTrackerPortfolioId === "custom") {
             portfolioName = "Custom Builder Portfolio";
             alloc = state.customAllocations && Object.keys(state.customAllocations).length > 0
                 ? state.customAllocations
@@ -2808,18 +4121,20 @@ function renderPortfolioTrackerView() {
             alloc = p.allocations || { "STX40": 35, "SYG500": 30, "STXIND": 15, "STXRES": 10, "GLD": 10 };
         }
 
-        const simBase = 1000000; // R1,000,000 baseline
+        const hasAllocations = Object.values(alloc).some(w => (parseFloat(w) || 0) > 0);
+        const isTargetTfsa = isTfsaPortfolioObj(matchedUserPortfolio) || isTfsaPortfolioId(activeTrackerPortfolioId);
+        const simBase = (hasAllocations && !isTargetTfsa) ? 1000000 : 0; // R1,000,000 baseline for non-TFSA model portfolios
         totalBookCost = simBase;
         
         // Calculate user's actual cash balance across all portfolios
         let calculatedCash = 0;
-        const cashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])];
+        const cashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])].filter(c => doesEntryBelongToTrackerPortfolio(c, activeTrackerPortfolioId));
         cashLogs.forEach(c => {
             const val = parseFloat(c.amount) || 0;
-            if (c.type === 'DEPOSIT') calculatedCash += val;
+            if (c.type === 'DEPOSIT' || c.type === 'DIVIDEND') calculatedCash += val;
             else if (c.type === 'WITHDRAW') calculatedCash -= val;
         });
-        const txs = [...(window.trackerTransactions || trackerTransactions || [])];
+        const txs = [...(window.trackerTransactions || trackerTransactions || [])].filter(t => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId)).sort((a, b) => new Date(a.trade_date) - new Date(b.trade_date));
         txs.forEach(t => {
             const qty = parseFloat(t.quantity) || 0;
             const price = parseFloat(t.price_per_share) || 0;
@@ -2832,11 +4147,82 @@ function renderPortfolioTrackerView() {
         window.currentCashBalance = availableCash;
 
 
-        Object.entries(alloc).forEach(([ticker, rawW]) => {
+        if (txs.length > 0) {
+            totalBookCost = 0;
+            totalPortfolioVal = 0;
+            const rawHoldings = {};
+            txs.forEach(t => {
+                const ticker = t.ticker;
+                const type = t.type;
+                const qty = parseFloat(t.quantity) || 0;
+                const price = parseFloat(t.price_per_share) || 0;
+                const fees = parseFloat(t.brokerage_fees || 0);
+                if (!rawHoldings[ticker]) {
+                    rawHoldings[ticker] = { qty: 0, totalCost: 0, avgPrice: 0 };
+                }
+                const h = rawHoldings[ticker];
+                if (type === "BUY") {
+                    h.qty += qty;
+                    if (!h.tradeDates) h.tradeDates = [];
+                    if (t.trade_date) h.tradeDates.push(t.trade_date);
+                    h.totalCost += (qty * price) + fees;
+                    h.avgPrice = h.qty > 0 ? (h.totalCost / h.qty) : 0;
+                } else if (type === "SELL") {
+                    h.qty -= qty;
+                    if (h.qty < 0.0001) {
+                        h.qty = 0;
+                        h.totalCost = 0;
+                        h.avgPrice = 0;
+                    } else {
+                        h.totalCost = h.qty * h.avgPrice;
+                    }
+                }
+            });
+            Object.keys(rawHoldings).forEach(ticker => {
+                const h = rawHoldings[ticker];
+                if (h.qty <= 0.0001) return;
+                const secMeta = classifySecurity(ticker);
+                const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: secMeta.name, price: secMeta.price || h.avgPrice, r1y: 0, r1d: 0, assetClass: secMeta.assetClass, sector: secMeta.sector, geography: secMeta.geography };
+                const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : (secMeta.price || h.avgPrice));
+                const mktVal = h.qty * curPrice;
+                const bookCost = h.totalCost;
+                const pnl = mktVal - bookCost;
+                const returnPct = bookCost > 0 ? (pnl / bookCost) * 100 : 0;
+                const dayChangePct = etf.r1d || (etf.r1y ? etf.r1y / 252 : 0.25);
+
+                totalPortfolioVal += mktVal;
+                totalBookCost += bookCost;
+
+                holdingsData.push({
+                    ticker,
+                    name: etf.name || secMeta.name || ticker,
+                    securityBadge: secMeta.badge,
+                    securityColor: secMeta.color,
+                    securityBg: secMeta.bg,
+                    securityBorder: secMeta.border,
+                    units: h.qty,
+                    avgPrice: h.avgPrice,
+                    curPrice,
+                    marketValue: mktVal,
+                    bookCost,
+                    pnl,
+                    returnPct,
+                    dayChangePct,
+                portfolioLabels: (h.portfolios && h.portfolios.size > 0) ? Array.from(h.portfolios) : [portfolioName],
+                lastTradeDate: (h.tradeDates && h.tradeDates.length > 0) ? h.tradeDates[h.tradeDates.length - 1] : "Model Target",
+                firstTradeDate: (h.tradeDates && h.tradeDates.length > 0) ? h.tradeDates[0] : "Model Target",
+                tradeCount: (h.tradeDates && h.tradeDates.length > 0) ? h.tradeDates.length : 0,
+                    assetClass: etf.assetClass || secMeta.assetClass || "Equity",
+                    sector: etf.sector || etf.category || secMeta.sector || "Broad Market",
+                    geography: etf.geography || secMeta.geography || "South Africa"
+                });
+            });
+        } else Object.entries(alloc).forEach(([ticker, rawW]) => {
             const w = (parseFloat(rawW) || 0) / 100;
             if (w <= 0) return;
-            const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: ticker, price: 100 };
-            const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 100);
+            const secMeta = classifySecurity(ticker);
+            const etf = etfUniverse.find(e => e.ticker === ticker) || { ticker, name: secMeta.name, price: secMeta.price || 100 };
+            const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : (secMeta.price || 100));
             const bookCost = simBase * w;
             const gainMult = 1.0 + (etf.r1y ? etf.r1y / 100 : 0.14);
             const mktVal = bookCost * gainMult;
@@ -2847,7 +4233,11 @@ function renderPortfolioTrackerView() {
 
             holdingsData.push({
                 ticker,
-                name: etf.name || ticker,
+                name: etf.name || secMeta.name || ticker,
+                securityBadge: secMeta.badge,
+                securityColor: secMeta.color,
+                securityBg: secMeta.bg,
+                securityBorder: secMeta.border,
                 units,
                 avgPrice: curPrice / gainMult,
                 curPrice,
@@ -2856,8 +4246,11 @@ function renderPortfolioTrackerView() {
                 pnl,
                 returnPct,
                 dayChangePct: (Math.random() * 1.4 - 0.4),
-                assetClass: ticker === "GLD" ? "Commodities" : ticker.includes("PROP") ? "Real Estate" : ticker.includes("GOV") || ticker.includes("BND") || ticker.includes("TRA") ? "Bonds & Cash" : "Equities",
-                sector: ticker === "SYG4IR" ? "Technology" : ticker === "STXIND" ? "Industrials" : ticker === "STXRES" ? "Resources" : ticker === "STXDIV" ? "Dividend Yield" : "Broad Market",
+                lastTradeDate: (matchedUserPortfolio && matchedUserPortfolio.created_at) ? String(matchedUserPortfolio.created_at).split("T")[0] : "Model Target",
+                firstTradeDate: (matchedUserPortfolio && matchedUserPortfolio.created_at) ? String(matchedUserPortfolio.created_at).split("T")[0] : "Model Target",
+                tradeCount: 0,
+                assetClass: ticker === "GLD" ? "Commodities" : (secMeta.kind === "REIT" || ticker.includes("PROP")) ? "Real Estate" : ticker.includes("GOV") || ticker.includes("BND") || ticker.includes("TRA") ? "Bonds & Cash" : secMeta.assetClass || "Equities",
+                sector: ticker === "SYG4IR" ? "Technology" : ticker === "STXIND" ? "Industrials" : ticker === "STXRES" ? "Resources" : ticker === "STXDIV" ? "Dividend Yield" : secMeta.sector || "Broad Market",
                 geography: ticker.includes("500") || ticker.includes("WDM") ? "Global / US" : ticker === "GLD" ? "Global" : "South Africa"
             });
         });
@@ -2927,7 +4320,7 @@ function renderPortfolioTrackerView() {
     const todayIso = new Date().toISOString().split("T")[0];
     const registeredDivs = window.dividendRegistry || DEFAULT_DIVIDENDS || [];
 
-    if (activeTrackerPortfolioId === "ledger") {
+    if (activeTrackerPortfolioId === "ledger" || activeTrackerPortfolioId === "all" || String(activeTrackerPortfolioId).toLowerCase() === "tfsa") {
         // 1. Calculate from real user trades for dividend distributions whose payment date has arrived
         registeredDivs.forEach(div => {
             const payDate = div.payment_date;
@@ -2950,7 +4343,7 @@ function renderPortfolioTrackerView() {
 
         // 2. Add any direct cash dividend entries recorded in the cash ledger
         (window.trackerCashLedger || []).forEach(c => {
-            if (c.type === "DIVIDEND" && (!c.entry_date || c.entry_date <= todayIso)) {
+            if (c.type === "DIVIDEND" && doesEntryBelongToTrackerPortfolio(c, "ledger") && (!c.entry_date || c.entry_date <= todayIso)) {
                 totalDividendsReceived += parseFloat(c.amount || 0);
             }
         });
@@ -2975,9 +4368,495 @@ function renderPortfolioTrackerView() {
         return trackerSortAsc ? (vA - vB) : (vB - vA);
     });
 
+    // ─── PORTFOLIO STATEMENT ENGINE: INITIAL COST, WHAT TRANSPIRED & HOLDING PERIOD GROWTH ───
+    const formatHoldingDuration = (days) => {
+        const d = Math.max(1, Math.round(Number(days) || 1));
+        if (d < 30) return `${d} day${d === 1 ? "" : "s"}`;
+        if (d < 365) return `${d}d (${(d / 30.4375).toFixed(1)} mos)`;
+        return `${(d / 365.25).toFixed(1)} yrs (${d}d)`;
+    };
+    const modelInceptionDateObj = new Date(todayIso);
+    modelInceptionDateObj.setFullYear(modelInceptionDateObj.getFullYear() - 1);
+    const defaultModelInceptionIso = modelInceptionDateObj.toISOString().split("T")[0];
+
+    const statementTxs = [...(window.trackerTransactions || trackerTransactions || [])]
+        .filter(t => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId))
+        .sort((a, b) => String(a.trade_date || "").localeCompare(String(b.trade_date || "")));
+    const statementCashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])]
+        .filter(c => doesEntryBelongToTrackerPortfolio(c, activeTrackerPortfolioId))
+        .sort((a, b) => String(a.entry_date || "").localeCompare(String(b.entry_date || "")));
+
+    holdingsData.forEach(h => {
+        const hTxs = statementTxs.filter(tx => String(tx.ticker || "").toUpperCase() === String(h.ticker || "").toUpperCase());
+        let firstBuyDate = (h.firstTradeDate && h.firstTradeDate !== "Model Target") ? h.firstTradeDate : defaultModelInceptionIso;
+        let latestActivityDate = (h.lastTradeDate && h.lastTradeDate !== "Model Target") ? h.lastTradeDate : todayIso;
+        let initialUnits = 0;
+        let initialCostZar = 0;
+        let initialBuyCount = 0;
+        let topUpUnits = 0;
+        let topUpCostZar = 0;
+        let topUpCount = 0;
+        let soldUnits = 0;
+        let sellProceedsZar = 0;
+        let sellCount = 0;
+        let realisedGainZar = 0;
+        let totalFeesPaidZar = 0;
+        let holdingDivsZar = 0;
+        const txEvents = [];
+
+        if (hTxs.length > 0) {
+            const firstBuyTx = hTxs.find(tx => tx.type === "BUY") || hTxs[0];
+            firstBuyDate = firstBuyTx.trade_date || defaultModelInceptionIso;
+            latestActivityDate = hTxs[hTxs.length - 1].trade_date || firstBuyDate;
+            let runQty = 0;
+            let runCost = 0;
+            let runAvg = 0;
+
+            hTxs.forEach(tx => {
+                const q = parseFloat(tx.quantity) || 0;
+                const p = parseFloat(tx.price_per_share) || 0;
+                const f = parseFloat(tx.brokerage_fees) || 0;
+                const pLabel = tx.portfolio_name || resolveTrackerPortfolioDisplayName(tx.portfolio_id || "ledger");
+                totalFeesPaidZar += f;
+                if (tx.type === "BUY") {
+                    const cost = (q * p) + f;
+                    if (tx.trade_date === firstBuyDate && initialBuyCount === 0) {
+                        initialUnits += q;
+                        initialCostZar += cost;
+                        initialBuyCount++;
+                        txEvents.push({
+                            date: tx.trade_date,
+                            action: "INITIAL BUY",
+                            badgeColor: "#00f2fe",
+                            badgeBg: "rgba(0,242,254,0.14)",
+                            ticker: h.ticker,
+                            qty: q,
+                            price: p,
+                            fees: f,
+                            amountZar: cost,
+                            portfolio: pLabel,
+                            note: `Opening purchase (${q.toLocaleString(undefined, {maximumFractionDigits:2})} sh @ ${formatZar(p)})`
+                        });
+                    } else if (tx.trade_date === firstBuyDate) {
+                        initialUnits += q;
+                        initialCostZar += cost;
+                        initialBuyCount++;
+                        txEvents.push({
+                            date: tx.trade_date,
+                            action: "INITIAL BUY",
+                            badgeColor: "#00f2fe",
+                            badgeBg: "rgba(0,242,254,0.14)",
+                            ticker: h.ticker,
+                            qty: q,
+                            price: p,
+                            fees: f,
+                            amountZar: cost,
+                            portfolio: pLabel,
+                            note: `Initial day tranche (${q.toLocaleString(undefined, {maximumFractionDigits:2})} sh @ ${formatZar(p)})`
+                        });
+                    } else {
+                        topUpUnits += q;
+                        topUpCostZar += cost;
+                        topUpCount++;
+                        txEvents.push({
+                            date: tx.trade_date,
+                            action: "TOP-UP BUY",
+                            badgeColor: "#34d399",
+                            badgeBg: "rgba(16,185,129,0.14)",
+                            ticker: h.ticker,
+                            qty: q,
+                            price: p,
+                            fees: f,
+                            amountZar: cost,
+                            portfolio: pLabel,
+                            note: `Added +${q.toLocaleString(undefined, {maximumFractionDigits:2})} sh @ ${formatZar(p)}`
+                        });
+                    }
+                    runQty += q;
+                    runCost += cost;
+                    runAvg = runQty > 0 ? (runCost / runQty) : 0;
+                } else if (tx.type === "SELL") {
+                    const proceeds = (q * p) - f;
+                    const costOfSold = q * runAvg;
+                    const rGain = proceeds - costOfSold;
+                    soldUnits += q;
+                    sellProceedsZar += proceeds;
+                    sellCount++;
+                    realisedGainZar += rGain;
+                    runQty = Math.max(0, runQty - q);
+                    runCost = runQty * runAvg;
+                    txEvents.push({
+                        date: tx.trade_date,
+                        action: "PARTIAL SELL",
+                        badgeColor: "#f87171",
+                        badgeBg: "rgba(239,68,68,0.14)",
+                        ticker: h.ticker,
+                        qty: q,
+                        price: p,
+                        fees: f,
+                        amountZar: proceeds,
+                        realisedGainZar: rGain,
+                        portfolio: pLabel,
+                        note: `Sold ${q.toLocaleString(undefined, {maximumFractionDigits:2})} sh @ ${formatZar(p)} (Realised ${rGain >= 0 ? '+' : ''}${formatZar(rGain)})`
+                    });
+                }
+            });
+
+            registeredDivs.forEach(div => {
+                if (String(div.ticker || "").toUpperCase() !== String(h.ticker || "").toUpperCase()) return;
+                if (!div.payment_date || div.payment_date > todayIso) return;
+                if (div.last_day_to_trade && div.last_day_to_trade < firstBuyDate) return;
+                let shOnLdt = 0;
+                hTxs.forEach(tx => {
+                    if (tx.trade_date <= div.last_day_to_trade) {
+                        if (tx.type === "BUY") shOnLdt += parseFloat(tx.quantity) || 0;
+                        else if (tx.type === "SELL") shOnLdt -= parseFloat(tx.quantity) || 0;
+                    }
+                });
+                if (shOnLdt > 0.0001) {
+                    const rateZar = (parseFloat(div.rate_cents) || 0) / 100;
+                    const divGross = shOnLdt * rateZar;
+                    const isTfsaAccount = isTfsaPortfolioId(activeTrackerPortfolioId) || (h.portfolioLabels && h.portfolioLabels.some(l => String(l).toUpperCase().includes("TFSA")));
+                    const dwtRate = isTfsaAccount ? 0 : 0.20;
+                    const divDwt = divGross * dwtRate;
+                    const divNet = divGross - divDwt;
+                    holdingDivsZar += divNet;
+                    txEvents.push({
+                        date: div.payment_date,
+                        action: "DIVIDEND PAID",
+                        badgeColor: "#c084fc",
+                        badgeBg: "rgba(168,85,247,0.14)",
+                        ticker: h.ticker,
+                        qty: shOnLdt,
+                        price: rateZar,
+                        fees: divDwt,
+                        grossAmountZar: divGross,
+                        dwtZar: divDwt,
+                        amountZar: divNet,
+                        portfolio: (h.portfolioLabels && h.portfolioLabels[0]) || portfolioName,
+                        note: `${div.dividend_type || 'Cash'} distribution Gross ${formatZar(divGross)} (R ${rateZar.toFixed(2)}/sh &times; ${shOnLdt.toLocaleString(undefined, {maximumFractionDigits:1})} sh)${isTfsaAccount ? ' · 0% DWT (TFSA Exempt)' : ` - 20% DWT (${formatZar(divDwt)}) &rarr; Net ${formatZar(divNet)}`}`
+                    });
+                }
+            });
+        } else {
+            initialUnits = h.units;
+            initialCostZar = h.bookCost;
+            initialBuyCount = 1;
+            registeredDivs.forEach(div => {
+                if (String(div.ticker || "").toUpperCase() !== String(h.ticker || "").toUpperCase()) return;
+                if (!div.payment_date || div.payment_date > todayIso) return;
+                const rateZar = (parseFloat(div.rate_cents) || 0) / 100;
+                const divGross = h.units * rateZar;
+                const isTfsaAccount = isTfsaPortfolioId(activeTrackerPortfolioId) || (h.portfolioLabels && h.portfolioLabels.some(l => String(l).toUpperCase().includes("TFSA")));
+                const dwtRate = isTfsaAccount ? 0 : 0.20;
+                const divDwt = divGross * dwtRate;
+                const divNet = divGross - divDwt;
+                holdingDivsZar += divNet;
+                txEvents.push({
+                    date: div.payment_date,
+                    action: "DIVIDEND PAID",
+                    badgeColor: "#c084fc",
+                    badgeBg: "rgba(168,85,247,0.14)",
+                    ticker: h.ticker,
+                    qty: h.units,
+                    price: rateZar,
+                    fees: divDwt,
+                    grossAmountZar: divGross,
+                    dwtZar: divDwt,
+                    amountZar: divNet,
+                    portfolio: (h.portfolioLabels && h.portfolioLabels[0]) || portfolioName,
+                    note: `${div.dividend_type || 'Cash'} distribution Gross ${formatZar(divGross)} (R ${rateZar.toFixed(2)}/sh &times; ${h.units.toLocaleString(undefined, {maximumFractionDigits:1})} sh)${isTfsaAccount ? ' · 0% DWT (TFSA Exempt)' : ` - 20% DWT (${formatZar(divDwt)}) &rarr; Net ${formatZar(divNet)}`}`
+                });
+            });
+            txEvents.unshift({
+                date: firstBuyDate,
+                action: "INITIAL ALLOCATION",
+                badgeColor: "#00f2fe",
+                badgeBg: "rgba(0,242,254,0.14)",
+                ticker: h.ticker,
+                qty: h.units,
+                price: h.avgPrice,
+                fees: 0,
+                amountZar: h.bookCost,
+                portfolio: (h.portfolioLabels && h.portfolioLabels[0]) || portfolioName,
+                note: `Initial portfolio allocation (${h.units.toLocaleString(undefined, {maximumFractionDigits:1})} sh @ ${formatZar(h.avgPrice)})`
+            });
+        }
+
+        const daysHeld = Math.max(1, Math.round((new Date(todayIso) - new Date(firstBuyDate)) / 86400000));
+        const holdingPeriodLabel = formatHoldingDuration(daysHeld);
+        const initialAvgPrice = initialUnits > 0 ? (initialCostZar / initialUnits) : h.avgPrice;
+        const capitalGrowthZar = h.pnl;
+        const capitalGrowthPct = h.returnPct;
+        const totalGrowthZar = capitalGrowthZar + realisedGainZar + holdingDivsZar;
+        const totalGrowthPct = h.bookCost > 0 ? (totalGrowthZar / h.bookCost) * 100 : 0;
+        const annualisedGrowthPct = (daysHeld >= 30 && h.bookCost > 0 && (h.marketValue / h.bookCost) > 0)
+            ? ((Math.pow(h.marketValue / h.bookCost, 365.25 / daysHeld) - 1) * 100)
+            : capitalGrowthPct;
+
+        h.firstBuyDate = firstBuyDate;
+        h.latestActivityDate = latestActivityDate;
+        h.daysHeld = daysHeld;
+        h.holdingPeriodLabel = holdingPeriodLabel;
+        h.initialUnits = initialUnits;
+        h.initialCostZar = initialCostZar;
+        h.initialAvgPrice = initialAvgPrice;
+        h.topUpUnits = topUpUnits;
+        h.topUpCostZar = topUpCostZar;
+        h.topUpCount = topUpCount;
+        h.soldUnits = soldUnits;
+        h.sellProceedsZar = sellProceedsZar;
+        h.sellCount = sellCount;
+        h.realisedGainZar = realisedGainZar;
+        h.totalFeesPaidZar = totalFeesPaidZar;
+        h.holdingDivsZar = holdingDivsZar;
+        h.capitalGrowthZar = capitalGrowthZar;
+        h.capitalGrowthPct = capitalGrowthPct;
+        h.totalGrowthZar = totalGrowthZar;
+        h.totalGrowthPct = totalGrowthPct;
+        h.annualisedGrowthPct = annualisedGrowthPct;
+        h.txEvents = txEvents.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    });
+
+    // Re-sort holdingsData after enriching with statement properties
+    holdingsData.sort((a, b) => {
+        let vA = a[trackerSortCol], vB = b[trackerSortCol];
+        if (typeof vA === "string") return trackerSortAsc ? vA.localeCompare(vB) : vB.localeCompare(vA);
+        return trackerSortAsc ? ((vA || 0) - (vB || 0)) : ((vB || 0) - (vA || 0));
+    });
+
+    // Portfolio-wide Statement Summary Metrics
+    const isTrackerTfsa = isTfsaPortfolioId(activeTrackerPortfolioId);
+    const allStatementDates = [
+        ...holdingsData.map(h => h.firstBuyDate).filter(Boolean),
+        ...statementTxs.map(t => t.trade_date).filter(Boolean),
+        ...statementCashLogs.map(c => c.entry_date).filter(Boolean)
+    ].sort();
+    const stmtEarliestDate = allStatementDates.length > 0 ? allStatementDates[0] : defaultModelInceptionIso;
+    const stmtDaysHeld = Math.max(1, Math.round((new Date(todayIso) - new Date(stmtEarliestDate)) / 86400000));
+    const stmtPeriodLabel = formatHoldingDuration(stmtDaysHeld);
+    const stmtInitialCostZar = holdingsData.reduce((s, h) => s + (h.initialCostZar || 0), 0);
+    const stmtTopUpCostZar = holdingsData.reduce((s, h) => s + (h.topUpCostZar || 0), 0);
+    const stmtTopUpCount = holdingsData.reduce((s, h) => s + (h.topUpCount || 0), 0);
+    const stmtSellProceedsZar = holdingsData.reduce((s, h) => s + (h.sellProceedsZar || 0), 0);
+    const stmtSellCount = holdingsData.reduce((s, h) => s + (h.sellCount || 0), 0);
+    const stmtRealisedGainZar = holdingsData.reduce((s, h) => s + (h.realisedGainZar || 0), 0);
+    const stmtFeesPaidZar = holdingsData.reduce((s, h) => s + (h.totalFeesPaidZar || 0), 0);
+
+    // Cash movements breakdown (Deposits vs Withdrawals vs Cash Dividends)
+    const stmtCashDepositsZar = statementCashLogs.filter(c => c.type === 'DEPOSIT').reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+    const stmtCashDepositsCount = statementCashLogs.filter(c => c.type === 'DEPOSIT').length;
+    const stmtCashWithdrawalsZar = statementCashLogs.filter(c => c.type === 'WITHDRAW').reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+    const stmtCashWithdrawalsCount = statementCashLogs.filter(c => c.type === 'WITHDRAW').length;
+    const stmtNetCashFundedZar = stmtCashDepositsZar - stmtCashWithdrawalsZar;
+
+    // Direct Cash Dividends recorded in cash ledger
+    const stmtDirectCashDivsZar = statementCashLogs.filter(c => c.type === 'DIVIDEND').reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+
+    // Dividends payable on current active holdings (Upcoming LDTs / declared distributions)
+    let stmtPayableGrossZar = 0;
+    let stmtPayableDwtZar = 0;
+    let stmtPayableNetZar = 0;
+    const stmtPayableDividendsList = [];
+
+    registeredDivs.forEach(div => {
+        const matchingHolding = holdingsData.find(h => h.ticker.toUpperCase() === div.ticker.toUpperCase() && h.units > 0.0001);
+        if (!matchingHolding) return;
+        // Dividend is payable if payment date is in the future or today
+        if (div.payment_date && div.payment_date >= todayIso) {
+            const rateZar = (parseFloat(div.rate_cents) || 0) / 100;
+            const grossZar = matchingHolding.units * rateZar;
+            const dwtZar = isTrackerTfsa ? 0 : (grossZar * 0.20);
+            const netZar = grossZar - dwtZar;
+            stmtPayableGrossZar += grossZar;
+            stmtPayableDwtZar += dwtZar;
+            stmtPayableNetZar += netZar;
+            stmtPayableDividendsList.push({
+                ticker: div.ticker,
+                name: matchingHolding.name,
+                units: matchingHolding.units,
+                rateZar,
+                grossZar,
+                dwtZar,
+                netZar,
+                declarationDate: div.declaration_date || '-',
+                ldt: div.last_day_to_trade || '-',
+                payDate: div.payment_date || '-',
+                type: div.dividend_type || 'Dividend'
+            });
+        }
+    });
+
+    // Dividends earned/paid historically (Net of 20% DWT unless TFSA)
+    const stmtTotalPaidDivsNetZar = holdingsData.reduce((s, h) => s + (h.holdingDivsZar || 0), 0) + stmtDirectCashDivsZar;
+    const stmtTotalPaidDivsGrossZar = isTrackerTfsa ? stmtTotalPaidDivsNetZar : (stmtTotalPaidDivsNetZar / 0.80);
+    const stmtTotalPaidDivsDwtZar = stmtTotalPaidDivsGrossZar - stmtTotalPaidDivsNetZar;
+
+    const stmtTotalWealthGrowthZar = totalPnl + stmtTotalPaidDivsNetZar + stmtRealisedGainZar;
+    const stmtTotalWealthGrowthPct = totalBookCost > 0 ? (stmtTotalWealthGrowthZar / totalBookCost) * 100 : 0;
+
+    // Build chronological statement ledger events ("What Has Transpired Over the Holding Period")
+    const rawStatementLedger = [];
+    statementCashLogs.forEach(c => {
+        const amt = parseFloat(c.amount) || 0;
+        rawStatementLedger.push({
+            date: c.entry_date || stmtEarliestDate,
+            sortOrder: 1,
+            action: c.type === "DEPOSIT" ? "CASH DEPOSIT" : (c.type === "WITHDRAW" ? "CASH WITHDRAWAL" : "CASH DIVIDEND"),
+            badgeColor: c.type === "DEPOSIT" ? "#34d399" : (c.type === "WITHDRAW" ? "#f87171" : "#c084fc"),
+            badgeBg: c.type === "DEPOSIT" ? "rgba(16,185,129,0.14)" : (c.type === "WITHDRAW" ? "rgba(239,68,68,0.14)" : "rgba(168,85,247,0.14)"),
+            ticker: "CASH",
+            portfolio: c.portfolio_name || resolveTrackerPortfolioDisplayName(c.portfolio_id || "ledger"),
+            details: c.type === "DEPOSIT" ? `Capital deposit (+${formatZar(amt)}) funded into cash reserves` : (c.type === "WITHDRAW" ? `Capital withdrawal (-${formatZar(amt)}) from cash reserves` : `Direct cash dividend recorded (+${formatZar(amt)})`),
+            cashImpactZar: c.type === "WITHDRAW" ? -amt : amt,
+            costDeltaZar: 0,
+            growthImpactZar: c.type === "DIVIDEND" ? amt : 0
+        });
+    });
+    holdingsData.forEach(h => {
+        (h.txEvents || []).forEach(ev => {
+            rawStatementLedger.push({
+                date: ev.date || stmtEarliestDate,
+                sortOrder: ev.action.includes("INITIAL") ? 2 : (ev.action.includes("BUY") ? 3 : (ev.action.includes("SELL") ? 4 : 5)),
+                action: ev.action,
+                badgeColor: ev.badgeColor,
+                badgeBg: ev.badgeBg,
+                ticker: ev.ticker,
+                portfolio: ev.portfolio,
+                details: ev.note,
+                cashImpactZar: ev.action.includes("BUY") || ev.action.includes("ALLOCATION") ? -ev.amountZar : ev.amountZar,
+                costDeltaZar: ev.action.includes("BUY") || ev.action.includes("ALLOCATION")
+                    ? ev.amountZar
+                    : (ev.action.includes("SELL") ? -(ev.amountZar - (ev.realisedGainZar || 0)) : 0),
+                growthImpactZar: ev.action === "DIVIDEND PAID" ? ev.amountZar : (ev.realisedGainZar || 0)
+            });
+        });
+    });
+    rawStatementLedger.sort((a, b) => {
+        const cmp = String(a.date || "").localeCompare(String(b.date || ""));
+        return cmp !== 0 ? cmp : (a.sortOrder - b.sortOrder);
+    });
+    let runningStmtBookCost = 0;
+    let runningStmtRealisedAndDivs = 0;
+    const chronologicalStatementRows = rawStatementLedger.map(row => {
+        runningStmtBookCost = Math.max(0, runningStmtBookCost + (row.costDeltaZar || 0));
+        runningStmtRealisedAndDivs += (row.growthImpactZar || 0);
+        const dayIndex = Math.max(1, Math.round((new Date(row.date || stmtEarliestDate) - new Date(stmtEarliestDate)) / 86400000) + 1);
+        return {
+            ...row,
+            dayIndex,
+            runningBookCost: runningStmtBookCost,
+            runningRealisedAndDivs: runningStmtRealisedAndDivs
+        };
+    });
+
     const largestHolding = holdingsData.length > 0 ? [...holdingsData].sort((a, b) => b.weight - a.weight)[0] : null;
 
     const recurringPlans = getTrackerRecurringPlans ? getTrackerRecurringPlans() : [];
+
+    // Build Portfolio Direct + ETF Look-Through Dividend Intelligence across ALL JSE Equities, REITs & ETFs
+    const etfHoldingsMap = (typeof window !== "undefined" && window.etfHoldings && typeof window.etfHoldings === "object")
+        ? window.etfHoldings
+        : {};
+    const anchorIso = (typeof window !== "undefined" && window.chartAnchorDate) || todayIso;
+
+    let trackerDivEqCount = 0;
+    let trackerDivReitCount = 0;
+    let trackerDivEtfCount = 0;
+    let trackerDivUpcomingCount = 0;
+    let trackerDivPortfolioCount = 0;
+    let totalLookThroughUpcomingZar = 0;
+
+    const enrichedTrackerDividends = registeredDivs.map(div => {
+        const meta = classifySecurity(div.ticker, div);
+        if (meta.kind === "Equity") trackerDivEqCount++;
+        else if (meta.kind === "REIT") trackerDivReitCount++;
+        else trackerDivEtfCount++;
+
+        const isUpcoming = div.last_day_to_trade >= anchorIso;
+        if (isUpcoming) trackerDivUpcomingCount++;
+
+        const rateZar = (parseFloat(div.rate_cents) || 0) / 100;
+        const netRateZar = rateZar * 0.80;
+
+        // 1. Direct holding check (user holds the ETF, JSE Equity, or SA REIT directly)
+        const directHold = holdingsData.find(h => h.ticker.toUpperCase() === div.ticker.toUpperCase());
+        const directUnits = directHold ? directHold.units : 0;
+        const directGrossZar = directUnits * rateZar;
+        const directNetZar = directGrossZar * 0.80;
+
+        // 2. ETF Look-Through check (user holds ETFs that hold this JSE Equity or SA REIT!)
+        const lookThroughEtfs = [];
+        let lookThroughExposureZar = 0;
+        if (!meta.isEtf && holdingsData.length > 0) {
+            holdingsData.forEach(held => {
+                const constituents = etfHoldingsMap[held.ticker];
+                if (!Array.isArray(constituents)) return;
+                const matchConst = constituents.find(c => {
+                    const ct = String(c.ticker || c.holding_ticker || "").replace(/\.JSE?$/i, "").trim().toUpperCase();
+                    return ct === div.ticker.toUpperCase();
+                });
+                if (matchConst) {
+                    const rawWt = parseFloat(matchConst.weight ?? matchConst.weight_pct ?? matchConst.percentage ?? 0);
+                    const wtPct = rawWt > 1 ? rawWt : rawWt * 100;
+                    if (wtPct > 0) {
+                        const expZar = held.marketValue * (wtPct / 100);
+                        lookThroughExposureZar += expZar;
+                        lookThroughEtfs.push(`${held.ticker} (${wtPct.toFixed(1)}%)`);
+                    }
+                }
+            });
+        }
+
+        const estLookThroughDivZar = (lookThroughExposureZar > 0 && meta.price > 0)
+            ? (lookThroughExposureZar / meta.price) * rateZar
+            : 0;
+
+        if (isUpcoming && (directGrossZar > 0 || estLookThroughDivZar > 0)) {
+            totalLookThroughUpcomingZar += (directGrossZar + estLookThroughDivZar);
+        }
+
+        const inPortfolio = directUnits > 0.0001 || lookThroughEtfs.length > 0;
+        if (inPortfolio) trackerDivPortfolioCount++;
+
+        return {
+            ...div,
+            meta,
+            rateZar,
+            netRateZar,
+            isUpcoming,
+            directUnits,
+            directGrossZar,
+            directNetZar,
+            lookThroughEtfs,
+            lookThroughExposureZar,
+            estLookThroughDivZar,
+            inPortfolio
+        };
+    }).sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date));
+
+    const qDivUpper = trackerDividendSearch.trim().toUpperCase();
+    const filteredTrackerDividends = enrichedTrackerDividends.filter(item => {
+        if (activeTrackerDividendScope === "portfolio" && !item.inPortfolio) return false;
+        if (activeTrackerDividendScope === "Equity" && item.meta.kind !== "Equity") return false;
+        if (activeTrackerDividendScope === "REIT" && item.meta.kind !== "REIT") return false;
+        if (activeTrackerDividendScope === "ETF" && item.meta.kind !== "ETF") return false;
+        if (activeTrackerDividendScope === "upcoming" && !item.isUpcoming) return false;
+        if (qDivUpper) {
+            const compName = item.company_name || item.meta.name || "";
+            const hit = item.ticker.toUpperCase().includes(qDivUpper) ||
+                compName.toUpperCase().includes(qDivUpper) ||
+                item.meta.badge.toUpperCase().includes(qDivUpper) ||
+                item.lookThroughEtfs.join(" ").toUpperCase().includes(qDivUpper);
+            if (!hit) return false;
+        }
+        return true;
+    });
+
+    // Dynamic recent alerts combining upcoming Equity, REIT & ETF dividends
+    const alertDividends = enrichedTrackerDividends
+        .filter(d => d.isUpcoming)
+        .slice(0, 4);
 
     // Stash active tracker dataset for export and cross-module handoffs
     window.activeLastTrackerData = {
@@ -3015,7 +4894,9 @@ function renderPortfolioTrackerView() {
                 <div style="display: flex; align-items: center; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 10px; gap: 8px;">
                     <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Portfolio:</span>
                     <select id="pt-portfolio-select" style="background: transparent; border: none; color: var(--accent); font-size: 11.5px; font-weight: 700; cursor: pointer; outline: none;">
-                        <option value="ledger" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
+                        <option value="all" style="background: var(--bg-card); color: #34d399; font-weight: 800;" ${activeTrackerPortfolioId==='all'?'selected':''}>📊 All Portfolios (Combined Sum)</option>
+                        <option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
+                        ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId)}
                         <option value="aggressive" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio (Capital Maximiser)</option>
                         <option value="growth" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio (Balanced Index)</option>
                         <option value="stable" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio (Defensive Yield)</option>
@@ -3122,6 +5003,297 @@ function renderPortfolioTrackerView() {
 
         </div>
 
+        <!-- TFSA Portfolio Breakdown & SARS Financial Year Compliance (1 March – 28 Feb | Max R46,000) -->
+        ${(() => {
+            const currentFy = getSaTaxYearInfo(new Date());
+            const allTfsaPortfolios = [
+                { portfolio_id: "tfsa", portfolio_name: "My TFSA Portfolio (Tax-Free)", is_tfsa: true, account_type: "TFSA" },
+                ...savedUserPortfolios.filter(p => isTfsaPortfolioObj(p) && String(p.portfolio_id || p.id).toLowerCase() !== "tfsa")
+            ];
+            const allTfsaTxs = [...(window.trackerTransactions || trackerTransactions || [])]
+                .filter(t => t && isEntryTfsa(t))
+                .sort((a, b) => new Date(a.trade_date || a.date) - new Date(b.trade_date || b.date));
+
+            // Discover all Financial Years present in TFSA transactions + current FY
+            const fyMap = new Map();
+            fyMap.set(currentFy.fyKey, currentFy);
+            allTfsaTxs.forEach(t => {
+                const info = getSaTaxYearInfo(t.trade_date || t.date);
+                if (!fyMap.has(info.fyKey)) fyMap.set(info.fyKey, info);
+            });
+            const allFyList = Array.from(fyMap.values()).sort((a, b) => b.startYear - a.startYear);
+
+            const selectedFyKey = (activeTrackerTfsaFyFilter === "current" || (!fyMap.has(activeTrackerTfsaFyFilter) && activeTrackerTfsaFyFilter !== "all"))
+                ? currentFy.fyKey
+                : activeTrackerTfsaFyFilter;
+            const activeFyInfo = fyMap.get(selectedFyKey) || currentFy;
+
+            // Compute running cumulative purchases per Financial Year and overall TFSA holdings
+            const fyRunningUsed = {};
+            let lifetimeBuysZar = 0;
+            const tfsaHoldingsMap = {};
+
+            const enrichedTfsaSchedule = allTfsaTxs.map(t => {
+                const tDate = String(t.trade_date || t.date || "").split("T")[0];
+                const fy = getSaTaxYearInfo(tDate);
+                const tType = String(t.type || t.transaction_type || "BUY").toUpperCase();
+                const qty = parseFloat(t.quantity || t.shares || t.qty || 0);
+                const price = parseFloat(t.price_per_share || t.price || 0);
+                const fees = parseFloat(t.brokerage_fees || t.fees || 0);
+                const amountZar = (qty * price) + (tType === "BUY" ? fees : -fees);
+                const pName = t.portfolio_name || resolveTrackerPortfolioDisplayName(t.portfolio_id || "tfsa");
+
+                if (!fyRunningUsed[fy.fyKey]) fyRunningUsed[fy.fyKey] = 0;
+                if (tType === "BUY") {
+                    fyRunningUsed[fy.fyKey] += amountZar;
+                    lifetimeBuysZar += amountZar;
+                }
+                const cumFyUsed = fyRunningUsed[fy.fyKey];
+                const remFyAfter = Math.max(0, TFSA_ANNUAL_CAP_ZAR - cumFyUsed);
+
+                // Aggregate holdings across TFSA portfolios
+                const tk = t.ticker;
+                if (tk) {
+                    if (!tfsaHoldingsMap[tk]) {
+                        tfsaHoldingsMap[tk] = { ticker: tk, qty: 0, totalCost: 0, avgPrice: 0, firstDate: tDate, lastDate: tDate, tradeCount: 0, fyContribMap: {}, portfolios: new Set() };
+                    }
+                    const h = tfsaHoldingsMap[tk];
+                    h.portfolios.add(pName);
+                    if (tType === "BUY") {
+                        h.qty += qty;
+                        h.totalCost += amountZar;
+                        h.avgPrice = h.qty > 0 ? (h.totalCost / h.qty) : 0;
+                        if (!h.firstDate || tDate < h.firstDate) h.firstDate = tDate;
+                        if (!h.lastDate || tDate > h.lastDate) h.lastDate = tDate;
+                        h.tradeCount += 1;
+                        h.fyContribMap[fy.fyKey] = (h.fyContribMap[fy.fyKey] || 0) + amountZar;
+                    } else if (tType === "SELL") {
+                        h.qty -= qty;
+                        if (h.qty < 0.0001) {
+                            h.qty = 0;
+                            h.totalCost = 0;
+                            h.avgPrice = 0;
+                        } else {
+                            h.totalCost = h.qty * h.avgPrice;
+                        }
+                    }
+                }
+
+                return {
+                    ...t,
+                    tDate,
+                    fy,
+                    tType,
+                    qty,
+                    price,
+                    fees,
+                    amountZar,
+                    pName,
+                    cumFyUsed,
+                    remFyAfter
+                };
+            });
+
+            const displayedSchedule = selectedFyKey === "all"
+                ? enrichedTfsaSchedule
+                : enrichedTfsaSchedule.filter(row => row.fy.fyKey === selectedFyKey);
+
+            const selectedFyUsedZar = selectedFyKey === "all"
+                ? (fyRunningUsed[currentFy.fyKey] || 0)
+                : (fyRunningUsed[selectedFyKey] || 0);
+            const selectedFyRemZar = Math.max(0, TFSA_ANNUAL_CAP_ZAR - selectedFyUsedZar);
+            const selectedFyPct = Math.min(100, (selectedFyUsedZar / TFSA_ANNUAL_CAP_ZAR) * 100);
+            const lifetimePct = Math.min(100, (lifetimeBuysZar / TFSA_LIFETIME_CAP_ZAR) * 100);
+
+            // Compute TFSA Holdings valuations
+            let tfsaTotalMktVal = 0;
+            let tfsaTotalBookCost = 0;
+            const tfsaHoldingsRows = Object.values(tfsaHoldingsMap).filter(h => h.qty > 0.0001).map(h => {
+                const secMeta = classifySecurity(h.ticker);
+                const etf = etfUniverse.find(e => e.ticker === h.ticker) || { ticker: h.ticker, name: secMeta.name, price: secMeta.price || h.avgPrice };
+                const curPrice = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : (secMeta.price || h.avgPrice));
+                const mktVal = h.qty * curPrice;
+                const pnl = mktVal - h.totalCost;
+                const retPct = h.totalCost > 0 ? (pnl / h.totalCost) * 100 : 0;
+                const fyContrib = selectedFyKey === "all" ? h.totalCost : (h.fyContribMap[selectedFyKey] || 0);
+                const capSharePct = (fyContrib / TFSA_ANNUAL_CAP_ZAR) * 100;
+                tfsaTotalMktVal += mktVal;
+                tfsaTotalBookCost += h.totalCost;
+                return {
+                    ...h,
+                    name: etf.name || secMeta.name || h.ticker,
+                    curPrice,
+                    mktVal,
+                    pnl,
+                    retPct,
+                    fyContrib,
+                    capSharePct,
+                    portfolioNames: Array.from(h.portfolios).join(", ")
+                };
+            });
+            const tfsaTotalPnl = tfsaTotalMktVal - tfsaTotalBookCost;
+            const isViewingTfsa = isTfsaPortfolioId(activeTrackerPortfolioId);
+
+            return `
+            <div class="glass-box" style="padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; background: rgba(16, 185, 129, 0.04); border: 1px solid ${isViewingTfsa ? 'rgba(16, 185, 129, 0.55)' : 'rgba(16, 185, 129, 0.28)'}; display: flex; flex-direction: column; gap: 12px;">
+                <!-- Top Header Row -->
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i data-lucide="shield" style="width: 18px; height: 18px; color: #34d399;"></i>
+                        </div>
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <strong style="font-size: 13.5px; color: var(--text-primary);">🛡️ TFSA Portfolio Breakdown &amp; Financial Year Audit</strong>
+                                <span style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">1 March – 28 Feb Financial Year · Max R 46,000 / yr</span>
+                                <span style="background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.25); font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px;">Separate from Standard Portfolios (${allTfsaPortfolios.length} TFSA Portfolio${allTfsaPortfolios.length === 1 ? '' : 's'})</span>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                                Active Tax Year Window: <strong style="color: #34d399;">${activeFyInfo.fullLabel}</strong> &middot; TFSA portfolios are tracked independently from discretionary portfolios (such as Portfolio A) and capped at <strong>R 46,000.00</strong> per financial year.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <select id="pt-tfsa-fy-select" title="Filter TFSA Breakdown by South African Financial Year (1 March – 28 February)" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(16,185,129,0.35); border-radius: 6px; padding: 5px 8px; font-size: 10.5px; color: #34d399; font-weight: 700; cursor: pointer;">
+                            ${allFyList.map(f => `<option value="${f.fyKey}" style="background: var(--bg-card); color: var(--text-primary);" ${selectedFyKey === f.fyKey ? 'selected' : ''}>📅 ${f.shortLabel}</option>`).join("")}
+                            <option value="all" style="background: var(--bg-card); color: var(--accent);" ${selectedFyKey === 'all' ? 'selected' : ''}>📊 All Financial Years (${allTfsaTxs.length} trades)</option>
+                        </select>
+                        <button type="button" id="btn-pt-quick-log-tfsa" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; border-radius: 6px; padding: 6px 11px; font-size: 10.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Select TFSA Portfolio in Log Investment Trade form to record a tax-free purchase">
+                            ⚡ Log TFSA Purchase
+                        </button>
+                        <button type="button" id="btn-pt-create-tfsa-portfolio" style="background: rgba(0, 242, 254, 0.12); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 6px; padding: 6px 11px; font-size: 10.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Create a new portfolio explicitly specified as a TFSA (Tax-Free Savings Account)">
+                            + Create TFSA Portfolio
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Strip for TFSA Allowance & Valuation -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                    <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(16,185,129,0.25); border-radius: 8px; padding: 9px 12px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">
+                            <span>${activeFyInfo.fyKey} Contributions (1 Mar – ${activeFyInfo.endDay} Feb)</span>
+                            <span style="color: ${selectedFyPct >= 100 ? '#ef4444' : '#34d399'}; font-weight: 800;">${selectedFyPct.toFixed(1)}% of R46k</span>
+                        </div>
+                        <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family: monospace;">
+                            ${formatZar(selectedFyUsedZar)} <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">/ R 46,000.00</span>
+                        </div>
+                        <div style="height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; margin-top: 6px;">
+                            <div style="width: ${selectedFyPct}%; height: 100%; background: ${selectedFyPct > 95 ? 'linear-gradient(90deg, #f59e0b, #ef4444)' : 'linear-gradient(90deg, #00f2fe, #10b981)'}; border-radius: 3px;"></div>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px 12px;">
+                        <div style="font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Remaining ${activeFyInfo.fyKey} Allowance</div>
+                        <div style="font-size: 14px; font-weight: 800; color: #34d399; margin-top: 3px; font-family: monospace;">${formatZar(selectedFyRemZar)}</div>
+                        <div style="font-size: 10px; color: var(--text-secondary); margin-top: 3px;">Available until <strong>${activeFyInfo.endDay} Feb ${activeFyInfo.endYear}</strong></div>
+                    </div>
+
+                    <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px 12px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">
+                            <span>Lifetime TFSA Used</span>
+                            <span style="color: var(--accent);">${lifetimePct.toFixed(1)}%</span>
+                        </div>
+                        <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family: monospace;">
+                            ${formatZar(lifetimeBuysZar)} <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">/ R 500,000</span>
+                        </div>
+                        <div style="font-size: 10px; color: var(--text-secondary); margin-top: 3px;">Lifetime Remaining: <strong>${formatZar( Math.max(0, TFSA_LIFETIME_CAP_ZAR - lifetimeBuysZar) )}</strong></div>
+                    </div>
+
+                    <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px 12px;">
+                        <div style="font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">TFSA Market Value &amp; Tax-Free P&amp;L</div>
+                        <div style="font-size: 14px; font-weight: 800; color: var(--accent); margin-top: 3px; font-family: monospace;">
+                            ${formatZar(tfsaTotalMktVal)}
+                            <span style="font-size: 11px; color: ${tfsaTotalPnl >= 0 ? '#10b981' : '#ef4444'}; margin-left: 6px;">(${tfsaTotalPnl >= 0 ? '+' : ''}${formatZar(tfsaTotalPnl)})</span>
+                        </div>
+                        <div style="font-size: 10px; color: var(--text-secondary); margin-top: 3px;">${tfsaHoldingsRows.length} TFSA ETF position${tfsaHoldingsRows.length === 1 ? '' : 's'} &middot; 0% CGT / 0% DWT</div>
+                    </div>
+                </div>
+
+                <!-- TFSA Breakdown Tables: (1) Holdings by ETF with Dates & (2) Chronological Purchase Schedule -->
+                ${allTfsaTxs.length > 0 ? `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; margin-top: 2px;">
+                    <!-- Left: TFSA ETF Holdings Breakdown (with Dates) -->
+                    <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; overflow-x: auto;">
+                        <div style="font-size: 10.5px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                            <span>📊 TFSA Portfolio Holdings Breakdown (With Dates)</span>
+                            <span style="color: #34d399; font-size: 9.5px;">Cost: ${formatZar(tfsaTotalBookCost)} &rarr; Value: ${formatZar(tfsaTotalMktVal)}</span>
+                        </div>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
+                                    <th style="padding: 5px 4px;">ETF</th>
+                                    <th style="padding: 5px 4px;">TFSA Portfolio</th>
+                                    <th style="padding: 5px 4px;">Purchase Date(s)</th>
+                                    <th style="padding: 5px 4px; text-align: right;">Units</th>
+                                    <th style="padding: 5px 4px; text-align: right;">Cost Basis</th>
+                                    <th style="padding: 5px 4px; text-align: right;">Value</th>
+                                    <th style="padding: 5px 4px; text-align: right;">% of R46k Cap</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tfsaHoldingsRows.map(r => `
+                                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                        <td style="padding: 6px 4px; font-weight: 800; color: var(--text-primary); font-family: monospace;">${r.ticker}</td>
+                                        <td style="padding: 6px 4px;"><span style="font-size: 9px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.3); padding: 1px 5px; border-radius: 4px; font-weight: 700;">🛡️ ${r.portfolioNames}</span></td>
+                                        <td style="padding: 6px 4px; font-family: monospace; color: var(--accent);">
+                                            📅 ${r.firstDate === r.lastDate ? r.lastDate : `${r.firstDate} → ${r.lastDate}`}
+                                            <span style="font-size: 9px; color: var(--text-muted);">(${r.tradeCount})</span>
+                                        </td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-primary);">${r.qty.toLocaleString(undefined, {maximumFractionDigits: 2})}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-secondary);">${formatZar(r.totalCost)}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: #34d399;">${formatZar(r.mktVal)}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: var(--accent);">${r.capSharePct.toFixed(1)}%</td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Right: Chronological TFSA Trade Date & Financial Year Audit Log -->
+                    <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; overflow-x: auto; max-height: 210px; overflow-y: auto;">
+                        <div style="font-size: 10.5px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                            <span>📅 Executed TFSA Purchases &amp; Dates (${selectedFyKey === 'all' ? 'All FYs' : activeFyInfo.shortLabel})</span>
+                            <span style="color: var(--accent); font-size: 9.5px;">${displayedSchedule.length} Transaction${displayedSchedule.length === 1 ? '' : 's'}</span>
+                        </div>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
+                                    <th style="padding: 5px 4px;">Date</th>
+                                    <th style="padding: 5px 4px;">Financial Year</th>
+                                    <th style="padding: 5px 4px;">TFSA Portfolio</th>
+                                    <th style="padding: 5px 4px;">ETF</th>
+                                    <th style="padding: 5px 4px; text-align: right;">Shares @ Price</th>
+                                    <th style="padding: 5px 4px; text-align: right;">Purchase Cost</th>
+                                    <th style="padding: 5px 4px; text-align: right;">FY Remaining</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${displayedSchedule.slice().reverse().map(row => `
+                                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                        <td style="padding: 6px 4px; font-family: monospace; font-weight: 700; color: var(--accent);">📅 ${row.tDate}</td>
+                                        <td style="padding: 6px 4px; font-size: 9.5px; color: var(--text-secondary);">1 Mar ${row.fy.startYear} – ${row.fy.endDay} Feb ${row.fy.endYear}</td>
+                                        <td style="padding: 6px 4px;"><span style="font-size: 9px; background: rgba(16,185,129,0.12); color: #34d399; padding: 1px 5px; border-radius: 4px; font-weight: 700;">🛡️ ${row.pName}</span></td>
+                                        <td style="padding: 6px 4px; font-weight: 800; color: var(--text-primary); font-family: monospace;">${row.ticker} <span style="font-size: 8.5px; color: ${row.tType === 'BUY' ? '#34d399' : '#f87171'};">(${row.tType})</span></td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-secondary);">${row.qty.toLocaleString(undefined, {maximumFractionDigits: 2})} @ ${formatZar(row.price)}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: #34d399;">${formatZar(row.amountZar)}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-primary);">${formatZar(row.remFyAfter)}</td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                ` : `
+                <div style="background: rgba(0,0,0,0.18); border: 1px dashed rgba(16,185,129,0.3); border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div style="font-size: 11px; color: var(--text-secondary);">
+                        <strong style="color: #34d399;">No TFSA purchases logged yet.</strong> Select <strong style="color: #34d399;">🛡️ My TFSA Portfolio</strong> (or click <strong>"+ Create TFSA Portfolio"</strong> to create a named TFSA portfolio) and log an ETF purchase. Purchases between <strong>1 March ${activeFyInfo.startYear} and ${activeFyInfo.endDay} February ${activeFyInfo.endYear}</strong> are capped at <strong>R 46,000.00</strong>.
+                    </div>
+                </div>
+                `}
+            </div>
+            `;
+        })()}
         <!-- 2. Action Cards: Log Investment Trade & Cash Ledger Side-by-Side (Full Responsive Width) -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 18px; align-items: stretch; width: 100%; box-sizing: border-box;">
             
@@ -3142,10 +5314,10 @@ function renderPortfolioTrackerView() {
                     <!-- Scope Mode Selector Tabs -->
                     <div style="display: flex; background: rgba(0,0,0,0.15); padding: 2px; border-radius: 6px; border: 1px solid var(--border-color); gap: 3px;">
                         <button type="button" class="pt-trade-mode-tab active" data-mode="single" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: var(--accent); color: #000; cursor: pointer; transition: all 0.15s;">
-                            Single ETF
+                            Single ETF (For Portfolio)
                         </button>
                         <button type="button" class="pt-trade-mode-tab" data-mode="portfolio" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.15s;">
-                            Portfolio Basket
+                            Portfolio Weights (Basket)
                         </button>
                         <button type="button" class="pt-trade-mode-tab" data-mode="portion" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.15s;">
                             Portion Slice (%)
@@ -3171,6 +5343,21 @@ function renderPortfolioTrackerView() {
 
                 <!-- ─── TAB 1: SINGLE ETF TRADE FORM ─── -->
                 <form id="pt-trade-form-single" style="display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;">
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Target Portfolio</label>
+                        <select id="pt-single-portfolio" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--accent); font-weight: 700; box-sizing: border-box;">
+                            <option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
+                            ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId)}
+                            <optgroup label="🏛️ Model &amp; Builder Strategies" style="background: var(--bg-card); color: var(--text-secondary);">
+                                <option value="custom" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
+                                <option value="aggressive" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio</option>
+                                <option value="growth" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio</option>
+                                <option value="stable" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio</option>
+                                <option value="income" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='income'?'selected':''}>Income Portfolio</option>
+                                <option value="ai" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ai'?'selected':''}>AI Architect Portfolio</option>
+                            </optgroup>
+                        </select>
+                    </div>
                     <div style="display: flex; gap: 8px; align-items: center;">
                         <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary); width: 48px;">Action:</label>
                         <div style="display: flex; gap: 6px; flex: 1;">
@@ -3189,8 +5376,18 @@ function renderPortfolioTrackerView() {
                             <span id="pt-single-holding-info" style="font-size: 9.5px; color: var(--text-muted);">Owned: <strong id="pt-single-held-units" style="color: var(--accent);">0 units</strong></span>
                         </div>
                         <select id="pt-form-ticker" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
-                            <option value="" disabled selected>Select an ETF from 142 JSE listed funds...</option>
-                            ${(window.etfs || []).map(e => `<option value="${e.ticker}">${e.ticker} — ${e.name||''}</option>`).join("")}
+                            <option value="" disabled selected>Select from Portfolio Constituents or JSE Listed ETFs...</option>
+                            ${holdingsData.length > 0 ? `
+                            <optgroup label="🎯 Preselected Portfolio Constituents (${portfolioName})">
+                                ${holdingsData.filter(h => !JSE_EQUITIES_CATALOG.some(c => c.ticker === h.ticker)).map(h => `<option value="${h.ticker}">${h.ticker} — ${h.name || ''} (Weight: ${h.weight.toFixed(1)}%)</option>`).join("")}
+                            </optgroup>
+                            ` : ''}
+                            <!--
+
+                            </optgroup>
+                            --><optgroup label="JSE Listed ETFs &amp; AMETFs">
+                                ${(window.etfs || []).map(e => `<option value="${e.ticker}">${e.ticker} — ${e.name||''}</option>`).join("")}
+                            </optgroup>
                         </select>
                     </div>
 
@@ -3254,14 +5451,15 @@ function renderPortfolioTrackerView() {
 
                     <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;">
                         <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Target Model Portfolio</label>
+                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Preselected / Target Portfolio</label>
                             <select id="pt-basket-portfolio" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
-                                <option value="aggressive">Aggressive (70 Eq / 20 Bd / 10 Gld)</option>
-                                <option value="growth" selected>Growth (60 Eq / 30 Bd / 10 Gld)</option>
+                                ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId)}
+                                <option value="aggressive" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive (70 Eq / 20 Bd / 10 Gld)</option>
+                                <option value="growth" ${(!savedUserPortfolios.some(p => String(p.portfolio_id || p.id) === String(activeTrackerPortfolioId)) && !['tfsa','aggressive','stable','income','ai','custom'].includes(String(activeTrackerPortfolioId).toLowerCase())) ? 'selected' : ''}>Growth (60 Eq / 30 Bd / 10 Gld)</option>
                                 <option value="stable">Stable (40 Eq / 50 Bd / 10 Gld)</option>
                                 <option value="income">Income Yield (40 Div / 40 Bd / 20 Prop)</option>
                                 <option value="ai">AI Architect (Multi-Asset)</option>
-                                <option value="custom">Custom Builder Allocations</option>
+                                <option value="custom" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Allocations</option>
                             </select>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -3278,6 +5476,7 @@ function renderPortfolioTrackerView() {
                                 <button type="button" class="pt-basket-quick-amount" data-amount="25000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R25k</button>
                                 <button type="button" class="pt-basket-quick-amount" data-amount="50000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R50k</button>
                                 <button type="button" class="pt-basket-quick-amount" data-amount="100000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R100k</button>
+                                ${availableCash > 0 ? `<button type="button" class="pt-basket-quick-amount" data-amount="${Math.floor(availableCash)}" style="padding: 2px 6px; font-size: 9.5px; font-weight: 800; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); border-radius: 4px; cursor: pointer;" title="Invest all available cash (${formatZar(availableCash)}) across portfolio weights">All Cash</button>` : ''}
                             </div>
                         </div>
                         <input type="number" id="pt-basket-amount" min="100" step="100" placeholder="e.g. R 50,000" value="50000" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 700; color: var(--accent); box-sizing: border-box;">
@@ -3368,9 +5567,25 @@ function renderPortfolioTrackerView() {
                 <!-- Cash Form -->
                 <form id="pt-cash-form" style="display: flex; flex-direction: column; gap: 8px;">
                     <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Linked Portfolio</label>
+                        <select id="pt-cash-form-portfolio" required style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--accent); font-weight: 700;">
+                            <option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
+                            ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId)}
+                            <optgroup label="🏛️ Model &amp; Builder Strategies" style="background: var(--bg-card); color: var(--text-secondary);">
+                                <option value="custom" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
+                                <option value="aggressive" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio</option>
+                                <option value="growth" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio</option>
+                                <option value="stable" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio</option>
+                                <option value="income" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='income'?'selected':''}>Income Portfolio</option>
+                                <option value="ai" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ai'?'selected':''}>AI Architect Portfolio</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
                         <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Transaction Operation</label>
                         <select id="pt-cash-form-type" required style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: #c084fc; font-weight: 700;">
                             <option value="DEPOSIT">Deposit Cash (Funds In)</option>
+                            <option value="DIVIDEND">Record Cash Dividend Receipt (Income In)</option>
                             <option value="WITHDRAW">Withdraw Cash (Funds Out)</option>
                         </select>
                     </div>
@@ -3393,15 +5608,19 @@ function renderPortfolioTrackerView() {
 
                 <!-- Recent Cash Events List inside Card -->
                 <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; margin-top: 2px;">
-                    <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Recent Cash Entries:</div>
+                    <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Recent Cash Entries (${portfolioName}):</div>
                     <div style="display: flex; flex-direction: column; gap: 3px; max-height: 65px; overflow-y: auto;">
-                        ${(window.trackerCashLedger || []).slice(-3).reverse().map(c => `
+                        ${(window.trackerCashLedger || []).filter(c => doesEntryBelongToTrackerPortfolio(c, activeTrackerPortfolioId)).slice(-5).reverse().map(c => `
                             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; padding: 3px 6px; background: rgba(255,255,255,0.02); border-radius: 4px;">
                                 <div style="display: flex; align-items: center; gap: 6px;">
                                     <span style="font-weight: 700; color: ${c.type==='DEPOSIT'?'#34d399':c.type==='WITHDRAW'?'#f87171':'#c084fc'};">${c.type}</span>
                                     <span style="color: var(--text-muted); font-size: 9px;">${c.entry_date}</span>
+                                    <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.2); padding: 1px 5px; border-radius: 4px; font-weight: 700;">💼 ${c.portfolio_name || resolveTrackerPortfolioDisplayName(c.portfolio_id || 'ledger')}</span>
                                 </div>
-                                <strong style="color: var(--text-primary);">${formatZar(c.amount)}</strong>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <strong style="color: var(--text-primary);">${formatZar(c.amount)}</strong>
+                                    <button type="button" class="pt-del-cash-btn" data-id="${c.ledger_id || c.id}" title="Delete cash entry" style="background: transparent; border: none; color: #f87171; cursor: pointer; padding: 0 2px; font-size: 11px;">&times;</button>
+                                </div>
                             </div>
                         `).join("") || `<div style="font-size: 10px; color: var(--text-muted); text-align: center; padding: 4px 0;">No cash records logged yet</div>`}
                     </div>
@@ -3442,9 +5661,10 @@ function renderPortfolioTrackerView() {
                 <div>
                     <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                         <i data-lucide="trending-up" style="color: var(--accent); width: 16px; height: 16px;"></i>
-                        <span>Portfolio Performance Trajectory</span>
+                        <span>Portfolio Performance Trajectory — <span style="color: var(--accent);">${portfolioName}</span></span>
                     </h3>
-                    <span style="font-size: 11px; color: var(--text-secondary);">Historical compounding vs JSE Top 40 benchmark</span>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Historical compounding vs JSE Top 40 benchmark (${holdingsData.length} ETF${holdingsData.length === 1 ? '' : 's'} &middot; NAV: ${formatZar(totalPortfolioVal)} &middot; Cash: ${formatZar(availableCash)})</span>
+                    <div id="pt-chart-summary-strip" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 10.5px;"></div>
                 </div>
 
                 <!-- Controls: Time Horizons & Metric Mode -->
@@ -3468,8 +5688,139 @@ function renderPortfolioTrackerView() {
             </div>
         </div>
 
+        <!-- ALL JSE DIVIDENDS & DISTRIBUTIONS TRACKER (EQUITIES, SA REITs & ETFs + LOOK-THROUGH) -->
+        <div class="glass-box" style="padding: 16px 18px; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(16, 185, 129, 0.28);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+                <div>
+                    <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <i data-lucide="coins" style="color: #34d399; width: 16px; height: 16px;"></i>
+                        <span>JSE Dividends &amp; Distributions Tracker</span>
+                        <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);">All JSE Equities · SA REITs · ETFs</span>
+                    </h3>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Direct payouts &amp; ETF look-through constituent dividends across ${enrichedTrackerDividends.length} JSE declarations (20% SA DWT calculated)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="btn-pt-sync-divs" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                        <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Sync All SENS
+                    </button>
+                    <button type="button" id="btn-pt-goto-dividends" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                        <i data-lucide="calendar" style="width: 12px; height: 12px;"></i> Full Dividend Calendar &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dividend Mini Summary Strip -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-bottom: 12px;">
+                <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px;">
+                    <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">Tracked JSE Universe</span>
+                    <strong style="font-size: 13px; color: var(--text-primary);">${enrichedTrackerDividends.length} Declarations</strong>
+                    <span style="font-size: 9.5px; color: var(--text-secondary); display: block;">${trackerDivEqCount} Equities · ${trackerDivReitCount} REITs · ${trackerDivEtfCount} ETFs</span>
+                </div>
+                <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px;">
+                    <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">Cum-Dividend Windows</span>
+                    <strong style="font-size: 13px; color: var(--accent);">${trackerDivUpcomingCount} Active LDTs</strong>
+                    <span style="font-size: 9.5px; color: var(--text-secondary); display: block;">Open for dividend capture</span>
+                </div>
+                <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px;">
+                    <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">Direct Paid Income</span>
+                    <strong style="font-size: 13px; color: #34d399;">+${formatZar(totalDividendsReceived)}</strong>
+                    <span style="font-size: 9.5px; color: var(--text-secondary); display: block;">Net R ${(totalDividendsReceived * 0.80).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} after 20% DWT</span>
+                </div>
+                <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px;">
+                    <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">Upcoming Portfolio + Look-Through</span>
+                    <strong style="font-size: 13px; color: #f59e0b;">${formatZar(totalLookThroughUpcomingZar)}</strong>
+                    <span style="font-size: 9.5px; color: var(--text-secondary); display: block;">${trackerDivPortfolioCount} portfolio-linked declarations</span>
+                </div>
+            </div>
+
+            <!-- Scope Filter Pills & Search -->
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+                <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+                    ${[
+                        { id: "all", label: `All JSE (${enrichedTrackerDividends.length})` },
+                        { id: "portfolio", label: `My Portfolio & Look-Through (${trackerDivPortfolioCount})` },
+                        { id: "Equity", label: `JSE Equities (${trackerDivEqCount})` },
+                        { id: "REIT", label: `SA REITs (${trackerDivReitCount})` },
+                        { id: "ETF", label: `ETFs (${trackerDivEtfCount})` },
+                        { id: "upcoming", label: `Upcoming LDT (${trackerDivUpcomingCount})` }
+                    ].map(tab => `
+                        <button type="button" class="pt-div-scope-btn" data-div-scope="${tab.id}" style="padding: 4px 9px; font-size: 10.5px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${activeTrackerDividendScope === tab.id ? 'rgba(0, 242, 254, 0.45)' : 'var(--border-color)'}; background: ${activeTrackerDividendScope === tab.id ? 'rgba(0, 242, 254, 0.16)' : 'rgba(255,255,255,0.03)'}; color: ${activeTrackerDividendScope === tab.id ? 'var(--accent)' : 'var(--text-secondary)'};">
+                            ${tab.label}
+                        </button>
+                    `).join("")}
+                </div>
+                <input type="text" id="pt-div-search" value="${trackerDividendSearch.replace(/"/g, '&quot;')}" placeholder="Filter ticker, company, REIT or ETF..." style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 10px; font-size: 11px; color: var(--text-primary); min-width: 210px;">
+            </div>
+
+            <!-- Scrollable All-JSE Dividends Table -->
+            <div style="max-height: 290px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
+                    <thead style="position: sticky; top: 0; background: var(--bg-panel, #0f172a); z-index: 2;">
+                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
+                            <th style="padding: 8px 8px;">Security / Company</th>
+                            <th style="padding: 8px 6px;">Type</th>
+                            <th style="padding: 8px 6px;">LDT</th>
+                            <th style="padding: 8px 6px;">Pay Date</th>
+                            <th style="padding: 8px 6px; text-align: right;">Gross / Net (20% DWT)</th>
+                            <th style="padding: 8px 6px;">Portfolio / Look-Through Exposure</th>
+                            <th style="padding: 8px 8px; text-align: right;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filteredTrackerDividends.length > 0 ? filteredTrackerDividends.map(item => {
+                            const diffDays = Math.ceil((new Date(item.last_day_to_trade) - new Date(anchorIso)) / (1000 * 60 * 60 * 24));
+                            const statusBadge = diffDays > 0
+                                ? `<span style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">Upcoming (${diffDays}d)</span>`
+                                : diffDays === 0
+                                    ? `<span style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(245, 158, 11, 0.16); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35);">LDT Today</span>`
+                                    : `<span style="font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.05); color: var(--text-muted);">Ex-Div / Paid</span>`;
+
+                            let exposureHtml = `<span style="color: var(--text-muted); font-size: 10px;">Market Watch</span>`;
+                            if (item.directUnits > 0.0001) {
+                                exposureHtml = `<span style="color: #34d399; font-weight: 700;">Direct: ${item.directUnits.toLocaleString(undefined, {maximumFractionDigits: 1})} sh &rarr; ${formatZar(item.directGrossZar)}</span>`;
+                            } else if (item.lookThroughEtfs.length > 0) {
+                                exposureHtml = `<span style="color: var(--accent); font-size: 10px;" title="Held indirectly via ETF constituents">Via ${item.lookThroughEtfs.slice(0, 2).join(", ")}${item.lookThroughEtfs.length > 2 ? ` +${item.lookThroughEtfs.length - 2}` : ""} (~${formatZar(item.estLookThroughDivZar)})</span>`;
+                            }
+
+                            return `
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                    <td style="padding: 7px 8px;">
+                                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                            <strong style="color: var(--text-primary); font-family: monospace;">${item.ticker}</strong>
+                                            <span style="font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: ${item.meta.bg}; color: ${item.meta.color}; border: 1px solid ${item.meta.border};">${item.meta.badge}</span>
+                                            <span style="color: var(--text-secondary); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.company_name || item.meta.name}</span>
+                                        </div>
+                                    </td>
+                                    <td style="padding: 7px 6px; color: var(--text-secondary);">${item.dividend_type || 'Final'}</td>
+                                    <td style="padding: 7px 6px; font-family: monospace; font-weight: 700; color: var(--text-primary);">${item.last_day_to_trade || '-'}</td>
+                                    <td style="padding: 7px 6px; font-family: monospace; color: var(--text-secondary);">${item.payment_date || '-'}</td>
+                                    <td style="padding: 7px 6px; text-align: right; font-family: monospace;">
+                                        <strong style="color: var(--text-primary);">R ${item.rateZar.toFixed(2)}</strong>
+                                        <span style="color: #34d399; font-size: 9.5px; display: block;">Net R ${item.netRateZar.toFixed(2)}</span>
+                                    </td>
+                                    <td style="padding: 7px 6px;">${exposureHtml}</td>
+                                    <td style="padding: 7px 8px; text-align: right;">${statusBadge}</td>
+                                </tr>
+                            `;
+                        }).join("") : `
+                            <tr>
+                                <td colspan="7" style="padding: 20px; text-align: center; color: var(--text-muted);">No JSE dividend declarations match the selected scope/filter.</td>
+                            </tr>
+                        `}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <!-- Split Grid: Left (Positions Table & Activity Ledger), Right (Allocation & Health) -->
-        <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 18px;">
+        <style>
+            #pt-holdings-analytics-stack { display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px; width: 100%; }
+            #pt-holdings-analytics-stack > div:first-of-type { display: contents; }
+            #pt-holdings-analytics-stack > div:first-of-type > div:first-child { order: 1; width: 100%; box-sizing: border-box; }
+            #pt-holdings-analytics-stack > div:last-of-type { order: 2; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; width: 100%; align-items: stretch; }
+            #pt-holdings-analytics-stack > div:first-of-type > div:last-child { order: 3; width: 100%; box-sizing: border-box; }
+        </style>
+        <div id="pt-holdings-analytics-stack">
             
             <!-- Left: Positions Table & Activity Ledger -->
             <div style="display: flex; flex-direction: column; gap: 16px;">
@@ -3477,15 +5828,306 @@ function renderPortfolioTrackerView() {
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                         <h3 style="font-size: 13.5px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                             <i data-lucide="layers" style="color: var(--accent); width: 16px; height: 16px;"></i>
-                            <span>Current Holdings &amp; Positions (${holdingsData.length})</span>
+                            <span>Portfolio Statement of Holdings, Initial Cost &amp; Period Growth (${holdingsData.length}) — <span style="color: var(--accent);">${portfolioName}</span></span>
+                            <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(0, 242, 254, 0.12); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3);">⏱️ Held ${stmtPeriodLabel} (Since ${stmtEarliestDate})</span>
                         </h3>
-                        <input type="text" id="pt-holdings-search" placeholder="Filter holdings..." style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--text-primary); width: 140px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <select id="pt-holdings-portfolio-filter" title="Filter positions by portfolio or view combined sum of all portfolios" style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--accent); font-weight: 700; cursor: pointer;">
+                                <option value="all" style="background: var(--bg-card); color: #34d399; font-weight: 800;" ${activeTrackerPortfolioId==='all'?'selected':''}>📊 All Portfolios (Combined Sum)</option>
+                                <option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
+                                ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId)}
+                                <optgroup label="🏛️ Model &amp; Builder Strategies" style="background: var(--bg-card); color: var(--text-secondary);">
+                                    <option value="custom" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
+                                    <option value="aggressive" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio</option>
+                                    <option value="growth" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio</option>
+                                    <option value="stable" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio</option>
+                                    <option value="income" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='income'?'selected':''}>Income Portfolio</option>
+                                    <option value="ai" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ai'?'selected':''}>AI Architect Portfolio</option>
+                                </optgroup>
+                            </select>
+                            <input type="text" id="pt-holdings-search" placeholder="Filter holdings..." style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--text-primary); width: 130px;">
+                        </div>
                     </div>
 
-                    <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: left;">
+                    <!-- ─── PORTFOLIO STATEMENT SUMMARY & RECONCILIATION STRIP ─── -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.2);">
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">1. Period Held &amp; Inception</span>
+                            <strong style="font-size: 13px; color: var(--accent); font-family: monospace;">⏱️ ${stmtPeriodLabel}</strong>
+                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">From <strong>${stmtEarliestDate}</strong> &rarr; <strong>${todayIso}</strong></span>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #38bdf8; border-radius: 8px; padding: 8px 10px;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">2. Initial Investment Cost</span>
+                            <strong style="font-size: 13px; color: var(--text-primary); font-family: monospace;">${formatZar(stmtInitialCostZar)}</strong>
+                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Opening capital across ${holdingsData.length} ETF${holdingsData.length === 1 ? '' : 's'}</span>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #10b981; border-radius: 8px; padding: 8px 10px;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">3. Cash Deposits &amp; Capital Funded</span>
+                            <strong style="font-size: 13px; color: #34d399; font-family: monospace;">+${formatZar(stmtCashDepositsZar)}</strong>
+                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">${stmtCashDepositsCount} deposit${stmtCashDepositsCount === 1 ? '' : 's'} &middot; Net Funded: <strong>${formatZar(stmtNetCashFundedZar)}</strong> (${stmtCashWithdrawalsCount} out)</span>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #f59e0b; border-radius: 8px; padding: 8px 10px;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">4. Net Book Cost (Invested)</span>
+                            <strong style="font-size: 13px; color: #f59e0b; font-family: monospace;">${formatZar(totalBookCost)}</strong>
+                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Initial + Top-Ups (${stmtTopUpCount}) - Sold (${stmtSellCount})</span>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #c084fc; border-radius: 8px; padding: 8px 10px;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">5. Dividends Payable (Current Holdings)</span>
+                            <strong style="font-size: 13px; color: #c084fc; font-family: monospace;">${formatZar(stmtPayableNetZar)}</strong>
+                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Gross ${formatZar(stmtPayableGrossZar)}${isTrackerTfsa ? ' · 0% DWT (TFSA)' : ` - 20% DWT (${formatZar(stmtPayableDwtZar)})`}</span>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; border-radius: 8px; padding: 8px 10px;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">6. Growth Over Holding Period</span>
+                            <strong style="font-size: 13px; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; font-family: monospace;">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} (${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%)</strong>
+                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Total w/ Net Divs (${formatZar(stmtTotalPaidDivsNetZar)}): <strong style="color: ${stmtTotalWealthGrowthZar >= 0 ? '#34d399' : '#f87171'};">${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</strong></span>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #10b981; border-radius: 8px; padding: 8px 10px;">
+                            <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">7. Closing Statement Value &amp; NAV</span>
+                            <strong style="font-size: 13px; color: var(--text-primary); font-family: monospace;">${formatZar(totalPortfolioVal)}</strong>
+                            <span style="font-size: 9.5px; color: #34d399; display: block; margin-top: 2px;">+Cash ${formatZar(availableCash)} &rarr; NAV <strong>${formatZar(totalPortfolioVal + availableCash)}</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- ─── POSITION-BY-POSITION STATEMENT TABLE (INITIAL COST, WHAT TRANSPIRED & PERIOD GROWTH) ─── -->
+                    <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); background: rgba(0,0,0,0.2);">
+                                <th class="pt-sort-th" data-col="ticker" style="padding: 8px 6px; cursor: pointer;">Security &amp; Portfolio ⇕</th>
+                                <th class="pt-sort-th" data-col="daysHeld" style="padding: 8px 6px; cursor: pointer;">Period Held ⇕</th>
+                                <th class="pt-sort-th" data-col="initialCostZar" style="padding: 8px 6px; text-align: right; cursor: pointer;">Initial Cost (Opening) ⇕</th>
+                                <th class="pt-sort-th" data-col="tradeCount" style="padding: 8px 6px; cursor: pointer;">What Transpired (Activity &amp; Cash Deposits) ⇕</th>
+                                <th class="pt-sort-th" data-col="bookCost" style="padding: 8px 6px; text-align: right; cursor: pointer;">Net Book Cost ⇕</th>
+                                <th class="pt-sort-th" data-col="marketValue" style="padding: 8px 6px; text-align: right; cursor: pointer;">Closing Value ⇕</th>
+                                <th style="padding: 8px 6px; text-align: right;">Dividends Payable (Net)</th>
+                                <th class="pt-sort-th" data-col="pnl" style="padding: 8px 6px; text-align: right; cursor: pointer;">Capital Growth (P&amp;L) ⇕</th>
+                                <th class="pt-sort-th" data-col="returnPct" style="padding: 8px 6px; text-align: right; cursor: pointer;">Total Period Growth ⇕</th>
+                                <th style="padding: 8px 6px; text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        ${holdingsData.length > 0 ? `
+                        <tfoot id="pt-holdings-tfoot" style="background: rgba(0, 242, 254, 0.06); border-top: 2px solid rgba(0, 242, 254, 0.25);">
+                            <tr>
+                                <td style="padding: 10px 6px; font-weight: 800; color: var(--accent);">
+                                    Σ ${activeTrackerPortfolioId === 'all' ? 'Combined Statement Total' : 'Portfolio Statement Total'} (${holdingsData.length} ETF${holdingsData.length === 1 ? '' : 's'})
+                                </td>
+                                <td style="padding: 10px 6px; font-family: monospace; font-size: 10px; color: var(--text-primary);">
+                                    <strong style="color: var(--accent);">⏱️ ${stmtPeriodLabel}</strong>
+                                    <span style="display: block; color: var(--text-muted); font-size: 9px;">${stmtEarliestDate} &rarr; ${todayIso}</span>
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--text-primary);">
+                                    ${formatZar(stmtInitialCostZar)}
+                                    <span style="display: block; font-size: 9px; color: var(--text-muted); font-weight: 400;">Opening Capital</span>
+                                </td>
+                                <td style="padding: 10px 6px; font-family: monospace; font-size: 9.5px; color: var(--text-secondary);">
+                                    <span style="color: #34d399;">➕ Top-Ups: +${formatZar(stmtTopUpCostZar)} (${stmtTopUpCount})</span>
+                                    ${stmtSellCount > 0 ? ` &middot; <span style="color: #f87171;">➖ Sells: -${formatZar(stmtSellProceedsZar)} (${stmtSellCount})</span>` : ''}
+                                    <span style="display: block; color: #38bdf8;">📥 Cash Deposits: <strong>+${formatZar(stmtCashDepositsZar)}</strong> (${stmtCashDepositsCount})</span>
+                                    ${stmtTotalPaidDivsNetZar > 0 ? `<span style="display: block; color: #c084fc;">💰 Paid Divs (Net): +${formatZar(stmtTotalPaidDivsNetZar)}</span>` : `<span style="display: block; color: var(--text-muted);">Fees: ${formatZar(stmtFeesPaidZar)}</span>`}
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #f59e0b;">
+                                    ${formatZar(totalBookCost)}
+                                    <span style="display: block; font-size: 9px; color: var(--text-muted); font-weight: 400;">${holdingsData.reduce((s, h) => s + (h.units || 0), 0).toLocaleString(undefined, {maximumFractionDigits: 1})} total sh</span>
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--accent);">
+                                    ${formatZar(totalPortfolioVal)}
+                                    <span style="display: block; font-size: 9px; color: var(--text-muted); font-weight: 400;">100.0% Wt</span>
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #c084fc;">
+                                    ${formatZar(stmtPayableNetZar)}
+                                    <span style="display: block; font-size: 8.5px; color: var(--text-muted); font-weight: 400;">Gross: ${formatZar(stmtPayableGrossZar)} (-${formatZar(stmtPayableDwtZar)} DWT)</span>
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'};">
+                                    ${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)}
+                                    <span style="display: block; font-size: 9px; color: var(--text-muted); font-weight: 400;">Market Appreciation</span>
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalReturnPct >= 0 ? '#10b981' : '#ef4444'};">
+                                    ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%
+                                    <span style="display: block; font-size: 9px; color: ${stmtTotalWealthGrowthZar >= 0 ? '#34d399' : '#f87171'}; font-weight: 700;">Total w/ Net Divs: ${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</span>
+                                </td>
+                                <td style="padding: 10px 6px; text-align: center; font-size: 10px; color: #34d399; font-weight: 700;">
+                                    +Cash: ${formatZar(availableCash)}
+                                </td>
+                            </tr>
+                        </tfoot>
+                        ` : ''}
+                        <tbody id="pt-holdings-tbody">
+                            ${holdingsData.length > 0 ? holdingsData.map(h => {
+                                const priceDelta = (h.curPrice || 0) - (h.avgPrice || 0);
+                                const isTfsaAcc = isTfsaPortfolioId(activeTrackerPortfolioId) || (h.portfolioLabels && h.portfolioLabels.some(l => String(l).toUpperCase().includes("TFSA")));
+
+                                // Find payable upcoming dividend declared for this specific holding
+                                const hPayable = stmtPayableDividendsList.find(p => p.ticker.toUpperCase() === h.ticker.toUpperCase());
+
+                                const transpiredLines = [];
+                                transpiredLines.push(`<span style="display: block; color: var(--text-primary); font-weight: 600;">🟢 <strong>Initial (${h.firstBuyDate})</strong>: ${(h.initialUnits || 0).toLocaleString(undefined, {maximumFractionDigits: 2})} sh @ ${formatZar(h.initialAvgPrice || h.avgPrice)} (${formatZar(h.initialCostZar || h.bookCost)})</span>`);
+                                if (h.topUpCount > 0) {
+                                    transpiredLines.push(`<span style="display: block; color: #34d399;">➕ <strong>${h.topUpCount} Top-Up${h.topUpCount > 1 ? 's' : ''}</strong>: +${h.topUpUnits.toLocaleString(undefined, {maximumFractionDigits: 2})} sh (+${formatZar(h.topUpCostZar)}) &middot; Latest ${h.latestActivityDate}</span>`);
+                                }
+                                if (h.sellCount > 0) {
+                                    transpiredLines.push(`<span style="display: block; color: #f87171;">➖ <strong>${h.sellCount} Disposal${h.sellCount > 1 ? 's' : ''}</strong>: -${h.soldUnits.toLocaleString(undefined, {maximumFractionDigits: 2})} sh (${formatZar(h.sellProceedsZar)} | Realised ${h.realisedGainZar >= 0 ? '+' : ''}${formatZar(h.realisedGainZar)})</span>`);
+                                }
+                                if (h.topUpCount === 0 && h.sellCount === 0) {
+                                    transpiredLines.push(`<span style="display: block; color: var(--text-muted);">📌 Held unchanged since initial entry (${h.tradeCount > 0 ? '1 executed buy' : 'Model allocation'})</span>`);
+                                }
+                                if (h.holdingDivsZar > 0) {
+                                    transpiredLines.push(`<span style="display: block; color: #c084fc; font-weight: 700;">💰 <strong>Dividends Paid (Net of 20% DWT)</strong>: +${formatZar(h.holdingDivsZar)} paid during holding period</span>`);
+                                }
+                                return `
+                                <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;" onmouseover="this.style.background='rgba(0,242,254,0.04)'" onmouseout="this.style.background=''">
+                                    <td style="padding: 10px 6px; font-weight: 700; color: var(--text-primary);">
+                                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                            <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:${h.securityColor || 'var(--accent)'};"></span>
+                                            <strong style="font-family: monospace; font-size: 12px;">${h.ticker}</strong>
+                                            <span style="font-size: 8px; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: ${h.securityBg || 'rgba(0,242,254,0.12)'}; color: ${h.securityColor || 'var(--accent)'}; border: 1px solid ${h.securityBorder || 'rgba(0,242,254,0.3)'};">${h.securityBadge || 'ETF'}</span>
+                                            <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); padding: 1px 5px; border-radius: 4px; font-weight: 700; white-space: nowrap;" title="Portfolio(s): ${(h.portfolioLabels || [portfolioName]).join(', ')}">💼 ${(h.portfolioLabels || [portfolioName]).join(', ')}</span>
+                                        </div>
+                                        <div style="font-size: 9.5px; color: var(--text-muted); font-weight: 400; margin-top: 2px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${h.name}</div>
+                                    </td>
+                                    <td style="padding: 10px 6px; font-family: monospace; font-size: 10px; color: var(--text-secondary); white-space: nowrap;">
+                                        <span style="color: var(--accent); font-weight: 800; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); padding: 1px 6px; border-radius: 4px; display: inline-block;">⏱️ ${h.holdingPeriodLabel}</span>
+                                        <span style="display: block; font-size: 9px; color: var(--text-muted); margin-top: 3px;">1st Buy: <strong style="color: var(--text-primary);">${h.firstBuyDate}</strong></span>
+                                        <span style="display: block; font-size: 9px; color: var(--text-muted);">Latest: ${h.latestActivityDate}</span>
+                                    </td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary); white-space: nowrap;">
+                                        <strong style="font-size: 11.5px;">${formatZar(h.initialCostZar)}</strong>
+                                        <span style="display: block; font-size: 9px; color: var(--text-muted); margin-top: 2px;">${(h.initialUnits || 0).toLocaleString(undefined, {maximumFractionDigits: 2})} sh @ ${formatZar(h.initialAvgPrice)}</span>
+                                    </td>
+                                    <td style="padding: 10px 6px; font-size: 9.5px; line-height: 1.45; min-width: 220px;">
+                                        ${transpiredLines.join("")}
+                                    </td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: #f59e0b; white-space: nowrap;">
+                                        <strong style="font-size: 11.5px;">${formatZar(h.bookCost)}</strong>
+                                        <span style="display: block; font-size: 9px; color: var(--text-secondary); margin-top: 2px;">Held: ${h.units.toLocaleString(undefined, {maximumFractionDigits: 2})} sh</span>
+                                        <span style="display: block; font-size: 9px; color: var(--text-muted);">Avg Cost: ${formatZar(h.avgPrice)}/sh</span>
+                                    </td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary); white-space: nowrap;">
+                                        <strong style="font-size: 11.5px; color: var(--accent);">${formatZar(h.marketValue)}</strong>
+                                        <span style="display: block; font-size: 9px; color: var(--text-secondary); margin-top: 2px;">Cur Price: ${formatZar(h.curPrice)}</span>
+                                        <span style="display: block; font-size: 9px; color: var(--accent); font-weight: 700;">Weight: ${h.weight.toFixed(1)}%</span>
+                                    </td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; white-space: nowrap;">
+                                        ${hPayable ? `
+                                            <strong style="font-size: 11.5px; color: #c084fc;">${formatZar(hPayable.netZar)}</strong>
+                                            <span style="display: block; font-size: 8.5px; color: var(--text-muted); margin-top: 2px;">Gross ${formatZar(hPayable.grossZar)}${isTfsaAcc ? ' (0% DWT)' : ` (-20% DWT ${formatZar(hPayable.dwtZar)})`}</span>
+                                            <span style="display: block; font-size: 8.5px; color: #34d399;">Pay: ${hPayable.payDate}</span>
+                                        ` : `
+                                            <span style="color: var(--text-muted); font-size: 10px;">--</span>
+                                            <span style="display: block; font-size: 8.5px; color: var(--text-muted);">No active LDT</span>
+                                        `}
+                                    </td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.pnl >= 0 ? '#10b981' : '#ef4444'}; white-space: nowrap;">
+                                        <strong style="font-size: 11.5px;">${h.pnl >= 0 ? '+' : ''}${formatZar(h.pnl)}</strong>
+                                        <span style="display: block; font-size: 9px; color: ${priceDelta >= 0 ? '#34d399' : '#f87171'}; font-weight: 600; margin-top: 2px;">${priceDelta >= 0 ? '+' : ''}${formatZar(priceDelta)} / sh</span>
+                                        <span style="display: block; font-size: 8.5px; color: var(--text-muted); font-weight: 400;">Over ${h.holdingPeriodLabel}</span>
+                                    </td>
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; white-space: nowrap;">
+                                        <span style="font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${h.returnPct >= 0 ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)'}; color: ${h.returnPct >= 0 ? '#34d399' : '#f87171'}; border: 1px solid ${h.returnPct >= 0 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}; display: inline-block;">
+                                            ${h.returnPct >= 0 ? '+' : ''}${h.returnPct.toFixed(2)}%
+                                        </span>
+                                        <span style="display: block; font-size: 9px; color: ${h.totalGrowthZar >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; margin-top: 3px;">
+                                            Total: ${h.totalGrowthZar >= 0 ? '+' : ''}${formatZar(h.totalGrowthZar)} (${h.totalGrowthPct >= 0 ? '+' : ''}${h.totalGrowthPct.toFixed(2)}%)
+                                        </span>
+                                    </td>
+                                    <td style="padding: 10px 6px; text-align: center;">
+                                        <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
+                                            <button type="button" class="pt-action-btn" data-action="analytics" data-ticker="${h.ticker}" title="View in ETF Analytics" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
+                                                Analyse
+                                            </button>
+                                            <button type="button" class="pt-action-btn" data-action="sens" data-ticker="${h.ticker}" title="View SENS Announcements" style="background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25); color: #c084fc; padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
+                                                SENS
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                `;
+                            }).join("") : `
+                                <tr>
+                                    <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 26px 16px;">
+                                        <i data-lucide="wallet" style="width: 28px; height: 28px; margin: 0 auto 8px auto; opacity: 0.45; display: block; color: var(--accent);"></i>
+                                        <strong style="color: var(--text-primary); font-size: 12.5px;">No active ETF holdings in this portfolio statement.</strong><br>
+                                        <span style="font-size: 11px; display: inline-block; margin-top: 4px;">${availableCash > 0 ? `Available Cash Reserves: <strong style="color: #c084fc;">${formatZar(availableCash)}</strong> ready to deploy. Use "Log Investment Trade" above to buy shares.` : 'Deposit funds via "Manage Cash Ledger" or use "Log Investment Trade" to record your opening transaction.'}</span>
+                                    </td>
+                                </tr>
+                            `}
+                        </tbody>
+                    </table>
+
+                    <!-- ─── CHRONOLOGICAL STATEMENT OF WHAT HAS TRANSPIRED (INCEPTION TO PRESENT) ─── -->
+                    ${chronologicalStatementRows.length > 0 ? `
+                    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-color);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                            <div style="font-size: 11px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.3px;">
+                                📜 Chronological Statement of What Transpired (${stmtEarliestDate} &rarr; ${todayIso} &middot; ${stmtPeriodLabel})
+                            </div>
+                            <div style="font-size: 10px; color: var(--text-secondary); font-family: monospace;">
+                                Initial Cost: <strong>${formatZar(stmtInitialCostZar)}</strong> &rarr; Net Book Cost: <strong style="color: #f59e0b;">${formatZar(totalBookCost)}</strong> &rarr; Closing Value: <strong style="color: var(--accent);">${formatZar(totalPortfolioVal)}</strong> (<strong style="color: ${totalPnl >= 0 ? '#34d399' : '#f87171'};">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} / ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%</strong>)
+                            </div>
+                        </div>
+                        <div style="max-height: 210px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: left;">
+                                <thead style="position: sticky; top: 0; background: var(--bg-panel, #0f172a); z-index: 2;">
+                                    <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
+                                        <th style="padding: 6px 8px;">Date &amp; Holding Day</th>
+                                        <th style="padding: 6px 6px;">Event</th>
+                                        <th style="padding: 6px 6px;">Security / Portfolio</th>
+                                        <th style="padding: 6px 6px;">What Transpired</th>
+                                        <th style="padding: 6px 6px; text-align: right;">Transaction Amount</th>
+                                        <th style="padding: 6px 8px; text-align: right;">Running Invested Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${chronologicalStatementRows.map(r => `
+                                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                            <td style="padding: 5px 8px; font-family: monospace; color: var(--text-primary); white-space: nowrap;">
+                                                <strong>${r.date}</strong> <span style="color: var(--text-muted); font-size: 9px;">(Day ${r.dayIndex})</span>
+                                            </td>
+                                            <td style="padding: 5px 6px; white-space: nowrap;">
+                                                <span style="font-size: 8.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: ${r.badgeBg}; color: ${r.badgeColor};">${r.action}</span>
+                                            </td>
+                                            <td style="padding: 5px 6px; font-weight: 700; color: var(--text-primary); white-space: nowrap;">
+                                                <span style="font-family: monospace;">${r.ticker}</span>
+                                                <span style="font-size: 8.5px; color: var(--accent); margin-left: 4px;">💼 ${r.portfolio}</span>
+                                            </td>
+                                            <td style="padding: 5px 6px; color: var(--text-secondary);">${r.details}</td>
+                                            <td style="padding: 5px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${r.costDeltaZar > 0 ? 'var(--text-primary)' : (r.growthImpactZar > 0 ? '#34d399' : 'var(--accent)')}; white-space: nowrap;">
+                                                ${formatZar(Math.abs(r.cashImpactZar || r.costDeltaZar || 0))}
+                                            </td>
+                                            <td style="padding: 5px 8px; text-align: right; font-family: monospace; font-weight: 700; color: #f59e0b; white-space: nowrap;">
+                                                ${formatZar(r.runningBookCost)}
+                                            </td>
+                                        </tr>
+                                    `).join("")}
+                                    <tr style="background: rgba(16, 185, 129, 0.08); border-top: 1.5px solid rgba(16, 185, 129, 0.35);">
+                                        <td style="padding: 7px 8px; font-family: monospace; font-weight: 800; color: #34d399; white-space: nowrap;">
+                                            ${todayIso} <span style="font-size: 9px;">(Day ${stmtDaysHeld})</span>
+                                        </td>
+                                        <td style="padding: 7px 6px; white-space: nowrap;">
+                                            <span style="font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: rgba(16,185,129,0.2); color: #34d399;">CLOSING STATEMENT</span>
+                                        </td>
+                                        <td style="padding: 7px 6px; font-weight: 800; color: var(--accent);">
+                                            ${portfolioName} (${holdingsData.length} ETFs)
+                                        </td>
+                                        <td style="padding: 7px 6px; color: var(--text-primary); font-weight: 700;">
+                                            Period Capital Growth: <span style="color: ${totalPnl >= 0 ? '#34d399' : '#f87171'};">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} (${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%)</span> &middot; Total Growth w/ Divs: <span style="color: ${stmtTotalWealthGrowthZar >= 0 ? '#34d399' : '#f87171'};">${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</span>
+                                        </td>
+                                        <td style="padding: 7px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--accent); white-space: nowrap;">
+                                            Value: ${formatZar(totalPortfolioVal)}
+                                        </td>
+                                        <td style="padding: 7px 8px; text-align: right; font-family: monospace; font-weight: 800; color: #f59e0b; white-space: nowrap;">
+                                            Cost: ${formatZar(totalBookCost)}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <table style="display: none;">
                         <thead>
                             <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
-                                <th class="pt-sort-th" data-col="ticker" style="padding: 8px 6px; cursor: pointer;">ETF ⇕</th>
+                                <th class="pt-sort-th" data-col="ticker" style="padding: 8px 6px; cursor: pointer;">Security ⇕</th>
+                                <th class="pt-sort-th" data-col="lastTradeDate" style="padding: 8px 6px; cursor: pointer;">Trade Date ⇕</th>
                                 <th class="pt-sort-th" data-col="units" style="padding: 8px 6px; text-align: right; cursor: pointer;">Shares ⇕</th>
                                 <th class="pt-sort-th" data-col="curPrice" style="padding: 8px 6px; text-align: right; cursor: pointer;">Price ⇕</th>
                                 <th class="pt-sort-th" data-col="marketValue" style="padding: 8px 6px; text-align: right; cursor: pointer;">Value ⇕</th>
@@ -3495,15 +6137,54 @@ function renderPortfolioTrackerView() {
                                 <th style="padding: 8px 6px; text-align: center;">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="pt-holdings-tbody">
+                        ${holdingsData.length > 0 ? `
+                        <tfoot id="pt-holdings-tfoot-legacy" style="display: none;">
+                            <tr>
+                                <td style="padding: 10px 6px; font-weight: 800; color: var(--accent);">
+                                    Σ ${activeTrackerPortfolioId === 'all' ? 'Combined Portfolios Sum' : 'Portfolio Total'} (${holdingsData.length} ETF${holdingsData.length === 1 ? '' : 's'})
+                                </td>
+                                <td style="padding: 10px 6px; font-family: monospace; font-size: 10px; color: var(--text-muted);">
+                                    ${holdingsData.some(h => h.tradeCount > 0) ? `📅 Latest: ${holdingsData.filter(h => h.tradeCount > 0).map(h => h.lastTradeDate).sort().slice(-1)[0]}` : 'Model Weights'}
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--text-primary);">
+                                    ${holdingsData.reduce((s, h) => s + (h.units || 0), 0).toLocaleString(undefined, {maximumFractionDigits: 1})}
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-size: 10px; color: var(--text-muted);">
+                                    Cost: ${formatZar(totalBookCost)}
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--accent);">
+                                    ${formatZar(totalPortfolioVal)}
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--accent);">
+                                    100.0%
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'};">
+                                    ${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)}
+                                </td>
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalReturnPct >= 0 ? '#10b981' : '#ef4444'};">
+                                    ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(1)}%
+                                </td>
+                                <td style="padding: 10px 6px; text-align: center; font-size: 10px; color: #34d399; font-weight: 700;">
+                                    +Cash: ${formatZar(availableCash)}
+                                </td>
+                            </tr>
+                        </tfoot>
+                        ` : ''}
+                        <tbody id="pt-holdings-tbody-legacy" style="display: none;">
                             ${holdingsData.length > 0 ? holdingsData.map(h => `
                                 <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;" onmouseover="this.style.background='rgba(0,242,254,0.04)'" onmouseout="this.style.background=''">
                                     <td style="padding: 10px 6px; font-weight: 700; color: var(--text-primary);">
                                         <div style="display: flex; align-items: center; gap: 6px;">
-                                            <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent);"></span>
+                                            <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:${h.securityColor || 'var(--accent)'};"></span>
                                             ${h.ticker}
+                                            <span style="font-size: 8px; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: ${h.securityBg || 'rgba(0,242,254,0.12)'}; color: ${h.securityColor || 'var(--accent)'}; border: 1px solid ${h.securityBorder || 'rgba(0,242,254,0.3)'};">${h.securityBadge || 'ETF'}</span>
                                             <span style="font-size: 9.5px; color: var(--text-muted); font-weight: 400; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${h.name}</span>
+                                            <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); padding: 1px 5px; border-radius: 4px; font-weight: 700; white-space: nowrap;" title="Portfolio(s): ${(h.portfolioLabels || [portfolioName]).join(', ')}">💼 ${(h.portfolioLabels || [portfolioName]).join(', ')}</span>
                                         </div>
+                                    </td>
+                                    <td style="padding: 10px 6px; font-family: monospace; font-size: 10.5px; color: var(--text-secondary); white-space: nowrap;">
+                                        <span style="color: ${h.tradeCount > 0 ? 'var(--accent)' : 'var(--text-muted)'}; font-weight: 700;">📅 ${h.lastTradeDate || 'Model Target'}</span>
+                                        ${h.tradeCount > 1 ? `<span style="display: block; font-size: 9px; color: var(--text-muted);">1st: ${h.firstTradeDate} (${h.tradeCount} trades)</span>` : (h.tradeCount === 1 ? `<span style="display: block; font-size: 9px; color: #34d399;">1 executed trade</span>` : '')}
                                     </td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary);">${h.units.toLocaleString(undefined, {maximumFractionDigits:1})}</td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary);">${formatZar(h.curPrice)}</td>
@@ -3528,7 +6209,7 @@ function renderPortfolioTrackerView() {
                                 </tr>
                             `).join("") : `
                                 <tr>
-                                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 26px 16px;">
+                                    <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 26px 16px;">
                                         <i data-lucide="wallet" style="width: 28px; height: 28px; margin: 0 auto 8px auto; opacity: 0.45; display: block; color: var(--accent);"></i>
                                         <strong style="color: var(--text-primary); font-size: 12.5px;">No active ETF holdings in your personal ledger.</strong><br>
                                         <span style="font-size: 11px; display: inline-block; margin-top: 4px;">${availableCash > 0 ? `Available Cash Reserves: <strong style="color: #c084fc;">${formatZar(availableCash)}</strong> ready to deploy. Click "Log Trade" above to buy shares.` : 'Deposit funds via "Cash Ledger" or click "Log Trade" to record your first transaction.'}</span>
@@ -3544,7 +6225,7 @@ function renderPortfolioTrackerView() {
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                         <h4 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                             <i data-lucide="history" style="color: #c084fc; width: 15px; height: 15px;"></i>
-                            <span>Recent Activity &amp; Transaction Ledger (${(window.trackerTransactions||[]).length} trades, ${(window.trackerCashLedger||[]).length} cash logs)</span>
+                            <span>Recent Activity &amp; Transaction Ledger — ${portfolioName} (${(window.trackerTransactions||[]).filter(t => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId)).length} trades, ${(window.trackerCashLedger||[]).filter(c => doesEntryBelongToTrackerPortfolio(c, activeTrackerPortfolioId)).length} cash logs)</span>
                         </h4>
                     </div>
                     <div style="max-height: 180px; overflow-y: auto;">
@@ -3560,13 +6241,13 @@ function renderPortfolioTrackerView() {
                                 </tr>
                             </thead>
                             <tbody>
-                                ${(window.trackerTransactions && window.trackerTransactions.length > 0) ? window.trackerTransactions.slice(-6).reverse().map(t => `
+                                ${(window.trackerTransactions && window.trackerTransactions.filter(t => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId)).length > 0) ? window.trackerTransactions.filter(t => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId)).slice(-8).reverse().map(t => `
                                     <tr style="border-bottom: 1px solid var(--border-color);">
                                         <td style="padding: 6px 4px; color: var(--text-muted);">${t.trade_date}</td>
                                         <td style="padding: 6px;">
                                             <span style="font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${t.type==='BUY'?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'}; color: ${t.type==='BUY'?'#34d399':'#f87171'}; border: 1px solid ${t.type==='BUY'?'rgba(16,185,129,0.3)':'rgba(239,68,68,0.3)'};">${t.type}</span>
                                         </td>
-                                        <td style="padding: 6px; font-weight: 700; color: var(--text-primary);">${t.ticker}</td>
+                                        <td style="padding: 6px; font-weight: 700; color: var(--text-primary);">${t.ticker} <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.2); padding: 1px 5px; border-radius: 4px; font-weight: 700; margin-left: 4px;">💼 ${t.portfolio_name || resolveTrackerPortfolioDisplayName(t.portfolio_id || 'ledger')}</span></td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-primary);">${parseFloat(t.quantity).toLocaleString(undefined, {maximumFractionDigits:2})}</td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--accent); font-weight: 700;">${formatZar(t.price_per_share)}</td>
                                         <td style="padding: 6px 4px; text-align: center;">
@@ -3656,17 +6337,18 @@ function renderPortfolioTrackerView() {
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <h4 style="font-size: 12.5px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                             <i data-lucide="bell" style="color: #f59e0b; width: 14px; height: 14px;"></i>
-                            <span>Recent Portfolio Alerts</span>
+                            <span>Recent Portfolio Announcements</span>
                         </h4>
                         <button type="button" id="btn-pt-jump-sens" style="background: transparent; border: none; color: var(--accent); font-size: 10.5px; font-weight: 700; cursor: pointer;">View All &rarr;</button>
                     </div>
                     <div style="font-size: 11px; display: flex; flex-direction: column; gap: 6px;">
-                        <div style="padding: 6px 8px; background: rgba(255,255,255,0.02); border-left: 2px solid #10b981; border-radius: 4px; color: var(--text-secondary);">
-                            <strong style="color: var(--text-primary);">STXDIV</strong> cash distribution declared (240c/share)
-                        </div>
-                        <div style="padding: 6px 8px; background: rgba(255,255,255,0.02); border-left: 2px solid var(--accent); border-radius: 4px; color: var(--text-secondary);">
-                            <strong style="color: var(--text-primary);">SYG500</strong> reached 52-week high (+18.4% 1Y return)
-                        </div>
+                        ${alertDividends.map(ad => `
+                            <div style="padding: 6px 8px; background: rgba(255,255,255,0.02); border-left: 2px solid ${ad.meta.color}; border-radius: 4px; color: var(--text-secondary);">
+                                <strong style="color: var(--text-primary);">${ad.ticker}</strong>
+                                <span style="font-size: 8.5px; font-weight: 800; color: ${ad.meta.color}; margin: 0 3px;">[${ad.meta.badge}]</span>
+                                ${ad.dividend_type || 'Cash'} dividend <strong>R ${ad.rateZar.toFixed(2)}</strong>/sh (LDT ${ad.last_day_to_trade})
+                            </div>
+                        `).join("")}
                     </div>
                 </div>
 
@@ -3680,13 +6362,22 @@ function renderPortfolioTrackerView() {
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     // 3. Render Interactive Performance Chart via Chart.js
-    renderTrackerPerformanceChart(totalPortfolioVal, totalBookCost, holdingsData);
+    renderTrackerPerformanceChart(totalPortfolioVal, totalBookCost, holdingsData, portfolioName, availableCash);
 
     // 4. Attach Event Listeners
     attachTrackerEventListeners();
 }
 
-function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
+function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList, portName, cashBal) {
+    if (totalVal === undefined && window.activeLastTrackerData) {
+        const d = window.activeLastTrackerData;
+        totalVal = d.totalPortfolioVal;
+        totalCost = d.totalBookCost;
+        holdingsList = d.holdingsData;
+        portName = d.portfolioName;
+        cashBal = d.availableCash;
+    }
+    const resolvedPortName = portName || (window.activeLastTrackerData && window.activeLastTrackerData.portfolioName) || resolveTrackerPortfolioDisplayName(activeTrackerPortfolioId);
     const canvas = document.getElementById("pt-performance-chart-canvas");
     if (!canvas) return;
 
@@ -3696,7 +6387,8 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
     }
 
     const ctx = canvas.getContext("2d");
-    const numPoints = activeTrackerPeriod === "1M" ? 22 : activeTrackerPeriod === "3M" ? 64 : activeTrackerPeriod === "6M" ? 128 : activeTrackerPeriod === "3Y" ? 750 : 252;
+    const ytdDays = Math.max(15, Math.round(((new Date() - new Date(new Date().getFullYear(), 0, 1)) / 86400000) * 5 / 7));
+    const numPoints = activeTrackerPeriod === "1M" ? 22 : activeTrackerPeriod === "3M" ? 64 : activeTrackerPeriod === "6M" ? 128 : activeTrackerPeriod === "YTD" ? ytdDays : activeTrackerPeriod === "3Y" ? 750 : activeTrackerPeriod === "MAX" ? 1000 : 252;
     
     // Generate dates
     const labels = [];
@@ -3710,12 +6402,27 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
     const benchLen = benchmarkHistory ? benchmarkHistory.length : 252;
     const startIdx = Math.max(0, benchLen - numPoints);
     const benchStartPrice = benchmarkHistory ? benchmarkHistory[startIdx] : 100;
-    const baseCost = totalCost > 0 ? totalCost : (totalVal > 0 ? totalVal : 50000);
+    const baseCost = totalVal > 0 ? totalVal : (totalCost > 0 ? totalCost : (cashBal > 0 ? cashBal : 0));
 
     // Filter active holdings with positive units
     const activeHoldings = (holdingsList && holdingsList.length > 0) 
         ? holdingsList.filter(h => h.units > 0.0001)
         : [];
+
+    const requiredHistTickers = Array.from(new Set([...activeHoldings.map(h => h.ticker), "STX40"].filter(t => etfUniverse.some(e => e.ticker === t))));
+    const missingHistTickers = requiredHistTickers.filter(t => {
+        const found = etfUniverse.find(e => e.ticker === t);
+        return found && (!Array.isArray(found.history) || found.history.length < 20);
+    });
+    const histLoadKey = missingHistTickers.slice().sort().join(",");
+    if (missingHistTickers.length > 0 && typeof ensureEtfHistoryLoaded === "function" && window._trackerLoadingHistKey !== histLoadKey) {
+        window._trackerLoadingHistKey = histLoadKey;
+        ensureEtfHistoryLoaded(missingHistTickers).then(() => {
+            if (document.getElementById("pt-performance-chart-canvas")) {
+                renderTrackerPerformanceChart(totalVal, totalCost, holdingsList, resolvedPortName, cashBal);
+            }
+        }).catch(() => {});
+    }
 
     // Map each holding to its price series or generated realistic history
     const holdingHistories = activeHoldings.map(h => {
@@ -3727,11 +6434,16 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
             const curP = h.curPrice || etf.price || 100;
             const r1y = (etf.r1y !== undefined && etf.r1y !== null) ? etf.r1y / 100 : 0.12;
             hist = [];
-            for (let k = 0; k < 252; k++) {
-                const prog = k / 251;
+            const synLen = Math.max(252, numPoints);
+            const tkSeed = (h.ticker || "ETF").split("").reduce((acc, ch, idx) => acc + ch.charCodeAt(0) * (idx + 17), 0);
+            const volScale = ((parseFloat(etf.volatility || etf.riskScore || 14) || 14) / 100) / Math.sqrt(252);
+            for (let k = 0; k < synLen; k++) {
+                const prog = k / Math.max(1, synLen - 1);
                 const benchMult = benchmarkHistory && benchmarkHistory.length > k ? (benchmarkHistory[k] / benchmarkHistory[0]) : (1 + prog * 0.10);
                 const drift = 1.0 - (1.0 - (1 / (1 + r1y))) * (1 - prog);
-                hist.push(curP * drift * (0.9 + 0.1 * benchMult));
+                const wave = (k === synLen - 1) ? 0 : (Math.sin((k * 0.23) + tkSeed) * 0.6 + Math.cos((k * 0.07) + tkSeed * 0.5) * 0.4) * volScale * 3.2;
+                const rawPt = curP * drift * (1 + wave);
+                hist.push(k === synLen - 1 ? curP : rawPt);
             }
         }
 
@@ -3751,7 +6463,7 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
 
         const currBenchIdx = Math.min(benchLen - 1, startIdx + Math.floor(i * ((benchLen - 1 - startIdx) / Math.max(1, numPoints - 1))));
         const benchPriceOnDay = benchmarkHistory ? benchmarkHistory[currBenchIdx] : (100 * (1 + (i / numPoints) * 0.10));
-        const benchDayVal = baseCost * (benchPriceOnDay / benchStartPrice);
+        let benchDayVal = baseCost * (benchPriceOnDay / benchStartPrice);
 
         let portDayVal = 0;
 
@@ -3768,12 +6480,24 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
             // If no holdings yet, show flat cash baseline or initial benchmark
             portDayVal = baseCost;
         }
+        if (i === numPoints - 1 && holdingHistories.length > 0 && totalVal > 0) {
+            portDayVal = totalVal;
+        }
+        if (i === 0) {
+            window._ptChartStartVal = portDayVal;
+        }
+        window._ptChartEndVal = portDayVal;
+        window._ptChartBenchEndRatio = benchPriceOnDay / (benchStartPrice || 100);
+        const portStartVal = window._ptChartStartVal > 0 ? window._ptChartStartVal : baseCost;
+        benchDayVal = portStartVal * (benchPriceOnDay / benchStartPrice);
+        if (false) {
+        }
 
         if (activeTrackerChartMetric === "value") {
             valData.push(parseFloat(portDayVal.toFixed(2)));
             benchmarkData.push(parseFloat(benchDayVal.toFixed(2)));
         } else {
-            const portRetPct = baseCost > 0 ? ((portDayVal - baseCost) / baseCost) * 100 : 0;
+            const portRetPct = portStartVal > 0 ? ((portDayVal - portStartVal) / portStartVal) * 100 : 0;
             const benchRetPct = ((benchPriceOnDay - benchStartPrice) / benchStartPrice) * 100;
             valData.push(parseFloat(portRetPct.toFixed(2)));
             benchmarkData.push(parseFloat(benchRetPct.toFixed(2)));
@@ -3781,6 +6505,20 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
     }
 
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const summaryStrip = document.getElementById("pt-chart-summary-strip");
+    if (summaryStrip) {
+        const sVal = window._ptChartStartVal || 0;
+        const eVal = window._ptChartEndVal || 0;
+        const pRet = sVal > 0 ? ((eVal - sVal) / sVal) * 100 : 0;
+        const bRet = ((window._ptChartBenchEndRatio || 1) - 1) * 100;
+        const alpha = pRet - bRet;
+        summaryStrip.innerHTML = `
+            <span style="background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); border-radius: 5px; padding: 2px 7px; color: var(--text-secondary);">Start (${activeTrackerPeriod}): <strong style="color: var(--text-primary); font-family: monospace;">${formatZar(sVal)}</strong></span>
+            <span style="background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); border-radius: 5px; padding: 2px 7px; color: var(--text-secondary);">Current: <strong style="color: var(--accent); font-family: monospace;">${formatZar(eVal)}</strong></span>
+            <span style="background: ${pRet >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; border: 1px solid ${pRet >= 0 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}; border-radius: 5px; padding: 2px 7px; color: ${pRet >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; font-family: monospace;">${activeTrackerPeriod} Return: ${pRet >= 0 ? '+' : ''}${pRet.toFixed(2)}%</span>
+            <span style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); border-radius: 5px; padding: 2px 7px; color: ${alpha >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; font-family: monospace;">vs Top 40: ${alpha >= 0 ? '+' : ''}${alpha.toFixed(2)}%</span>
+        `;
+    }
     const portBorderColor = isLight ? "#0284c7" : "#00f2fe";
     const portHoverBg = isLight ? "#0284c7" : "#00f2fe";
     const benchmarkBorderColor = isLight ? "#475569" : "#94a3b8";
@@ -3806,7 +6544,7 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
             labels,
             datasets: [
                 {
-                    label: activeTrackerChartMetric === "value" ? "Portfolio Value (ZAR)" : "Portfolio Return (%)",
+                    label: activeTrackerChartMetric === "value" ? `${resolvedPortName} — Value (ZAR)` : `${resolvedPortName} — Return (%)`,
                     data: valData,
                     borderColor: portBorderColor,
                     borderWidth: 2.5,
@@ -3889,10 +6627,143 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList) {
 
 function attachTrackerEventListeners() {
     // Portfolio selector
+    const holdingsPortFilter = document.getElementById("pt-holdings-portfolio-filter");
+    if (holdingsPortFilter) {
+        holdingsPortFilter.addEventListener("change", (e) => {
+            activeTrackerPortfolioId = e.target.value;
+            const savedList = getSavedUserPortfoliosForTracker();
+            const matchedSaved = savedList.find(p => String(p.portfolio_id || p.id) === String(activeTrackerPortfolioId));
+            if (matchedSaved) {
+                if (!Array.isArray(state.userPortfolios) || !state.userPortfolios.some(p => String(p.portfolio_id || p.id) === String(activeTrackerPortfolioId))) {
+                    state.userPortfolios = [...(state.userPortfolios || []), matchedSaved];
+                }
+                setActiveUserPortfolio(matchedSaved.portfolio_id || matchedSaved.id);
+                if (typeof window.updatePortfolioSwitcherUI === "function") {
+                    window.updatePortfolioSwitcherUI();
+                }
+            }
+            renderPortfolioTrackerView();
+        });
+    }
+
+    const holdingsSearch = document.getElementById("pt-holdings-search");
+    if (holdingsSearch) {
+        holdingsSearch.addEventListener("input", (e) => {
+            const q = (e.target.value || "").trim().toLowerCase();
+            const rows = document.querySelectorAll("#pt-holdings-tbody tr");
+            rows.forEach(tr => {
+                const txt = (tr.textContent || "").toLowerCase();
+                tr.style.display = (!q || txt.includes(q)) ? "" : "none";
+            });
+        });
+    }
+
+    const tfsaFySelect = document.getElementById("pt-tfsa-fy-select");
+    if (tfsaFySelect) {
+        tfsaFySelect.addEventListener("change", (e) => {
+            activeTrackerTfsaFyFilter = e.target.value || "current";
+            renderPortfolioTrackerView();
+        });
+    }
+
+    const quickLogTfsaBtn = document.getElementById("btn-pt-quick-log-tfsa");
+    if (quickLogTfsaBtn) {
+        quickLogTfsaBtn.addEventListener("click", () => {
+            const savedTfsa = getSavedUserPortfoliosForTracker().find(p => isTfsaPortfolioObj(p));
+            const targetTfsaId = savedTfsa ? String(savedTfsa.portfolio_id || savedTfsa.id) : "tfsa";
+            activeTrackerPortfolioId = targetTfsaId;
+            renderPortfolioTrackerView();
+            setTimeout(() => {
+                const singleSel = document.getElementById("pt-single-portfolio");
+                if (singleSel) singleSel.value = targetTfsaId;
+                const basketSel = document.getElementById("pt-basket-portfolio");
+                if (basketSel) basketSel.value = targetTfsaId;
+                const cashSel = document.getElementById("pt-cash-form-portfolio");
+                if (cashSel) cashSel.value = targetTfsaId;
+                const tickerSel = document.getElementById("pt-form-ticker");
+                if (tickerSel) {
+                    tickerSel.scrollIntoView({ behavior: "smooth", block: "center" });
+                    tickerSel.focus();
+                }
+                if (window.showTrackerToast) {
+                    window.showTrackerToast("🛡️ Switched to TFSA Portfolio — ready to log a tax-free purchase (Max R46,000 / Financial Year)", "success");
+                }
+            }, 60);
+        });
+    }
+
+    const createTfsaPortfolioBtn = document.getElementById("btn-pt-create-tfsa-portfolio");
+    if (createTfsaPortfolioBtn) {
+        createTfsaPortfolioBtn.addEventListener("click", async () => {
+            const rawName = prompt(
+                "Create a New Portfolio:\nEnter the name for your portfolio (e.g. 'My TFSA Portfolio' or 'TFSA Satrix Core'):",
+                "My TFSA Portfolio"
+            );
+            if (!rawName || !rawName.trim()) return;
+            const cleanName = rawName.trim();
+            const specifyTfsa = confirm(
+                `Specify Portfolio Account Type for "${cleanName}":\n\n` +
+                `Click OK to specify "${cleanName}" as a 🛡️ TFSA (Tax-Free Savings Account) Portfolio:\n` +
+                `• Separate from standard/discretionary portfolios\n` +
+                `• Financial Year: 1 March – 28/29 February the following year\n` +
+                `• Annual Purchase Cap: R 46,000.00 per financial year\n\n` +
+                `Click Cancel to create it as a Standard / Discretionary Portfolio (no annual cap).`
+            );
+            const uid = (typeof window !== "undefined" && window.currentUser && window.currentUser.id) ? window.currentUser.id : "guest-user";
+            const pid = (specifyTfsa ? "tfsa_" : "port_") + Date.now();
+            const newP = {
+                id: pid,
+                portfolio_id: pid,
+                user_id: uid,
+                portfolio_name: cleanName,
+                name: cleanName,
+                description: specifyTfsa ? "SARS Tax-Free Savings Account Portfolio (1 Mar – 28 Feb | Max R46,000/yr)" : "Standard Investment Portfolio",
+                risk_profile: "Balanced",
+                strategy: "custom",
+                is_tfsa: specifyTfsa,
+                account_type: specifyTfsa ? "TFSA" : "STANDARD",
+                allocations: {},
+                is_default: false,
+                created_at: new Date().toISOString()
+            };
+            if (!Array.isArray(state.userPortfolios)) state.userPortfolios = [];
+            state.userPortfolios.push(newP);
+            try {
+                localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+                if (uid) localStorage.setItem(`local_portfolios_${uid}`, JSON.stringify(state.userPortfolios));
+            } catch (_) {}
+            if (uid && uid !== "guest-user" && typeof window.saveUserPortfolio === "function") {
+                try { await window.saveUserPortfolio(newP); } catch (_) {}
+            }
+            if (typeof window.updatePortfolioSwitcherUI === "function") window.updatePortfolioSwitcherUI();
+            activeTrackerPortfolioId = pid;
+            renderPortfolioTrackerView();
+            if (window.showTrackerToast) {
+                window.showTrackerToast(
+                    specifyTfsa
+                        ? `🛡️ Created TFSA Portfolio "${cleanName}" (1 Mar – 28 Feb Financial Year · R46,000 Annual Cap)`
+                        : `💼 Created Standard Portfolio "${cleanName}"`,
+                    "success"
+                );
+            }
+        });
+    }
+
     const portSelect = document.getElementById("pt-portfolio-select");
     if (portSelect) {
         portSelect.addEventListener("change", (e) => {
             activeTrackerPortfolioId = e.target.value;
+            const savedList = getSavedUserPortfoliosForTracker();
+            const matchedSaved = savedList.find(p => String(p.portfolio_id || p.id) === String(activeTrackerPortfolioId));
+            if (matchedSaved) {
+                if (!Array.isArray(state.userPortfolios) || !state.userPortfolios.some(p => String(p.portfolio_id || p.id) === String(activeTrackerPortfolioId))) {
+                    state.userPortfolios = [...(state.userPortfolios || []), matchedSaved];
+                }
+                setActiveUserPortfolio(matchedSaved.portfolio_id || matchedSaved.id);
+                if (typeof window.updatePortfolioSwitcherUI === "function") {
+                    window.updatePortfolioSwitcherUI();
+                }
+            }
             renderPortfolioTrackerView();
         });
     }
@@ -4056,6 +6927,43 @@ function attachTrackerEventListeners() {
 
     // Helper: Portfolio Presets map
     const getPortfolioAlloc = (id) => {
+        const savedList = getSavedUserPortfoliosForTracker();
+        const matchedSaved = savedList.find(p => String(p.portfolio_id || p.id) === String(id));
+        if (matchedSaved && matchedSaved.allocations && Object.keys(matchedSaved.allocations).length > 0) {
+            return matchedSaved.allocations;
+        }
+        if (matchedSaved) {
+            if (state && String(state.activePortfolioId) === String(id) && state.customAllocations && Object.keys(state.customAllocations).length > 0) {
+                return state.customAllocations;
+            }
+            const portTxs = (window.trackerTransactions || []).filter(t => doesEntryBelongToTrackerPortfolio(t, id));
+            if (portTxs.length > 0) {
+                const qtyMap = {};
+                portTxs.forEach(t => {
+                    if (!qtyMap[t.ticker]) qtyMap[t.ticker] = 0;
+                    if (t.type === "BUY") qtyMap[t.ticker] += parseFloat(t.quantity) || 0;
+                    else if (t.type === "SELL") qtyMap[t.ticker] -= parseFloat(t.quantity) || 0;
+                });
+                const openEntries = Object.entries(qtyMap).filter(([_, q]) => q > 0.0001);
+                if (openEntries.length > 0) {
+                    const valMap = {};
+                    let totVal = 0;
+                    openEntries.forEach(([tk, q]) => {
+                        const etf = (window.etfs || []).find(e => e.ticker === tk) || { price: 80 };
+                        const pr = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 80);
+                        valMap[tk] = q * pr;
+                        totVal += valMap[tk];
+                    });
+                    if (totVal > 0) {
+                        const derivedAlloc = {};
+                        Object.entries(valMap).forEach(([tk, v]) => {
+                            derivedAlloc[tk] = Math.round((v / totVal) * 100);
+                        });
+                        return derivedAlloc;
+                    }
+                }
+            }
+        }
         if (id === "aggressive") return { STX40: 45, SYG500: 25, STXIND: 10, STXRES: 10, GLD: 10 };
         if (id === "growth") return { STX40: 35, SYG500: 30, STXIND: 15, STXRES: 10, GLD: 10 };
         if (id === "stable") return { STX40: 20, SYG500: 20, STXTRA: 30, NFGOVI: 20, GLD: 10 };
@@ -4134,6 +7042,7 @@ function attachTrackerEventListeners() {
     // Helper: Update Portion Slicing Preview
     const updatePortionPreview = () => {
         if (!portionPreviewList) return;
+        const activePortHoldingsFilter = (t) => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId || "ledger");
         const txs = window.trackerTransactions || [];
         const etfList = window.etfs || [];
         
@@ -4188,6 +7097,30 @@ function attachTrackerEventListeners() {
         if (singleSummaryTotal) {
             singleSummaryTotal.textContent = `${isBuy ? '' : '+'}${formatZar(tradeTotal)}`;
             singleSummaryTotal.style.color = isBuy ? "var(--accent)" : "#34d399";
+            const summaryBox = document.getElementById("pt-single-summary-box");
+            const curTargetPid = document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+            const curTradeDate = singleDateInput?.value || new Date().toISOString().split("T")[0];
+            if (summaryBox) {
+                let tfsaHintEl = document.getElementById("pt-single-tfsa-fy-hint");
+                if (isTfsaPortfolioId(curTargetPid) && isBuy) {
+                    const fySum = getTfsaFyPurchaseSummary(curTradeDate);
+                    const willExceed = (fySum.fyUsedZar + tradeTotal) > TFSA_ANNUAL_CAP_ZAR + 0.01;
+                    if (!tfsaHintEl) {
+                        tfsaHintEl = document.createElement("div");
+                        tfsaHintEl.id = "pt-single-tfsa-fy-hint";
+                        tfsaHintEl.style.cssText = "font-size: 9.5px; margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(16,185,129,0.28); width: 100%;";
+                        summaryBox.style.flexWrap = "wrap";
+                        summaryBox.appendChild(tfsaHintEl);
+                    }
+                    tfsaHintEl.style.display = "block";
+                    tfsaHintEl.style.color = willExceed ? "#ef4444" : "#34d399";
+                    tfsaHintEl.innerHTML = willExceed
+                        ? `⚠️ <strong>Exceeds ${fySum.fy.fyKey} Cap (R46,000)</strong>: Used ${formatZar(fySum.fyUsedZar)} · Remaining: <strong>${formatZar(fySum.fyRemainingZar)}</strong> (${fySum.fy.fullLabel})`
+                        : `🛡️ <strong>TFSA ${fySum.fy.fyKey} (1 Mar – ${fySum.fy.endDay} Feb)</strong>: Used ${formatZar(fySum.fyUsedZar)} / R46,000 · Remaining: <strong>${formatZar(Math.max(0, fySum.fyRemainingZar - tradeTotal))}</strong>`;
+                } else if (tfsaHintEl) {
+                    tfsaHintEl.style.display = "none";
+                }
+            }
         }
 
         const hudAction = document.getElementById("pt-hud-trade-action-label");
@@ -4215,10 +7148,11 @@ function attachTrackerEventListeners() {
     const updateTickerHeldInfo = () => {
         const ticker = singleTickerSelect?.value;
         const heldBadge = document.getElementById("pt-single-held-units");
+        const targetPortId = document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
         let heldQty = 0;
         const txs = window.trackerTransactions || [];
         txs.forEach(t => {
-            if (t.ticker === ticker) {
+            if (t.ticker === ticker && doesEntryBelongToTrackerPortfolio(t, targetPortId)) {
                 if (t.type === "BUY") heldQty += parseFloat(t.quantity) || 0;
                 else if (t.type === "SELL") heldQty -= parseFloat(t.quantity) || 0;
             }
@@ -4229,15 +7163,18 @@ function attachTrackerEventListeners() {
         }
     };
 
-    // Single Form: Auto-fetch on change & button click
+    // Single Form: Auto-fetch on change & button click (supports JSE ETFs, Equities & SA REITs)
     const handleTickerSelectPrice = () => {
         const ticker = singleTickerSelect?.value;
         if (!ticker) return;
         updateTickerHeldInfo();
         const etf = (window.etfs || []).find(e => e.ticker === ticker);
-        if (etf && singlePriceInput) {
-            const p = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 75.0);
-            singlePriceInput.value = p.toFixed(2);
+        const secMeta = classifySecurity(ticker);
+        if (singlePriceInput) {
+            const p = etf
+                ? (etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 75.0))
+                : (secMeta.price || 75.0);
+            singlePriceInput.value = Number(p).toFixed(2);
             updateSingleSummary();
         }
     };
@@ -4276,6 +7213,11 @@ function attachTrackerEventListeners() {
 
     if (singleTickerSelect) {
         singleTickerSelect.addEventListener("change", handleTickerSelectPrice);
+        document.getElementById("pt-single-portfolio")?.addEventListener("change", () => {
+            updateTickerHeldInfo();
+            updateSingleSummary();
+        });
+        if (singleDateInput) singleDateInput.addEventListener("change", updateSingleSummary);
     }
 
     document.querySelectorAll('input[name="pt-single-type"]').forEach(r => {
@@ -4301,6 +7243,19 @@ function attachTrackerEventListeners() {
             const price = parseFloat(singlePriceInput?.value);
             const fees = parseFloat(singleFeesInput?.value || 0);
             const isRecurring = document.getElementById("pt-single-recurring-check")?.checked;
+            const singlePortId = document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+            const singlePortName = resolveTrackerPortfolioDisplayName(singlePortId);
+            const singleTradeCost = (qty * price) + fees;
+            if (type === "BUY" && isTfsaPortfolioId(singlePortId)) {
+                const tfsaCheck = validateTfsaPurchaseAllowance(singlePortId, date, singleTradeCost);
+                if (!tfsaCheck.allowed) {
+                    alert(tfsaCheck.message);
+                    if (window.showTrackerToast) {
+                        window.showTrackerToast(`⚠️ Blocked: TFSA purchase exceeds R46,000 limit for ${tfsaCheck.summary.fy.fullLabel}`, "error");
+                    }
+                    return;
+                }
+            }
 
             if (!ticker || !date || isNaN(qty) || isNaN(price) || qty <= 0 || price <= 0) {
                 alert("Please select an ETF and enter valid shares quantity and price.");
@@ -4313,7 +7268,11 @@ function attachTrackerEventListeners() {
                 trade_date: date,
                 quantity: qty,
                 price_per_share: price,
-                brokerage_fees: fees
+                brokerage_fees: fees,
+                portfolio_id: singlePortId,
+                portfolio_name: singlePortName,
+                is_tfsa: isTfsaPortfolioId(singlePortId),
+                account_type: isTfsaPortfolioId(singlePortId) ? "TFSA" : "STANDARD"
             };
 
             const submitBtn = formSingle.querySelector('button[type="submit"]');
@@ -4327,6 +7286,7 @@ function attachTrackerEventListeners() {
             try {
                 if (window.saveTrackerTransaction) {
                     window.saveTrackerTransaction(tx);
+                    activeTrackerPortfolioId = singlePortId;
                 }
 
                 if (isRecurring && type === "BUY" && window.saveTrackerRecurringPlan) {
@@ -4344,7 +7304,7 @@ function attachTrackerEventListeners() {
                 renderPortfolioTrackerView();
                 if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
                 if (window.showTrackerToast) {
-                    window.showTrackerToast(`✅ Logged ${type} order for ${qty.toLocaleString()} shares of ${ticker}${isRecurring ? ' (Monthly Auto-Invest Activated)' : ''}!`);
+                    window.showTrackerToast(`✅ Logged ${type} order for ${qty.toLocaleString()} shares of ${ticker} in "${singlePortName}"${isRecurring ? ' (Monthly Auto-Invest Activated)' : ''}!`);
                 }
             } catch (err) {
                 console.error("Error executing single trade:", err);
@@ -4400,6 +7360,10 @@ function attachTrackerEventListeners() {
                         type,
                         trade_date: date,
                         quantity: parseFloat(qty.toFixed(4)),
+                        portfolio_id: pId,
+                        portfolio_name: resolveTrackerPortfolioDisplayName(pId),
+                        is_tfsa: isTfsaPortfolioId(pId),
+                        account_type: isTfsaPortfolioId(pId) ? "TFSA" : "STANDARD",
                         price_per_share: parseFloat(price.toFixed(2)),
                         brokerage_fees: 0
                     });
@@ -4407,9 +7371,20 @@ function attachTrackerEventListeners() {
             }
 
             const submitBtn = formPortfolio.querySelector('button[type="submit"]');
+            if (type === "BUY" && isTfsaPortfolioId(pId)) {
+                const tfsaCheck = validateTfsaPurchaseAllowance(pId, date, totalCap);
+                if (!tfsaCheck.allowed) {
+                    alert(tfsaCheck.message);
+                    if (window.showTrackerToast) {
+                        window.showTrackerToast(`⚠️ Blocked: TFSA basket purchase exceeds R46,000 limit for ${tfsaCheck.summary.fy.fullLabel}`, "error");
+                    }
+                    return;
+                }
+            }
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `✓ All Basket Trades Recorded!`;
+                activeTrackerPortfolioId = pId;
                 submitBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
                 submitBtn.style.color = "#fff";
             }
@@ -4437,7 +7412,7 @@ function attachTrackerEventListeners() {
                 if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
 
                 if (window.showTrackerToast) {
-                    window.showTrackerToast(`✅ Basket Executed: Logged ${txBatch.length} trades (${formatZar(totalCap)})${isRecurring ? ' (Monthly Auto-Invest DCA Activated)' : ''}!`);
+                    window.showTrackerToast(`✅ Basket Executed: Logged ${txBatch.length} trades (${formatZar(totalCap)}) for "${resolveTrackerPortfolioDisplayName(pId)}"${isRecurring ? ' (Monthly Auto-Invest DCA Activated)' : ''}!`);
                 }
             } catch (err) {
                 console.error("Error executing basket trades:", err);
@@ -4499,6 +7474,10 @@ function attachTrackerEventListeners() {
                         type,
                         trade_date: date,
                         quantity: parseFloat(sliceQty.toFixed(4)),
+                        portfolio_id: activeTrackerPortfolioId || "ledger",
+                        portfolio_name: resolveTrackerPortfolioDisplayName(activeTrackerPortfolioId || "ledger"),
+                        is_tfsa: isTfsaPortfolioId(activeTrackerPortfolioId || "ledger"),
+                        account_type: isTfsaPortfolioId(activeTrackerPortfolioId || "ledger") ? "TFSA" : "STANDARD",
                         price_per_share: parseFloat(price.toFixed(2)),
                         brokerage_fees: 0
                     });
@@ -4506,6 +7485,17 @@ function attachTrackerEventListeners() {
             }
 
             const submitBtn = formPortion.querySelector('button[type="submit"]');
+            if (type === "BUY" && isTfsaPortfolioId(activeTrackerPortfolioId || "ledger")) {
+                const totalSliceBuyCost = txBatch.reduce((s, item) => s + (parseFloat(item.quantity || 0) * parseFloat(item.price_per_share || 0)), 0);
+                const tfsaCheck = validateTfsaPurchaseAllowance(activeTrackerPortfolioId || "ledger", date, totalSliceBuyCost);
+                if (!tfsaCheck.allowed) {
+                    alert(tfsaCheck.message);
+                    if (window.showTrackerToast) {
+                        window.showTrackerToast(`⚠️ Blocked: TFSA purchase exceeds R46,000 limit for ${tfsaCheck.summary.fy.fullLabel}`, "error");
+                    }
+                    return;
+                }
+            }
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `✓ Executed ${activePortionPct}% Slice!`;
@@ -4540,6 +7530,9 @@ function attachTrackerEventListeners() {
     if (cashForm) {
         cashForm.addEventListener("submit", async (e) => {
             e.preventDefault();
+            const portfolioEl = document.getElementById("pt-cash-form-portfolio");
+            const targetPortfolioId = (portfolioEl && portfolioEl.value) ? portfolioEl.value : (activeTrackerPortfolioId || "ledger");
+            const targetPortfolioName = resolveTrackerPortfolioDisplayName(targetPortfolioId);
             const typeEl = document.getElementById("pt-cash-form-type");
             const dateEl = document.getElementById("pt-cash-form-date");
             const amountEl = document.getElementById("pt-cash-form-amount");
@@ -4556,6 +7549,10 @@ function attachTrackerEventListeners() {
             const entry = {
                 type,
                 entry_date: date,
+                portfolio_id: targetPortfolioId,
+                portfolio_name: targetPortfolioName,
+                is_tfsa: isTfsaPortfolioId(targetPortfolioId),
+                account_type: isTfsaPortfolioId(targetPortfolioId) ? "TFSA" : "STANDARD",
                 amount
             };
 
@@ -4572,7 +7569,9 @@ function attachTrackerEventListeners() {
                 renderPortfolioTrackerView();
                 if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
                 if (window.showTrackerToast) {
-                    window.showTrackerToast(`✅ Recorded ${type} of ${formatZar(amount)} into Cash Ledger!`);
+                    activeTrackerPortfolioId = targetPortfolioId;
+                    renderPortfolioTrackerView();
+                    window.showTrackerToast(`✅ Recorded ${type} of ${formatZar(amount)} into ${targetPortfolioName}!`);
                 }
             } catch (err) {
                 console.error("Error saving cash event:", err);
@@ -4599,6 +7598,20 @@ function attachTrackerEventListeners() {
     });
 
     // Delete transaction buttons
+    document.querySelectorAll(".pt-del-cash-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            if (confirm("Delete this cash entry from the portfolio ledger?")) {
+                deleteTrackerCashEntry(id);
+                renderPortfolioTrackerView();
+                if (window.showTrackerToast) {
+                    window.showTrackerToast("🗑️ Cash entry removed from portfolio ledger", "info");
+                }
+            }
+        });
+    });
+
     document.querySelectorAll(".pt-del-tx-btn").forEach(btn => {
         btn.addEventListener("click", async (e) => {
             e.stopPropagation();
@@ -4615,7 +7628,7 @@ function attachTrackerEventListeners() {
 
 
     // Portfolio switcher dropdown (Ledger vs Growth vs Aggressive etc.)
-    const portfolioSelect = document.getElementById("pt-portfolio-select");
+    const portfolioSelect = null; // Handled at top of attachTrackerEventListeners
     if (portfolioSelect) {
         portfolioSelect.addEventListener("change", () => {
             activeTrackerPortfolioId = portfolioSelect.value;
@@ -4693,6 +7706,49 @@ function attachTrackerEventListeners() {
         jumpSensBtn.addEventListener("click", () => {
             const sensTab = document.querySelector('.nav-tab[data-tab="sens-feed"]');
             if (sensTab) sensTab.click();
+            else if (window.switchTabTo) window.switchTabTo("sens-feed");
+        });
+    }
+
+    // All-JSE Dividends Tracker controls inside Portfolio Tracker
+    document.querySelectorAll(".pt-div-scope-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeTrackerDividendScope = btn.getAttribute("data-div-scope") || "all";
+            renderPortfolioTrackerView();
+        });
+    });
+
+    const ptDivSearchInput = document.getElementById("pt-div-search");
+    if (ptDivSearchInput) {
+        ptDivSearchInput.addEventListener("input", (e) => {
+            trackerDividendSearch = e.target.value;
+            const pos = e.target.selectionStart || trackerDividendSearch.length;
+            renderPortfolioTrackerView();
+            const restored = document.getElementById("pt-div-search");
+            if (restored) {
+                restored.focus();
+                try { restored.setSelectionRange(pos, pos); } catch (_) {}
+            }
+        });
+    }
+
+    const ptSyncDivsBtn = document.getElementById("btn-pt-sync-divs");
+    if (ptSyncDivsBtn) {
+        ptSyncDivsBtn.addEventListener("click", async () => {
+            ptSyncDivsBtn.disabled = true;
+            ptSyncDivsBtn.textContent = "Syncing...";
+            await syncDividendRegistryFromModal(false);
+            renderPortfolioTrackerView();
+        });
+    }
+
+    const ptGotoDivsBtn = document.getElementById("btn-pt-goto-dividends");
+    if (ptGotoDivsBtn) {
+        ptGotoDivsBtn.addEventListener("click", () => {
+            const divTab = document.querySelector('.nav-tab[data-tab="dividends"]');
+            if (divTab) divTab.click();
+            else if (window.switchTabTo) window.switchTabTo("dividends");
+            else window.location.href = "dividends.html";
         });
     }
 }

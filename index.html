@@ -992,9 +992,9 @@
                 <button class="auth-tab-btn" id="l-tab-register">Create Account</button>
             </div>
             <div class="auth-status-msg" id="l-auth-status"></div>
-            <form class="auth-form" id="l-form-login">
-                <div class="auth-input-group"><i data-lucide="mail" class="auth-input-icon"></i><input type="email" id="l-login-email" class="auth-input" placeholder="Email address" required autocomplete="email"></div>
-                <div class="auth-input-group"><i data-lucide="lock" class="auth-input-icon"></i><input type="password" id="l-login-password" class="auth-input" placeholder="Password" required autocomplete="current-password"></div>
+            <form class="auth-form" id="l-form-login" novalidate>
+                <div class="auth-input-group"><i data-lucide="mail" class="auth-input-icon"></i><input type="text" id="l-login-email" class="auth-input" placeholder="Username or email (e.g. testuser)" required autocomplete="username"></div>
+                <div class="auth-input-group"><i data-lucide="lock" class="auth-input-icon"></i><input type="password" id="l-login-password" class="auth-input" placeholder="Password (optional for demo/local)" autocomplete="current-password"></div>
                 <div style="display:flex;justify-content:space-between;align-items:center;"><button type="button" id="l-forgot-trigger" class="auth-link-btn">Forgot password?</button></div>
                 <button type="submit" class="auth-submit-btn">Sign In to Cloud &rarr;</button>
                 <div class="guest-bypass-row"><span>Or skip for now:</span><a href="dashboard.html" class="guest-bypass-link">Continue as Guest &rarr;</a></div>

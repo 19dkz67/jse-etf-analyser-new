@@ -964,6 +964,9 @@ export function selectCommandMarketIndex(indexId) {
         activeCommandIndexId = indexId;
     }
     window.activeCommandIndexId = activeCommandIndexId;
+    if (typeof state !== "undefined" && state) {
+        state.activeCommandIndexId = activeCommandIndexId;
+    }
 
     // 1. Update market overview grid in Command Centre
     const gridContainer = document.getElementById("cmd-market-overview-container");
@@ -979,19 +982,22 @@ export function selectCommandMarketIndex(indexId) {
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
 
-    // 3. If in Currencies & Indexes or macro card is present, sync macro chart
-    if (activeCommandIndexId && typeof window.switchMacroBenchmarkMode === "function") {
+    // 3. Sync macro chart in Macro Hub
+    if (typeof window.switchMacroBenchmarkMode === "function") {
         const modeMap = {
             "top40": "JSE40",
+            "jse40": "JSE40",
             "alsi": "ALSI",
             "usdzar": "USDZAR",
             "eurzar": "EURZAR",
             "gold": "GOLD",
             "global-eq": "GLOBALEQ",
+            "globaleq": "GLOBALEQ",
             "midcap": "MIDCAP",
             "smallcap": "SMALLCAP",
             "property": "PROPERTY",
             "global-bond": "GLOBALBOND",
+            "globalbond": "GLOBALBOND",
             "nasdaq": "NASDAQ",
             "dow": "DOW",
             "eurusd": "EURUSD",
@@ -999,7 +1005,11 @@ export function selectCommandMarketIndex(indexId) {
             "silver": "SILVER",
             "sacpi": "SACPI"
         };
-        const targetMode = modeMap[activeCommandIndexId] || "JSE40";
+        const rawKey = String(activeCommandIndexId || '').toLowerCase().trim();
+        const cleanKey = rawKey.replace(/[^a-z0-9]/g, '');
+        const targetMode = activeCommandIndexId
+            ? (modeMap[rawKey] || modeMap[cleanKey] || String(activeCommandIndexId).toUpperCase())
+            : "JSE40";
         try {
             window.switchMacroBenchmarkMode(targetMode);
         } catch (e) {
@@ -1015,6 +1025,11 @@ export function selectCommandMarketIndex(indexId) {
     // 5. Re-render the Command Centre primary chart if present
     if (typeof renderCommandChart === "function" && document.getElementById("commandCentreChart")) {
         renderCommandChart();
+    }
+
+    // 5b. Re-render performanceChart if present
+    if (typeof window.drawComparisonChart === "function" && document.getElementById("performanceChart")) {
+        window.drawComparisonChart();
     }
 
     // 6. Smooth scroll chart into view if an index was selected

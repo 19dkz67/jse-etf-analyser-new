@@ -49,6 +49,7 @@ import "./modules/portfolioReport.js";
 import "./modules/advancedOptimizer.js";
 import "./modules/whatIfLab.js";
 import "./modules/dividendIntelligence.js";
+import "./modules/sensIntelligence.js";
 import { renderCurrencyScoreReport } from "./modules/currencyReport.js";
 import { openFactorAnalysisModal } from "./quant/models/factors/factorAnalysis.js";
 import "./modules/portfolioVersioning.js";
@@ -517,6 +518,24 @@ if (typeof window !== "undefined") {
                     }
                     if (window.renderEtfRegistry) window.renderEtfRegistry();
                     try { syncYahooMarketData(); } catch(e) {}
+                    // Ensure Tracker & Dividend registries also initialize and sync on sessionStorage cache hits
+                    (async () => {
+                        try { if (window.initTrackerSyncMode) await window.initTrackerSyncMode(); } catch (e) {}
+                        try { if (window.syncDividendRegistryFromModal) await window.syncDividendRegistryFromModal(true); } catch (e) {}
+                        try { if (window.renderDividendRegistry) window.renderDividendRegistry(); } catch (e) {}
+                        try {
+                            const tp = document.getElementById("tracker-panel");
+                            if (tp && !tp.classList.contains("hide") && window.renderPortfolioTrackerView) {
+                                window.renderPortfolioTrackerView();
+                            }
+                        } catch (e) {}
+                        try {
+                            const sp = document.getElementById("sens-feed-panel");
+                            if (sp && !sp.classList.contains("hide") && window.initSensIntelligence) {
+                                window.initSensIntelligence("sens-intelligence-root");
+                            }
+                        } catch (e) {}
+                    })();
                     return;
                 }
             }
@@ -1148,6 +1167,13 @@ if (typeof window !== "undefined") {
         // Post-Supabase background services (safe to run after UI is ready)
         try { if (window.initTrackerSyncMode) await window.initTrackerSyncMode(); } catch (e) {}
         try { if (window.syncDividendRegistryFromModal) await window.syncDividendRegistryFromModal(true); } catch (e) {}
+        try { if (window.renderDividendRegistry) window.renderDividendRegistry(); } catch (e) {}
+        try {
+            const tp = document.getElementById("tracker-panel");
+            if (tp && !tp.classList.contains("hide") && window.renderPortfolioTrackerView) {
+                window.renderPortfolioTrackerView();
+            }
+        } catch (e) {}
 
         // Restore saved API key inputs
         const savedKey = localStorage.getItem("gemini_api_key");
@@ -1457,7 +1483,7 @@ if (typeof window !== "undefined") {
 
                     if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
                     else if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
-                } else if (targetTab === "currencies-indexes") {
+                } else if (targetTab === "currencies-indexes" || targetTab === "currencies") {
                     // TOOLS -> Currencies & Indexes
                     explorerPanel.classList.add("hide");
                     const splitGrid = document.querySelector(".dashboard-split-grid");
@@ -1465,10 +1491,15 @@ if (typeof window !== "undefined") {
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
                     if (currenciesIndexesPanel) currenciesIndexesPanel.classList.remove("hide");
 
                     chartModeToggle.classList.add("hide");
-                    setChartExpanded(true);
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
 
                     // Trigger macro chart load on first visit
                     if (window.renderCurrenciesMarketIntelligence) window.renderCurrenciesMarketIntelligence();
@@ -1537,6 +1568,9 @@ if (typeof window !== "undefined") {
 
                     hideAllWorkspacePanels();
                     if (sensFeedPanel) sensFeedPanel.classList.remove("hide");
+                    if (window.initSensIntelligence) {
+                        try { window.initSensIntelligence("sens-intelligence-root"); } catch (e) {}
+                    }
                     
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
@@ -1807,6 +1841,10 @@ if (typeof window !== "undefined") {
                     backtestCustomPortfolio();
                 } else {
                     drawDefaultChart();
+                }
+
+                if (window.generateAiPortfolioRationale) {
+                    window.generateAiPortfolioRationale();
                 }
             } else if (pId === "ai") {
                 // AI Portfolio Architect — show prompt card, hide others & details card
@@ -2533,43 +2571,79 @@ if (typeof window !== "undefined") {
             });
         }
 
+        const createAndActivateNewPortfolio = async (defaultPromptName = "My Custom Strategy") => {
+            const portName = prompt("Name your new ETF Portfolio:", defaultPromptName);
+            if (!portName || !portName.trim()) return;
+            const cleanName = portName.trim();
+            const pid = "p-" + Date.now();
+            const uid = (window.currentUser && window.currentUser.id) ? window.currentUser.id : "guest";
+            const newP = {
+                id: pid,
+                portfolio_id: pid,
+                user_id: uid,
+                portfolio_name: cleanName,
+                name: cleanName,
+                description: "Custom JSE ETF Portfolio",
+                risk_profile: "Balanced",
+                strategy: "custom",
+                allocations: {},
+                is_default: false,
+                created_at: new Date().toISOString()
+            };
+
+            if (!Array.isArray(state.userPortfolios)) state.userPortfolios = [];
+            state.userPortfolios.push(newP);
+            state.guestPortfolioName = cleanName;
+            window.customPortfolioName = cleanName;
+
+            try {
+                if (typeof localStorage !== "undefined") {
+                    localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+                    if (uid && uid !== "guest") {
+                        localStorage.setItem(`local_portfolios_${uid}`, JSON.stringify(state.userPortfolios));
+                    }
+                }
+            } catch (_) {}
+
+            if (!state.isGuest && typeof window.saveUserPortfolio === "function") {
+                try { await window.saveUserPortfolio(newP); } catch (_) {}
+            }
+
+            if (typeof window.setActiveUserPortfolio === "function") {
+                window.setActiveUserPortfolio(pid);
+            } else {
+                state.activeUserPortfolio = newP;
+                state.activePortfolioId = pid;
+                saveCustomAllocations({});
+            }
+
+            const customTab = document.querySelector('.portfolio-tab[data-portfolio="custom"]');
+            if (customTab && !customTab.classList.contains("active")) {
+                customTab.click();
+            }
+
+            const titleEl = document.getElementById("custom-builder-title");
+            if (titleEl) titleEl.textContent = cleanName;
+            if (typeof window.updatePortfolioSwitcherUI === "function") window.updatePortfolioSwitcherUI();
+            if (typeof window.populateBuilderPresetSelect === "function") window.populateBuilderPresetSelect();
+            if (typeof window.renderCustomSliders === "function") window.renderCustomSliders();
+            recalculateCustomPortfolio();
+            if (typeof window.showToast === "function") {
+                window.showToast(`Created and activated portfolio "${cleanName}"!`, "success");
+            }
+        };
+
         const btnAddSlot = document.getElementById("btn-add-portfolio-slot");
         if (btnAddSlot) {
             btnAddSlot.addEventListener("click", () => {
-                if (state.isGuest) {
-                    if (window.openClaimPortfolioModal) {
-                        window.openClaimPortfolioModal({
-                            name: "TFSA / Retirement Strategy",
-                            allocations: state.customAllocations
-                        });
-                    }
-                } else {
-                    const slotName = prompt("Enter a name for your new Cloud Portfolio slot:", "TFSA Growth Strategy");
-                    if (slotName && slotName.trim()) {
-                        if (!state.cloudPortfolios) state.cloudPortfolios = [];
-                        state.cloudPortfolios.push({
-                            id: "slot-" + Date.now(),
-                            name: slotName.trim(),
-                            allocations: {}
-                        });
-                        alert(`Created new Cloud Portfolio slot: "${slotName.trim()}".`);
-                    }
-                }
+                createAndActivateNewPortfolio("TFSA Growth Strategy");
             });
         }
 
         const btnCreateNew = document.getElementById("btn-create-new-portfolio");
         if (btnCreateNew) {
             btnCreateNew.addEventListener("click", () => {
-                const portName = prompt("Name your new ETF Portfolio:", "My Custom Strategy");
-                if (portName && portName.trim()) {
-                    state.guestPortfolioName = portName.trim();
-                    saveCustomAllocations({});
-                    const titleEl = document.getElementById("custom-builder-title");
-                    if (titleEl) titleEl.textContent = portName.trim();
-                    if (window.renderCustomSliders) window.renderCustomSliders();
-                    recalculateCustomPortfolio();
-                }
+                createAndActivateNewPortfolio("My Custom Strategy");
             });
         }
 
@@ -3355,6 +3429,9 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (chartAside) chartAside.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.remove("hide");
         if (dashContainer) dashContainer.classList.remove("chart-expanded");
+        if (window.initSensIntelligence) {
+            try { window.initSensIntelligence("sens-intelligence-root"); } catch (e) {}
+        }
         if (window.renderSensFeedPanel) window.renderSensFeedPanel();
         if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
         if (window.renderTop10Report) window.renderTop10Report();
@@ -3375,9 +3452,14 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
         else if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
     } else if (cleanTab === 'currencies-indexes' || cleanTab === 'currencies') {
-        if (chartAside) chartAside.classList.remove("hide");
+        if (chartAside) chartAside.classList.add("hide");
         if (currenciesIndexesPanel) currenciesIndexesPanel.classList.remove("hide");
-        if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.renderCurrenciesMarketIntelligence) window.renderCurrenciesMarketIntelligence();
         if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
     } else if (cleanTab === 'help') {
