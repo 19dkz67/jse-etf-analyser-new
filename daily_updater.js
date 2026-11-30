@@ -10,8 +10,8 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-// Path to the SENS daily scanner script in the jse-sens project
-const SENS_SCANNER_PATH = path.resolve(__dirname, '..', 'jse-sens', 'daily_scanner.js');
+// Shared live JSE SENS wire engine (Moneyweb primary + Sharenet secondary — exact jse ai agents method)
+const sensLiveWire = require(path.join(__dirname, 'server', 'lib', 'sensLiveWire'));
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://swkwxeobnxgfhmvjwcmm.supabase.co";
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
@@ -67,15 +67,36 @@ if (isForceSens) {
             timezone: "Africa/Johannesburg"
         });
 
-        // --- 08:00 SAST: Daily SENS news scraper (Mon-Fri) ---
-        console.log("[scheduler] SENS scraper scheduled for 08:00 SAST every weekday (Mon-Fri).");
-        cron.schedule('0 8 * * 1-5', () => {
-            console.log("[scheduler] [08:00 SAST] Daily SENS cron fired - launching news scraper...");
+        // --- JSE SENS Live Wire Sync (matches jse ai agents schedule: 07:45 & 17:15 SAST Mon-Fri + every 6h) ---
+        console.log("[scheduler] SENS live wire sync scheduled for 07:45 & 17:15 SAST (Mon-Fri) + every 6h (Moneyweb + Sharenet).");
+        cron.schedule('45 7 * * 1-5', () => {
+            console.log("[scheduler] [07:45 SAST] Morning SENS live wire cron fired...");
             runSensScraper();
         }, {
             scheduled: true,
             timezone: "Africa/Johannesburg"
         });
+        cron.schedule('15 17 * * 1-5', () => {
+            console.log("[scheduler] [17:15 SAST] Post-close SENS live wire cron fired...");
+            runSensScraper();
+        }, {
+            scheduled: true,
+            timezone: "Africa/Johannesburg"
+        });
+        cron.schedule('0 */6 * * *', () => {
+            console.log("[scheduler] [6h] Periodic SENS staleness guard cron fired...");
+            sensLiveWire.ensureFreshSens({ maxAgeHours: 6 })
+                .then(() => triggerSensGraphIngestion())
+                .catch(err => console.warn('[scheduler] Periodic SENS sync notice:', err.message));
+        }, {
+            scheduled: true,
+            timezone: "Africa/Johannesburg"
+        });
+
+        // Startup catch-up: ensure live SENS cache is fresh on boot without blocking
+        sensLiveWire.ensureFreshSens({ maxAgeHours: 6 })
+            .then(() => triggerSensGraphIngestion())
+            .catch(err => console.warn('[scheduler] Startup SENS catch-up notice:', err.message));
 
         // --- Quarterly (1st of Jan, Apr, Jul, Oct at 01:00 SAST): Holdings Extractor ---
         console.log("[scheduler] Holdings sync scheduled for 01:00 SAST on the 1st of every quarter (Jan, Apr, Jul, Oct).");
@@ -167,41 +188,21 @@ async function triggerSensGraphIngestion() {
 }
 
 // ============================================================
-// SENS SCRAPER: spawns daily_scanner.js from the jse-sens dir
-// and automatically triggers Neo4j graph ingestion on completion
+// SENS LIVE WIRE SYNC: pulls live SENS via Moneyweb + Sharenet
+// (exact jse ai agents method) and syncs LLM + Knowledge Graph
 // ============================================================
-function runSensScraper() {
-    if (!fs.existsSync(SENS_SCANNER_PATH)) {
-        console.warn(`[warning] SENS scanner not found at: ${SENS_SCANNER_PATH} — syncing existing SENS feed into Neo4j graph...`);
-        triggerSensGraphIngestion();
-        return;
+async function runSensScraper() {
+    try {
+        console.log('[scheduler] Running live JSE SENS sync (Moneyweb primary + Sharenet secondary)...');
+        const archive = await sensLiveWire.refreshLiveSens({ pages: 3, enrichSummaries: 18 });
+        console.log(
+            `📰 Live SENS sync completed (${(archive.meta?.sources_used || []).join(' + ')}): ` +
+            `${archive.meta?.inserted ?? 0} new, ${archive.stories?.length ?? 0} total filings. Syncing Knowledge Graph...`
+        );
+        await triggerSensGraphIngestion();
+    } catch (err) {
+        console.error('❌ Live SENS wire sync failed:', err.message);
     }
-
-    const sensDir = path.dirname(SENS_SCANNER_PATH);
-    const child = spawn(process.execPath, [SENS_SCANNER_PATH, '--scrape'], {
-        cwd: sensDir,
-        stdio: ['ignore', 'pipe', 'pipe']
-    });
-
-    console.log(`[scheduler] SENS scraper PID ${child.pid} started.`);
-
-    child.stdout.on('data', data => {
-        process.stdout.write(`[SENS] ${data}`);
-    });
-    child.stderr.on('data', data => {
-        process.stderr.write(`[SENS ERR] ${data}`);
-    });
-    child.on('close', code => {
-        if (code === 0) {
-            console.log(`📰 SENS scraper completed successfully. Syncing new disclosures into Neo4j graph...`);
-            triggerSensGraphIngestion();
-        } else {
-            console.warn(`⚠️  SENS scraper exited with code ${code}.`);
-        }
-    });
-    child.on('error', err => {
-        console.error(`❌ Failed to launch SENS scraper:`, err.message);
-    });
 }
 
 // ============================================================

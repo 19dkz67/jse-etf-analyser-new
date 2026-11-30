@@ -58,40 +58,115 @@ export async function resolveOutliersWithAlphaVantage(ticker, prices, dates) {
     return filterPriceOutliers(prices);
 }
 
-// ─── YTD Return Calculator ─────────────────────────────────────────────────
+// ─── SAST T-1 Calendar Helpers (All Returns Anchored <= Current Date - 1) ──
+export function getSastTodayIso(nowDate = new Date()) {
+    try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Johannesburg',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).formatToParts(nowDate);
+        const y = parts.find(p => p.type === 'year')?.value;
+        const m = parts.find(p => p.type === 'month')?.value;
+        const d = parts.find(p => p.type === 'day')?.value;
+        if (y && m && d) return `${y}-${m}-${d}`;
+    } catch (_) {}
+    return nowDate.toISOString().split('T')[0];
+}
+
+export function getReturnsCutoffDateIso(nowDate = new Date()) {
+    const todayIso = getSastTodayIso(nowDate);
+    const [y, m, d] = todayIso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCDate(dt.getUTCDate() - 1);
+    return dt.toISOString().split('T')[0];
+}
+
 /**
- * Calculates the year-to-date price return for a given ETF object.
+ * Slices a parallel (history, historyDates) series so that ONLY settled EOD bars
+ * on or before T-1 (current SAST date - 1) are included for return calculations.
+ */
+export function sliceHistoryToTMinus1(history, historyDates, nowDate = new Date()) {
+    if (!Array.isArray(history) || history.length === 0) {
+        return { history: [], historyDates: [], cutoffDate: getReturnsCutoffDateIso(nowDate) };
+    }
+    const cutoffDate = getReturnsCutoffDateIso(nowDate);
+    if (!Array.isArray(historyDates) || historyDates.length !== history.length) {
+        return { history: [...history], historyDates: Array.isArray(historyDates) ? [...historyDates] : [], cutoffDate };
+    }
+    const outH = [];
+    const outD = [];
+    for (let i = 0; i < history.length; i++) {
+        const dt = historyDates[i];
+        if (!dt || dt <= cutoffDate) {
+            outH.push(history[i]);
+            outD.push(dt);
+        }
+    }
+    if (outH.length === 0) {
+        return { history: [...history], historyDates: [...historyDates], cutoffDate };
+    }
+    return { history: outH, historyDates: outD, cutoffDate };
+}
+
+// ─── YTD Return Calculator (Strictly Anchored on T-1 Settled Close) ────────
+/**
+ * Calculates the calendar year-to-date price return for a given ETF object using settled EOD bars <= T-1.
+ * Baseline is the last settled trading close of the prior calendar year (<= YYYY-1-12-31),
+ * matching institutional YTD convention. Falls back to the first trading bar of the year ONLY
+ * if the ETF listed in the first week of January (<= YYYY-01-07); mid-year listings return null.
  * @param {{ history: number[], historyDates: string[] }} etf
- * @returns {number|null} YTD return as a percentage, or null if insufficient data
+ * @returns {number|null} YTD return as a percentage, or null if insufficient full-year data
  */
 export function calculateYtdReturn(etf) {
-    if (!etf || !etf.history || etf.history.length === 0) {
+    if (!etf || !etf.history || etf.history.length < 2) {
         return null;
     }
-    const latestPrice = etf.history[etf.history.length - 1];
+    const sliced = sliceHistoryToTMinus1(etf.history, etf.historyDates);
+    const hist = sliced.history;
+    const dates = sliced.historyDates;
+    if (hist.length < 2) return null;
+    const latestPrice = hist[hist.length - 1];
 
-    if (etf.historyDates && etf.historyDates.length > 0) {
-        const latestDate = etf.historyDates[etf.historyDates.length - 1];
+    if (dates && dates.length === hist.length) {
+        const latestDate = dates[dates.length - 1];
         if (latestDate) {
-            const latestYear = latestDate.split('-')[0];
-            const startOfYearStr = `${latestYear}-01-01`;
-            const startIdx = etf.historyDates.findIndex(date => date >= startOfYearStr);
-            if (startIdx !== -1 && startIdx < etf.history.length) {
-                const baselinePrice = etf.history[startIdx];
+            const latestYear = Number(String(latestDate).split('-')[0]);
+            const priorYearEndStr = `${latestYear - 1}-12-31`;
+            const priorYearMinStr = `${latestYear - 1}-12-01`;
+            let baselineIdx = -1;
+            for (let i = dates.length - 1; i >= 0; i--) {
+                const d = dates[i];
+                if (d && d <= priorYearEndStr) {
+                    if (d >= priorYearMinStr) baselineIdx = i;
+                    break;
+                }
+            }
+            // Allow first-week January listing fallback (<= YYYY-01-07)
+            if (baselineIdx === -1) {
+                const firstYearIdx = dates.findIndex(d => d && d >= `${latestYear}-01-01`);
+                if (firstYearIdx !== -1 && dates[firstYearIdx] <= `${latestYear}-01-07`) {
+                    baselineIdx = firstYearIdx;
+                }
+            }
+            if (baselineIdx !== -1 && baselineIdx < hist.length - 1) {
+                const baselinePrice = hist[baselineIdx];
                 if (baselinePrice && baselinePrice > 0) {
                     return parseFloat(((latestPrice - baselinePrice) / baselinePrice * 100).toFixed(2));
                 }
             }
+            // Mid-year listing (no prior-year close and didn't trade in early January): no full-year YTD
+            return null;
         }
     }
 
-    // Fallback: estimate YTD trading days (~170 trading days elapsed by September)
+    // Fallback when dates array is unavailable: estimate YTD trading days
     const now = new Date();
     const startOfYear = new Date(now.getFullYear(), 0, 1);
     const ytdTradingDays = Math.round((now - startOfYear) / (1000 * 60 * 60 * 24) * 5 / 7);
-    const lookback = Math.min(etf.history.length - 1, ytdTradingDays);
-    if (lookback > 0) {
-        const baselinePrice = etf.history[etf.history.length - 1 - lookback];
+    if (hist.length > ytdTradingDays && ytdTradingDays > 0) {
+        const baselinePrice = hist[hist.length - 1 - ytdTradingDays];
         if (baselinePrice && baselinePrice > 0) {
             return parseFloat(((latestPrice - baselinePrice) / baselinePrice * 100).toFixed(2));
         }
@@ -145,4 +220,33 @@ export function hexToRgb(hex) {
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
     return `${r},${g},${b}`;
+}
+
+// ─── HTML & URL Sanitization Helpers ──────────────────────────────────────
+/**
+ * Escapes untrusted text for safe insertion into HTML templates.
+ * @param {*} value
+ * @returns {string}
+ */
+export function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * Validates that a URL uses an http(s) scheme to prevent javascript:/data: XSS.
+ * @param {string} url
+ * @param {string} [fallback='#']
+ * @returns {string}
+ */
+export function safeHttpUrl(url, fallback = '#') {
+    if (!url || typeof url !== 'string') return fallback;
+    const trimmed = url.trim();
+    if (/^https?:\/\//i.test(trimmed)) return escapeHtml(trimmed);
+    return fallback;
 }

@@ -384,8 +384,112 @@ export function renderPortfolioDoctor(containerId = "portfolio-doctor-container"
     if (window.lucide) window.lucide.createIcons();
 }
 
+/**
+ * Renders the Portfolio Doctor 4-Quadrant Diagnostic Audit modal content HTML
+ * @param {Object} customAllocations - Map of { TICKER: weightPercentage }
+ * @returns {string} HTML string for the modal drawer
+ */
+export function renderPortfolioDoctorModalHtml(customAllocations) {
+    const allocations = customAllocations || (state && state.customAllocations) || {};
+    const findings = diagnosePortfolio(allocations);
+    const tickers = Object.keys(allocations).filter(t => (allocations[t] || 0) > 0);
+
+    return `
+        <div style="padding: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+                <div>
+                    <p style="margin: 0; font-size: 11px; color: var(--text-muted);">
+                        Comprehensive factual audit evaluating 14 institutional risk vectors across ${tickers.length} ETF constituents.
+                    </p>
+                </div>
+                <div>
+                    <span style="font-size: 11px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); padding: 4px 10px; border-radius: 50px; border: 1px solid rgba(0, 242, 254, 0.25);">
+                        ${findings.length} ${findings.length === 1 ? 'Finding' : 'Findings'} Audited
+                    </span>
+                </div>
+            </div>
+
+            <!-- Findings Grid -->
+            <div style="display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto; padding-right: 4px;">
+                ${findings.map((f, i) => {
+                    const sev = DOCTOR_SEVERITY[f.severity] || DOCTOR_SEVERITY.LOW;
+                    return `
+                        <div class="doctor-finding-card" style="background: rgba(255,255,255,0.02); border: 1px solid ${sev.border}; border-radius: 8px; padding: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: ${sev.color}; background: ${sev.bg}; padding: 2px 8px; border-radius: 50px; border: 1px solid ${sev.border};">
+                                        ${sev.label}
+                                    </span>
+                                    <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">&bull; ${f.category}</span>
+                                </div>
+                                <span style="font-size: 10px; color: var(--text-muted); font-family: monospace;">Finding #0${i + 1}</span>
+                            </div>
+
+                            <!-- 4-Quadrant Diagnostic Grid -->
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                                <!-- Q1: FINDING -->
+                                <div style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: 6px; border-left: 3px solid ${sev.color};">
+                                    <span style="font-size: 9px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
+                                        1. Finding
+                                    </span>
+                                    <strong style="font-size: 12px; color: var(--text-primary); font-weight: 700; line-height: 1.35; display: block;">
+                                        ${f.finding}
+                                    </strong>
+                                </div>
+
+                                <!-- Q2: EVIDENCE -->
+                                <div style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: 6px; border-left: 3px solid var(--accent, #00f2fe);">
+                                    <span style="font-size: 9px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
+                                        2. Evidence
+                                    </span>
+                                    <p style="font-size: 11px; color: var(--text-secondary); margin: 0; line-height: 1.4;">
+                                        ${f.evidence}
+                                    </p>
+                                </div>
+
+                                <!-- Q3: WHY IT MATTERS -->
+                                <div style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: 6px; border-left: 3px solid #f59e0b;">
+                                    <span style="font-size: 9px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
+                                        3. Why It Matters
+                                    </span>
+                                    <p style="font-size: 11px; color: var(--text-secondary); margin: 0; line-height: 1.4;">
+                                        ${f.whyItMatters}
+                                    </p>
+                                </div>
+
+                                <!-- Q4: INVESTIGATION OPTIONS -->
+                                <div style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                    <span style="font-size: 9px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
+                                        4. Investigation Options
+                                    </span>
+                                    <ul style="margin: 0; padding-left: 14px; font-size: 10.5px; color: var(--text-secondary); line-height: 1.45;">
+                                        ${f.investigationOptions.map(opt => `<li>${opt}</li>`).join("")}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("")}
+            </div>
+
+            <!-- Footer Actions & Statutory Notice -->
+            <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="font-size: 10px; color: var(--text-muted); line-height: 1.35; max-width: 440px;">
+                    <strong>FAIS Notice:</strong> Purely factual 4-quadrant diagnostic audit. Zero automated buy/sell recommendations.
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" onclick="if(window.closeCommandGlobalModal) window.closeCommandGlobalModal(); if(window.activateTabAndPanel) window.activateTabAndPanel('xray');" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 4px; cursor: pointer;">
+                        Inspect Full X-Ray Look-Through →
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 // Global window registration
 if (typeof window !== "undefined") {
     window.diagnosePortfolio = diagnosePortfolio;
     window.renderPortfolioDoctor = renderPortfolioDoctor;
+    window.renderPortfolioDoctorModalHtml = renderPortfolioDoctorModalHtml;
 }

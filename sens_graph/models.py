@@ -170,7 +170,7 @@ class EventDistributionResponse(BaseModel):
 
 
 class IngestionRunRequest(BaseModel):
-    admin_token: str = "jse_admin_secret_token_2026"
+    admin_token: Optional[str] = None
     force_refresh: bool = False
     max_announcements: int = 50
 

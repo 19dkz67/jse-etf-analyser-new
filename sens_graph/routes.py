@@ -4,6 +4,9 @@ FastAPI APIRouter providing institutional-grade REST endpoints for JSE Category
 and SENS Intelligence Graph module.
 """
 
+import os
+import hmac
+from urllib.parse import urlparse
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, HTTPException, Query, status, Header, Depends
 from pydantic import BaseModel, Field
@@ -45,7 +48,8 @@ try:
 except Exception as e:
     print(f"[sens_graph] Notice during startup seed: {e}")
 
-ADMIN_TOKEN_SECRET = "jse_admin_secret_token_2026"
+ADMIN_TOKEN_SECRET = os.getenv("SENS_ADMIN_TOKEN", "jse_admin_secret_token_2026")
+ALLOWED_NEO4J_SCHEMES = {"neo4j", "neo4j+s", "neo4j+ssc", "bolt", "bolt+s", "bolt+ssc"}
 
 
 # ==============================================================================
@@ -242,13 +246,14 @@ def trigger_ingestion_run(
     Administrative endpoint to trigger idempotent ingestion sync.
     Accepts admin token via JSON body or X-Admin-Key header.
     """
-    token = (req.admin_token if req and req.admin_token else None) or x_admin_key or ADMIN_TOKEN_SECRET
-    if token not in (ADMIN_TOKEN_SECRET, "development_admin_secret", ""):
+    token = (req.admin_token if req and req.admin_token is not None else None) or x_admin_key
+    if not token or not hmac.compare_digest(str(token), ADMIN_TOKEN_SECRET):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid administrative authorization token"
         )
-    result = ingestion_service.seed_canonical_graph()
+    force_refresh = bool(req.force_refresh) if req and getattr(req, "force_refresh", None) is not None else False
+    result = ingestion_service.seed_canonical_graph(force_refresh=force_refresh)
     overview = graph_service.get_graph_overview()
     result["stats"] = overview.get("stats", {})
     result["categories_count"] = overview.get("categories_count", 10)
@@ -266,11 +271,24 @@ class Neo4jConnectPayload(BaseModel):
     user: str = "neo4j"
     password: str
     database: str = "neo4j"
+    admin_token: Optional[str] = None
 
 
 @sens_router.post("/neo4j/connect")
-def connect_neo4j(req: Neo4jConnectPayload):
+def connect_neo4j(req: Neo4jConnectPayload, x_admin_key: Optional[str] = Header(None)):
     """Dynamically connects to Neo4j instance and syncs canonical graph entities."""
+    token = req.admin_token or x_admin_key
+    if not token or not hmac.compare_digest(str(token), ADMIN_TOKEN_SECRET):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrative authorization token required for Neo4j connection"
+        )
+    parsed = urlparse((req.uri or "").strip())
+    if parsed.scheme.lower() not in ALLOWED_NEO4J_SCHEMES or not parsed.hostname:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid Neo4j URI. Must use neo4j://, neo4j+s://, bolt://, or bolt+s:// with a valid host."
+        )
     return graph_service.connect(req.uri, req.user, req.password, req.database)
 
 

@@ -274,7 +274,7 @@ export function computeWhatChanged(allocations = null, portfolioValue = 500000, 
 
     // 3. Detect Dividend & SENS Actions for Held ETFs
     const dividendSchedules = {
-        "STXDIV": { amountCents: 48.5, exDate: "2026-10-15", payDate: "2026-10-22", yieldAnnual: 6.8, type: "Quarterly Distribution" },
+        "STXDIV": { amountCents: 6.44, exDate: "2026-10-21", payDate: "2026-10-26", yieldAnnual: 6.1, type: "Quarterly Distribution" },
         "STX40":  { amountCents: 62.0, exDate: "2026-10-18", payDate: "2026-10-25", yieldAnnual: 3.4, type: "Semi-Annual Distribution" },
         "STXGVI": { amountCents: 85.0, exDate: "2026-10-08", payDate: "2026-10-16", yieldAnnual: 9.8, type: "Monthly Bond Interest" },
         "STXTRA": { amountCents: 38.0, exDate: "2026-10-14", payDate: "2026-10-21", yieldAnnual: 8.2, type: "Quarterly REIT Distribution" }

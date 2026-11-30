@@ -1012,11 +1012,18 @@
 .dashboard-main-container:has(.dashboard-chart-aside.hide) {
     display: block !important;
     width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
 }
 .dashboard-main-container.full-width-mode .dashboard-workspace-main,
 .dashboard-main-container:has(.dashboard-chart-aside.hide) .dashboard-workspace-main {
     width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     grid-column: 1 / -1 !important;
+    box-sizing: border-box !important;
 }
 
 /* --- HEADER PILLAR NAVIGATION (JSE ETF Analyzer 2.0) --- */
@@ -1105,13 +1112,29 @@
     display: grid !important;
     grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr) !important;
     gap: 16px !important;
-    align-items: start !important;
+    align-items: stretch !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
 }
 
 .command-middle-grid > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.command-insights-alerts-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important;
+    gap: 16px !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.command-insights-alerts-row > div {
     min-width: 0 !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
@@ -1147,7 +1170,8 @@
 }
 
 @media (max-width: 1150px) {
-    .command-middle-grid {
+    .command-middle-grid,
+    .command-insights-alerts-row {
         grid-template-columns: 1fr !important;
     }
 }

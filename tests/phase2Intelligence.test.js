@@ -110,23 +110,36 @@ const navPages = [
     "help.html", "institutional.html", "pricing.html"
 ];
 
-let allPagesHave5Groups = true;
-for (const p of navPages) {
-    const filePath = path.resolve(process.cwd(), p);
-    if (!fs.existsSync(filePath)) {
+import { createRequire } from "module";
+const requireCjs = createRequire(import.meta.url);
+const { SPA_SHELL_ROUTES } = requireCjs("../server/routes/static.js");
+
+const appShellPath = path.resolve(process.cwd(), "app.html");
+let allPagesHave5Groups = fs.existsSync(appShellPath);
+if (allPagesHave5Groups) {
+    const appHtml = fs.readFileSync(appShellPath, "utf8");
+    const has5Groups = (html) =>
+        html.includes('id="app-main-nav"') &&
+        html.includes('>DISCOVER<') &&
+        html.includes('>BUILD<') &&
+        html.includes('>ANALYSE<') &&
+        html.includes('>MONITOR<') &&
+        html.includes('>MY WORKSPACE<');
+
+    if (!has5Groups(appHtml)) {
         allPagesHave5Groups = false;
-        break;
-    }
-    const html = fs.readFileSync(filePath, "utf8");
-    const hasNav = html.includes('id="app-main-nav"');
-    const hasDiscover = html.includes('>DISCOVER<');
-    const hasBuild = html.includes('>BUILD<');
-    const hasAnalyse = html.includes('>ANALYSE<');
-    const hasMonitor = html.includes('>MONITOR<');
-    const hasWorkspace = html.includes('>MY WORKSPACE<');
-    if (!hasNav || !hasDiscover || !hasBuild || !hasAnalyse || !hasMonitor || !hasWorkspace) {
-        allPagesHave5Groups = false;
-        break;
+    } else {
+        for (const p of navPages) {
+            const routePath = `/${p}`;
+            const filePath = path.resolve(process.cwd(), p);
+            if (SPA_SHELL_ROUTES.has(routePath)) {
+                continue; // Served by verified unified app.html shell
+            }
+            if (!fs.existsSync(filePath) || !has5Groups(fs.readFileSync(filePath, "utf8"))) {
+                allPagesHave5Groups = false;
+                break;
+            }
+        }
     }
 }
 assert(allPagesHave5Groups, "All 19 application routes feature standardized 5-group institutional navigation");

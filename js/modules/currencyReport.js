@@ -132,7 +132,14 @@ export function getScoredEtfUniverse() {
             r250,
             r30: etf.r30 ?? null,
             score: scoreData.total,
+            scoreExact: scoreData.totalExact ?? scoreData.total,
             rating: scoreData.rating,
+            grade: scoreData.grade,
+            classification: scoreData.classification,
+            riskScore: scoreData.riskScore,
+            riskLevel: scoreData.riskLevel,
+            evidenceCoveragePct: scoreData.evidenceCoveragePct,
+            dataTimestamp: scoreData.dataTimestamp,
             ratingColor: scoreData.ratingColor,
             ratingBadge: scoreData.ratingBadge,
             pillars: scoreData.pillars,
@@ -291,11 +298,11 @@ export function renderCurrencyScoreReport() {
                                 ETF Intelligence &amp; Currency Score Report
                             </h3>
                             <span class="badge" style="background: rgba(0,242,254,0.12); color: var(--accent); border: 1px solid rgba(0,242,254,0.3); font-size: 10px; font-weight: 700; padding: 2px 8px;">
-                                Universal 0–100 Rating
+                                Unified 10-Factor Score (0–100)
                             </span>
                         </div>
                         <p style="margin: 4px 0 0 0; font-size: 11.5px; color: var(--text-muted); line-height: 1.4;">
-                            Institutional 9-pillar quality rating attributed to every JSE ETF, cross-evaluated against currency exposure (ZAR Domestic vs USD/EUR Offshore) and FX sensitivity.
+                            Single canonical 10-factor quantitative score shared across Screener, Opportunity Scanner, Explorer, and the 20-Agent AI Investment Committee — cross-evaluated against currency exposure and FX sensitivity.
                         </p>
                     </div>
                 </div>
@@ -378,9 +385,9 @@ export function renderCurrencyScoreReport() {
                         <label for="currency-report-tier" style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Tier:</label>
                         <select id="currency-report-tier" style="padding: 5px 8px; font-size: 11px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); outline: none;">
                             <option value="all" ${reportState.selectedTier === 'all' ? 'selected' : ''}>All Tiers</option>
-                            <option value="ELITE" ${reportState.selectedTier === 'ELITE' ? 'selected' : ''}>🟢 Elite (85–100)</option>
-                            <option value="STRONG" ${reportState.selectedTier === 'STRONG' ? 'selected' : ''}>🔵 Strong (70–84)</option>
-                            <option value="MODERATE" ${reportState.selectedTier === 'MODERATE' ? 'selected' : ''}>🟡 Moderate (55–69)</option>
+                            <option value="ELITE" ${reportState.selectedTier === 'ELITE' ? 'selected' : ''}>🟢 Elite (75–100)</option>
+                            <option value="STRONG" ${reportState.selectedTier === 'STRONG' ? 'selected' : ''}>🔵 Strong (65–74)</option>
+                            <option value="MODERATE" ${reportState.selectedTier === 'MODERATE' ? 'selected' : ''}>🟡 Moderate (55–64)</option>
                             <option value="CAUTION" ${reportState.selectedTier === 'CAUTION' ? 'selected' : ''}>🔴 Caution (&lt;55)</option>
                         </select>
                     </div>
@@ -412,7 +419,7 @@ export function renderCurrencyScoreReport() {
                             <th style="padding: 10px 12px; width: 110px;">Asset Class</th>
                             <th style="padding: 10px 12px; width: 125px;">Currency Profile</th>
                             <th style="padding: 10px 12px; width: 140px; cursor: pointer;" id="th-sort-score">
-                                Intelligence Score ${getSortIndicator("score")}
+                                Unified Score (10F) ${getSortIndicator("score")}
                             </th>
                             <th style="padding: 10px 12px; width: 65px; cursor: pointer;" id="th-sort-ter">
                                 TER Fee ${getSortIndicator("ter")}
@@ -752,18 +759,28 @@ export function openScoreBreakdownModal(ticker, allScored = null) {
                 </p>
             </div>
 
-            <!-- 9-Pillar Breakdown -->
-            <h4 style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; margin: 0 0 10px 0;">
-                9-Pillar Institutional Scoring Breakdown
-            </h4>
+            <!-- 10-Factor Unified Breakdown -->
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0 0 10px 0;">
+                <h4 style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; margin: 0;">
+                    Unified 10-Factor Quantitative Breakdown
+                </h4>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 10px;">
+                    ${item.riskScore != null ? `<span style="padding: 2px 7px; border-radius: 4px; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); color: #fbbf24; font-weight: 700;">Independent Risk: ${item.riskScore}/100 (${item.riskLevel || 'Moderate'})</span>` : ''}
+                    ${item.evidenceCoveragePct != null ? `<span style="padding: 2px 7px; border-radius: 4px; background: rgba(0,242,254,0.10); border: 1px solid rgba(0,242,254,0.28); color: var(--accent); font-weight: 700;">Evidence: ${item.evidenceCoveragePct}%</span>` : ''}
+                </div>
+            </div>
             <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px;">
                 ${pillarsList.map(pillar => {
-                    const pct = pillar.pct || Math.round((pillar.score / (pillar.max || 1)) * 100);
+                    const isMissing = pillar.status === "missing";
+                    const pct = isMissing ? 0 : (pillar.pct || Math.round((pillar.score / (pillar.max || 1)) * 100));
+                    const valLabel = isMissing
+                        ? "N/A (Weight Renormalized)"
+                        : `${pillar.rawScore != null ? pillar.rawScore.toFixed(0) : pct}/100 · wt ${pillar.weightPct ?? pillar.max}%`;
                     return `
-                        <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 8px;">
+                        <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 8px; opacity: ${isMissing ? 0.6 : 1};">
                             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 4px;">
                                 <span style="font-weight: 700; color: var(--text-primary);">${pillar.name}</span>
-                                <span style="font-weight: 800; color: var(--accent);">${pillar.score} / ${pillar.max} pts</span>
+                                <span style="font-weight: 800; color: var(--accent);">${valLabel}</span>
                             </div>
                             <div style="height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; margin-bottom: 4px;">
                                 <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #00f2fe, #a855f7); border-radius: 3px;"></div>

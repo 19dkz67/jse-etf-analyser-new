@@ -5,12 +5,14 @@ and Canonical JSE Category & Holdings Seed Fixtures.
 """
 
 import hashlib
+import html as html_lib
 import json
 import logging
 import os
 import re
 import urllib.request
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timezone
 
@@ -279,45 +281,220 @@ class SENSIngestionService:
         logger.error("Could not locate etf_database_holdings.json or query database API.")
         return []
 
-    def fetch_live_sens_data(self) -> List[Dict[str, Any]]:
+    @staticmethod
+    def _normalize_headline_key(headline: Optional[str]) -> str:
+        """Exact canonicalizer from jse ai agents (unifies unicode dashes/punctuation across Moneyweb & Sharenet)."""
+        raw = str(headline or "").strip().lower()
+        cleaned = re.sub(r"[\u2010-\u2015\u2212\-:;|/]+", " ", raw)
+        cleaned = re.sub(r"[^a-z0-9\s]", "", cleaned)
+        return " ".join(cleaned.split())
+
+    @staticmethod
+    def _fetch_wire_html(url: str, timeout: int = 10) -> str:
+        headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+            ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        }
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", errors="ignore")
+
+    @classmethod
+    def _fetch_direct_jse_ai_wires(cls, pages: int = 2, enrich_summaries: int = 10) -> List[Dict[str, Any]]:
         """
-        Pulls live SENS news announcements from the application API (/api/sens-data).
-        Falls back to local jse-sens/data.js or candidate fixtures if API is unreachable.
+        Direct fallback using the exact `jse ai agents` Moneyweb + Sharenet live wire method
+        when the Node /api/sens-data server is not yet reachable (e.g. cold boot or standalone tests).
         """
-        api_url = "http://127.0.0.1:8080/api/sens-data"
+        candidates: List[Dict[str, Any]] = []
+        seen_urls = set()
+
+        # 1. Primary live wire: Moneyweb JSE SENS
+        for page in range(1, max(1, pages) + 1):
+            url = "https://www.moneyweb.co.za/mny_sens/" if page == 1 else f"https://www.moneyweb.co.za/mny_sens/page/{page}/"
+            try:
+                body = cls._fetch_wire_html(url, timeout=8)
+            except Exception:
+                break
+            rows = re.split(r'<div\s+class="sens-row"[^>]*>', body)[1:]
+            if not rows:
+                break
+            for row in rows:
+                tm = re.search(r'<time[^>]+datetime="([^"]+)"', row)
+                tk_m = re.search(r'click-a-company/([A-Z0-9]+)/', row)
+                a_m = re.search(r'href="(https://www\.moneyweb\.co\.za/mny_sens/[^"]+)"[^>]*>(.*?)</a>', row, re.S)
+                if not a_m:
+                    continue
+                link = a_m.group(1).strip()
+                if link in seen_urls:
+                    continue
+                seen_urls.add(link)
+                ticker = tk_m.group(1).upper().strip() if tk_m else ""
+                headline = " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", a_m.group(2))).split())
+                if not ticker or not headline:
+                    continue
+                pub_dt = None
+                if tm:
+                    raw_dt = tm.group(1).strip()[:19].replace("T", " ")
+                    try:
+                        pub_dt = datetime.strptime(raw_dt, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+                    except ValueError:
+                        pub_dt = None
+                candidates.append({
+                    "ticker": ticker,
+                    "headline": headline,
+                    "published_dt": pub_dt,
+                    "url": link,
+                    "wire": "Moneyweb JSE SENS",
+                })
+
+        # 2. Secondary live wire: Sharenet JSE SENS
+        try:
+            sn_body = cls._fetch_wire_html("https://www.sharenet.co.za/v3/sens.php", timeout=8)
+            for tr in re.findall(r"<tr[^>]*>.*?</tr>", sn_body, re.S | re.I):
+                m_date = re.search(r"(\d{2}:\d{2}\s*-\s*\d{1,2}\s+[A-Za-z]{3}\s+\d{4})", tr)
+                m_code = re.search(r"quickshare\.php\?scode=([A-Z0-9]+)", tr)
+                m_hl = re.search(r'href="(/v3/sens_display\.php[^"]+)"[^>]*>(.*?)</a>', tr, re.S)
+                if not (m_date and m_code and m_hl):
+                    continue
+                ticker = m_code.group(1).upper().strip()
+                headline = " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", m_hl.group(2))).split())
+                if not ticker or not headline:
+                    continue
+                pub_dt = None
+                try:
+                    raw_d = re.sub(r"\s+", " ", m_date.group(1).strip())
+                    pub_dt = datetime.strptime(raw_d, "%H:%M - %d %b %Y").replace(tzinfo=timezone.utc)
+                except ValueError:
+                    pub_dt = None
+                candidates.append({
+                    "ticker": ticker,
+                    "headline": headline,
+                    "published_dt": pub_dt,
+                    "url": "https://www.sharenet.co.za" + m_hl.group(1),
+                    "wire": "Sharenet JSE SENS",
+                })
+        except Exception:
+            pass
+
+        # Deduplicate across wires (Moneyweb takes precedence over Sharenet)
+        deduped: List[Dict[str, Any]] = []
+        seen_keys = set()
+        for c in candidates:
+            key = (c["ticker"], cls._normalize_headline_key(c["headline"]))
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            deduped.append(c)
+
+        # Concurrent Moneyweb detail excerpt enrichment
+        def _grab_excerpt(entry: Dict[str, Any]):
+            try:
+                page_html = cls._fetch_wire_html(entry["url"], timeout=6)
+                paras = re.findall(r"<p[^>]*>(.*?)</p>", page_html, re.S | re.I)
+                skip_terms = ("cookie", "subscribe", "sign in", "newsletter", "all rights reserved", "disclaimer")
+                useful: List[str] = []
+                for p in paras:
+                    txt = " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", p)).split())
+                    if len(txt) < 45 or any(st in txt.lower() for st in skip_terms):
+                        continue
+                    if txt not in useful:
+                        useful.append(txt)
+                    if len(" ".join(useful)) >= 320 or len(useful) >= 2:
+                        break
+                if useful:
+                    return entry["url"], " ".join(useful)[:480]
+            except Exception:
+                pass
+            return entry["url"], None
+
+        excerpts: Dict[str, str] = {}
+        mw_targets = [c for c in deduped if "moneyweb.co.za/mny_sens/" in c.get("url", "")][:max(0, enrich_summaries)]
+        if mw_targets:
+            with ThreadPoolExecutor(max_workers=6) as ex:
+                for u, exc in ex.map(_grab_excerpt, mw_targets):
+                    if exc:
+                        excerpts[u] = exc
+
+        now_dt = datetime.now(timezone.utc)
+        stories: List[Dict[str, Any]] = []
+        for c in deduped:
+            pub = c.get("published_dt") or now_dt
+            tk_val = c["ticker"]
+            norm_h = cls._normalize_headline_key(c["headline"])
+            sid = f"live-sens-{hashlib.sha256(f'{tk_val}:{norm_h}'.encode('utf-8')).hexdigest()[:20]}"
+            summary = excerpts.get(c["url"]) or (
+                f"Official JSE SENS continuous disclosure for {c['ticker']}.JO: {c['headline']}. "
+                f"Retrieved live from {c['wire']}."
+            )
+            stories.append({
+                "id": sid,
+                "companyTicker": c["ticker"],
+                "ticker": c["ticker"],
+                "title": c["headline"],
+                "headline": c["headline"],
+                "summary": summary,
+                "content": summary,
+                "date": pub.strftime("%Y-%m-%d"),
+                "timestamp": int(pub.timestamp() * 1000),
+                "url": c["url"],
+                "sourceName": c["wire"],
+            })
+        return stories
+
+    def fetch_live_sens_data(self, force_refresh: bool = False) -> List[Dict[str, Any]]:
+        """
+        Pulls live SENS disclosures using the unified `jse ai agents` Moneyweb + Sharenet wire method:
+          1. Unified Node API (/api/sens-data, with ?refresh=1 when force_refresh=True)
+          2. Local persisted live-wire archive (cached_sens_live.json)
+          3. Direct Python Moneyweb + Sharenet live-wire scrape (same method as jse ai agents)
+        """
+        app_port = os.getenv("PORT", "8080")
+        api_url = f"http://127.0.0.1:{app_port}/api/sens-data" + ("?refresh=1" if force_refresh else "")
         try:
             req = urllib.request.Request(api_url, headers={"User-Agent": "JSE-SENS-Graph/1.0"})
-            with urllib.request.urlopen(req, timeout=4.0) as resp:
+            with urllib.request.urlopen(req, timeout=20.0 if force_refresh else 6.0) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8"))
                     if isinstance(data, list) and len(data) > 0:
-                        logger.info("Successfully pulled %d SENS announcements from live feed (%s)", len(data), api_url)
+                        logger.info("Successfully pulled %d live SENS announcements from unified API (%s)", len(data), api_url)
                         return data
         except Exception as e:
-            logger.info("Live SENS API %s not reachable (%s); attempting local fallback.", api_url, e)
+            logger.info("Unified SENS API %s not reachable (%s); trying cached_sens_live.json / direct live wire.", api_url, e)
 
-        # Fallback reading of ../jse-sens/data.js or local data.js
-        candidates = [
-            os.path.join(os.path.dirname(__file__), "..", "..", "jse-sens", "data.js"),
-            os.path.join(os.path.dirname(__file__), "..", "jse-sens", "data.js"),
-            os.path.join(os.getcwd(), "..", "jse-sens", "data.js"),
-        ]
-        for p in candidates:
-            if os.path.isfile(p):
-                try:
-                    with open(p, "r", encoding="utf-8") as f:
-                        content = f.read()
-                        idx = content.find("newsStories =")
-                        if idx != -1:
-                            raw_js = content[idx + len("newsStories ="):].strip().rstrip(";")
-                            data = json.loads(raw_js)
-                            logger.info("Loaded %d SENS announcements from candidate file: %s", len(data), p)
-                            return data
-                except Exception as ex:
-                    logger.warning("Error reading candidate SENS file %s: %s", p, ex)
+        # Fallback 1: Read shared persisted live-wire cache (cached_sens_live.json)
+        if not force_refresh:
+            cache_candidates = [
+                os.path.join(os.path.dirname(__file__), "..", "cached_sens_live.json"),
+                os.path.join(os.getcwd(), "cached_sens_live.json"),
+            ]
+            for p in cache_candidates:
+                if os.path.isfile(p):
+                    try:
+                        with open(p, "r", encoding="utf-8") as f:
+                            parsed = json.load(f)
+                            stories = parsed.get("stories") if isinstance(parsed, dict) else parsed
+                            if isinstance(stories, list) and len(stories) > 0:
+                                logger.info("Loaded %d live SENS announcements from shared cache: %s", len(stories), p)
+                                return stories
+                    except Exception as ex:
+                        logger.warning("Error reading shared SENS cache %s: %s", p, ex)
+
+        # Fallback 2: Direct Moneyweb + Sharenet live wire scrape (exact jse ai agents method)
+        if os.getenv("DISABLE_LIVE_SENS_AUTO_REFRESH", "0") != "1" and not os.getenv("PYTEST_CURRENT_TEST"):
+            try:
+                direct_stories = self._fetch_direct_jse_ai_wires(pages=2, enrich_summaries=10)
+                if direct_stories:
+                    logger.info("Fetched %d live SENS announcements directly from Moneyweb + Sharenet wires.", len(direct_stories))
+                    return direct_stories
+            except Exception as wire_err:
+                logger.warning("Direct live SENS wire fetch failed: %s", wire_err)
+
         return []
 
-    def seed_canonical_graph(self) -> Dict[str, Any]:
+    def seed_canonical_graph(self, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Seeds the Neo4j graph with the 10 authoritative JSE Categories,
         all listed constituent companies and securities, SENS announcements,
@@ -812,7 +989,7 @@ class SENSIngestionService:
 
         # Process and classify announcements via LLM Taxonomy Engine (merging live SENS feed with canonical benchmarks)
         SENSClassificationService.reload_cache()
-        live_stories = self.fetch_live_sens_data()
+        live_stories = self.fetch_live_sens_data(force_refresh=force_refresh)
 
         batch_inputs: List[Dict[str, Any]] = []
         for s in live_stories:

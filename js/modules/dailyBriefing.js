@@ -134,7 +134,7 @@ if (typeof window !== "undefined") {
   bustBriefingCache();
 }
 
-export function generateDailyBriefing() {
+export function generateDailyBriefing(commandSummary = null) {
   const etfs = (state && Array.isArray(state.etfs) && state.etfs.length > 0)
     ? state.etfs
     : (Array.isArray(window.etfs) && window.etfs.length > 0)
@@ -242,122 +242,206 @@ export function generateDailyBriefing() {
     .sort((a, b) => b.yield - a.yield)
     .slice(0, 3);
 
-  // ── Registered User & Portfolio Context ────────────────────────────────────
+  // ── Registered User & Portfolio Context (Single Source of Truth with Executive Breakdown) ──
   const isRegistered = isUserRegistered();
+  const resolvedCommandSummary = commandSummary ||
+    (typeof window !== "undefined" && typeof window.computeAllPortfoliosCommandSummary === "function"
+      ? window.computeAllPortfoliosCommandSummary()
+      : null);
+  const execActive = resolvedCommandSummary?.activeSummary || null;
   const activeUserPortfolio = (state && state.activeUserPortfolio) || (state && state.userPortfolios && state.userPortfolios[0]) || null;
-  const portfolioName = (activeUserPortfolio && (activeUserPortfolio.portfolio_name || activeUserPortfolio.name)) ||
-    (state && state.guestPortfolioName) ||
-    "Core Strategy Portfolio";
 
-  let customAllocations = (state && state.customAllocations) || (typeof window !== "undefined" && window.customAllocations) || {};
-  if ((!customAllocations || Object.keys(customAllocations).length === 0) && activeUserPortfolio?.allocations) {
-    customAllocations = activeUserPortfolio.allocations;
-  }
-  let activeTickers = Object.keys(customAllocations).filter(t => (customAllocations[t] || 0) > 0);
-  const hasUserAllocations = activeTickers.length > 0;
-  if (activeTickers.length === 0) {
-    activeTickers = ["STX40", "SYG500", "STXGVI", "GLD"];
-    customAllocations = { "STX40": 40, "SYG500": 30, "STXGVI": 20, "GLD": 10 };
-  }
-
-  const portfolioEtfs = etfs.filter(e => activeTickers.includes(e.ticker));
-  const totalRawWeight = activeTickers.reduce((sum, t) => sum + Number(customAllocations[t] || 0), 0);
-
-  // Detailed constituent look-through calculation
-  const constituentHoldings = activeTickers.map(ticker => {
-    const rawWeight = Number(customAllocations[ticker] || 0);
-    const weightPct = totalRawWeight > 0 ? (rawWeight / totalRawWeight) * 100 : (100 / activeTickers.length);
-    const etf = etfs.find(e => e.ticker === ticker);
-    const name = etf?.name || ticker;
-    const rawYtd = getEtfReturn(etf);
-    const terPct = (etf && etf.ter != null && !isNaN(parseFloat(etf.ter))) ? parseFloat(etf.ter) : 0;
-    const adjYtd = adjustReturn(rawYtd, 140, terPct);
-    const returnVal = adjYtd !== null && !isNaN(adjYtd) ? adjYtd : 0;
-    const contribution = (weightPct / 100) * returnVal;
-    const divYield = (etf && typeof etf.yield === "number") ? (etf.yield > 1 ? etf.yield : etf.yield * 100) : 0;
-    const vol = etf?.volatility || etf?.vol || etf?.metrics?.volatility || 0;
-    const assetClass = etf?.assetClass || "Equity";
-    const issuer = etf?.issuer || "JSE Issuer";
-    const isOffshore = Boolean(
-      etf?.isOffshore ||
-      etf?.geographicFocus === "Global" ||
-      (etf?.assetClass && etf.assetClass.toLowerCase().includes("global")) ||
-      ["SYG500", "STXNDQ", "SYGWD", "GLD", "CSP500", "SYG4IR", "STXWDM", "SYGEMF"].some(t => ticker.includes(t))
-    );
-    const isEquity = !assetClass.toLowerCase().includes("bond") &&
-      !assetClass.toLowerCase().includes("income") &&
-      !assetClass.toLowerCase().includes("cash") &&
-      !assetClass.toLowerCase().includes("commodity");
-    const isCommodity = assetClass.toLowerCase().includes("commodity") || ["GLD", "ETFPLD", "ETFRHO", "ETFPLT"].includes(ticker);
-    const isProperty = assetClass.toLowerCase().includes("property") || ["STXTRA", "1NVESTP", "SYGP"].includes(ticker);
-
-    return {
-      ticker,
-      name,
-      issuer,
-      rawWeight,
-      weightPct: +weightPct.toFixed(1),
-      etf,
-      returnVal: +returnVal.toFixed(2),
-      contribution: +contribution.toFixed(2),
-      terPct: +terPct.toFixed(2),
-      divYield: +divYield.toFixed(2),
-      vol: +vol.toFixed(1),
-      assetClass,
-      isOffshore,
-      isEquity,
-      isCommodity,
-      isProperty
-    };
-  });
-
-  // Weighted Portfolio Metrics
-  const weightedYtdReturn = constituentHoldings.reduce((sum, h) => sum + h.contribution, 0);
-  const weightedYield = constituentHoldings.reduce((sum, h) => sum + (h.weightPct / 100) * h.divYield, 0);
-  const weightedTer = constituentHoldings.reduce((sum, h) => sum + (h.weightPct / 100) * h.terPct, 0);
-  const hhiSum = constituentHoldings.reduce((sum, h) => sum + Math.pow(h.weightPct / 100, 2), 0);
-  const effectiveConstituents = hhiSum > 0 ? +(1 / hhiSum).toFixed(1) : constituentHoldings.length;
-  const offshoreWeight = constituentHoldings.reduce((sum, h) => sum + (h.isOffshore ? h.weightPct : 0), 0);
-  const equityWeight = constituentHoldings.reduce((sum, h) => sum + (h.isEquity ? h.weightPct : 0), 0);
-  const isReg28Compliant = offshoreWeight <= 45.05 && equityWeight <= 75.05;
-  const annualEstimatedIncomeZar = Math.round(500000 * (weightedYield / 100));
-
+  let activeTickers = [];
+  let portfolioEtfs = [];
+  let detailedPortfolio = null;
+  let weightedYtdReturn = 0;
   let maxVolEtf = null;
-  let minVolEtf = null;
-  constituentHoldings.forEach(h => {
-    if (!maxVolEtf || h.vol > (maxVolEtf.volatility || maxVolEtf.vol || 0)) maxVolEtf = h.etf || { ticker: h.ticker, vol: h.vol };
-    if (!minVolEtf || (h.vol > 0 && h.vol < (minVolEtf.volatility || minVolEtf.vol || 999))) minVolEtf = h.etf || { ticker: h.ticker, vol: h.vol };
-  });
+  let effectiveAllocations = {};
+  let effectiveCapitalZar = 500000;
 
-  const detailedPortfolio = {
-    name: portfolioName,
-    portfolioId: activeUserPortfolio?.portfolio_id || activeUserPortfolio?.id || "custom",
-    hasUserAllocations,
-    totalWeight: totalRawWeight,
-    weightedYtdReturn: +weightedYtdReturn.toFixed(2),
-    weightedYield: +weightedYield.toFixed(2),
-    weightedTer: +weightedTer.toFixed(2),
-    annualEstimatedIncomeZar,
-    effectiveConstituents,
-    reg28: {
-      offshorePct: +offshoreWeight.toFixed(1),
-      equityPct: +equityWeight.toFixed(1),
-      isCompliant: isReg28Compliant,
-      statusText: isReg28Compliant
-        ? `✓ Reg 28 Passed (${offshoreWeight.toFixed(0)}% Offshore / 45% Limit)`
-        : `⚠ Reg 28 Over Limit (${offshoreWeight.toFixed(0)}% Offshore > 45%)`
-    },
-    holdings: constituentHoldings,
-    maxVolEtf,
-    minVolEtf
-  };
+  if (execActive && Array.isArray(execActive.constituentBreakdown) && execActive.constituentBreakdown.length > 0) {
+    // Directly consume Portfolio Executive Breakdown's activeSummary so every metric correlates 100%
+    effectiveAllocations = execActive.allocations || {};
+    effectiveCapitalZar = execActive.holdingsMarketValue > 0
+      ? execActive.holdingsMarketValue
+      : (execActive.currentValueZar > 0 ? execActive.currentValueZar : 500000);
+
+    const constituentHoldings = execActive.constituentBreakdown.map(c => {
+      const etf = etfs.find(e => (e.ticker || "").toUpperCase() === c.ticker);
+      const vol = etf?.volatility || etf?.vol || etf?.metrics?.volatility || 0;
+      const acLow = String(c.assetClass || "").toLowerCase();
+      const geoLow = String(c.geography || "").toLowerCase();
+      const isOffshore = !acLow.includes("commodit") && !c.ticker.includes("GLD") &&
+        (geoLow.includes("global") || geoLow.includes("us") || acLow.includes("global") ||
+          c.ticker.includes("500") || c.ticker.includes("WDM") || c.ticker.includes("EMG"));
+      return {
+        ticker: c.ticker,
+        name: c.name,
+        issuer: c.issuer,
+        rawWeight: Number(effectiveAllocations[c.ticker] || c.weightPct),
+        weightPct: c.weightPct,
+        valueZar: c.valueZar,
+        etf,
+        returnVal: c.rYtd,
+        contribution: c.ytdContrPct,
+        terPct: c.ter,
+        divYield: c.netYieldPct,
+        vol: +Number(vol || 0).toFixed(1),
+        assetClass: c.assetClass,
+        isOffshore
+      };
+    });
+
+    activeTickers = constituentHoldings.map(h => h.ticker);
+    portfolioEtfs = etfs.filter(e => activeTickers.includes(e.ticker));
+    weightedYtdReturn = execActive.retYtd;
+
+    constituentHoldings.forEach(h => {
+      if (!maxVolEtf || h.vol > (maxVolEtf.volatility || maxVolEtf.vol || 0)) {
+        maxVolEtf = h.etf || { ticker: h.ticker, vol: h.vol };
+      }
+    });
+
+    detailedPortfolio = {
+      name: execActive.name,
+      portfolioId: execActive.id,
+      isTfsa: execActive.isTfsa,
+      hasTrackedCapital: execActive.hasTrackedCapital,
+      isModeled: execActive.isModeled,
+      currentValueZar: execActive.currentValueZar,
+      holdingsMarketValue: execActive.holdingsMarketValue,
+      hasUserAllocations: true,
+      totalWeight: 100,
+      weightedYtdReturn: execActive.retYtd,
+      weightedYield: execActive.netYieldPct,
+      grossYieldPct: execActive.grossYieldPct,
+      weightedTer: execActive.weightedTerPct,
+      annualEstimatedIncomeZar: execActive.annualNetIncomeZar,
+      effectiveConstituents: execActive.effectiveBets,
+      reg28: {
+        offshorePct: execActive.offshorePct,
+        equityPct: execActive.equityPct,
+        isCompliant: execActive.reg28Compliant,
+        statusText: execActive.reg28Compliant
+          ? `✓ Reg 28 Passed (${execActive.offshorePct}% Offshore / 45% Limit)`
+          : `⚠ Reg 28 Over Limit (${execActive.offshorePct}% Offshore > 45% or Equity ${execActive.equityPct}% > 75%)`
+      },
+      holdings: constituentHoldings,
+      maxVolEtf,
+      ret1d: execActive.ret1d,
+      todayHoldingsPnlZar: execActive.todayHoldingsPnlZar
+    };
+  } else {
+    // Fallback when Command Centre summary is unavailable
+    const portfolioName = (activeUserPortfolio && (activeUserPortfolio.portfolio_name || activeUserPortfolio.name)) ||
+      (state && state.guestPortfolioName) ||
+      "Core Strategy Portfolio";
+
+    let customAllocations = (state && state.customAllocations) || (typeof window !== "undefined" && window.customAllocations) || {};
+    if ((!customAllocations || Object.keys(customAllocations).length === 0) && activeUserPortfolio?.allocations) {
+      customAllocations = activeUserPortfolio.allocations;
+    }
+    activeTickers = Object.keys(customAllocations).filter(t => (customAllocations[t] || 0) > 0);
+    const hasUserAllocations = activeTickers.length > 0;
+    if (activeTickers.length === 0) {
+      activeTickers = ["STX40", "SYG500", "STXGVI", "GLD"];
+      customAllocations = { "STX40": 40, "SYG500": 30, "STXGVI": 20, "GLD": 10 };
+    }
+    effectiveAllocations = customAllocations;
+    portfolioEtfs = etfs.filter(e => activeTickers.includes(e.ticker));
+    const totalRawWeight = activeTickers.reduce((sum, t) => sum + Number(customAllocations[t] || 0), 0);
+
+    const constituentHoldings = activeTickers.map(ticker => {
+      const rawWeight = Number(customAllocations[ticker] || 0);
+      const weightPct = totalRawWeight > 0 ? (rawWeight / totalRawWeight) * 100 : (100 / activeTickers.length);
+      const etf = etfs.find(e => e.ticker === ticker);
+      const name = etf?.name || ticker;
+      const rawYtd = getEtfReturn(etf);
+      const terPct = (etf && etf.ter != null && !isNaN(parseFloat(etf.ter))) ? parseFloat(etf.ter) : 0;
+      const returnVal = rawYtd !== null && !isNaN(rawYtd) ? rawYtd : 0;
+      const contribution = (weightPct / 100) * returnVal;
+      const rawYld = (etf && typeof etf.yield === "number") ? etf.yield : 0;
+      const divYield = +(rawYld * 0.80).toFixed(2);
+      const vol = etf?.volatility || etf?.vol || etf?.metrics?.volatility || 0;
+      const assetClass = etf?.assetClass || "Equity";
+      const issuer = etf?.issuer || "JSE Issuer";
+      const acLow = assetClass.toLowerCase();
+      const geoLow = String(etf?.geography || "").toLowerCase();
+      const isOffshore = !acLow.includes("commodit") && !ticker.includes("GLD") &&
+        (geoLow.includes("global") || geoLow.includes("us") || acLow.includes("global") ||
+          ticker.includes("500") || ticker.includes("WDM") || ticker.includes("EMG"));
+      const isEquity = acLow.includes("equity") || !acLow;
+
+      return {
+        ticker,
+        name,
+        issuer,
+        rawWeight,
+        weightPct: +weightPct.toFixed(1),
+        etf,
+        returnVal: +returnVal.toFixed(2),
+        contribution: +contribution.toFixed(2),
+        terPct: +terPct.toFixed(2),
+        divYield,
+        vol: +Number(vol || 0).toFixed(1),
+        assetClass,
+        isOffshore,
+        isEquity
+      };
+    });
+
+    weightedYtdReturn = constituentHoldings.reduce((sum, h) => sum + h.contribution, 0);
+    const weightedYield = constituentHoldings.reduce((sum, h) => sum + (h.weightPct / 100) * h.divYield, 0);
+    const weightedTer = constituentHoldings.reduce((sum, h) => sum + (h.weightPct / 100) * h.terPct, 0);
+    const hhiSum = constituentHoldings.reduce((sum, h) => sum + Math.pow(h.weightPct / 100, 2), 0);
+    const effectiveConstituents = hhiSum > 0 ? +(1 / hhiSum).toFixed(1) : constituentHoldings.length;
+    const offshoreWeight = constituentHoldings.reduce((sum, h) => sum + (h.isOffshore ? h.weightPct : 0), 0);
+    const equityWeight = constituentHoldings.reduce((sum, h) => sum + (h.isEquity ? h.weightPct : 0), 0);
+    const isReg28Compliant = offshoreWeight <= 45.0 && equityWeight <= 75.0;
+    const annualEstimatedIncomeZar = Math.round(effectiveCapitalZar * (weightedYield / 100));
+
+    constituentHoldings.forEach(h => {
+      if (!maxVolEtf || h.vol > (maxVolEtf.volatility || maxVolEtf.vol || 0)) maxVolEtf = h.etf || { ticker: h.ticker, vol: h.vol };
+    });
+
+    detailedPortfolio = {
+      name: portfolioName,
+      portfolioId: activeUserPortfolio?.portfolio_id || activeUserPortfolio?.id || "custom",
+      isTfsa: false,
+      hasTrackedCapital: false,
+      isModeled: true,
+      currentValueZar: effectiveCapitalZar,
+      holdingsMarketValue: effectiveCapitalZar,
+      hasUserAllocations,
+      totalWeight: totalRawWeight,
+      weightedYtdReturn: +weightedYtdReturn.toFixed(2),
+      weightedYield: +weightedYield.toFixed(2),
+      weightedTer: +weightedTer.toFixed(2),
+      annualEstimatedIncomeZar,
+      effectiveConstituents,
+      reg28: {
+        offshorePct: Math.round(offshoreWeight),
+        equityPct: Math.round(equityWeight),
+        isCompliant: isReg28Compliant,
+        statusText: isReg28Compliant
+          ? `✓ Reg 28 Passed (${Math.round(offshoreWeight)}% Offshore / 45% Limit)`
+          : `⚠ Reg 28 Over Limit (${Math.round(offshoreWeight)}% Offshore > 45%)`
+      },
+      holdings: constituentHoldings,
+      maxVolEtf
+    };
+  }
 
   const sessionDate = (state && state.latestDataDate && state.latestDataDate !== "2026-09-04")
     ? state.latestDataDate
     : ((typeof window !== "undefined" && window.latestDataDate && window.latestDataDate !== "2026-09-04")
       ? window.latestDataDate
       : null);
-  const whatChanged = computeWhatChanged(state?.customAllocations || null, 500000, sessionDate ? { sessionDate } : {});
+  const whatChanged = computeWhatChanged(effectiveAllocations, effectiveCapitalZar, sessionDate ? { sessionDate } : {});
+  if (execActive && whatChanged) {
+    whatChanged.totalNetReturnPct = execActive.ret1d;
+    whatChanged.totalNetImpactZar = execActive.todayHoldingsPnlZar;
+  }
 
   const briefing = {
     dateStr: new Date().toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
@@ -442,12 +526,18 @@ export function toggleDetailedPortfolioView() {
 }
 
 export function switchBriefingPortfolio(portfolioId) {
+  if (typeof window !== "undefined" && typeof window.selectCommandPortfolio === "function") {
+    window.selectCommandPortfolio(portfolioId);
+    return;
+  }
   if (typeof setActiveUserPortfolio === "function") {
     setActiveUserPortfolio(portfolioId);
   } else if (typeof window !== "undefined" && window.setActiveUserPortfolio) {
     window.setActiveUserPortfolio(portfolioId);
   }
-  if (typeof window !== "undefined" && window.renderDailyBriefingWidget) {
+  if (typeof window !== "undefined" && typeof window.renderCommandCentreView === "function") {
+    window.renderCommandCentreView();
+  } else if (typeof window !== "undefined" && window.renderDailyBriefingWidget) {
     const el = document.querySelector(".daily-briefing-card");
     if (el && el.parentElement) {
       el.outerHTML = renderDailyBriefingWidget();
@@ -459,12 +549,76 @@ export function switchBriefingPortfolio(portfolioId) {
  * Render Daily Briefing Widget HTML
  * For registered users, presents rich interactive portfolio intelligence including
  * exact constituent allocations, weighted returns, Reg 28 compliance, and deep-dive analytics.
+ * Synchronized 1:1 with Portfolio Executive Breakdown (commandCentre.js).
+ * @param {Object|null} [commandSummary=null]
  * @returns {string} HTML string
  */
-export function renderDailyBriefingWidget() {
-  const briefing = generateDailyBriefing();
+export function renderDailyBriefingWidget(commandSummary = null) {
+  const briefing = generateDailyBriefing(commandSummary);
   const dp = briefing.detailedPortfolio;
   const isRegistered = briefing.isRegistered;
+
+  if (typeof window !== "undefined") {
+    window.briefingActiveAllocations = (dp && dp.holdings) 
+      ? dp.holdings.reduce((acc, h) => { acc[h.ticker] = h.rawWeight || h.weightPct; return acc; }, {}) 
+      : null;
+
+    if (!window.launchPortfolioDoctor) {
+      window.launchPortfolioDoctor = function(allocations = null) {
+        try {
+          const alloc = allocations || window.briefingActiveAllocations || (window.state && window.state.customAllocations);
+          if (typeof window.openPortfolioDoctorModal === "function") {
+            window.openPortfolioDoctorModal(alloc);
+            return;
+          }
+          if (typeof window.activateTabAndPanel === "function") {
+            window.activateTabAndPanel("xray");
+            return;
+          }
+          if (typeof window.switchTabTo === "function") {
+            window.switchTabTo("xray");
+            return;
+          }
+          window.location.href = "xray.html";
+        } catch (err) {
+          console.error("[launchPortfolioDoctor] Error:", err);
+          if (typeof window.activateTabAndPanel === "function") {
+            window.activateTabAndPanel("xray");
+          } else {
+            window.location.href = "xray.html";
+          }
+        }
+      };
+    }
+
+    if (!window.launchRegimeStressTest) {
+      window.launchRegimeStressTest = function(allocations = null) {
+        try {
+          const alloc = allocations || window.briefingActiveAllocations || (window.state && window.state.customAllocations);
+          if (typeof window.openStressTestModal === "function") {
+            window.openStressTestModal(alloc);
+            return;
+          }
+          if (typeof window.activateTabAndPanel === "function") {
+            window.activateTabAndPanel("backtester");
+            return;
+          }
+          if (typeof window.switchTabTo === "function") {
+            window.switchTabTo("backtester");
+            return;
+          }
+          window.location.href = "backtester.html";
+        } catch (err) {
+          console.error("[launchRegimeStressTest] Error:", err);
+          if (typeof window.activateTabAndPanel === "function") {
+            window.activateTabAndPanel("backtester");
+          } else {
+            window.location.href = "backtester.html";
+          }
+        }
+      };
+    }
+  }
 
   const userPortfolios = (state && Array.isArray(state.userPortfolios)) ? state.userPortfolios : [];
 
@@ -496,7 +650,7 @@ export function renderDailyBriefingWidget() {
               ${detailedViewExpanded ? 'Collapse Detailed View ▲' : 'Expand Detailed View ▼'}
             </button>
           `}
-          <span class="data-status-tag tag-eod" title="JSE End-of-Day Official Pricing">JSE EOD · 17:00 SAST</span>
+          <span class="data-status-tag tag-eod" title="Today's spot prices are ~15m delayed live JSE quotes; all return metrics are strictly anchored on T-1 settled EOD close">Prices ~15m Delayed · T-1 Returns</span>
         </div>
       </div>
 
@@ -588,7 +742,7 @@ export function renderDailyBriefingWidget() {
                           <span style="font-size:9.5px; color:var(--text-muted); background:rgba(255,255,255,0.06); padding:0 4px; border-radius:3px;">${h.weightPct.toFixed(0)}%</span>
                         </div>
                         <div style="display:flex; align-items:center; gap:6px;">
-                          <span style="font-size:9.5px; color:var(--text-muted); font-family:monospace;" title="Weight contribution">+${h.contribution.toFixed(1)}%</span>
+                          <span style="font-size:9.5px; color:var(--text-muted); font-family:monospace;" title="Weight contribution">${h.contribution >= 0 ? '+' : ''}${h.contribution.toFixed(1)}%</span>
                           <span style="font-weight:700; color:${retColor}; font-family:monospace;">${sign}${ret.toFixed(1)}%</span>
                         </div>
                       </div>
@@ -657,28 +811,32 @@ export function renderDailyBriefingWidget() {
             </div>
             
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              ${userPortfolios.length > 1 ? `
-                <div style="display:flex; align-items:center; gap:4px; font-size:10px; color:var(--text-muted);">
-                  <span>Saved Portfolios:</span>
-                  ${userPortfolios.slice(0, 3).map(p => {
-                    const isCurrent = (p.portfolio_id === dp.portfolioId || p.id === dp.portfolioId);
-                    return `
-                      <button type="button" onclick="window.switchBriefingPortfolio && window.switchBriefingPortfolio('${p.portfolio_id || p.id}')" style="background:${isCurrent ? 'var(--accent)' : 'rgba(255,255,255,0.05)'}; color:${isCurrent ? '#000' : 'var(--text-secondary)'}; border:1px solid ${isCurrent ? 'var(--accent)' : 'rgba(255,255,255,0.1)'}; font-size:9.5px; font-weight:700; border-radius:4px; padding:2px 6px; cursor:pointer;">
-                        ${p.portfolio_name || p.name || 'Portfolio'}
-                      </button>
-                    `;
-                  }).join('')}
+              ${userPortfolios.length > 0 ? `
+                <div style="display:flex; align-items:center; gap:6px; font-size:10px; color:var(--text-muted);">
+                  <label for="briefing-portfolio-select" style="font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.3px;">Portfolio:</label>
+                  <select id="briefing-portfolio-select" onchange="window.switchBriefingPortfolio && window.switchBriefingPortfolio(this.value)" style="background:rgba(0,0,0,0.45); color:var(--accent); border:1px solid rgba(0,242,254,0.35); font-size:10.5px; font-weight:700; border-radius:6px; padding:3px 8px; cursor:pointer; outline:none; max-width:200px;">
+                    ${userPortfolios.map(p => {
+                      const pid = p.portfolio_id || p.id;
+                      const isCurrent = (pid === dp.portfolioId);
+                      const isTfsa = Boolean(p.is_tfsa || p.account_type === 'TFSA' || String(p.portfolio_name || p.name || '').toUpperCase().includes('TFSA'));
+                      return `
+                        <option value="${pid}" ${isCurrent ? 'selected' : ''} style="background:var(--bg-card, #0f172a); color:${isCurrent ? 'var(--accent)' : 'var(--text-primary)'};">
+                          ${isTfsa ? '🛡️ ' : '💼 '}${p.portfolio_name || p.name || 'Portfolio'}
+                        </option>
+                      `;
+                    }).join('')}
+                  </select>
                 </div>
               ` : ''}
 
               <div style="display:flex; gap:6px;">
-                <button type="button" onclick="if(window.activateTabAndPanel) window.activateTabAndPanel('portfolios');" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;">
+                <button type="button" onclick="if(window.launchPortfolioDoctor) { window.launchPortfolioDoctor(); } else if(window.openPortfolioDoctorModal) { window.openPortfolioDoctorModal(); } else if(window.activateTabAndPanel) { window.activateTabAndPanel('xray'); }" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;" title="Launch Portfolio Doctor 4-Quadrant Diagnostic Audit">
                   Portfolio Doctor
                 </button>
-                <button type="button" onclick="if(window.activateTabAndPanel) window.activateTabAndPanel('analytics');" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;">
+                <button type="button" onclick="if(window.launchRegimeStressTest) { window.launchRegimeStressTest(); } else if(window.openStressTestModal) { window.openStressTestModal(); } else if(window.activateTabAndPanel) { window.activateTabAndPanel('backtester'); }" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;" title="Run extreme macro shock simulations & historical crisis replays on active portfolio">
                   10-Regime Stress Test
                 </button>
-                <button type="button" onclick="if(window.activateTabAndPanel) window.activateTabAndPanel('portfolios');" style="background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.3); color:var(--accent); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;">
+                <button type="button" onclick="if(window.activateTabAndPanel) window.activateTabAndPanel('portfolios');" style="background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.3); color:var(--accent); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;" title="Adjust constituent allocations in Portfolio Builder">
                   Edit Weights
                 </button>
               </div>
@@ -698,9 +856,9 @@ export function renderDailyBriefingWidget() {
             <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.05); border-radius:6px; padding:8px 10px;">
               <div style="font-size:9.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Income & TER Drag</div>
               <div style="font-size:17px; font-weight:800; color:#38bdf8; margin-top:2px;">
-                R${dp.annualEstimatedIncomeZar.toLocaleString()} <span style="font-size:10px; font-weight:500; color:var(--text-muted);">/ yr est.</span>
+                R${dp.annualEstimatedIncomeZar.toLocaleString()} <span style="font-size:10px; font-weight:500; color:var(--text-muted);">/ yr net</span>
               </div>
-              <div style="font-size:9.5px; color:var(--text-secondary); margin-top:2px;">Yield: ${dp.weightedYield.toFixed(2)}% · Fee Drag: ${dp.weightedTer.toFixed(2)}% TER</div>
+              <div style="font-size:9.5px; color:var(--text-secondary); margin-top:2px;">Net Yield: ${dp.weightedYield.toFixed(2)}% ${dp.isTfsa ? '(TFSA 0% DWT)' : '(after 20% DWT)'} · TER: ${dp.weightedTer.toFixed(2)}%</div>
             </div>
 
             <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.05); border-radius:6px; padding:8px 10px;">

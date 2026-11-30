@@ -9,6 +9,7 @@
  */
 
 import { state } from "../core/state.js";
+import { initJseAiMarketOverview } from "./jseAiMacroOverview.js";
 
 /**
  * Generates clean SVG sparkline string from a series of numbers
@@ -1544,6 +1545,96 @@ export function renderBenchmarkDetailMatrixHtml() {
  * Renders the Market Overview & Macro Benchmarks grid, the Analytical Market Regime Model,
  * and the Detailed Benchmark Intelligence & Analytics Matrix into the Currencies & Indexes panel (#currencies-indexes-panel).
  */
+/**
+ * Reimagined Currencies & Commodities Visual Selector Hub
+ * Exclusively displays FX Pairs (USD/ZAR, EUR/ZAR, GBP/ZAR, EUR/USD)
+ * and Commodities (Gold, Silver, Platinum, Brent Crude) — zero index settings, zero CPI.
+ */
+export function renderCurrenciesAndCommoditiesBarHtml() {
+    const activeMode = (typeof window !== "undefined" && window.currentMacroMode)
+        ? String(window.currentMacroMode).toUpperCase()
+        : "USDZAR";
+    const isUsd = ((typeof state !== "undefined" && state.currencyMode === "USD") || (typeof window !== "undefined" && window.state && window.state.currencyMode === "USD"));
+    const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? Number(state.usdZarRate) : 17.50;
+    const eurZar = (typeof state !== "undefined" && state.eurZarRate) ? Number(state.eurZarRate) : 19.10;
+    const gbpZar = (typeof state !== "undefined" && state.gbpZarRate) ? Number(state.gbpZarRate) : 22.40;
+    const eurUsd = (typeof state !== "undefined" && state.eurUsdRate) ? Number(state.eurUsdRate) : (usdZar > 0 ? eurZar / usdZar : 1.09);
+    const gbpUsd = usdZar > 0 ? gbpZar / usdZar : 1.28;
+    const zarUsd = usdZar > 0 ? 1 / usdZar : 0.0571;
+
+    const currencies = [
+        { mode: "USDZAR", btnId: "btn-macro-usdzar", pair: isUsd ? "ZAR / USD" : "USD / ZAR", label: isUsd ? "Rand · USD ($)" : "US Dollar · Rand (R)", spot: isUsd ? `$ ${zarUsd.toFixed(4)}` : `R ${usdZar.toFixed(4)}`, tag: "LIVE FX", icon: "dollar-sign", accent: "#00f2fe" },
+        { mode: "EURZAR", btnId: "btn-macro-eurzar", pair: isUsd ? "EUR / USD" : "EUR / ZAR", label: isUsd ? "Euro · USD ($)" : "Euro · Rand (R)", spot: isUsd ? `$ ${eurUsd.toFixed(4)}` : `R ${eurZar.toFixed(4)}`, tag: "ECB FIX", icon: "euro", accent: "#38bdf8" },
+        { mode: "GBPZAR", btnId: "btn-macro-gbpzar", pair: isUsd ? "GBP / USD" : "GBP / ZAR", label: isUsd ? "Pound · USD ($)" : "British Pound · Rand (R)", spot: isUsd ? `$ ${gbpUsd.toFixed(4)}` : `R ${gbpZar.toFixed(4)}`, tag: "FX CROSS", icon: "wallet", accent: "#818cf8" },
+        { mode: "EURUSD", btnId: "btn-macro-eurusd", pair: isUsd ? "EUR / USD" : "EUR / ZAR (G10)", label: isUsd ? "Euro · US Dollar ($)" : "Euro · Rand Quote (R)", spot: isUsd ? `$ ${eurUsd.toFixed(4)}` : `R ${eurZar.toFixed(4)}`, tag: "G10 MAJOR", icon: "circle-dollar-sign", accent: "#34d399" }
+    ];
+
+    const commodities = [
+        { mode: "GOLD", btnId: "btn-macro-gold", pair: "GOLD (XAU)", label: isUsd ? "Bullion · USD/oz" : "Bullion · ZAR/oz", spot: isUsd ? "LBMA Spot $" : "1oz ZAR", tag: "SAFE HAVEN", icon: "coins", accent: "#fbbf24" },
+        { mode: "SILVER", btnId: "btn-macro-silver", pair: "SILVER (XAG)", label: isUsd ? "Spot · USD/oz" : "Spot · ZAR/oz", spot: "SI=F Futures", tag: "PRECIOUS", icon: "gem", accent: "#cbd5e1" },
+        { mode: "PLATINUM", btnId: "btn-macro-platinum", pair: "PLATINUM (XPT)", label: isUsd ? "PGM · USD/oz" : "PGM · ZAR/oz", spot: "PL=F Futures", tag: "SA PGM", icon: "sparkles", accent: "#a78bfa" },
+        { mode: "BRENT", btnId: "btn-macro-brent", pair: "BRENT CRUDE", label: isUsd ? "Oil · USD/bbl" : "Oil · ZAR/bbl", spot: "BZ=F ICE", tag: "ENERGY", icon: "flame", accent: "#fb923c" }
+    ];
+
+    const renderTile = (item, isCommodity) => {
+        const isActive = activeMode === item.mode;
+        const borderCol = isActive ? item.accent : "rgba(255,255,255,0.08)";
+        const bg = isActive
+            ? (isCommodity ? "linear-gradient(135deg, rgba(251,191,36,0.16), rgba(15,23,42,0.85))" : "linear-gradient(135deg, rgba(0,242,254,0.16), rgba(15,23,42,0.85))")
+            : "rgba(15,23,42,0.55)";
+        const glow = isActive ? `0 0 14px ${item.accent}33` : "none";
+        return `
+            <button type="button" class="macro-toggle-btn ${isActive ? 'active' : ''}" id="${item.btnId}" data-macro-mode="${item.mode}"
+                onclick="window.switchMacroBenchmarkMode && window.switchMacroBenchmarkMode('${item.mode}')"
+                style="text-align: left; padding: 11px 13px; border-radius: 10px; border: 1px solid ${borderCol}; background: ${bg}; box-shadow: ${glow}; cursor: pointer; display: flex; flex-direction: column; gap: 5px; transition: all 0.2s ease; min-width: 0; width: 100%; box-sizing: border-box;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: ${isActive ? item.accent : 'var(--text-primary)'}; white-space: nowrap;">
+                        <i data-lucide="${item.icon}" style="width: 14px; height: 14px; color: ${item.accent}; flex-shrink: 0;"></i>
+                        ${item.pair}
+                    </span>
+                    <span style="font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${item.accent}20; color: ${item.accent}; border: 1px solid ${item.accent}44; letter-spacing: 0.4px; white-space: nowrap;">${item.tag}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 6px; width: 100%;">
+                    <span style="font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.label}</span>
+                    <span style="font-size: 10.5px; font-family: monospace; font-weight: 700; color: ${isActive ? 'var(--text-primary)' : 'var(--text-secondary)'}; white-space: nowrap;">${item.spot}</span>
+                </div>
+            </button>
+        `;
+    };
+
+    return `
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; width: 100%; box-sizing: border-box;">
+            <!-- Left Deck: Currencies (FX Pairs) -->
+            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.18); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px; color: var(--accent); text-transform: uppercase;">
+                        <i data-lucide="arrow-left-right" style="width: 13px; height: 13px;"></i>
+                        Currencies · FX Pairs
+                    </span>
+                    <span style="font-size: 9.5px; color: var(--text-muted);">Supports ZAR (R) &amp; USD ($) toggle above</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
+                    ${currencies.map(c => renderTile(c, false)).join("")}
+                </div>
+            </div>
+
+            <!-- Right Deck: Commodities (Precious Metals & Energy) -->
+            <div style="background: rgba(251, 191, 36, 0.03); border: 1px solid rgba(251, 191, 36, 0.2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px; color: #fbbf24; text-transform: uppercase;">
+                        <i data-lucide="coins" style="width: 13px; height: 13px;"></i>
+                        Commodities · Metals &amp; Energy
+                    </span>
+                    <span style="font-size: 9.5px; color: var(--text-muted);">Supports ZAR (R) &amp; USD ($) toggle above</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
+                    ${commodities.map(c => renderTile(c, true)).join("")}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 export function renderCurrenciesMarketIntelligence() {
     if (typeof document === "undefined") return;
 
@@ -1551,8 +1642,10 @@ export function renderCurrenciesMarketIntelligence() {
     const chartCard = document.getElementById("sens-usdzar-card");
 
     let ovContainer = document.getElementById("currencies-market-overview-container");
-    let regContainer = document.getElementById("currencies-market-regime-container");
-    let matrixContainer = document.getElementById("currencies-benchmark-matrix-container");
+    const regContainer = document.getElementById("currencies-market-regime-container");
+    if (regContainer) regContainer.remove();
+    const matrixContainer = document.getElementById("currencies-benchmark-matrix-container");
+    if (matrixContainer) matrixContainer.remove();
 
     if (panel) {
         const scoreReport = panel.querySelector("#currency-score-report-container");
@@ -1566,37 +1659,25 @@ export function renderCurrenciesMarketIntelligence() {
             if (chartCard) panel.insertBefore(ovContainer, chartCard);
             else panel.prepend(ovContainer);
         }
-        if (!regContainer) {
-            regContainer = document.createElement("div");
-            regContainer.id = "currencies-market-regime-container";
-            regContainer.style.width = "100%";
-            regContainer.style.boxSizing = "border-box";
-            if (chartCard) panel.insertBefore(regContainer, chartCard);
-            else panel.appendChild(regContainer);
-        }
-        if (!matrixContainer) {
-            matrixContainer = document.createElement("div");
-            matrixContainer.id = "currencies-benchmark-matrix-container";
-            matrixContainer.style.width = "100%";
-            matrixContainer.style.boxSizing = "border-box";
-            panel.appendChild(matrixContainer);
+    }
+
+    if (ovContainer && typeof initJseAiMarketOverview === "function") {
+        initJseAiMarketOverview();
+    }
+
+    // Ensure chart defaults to a Currency/Commodity mode (never legacy index or CPI)
+    const allowedFxComm = new Set(["USDZAR", "EURZAR", "GBPZAR", "EURUSD", "GOLD", "SILVER", "PLATINUM", "BRENT"]);
+    if (typeof window !== "undefined" && (!window.currentMacroMode || !allowedFxComm.has(String(window.currentMacroMode).toUpperCase()))) {
+        window.currentMacroMode = "USDZAR";
+        if (typeof window.switchMacroBenchmarkMode === "function") {
+            window.switchMacroBenchmarkMode("USDZAR");
         }
     }
 
-    if (ovContainer && typeof renderMarketOverviewGridHtml === "function") {
-        ovContainer.innerHTML = renderMarketOverviewGridHtml();
-    }
-    if (regContainer && typeof renderMarketRegimePanelHtml === "function") {
-        regContainer.innerHTML = renderMarketRegimePanelHtml();
-    }
-    if (matrixContainer && typeof renderBenchmarkDetailMatrixHtml === "function") {
-        matrixContainer.innerHTML = renderBenchmarkDetailMatrixHtml();
-    }
-
-    // Update Macro Benchmark Toggle Bar if present in chart card
+    // Render reimagined Currencies & Commodities visual tile selector
     const toggleBar = document.getElementById("macro-benchmark-toggle-bar");
-    if (toggleBar && typeof renderMacroBenchmarkToggleBarHtml === "function") {
-        toggleBar.innerHTML = renderMacroBenchmarkToggleBarHtml();
+    if (toggleBar) {
+        toggleBar.innerHTML = renderCurrenciesAndCommoditiesBarHtml();
     }
 
     if (typeof window !== "undefined" && window.lucide && typeof window.lucide.createIcons === "function") {
@@ -1613,6 +1694,7 @@ if (typeof window !== "undefined") {
     window.renderMarketOverviewGridHtml = renderMarketOverviewGridHtml;
     window.renderMarketRegimePanelHtml = renderMarketRegimePanelHtml;
     window.renderMacroBenchmarkToggleBarHtml = renderMacroBenchmarkToggleBarHtml;
+    window.renderCurrenciesAndCommoditiesBarHtml = renderCurrenciesAndCommoditiesBarHtml;
     window.renderBenchmarkDetailMatrixHtml = renderBenchmarkDetailMatrixHtml;
     window.switchBenchmarkDetailFilter = switchBenchmarkDetailFilter;
     window.switchBenchmarkDetailView = switchBenchmarkDetailView;

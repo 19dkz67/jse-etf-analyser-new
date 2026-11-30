@@ -30,7 +30,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Secret key for generating tamper-proof HMAC authorization signatures
-SECRET_AUTH_KEY = "jse_etf_secret_auth_sig_key_2026_za"
+SECRET_AUTH_KEY = os.getenv("FASTAPI_AUTH_SECRET", "jse_etf_secret_auth_sig_key_2026_za")
 
 app = FastAPI(
     title="JSE ETF Purchase Authorisation Gateway",
@@ -39,12 +39,14 @@ app = FastAPI(
 )
 
 # Enable CORS for local dev server & production domains
+_RAW_CORS_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:8080,http://localhost:8081,http://127.0.0.1:8080,http://127.0.0.1:8081")
+ALLOWED_ORIGINS = [o.strip() for o in _RAW_CORS_ORIGINS.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Admin-Key"],
 )
 
 # Mount SENS Intelligence Knowledge Graph Router (Master Prompt §5, §11)
@@ -821,8 +823,9 @@ def confirm_purchase(payload: Dict[str, Any] = Body(...)):
 
 if __name__ == "__main__":
     import uvicorn
+    port = int(os.getenv("FASTAPI_PORT", "8005"))
     print("=" * 70)
-    print(">> Starting FastAPI Purchase Authorisation Gateway on http://127.0.0.1:8000")
-    print("   OpenAPI Documentation: http://127.0.0.1:8000/docs")
+    print(f">> Starting FastAPI Purchase Authorisation & SENS Graph Gateway on http://127.0.0.1:{port}")
+    print(f"   OpenAPI Documentation: http://127.0.0.1:{port}/docs")
     print("=" * 70)
-    uvicorn.run(app, host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run(app, host="127.0.0.1", port=port, reload=False)

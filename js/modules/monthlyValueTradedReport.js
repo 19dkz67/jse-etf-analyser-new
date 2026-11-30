@@ -14,8 +14,23 @@
 import { state } from "../core/state.js";
 import { openEtfInRegistry } from "./dailyBriefing.js";
 
+function getCurrentYearMonth() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getRecentYearMonths(count = 5) {
+    const now = new Date();
+    const months = [];
+    for (let i = 0; i < count; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+    return months;
+}
+
 export let monthlyTurnoverState = {
-    selectedMonth: "2026-09",
+    selectedMonth: getCurrentYearMonth(),
     assetClass: "all",
     availableMonths: [],
     data: null,
@@ -41,7 +56,7 @@ export function renderMonthlyValueTradedReportHtml() {
                         <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             Top 10 Funds by Value Traded
                             <span class="badge" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 10px;">Monthly Capital Flows &amp; Liquidity</span>
-                            <span id="turnover-month-badge" class="badge" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 10px;">Sep '26</span>
+                            <span id="turnover-month-badge" class="badge" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 10px;">${formatMonthLabel(monthlyTurnoverState.selectedMonth || getCurrentYearMonth())}</span>
                         </h3>
                         <span style="font-size: 11px; color: var(--text-secondary);">Tracking institutional trading velocity, capital rotation, and liquidity concentration across the JSE ETF market</span>
                     </div>
@@ -285,8 +300,8 @@ async function fetchMonthlyTurnoverData(month) {
  * Fallback generator from window.etfs or client cache if offline
  */
 function buildFallbackDataFromClient(month) {
-    const targetMonth = month || monthlyTurnoverState.selectedMonth || "2026-09";
-    monthlyTurnoverState.availableMonths = ["2026-09", "2026-08", "2026-07", "2026-06", "2026-05"];
+    const targetMonth = month || monthlyTurnoverState.selectedMonth || getCurrentYearMonth();
+    monthlyTurnoverState.availableMonths = getRecentYearMonths(5);
     monthlyTurnoverState.selectedMonth = targetMonth;
 
     const etfList = (typeof window !== "undefined" && window.etfs && window.etfs.length > 0)
@@ -341,7 +356,9 @@ function renderMonthButtons() {
     const containers = document.querySelectorAll("#turnover-months-container, .turnover-months-container");
     if (!containers || containers.length === 0) return;
 
-    const months = monthlyTurnoverState.availableMonths || ["2026-09", "2026-08", "2026-07", "2026-06", "2026-05"];
+    const months = (monthlyTurnoverState.availableMonths && monthlyTurnoverState.availableMonths.length > 0)
+        ? monthlyTurnoverState.availableMonths
+        : getRecentYearMonths(5);
     const html = months.map(ym => {
         const isActive = ym === monthlyTurnoverState.selectedMonth;
         const bg = isActive ? "var(--accent)" : "rgba(255,255,255,0.03)";

@@ -73,9 +73,20 @@ const pages = [
     'xray.html'
 ];
 
+import { createRequire } from 'module';
+const requireCjs = createRequire(import.meta.url);
+const { SPA_SHELL_ROUTES } = requireCjs('../server/routes/static.js');
+
+function readRouteHtml(pageFile) {
+    if (SPA_SHELL_ROUTES.has(`/${pageFile}`)) {
+        return fs.readFileSync('app.html', 'utf8');
+    }
+    return fs.readFileSync(pageFile, 'utf8');
+}
+
 for (const p of pages) {
     it(`Page '${p}' contains th-top10-ytd and YTD timeframe button`, () => {
-        const content = fs.readFileSync(p, 'utf8');
+        const content = readRouteHtml(p);
         assert.ok(content.includes('id="th-top10-ytd"'), `${p} missing id="th-top10-ytd"`);
         assert.ok(content.includes('data-period="YTD"'), `${p} missing data-period="YTD"`);
     });
@@ -169,7 +180,7 @@ it("renderTop10ReportHtml() has directional sort headers on all respective colum
 
 it("all 17 HTML files contain top10-th-sort and data-sort attributes", () => {
     for (const p of pages) {
-        const content = fs.readFileSync(p, 'utf8');
+        const content = readRouteHtml(p);
         assert.ok(content.includes('class="top10-th-sort"'), `${p} missing class="top10-th-sort"`);
         assert.ok(content.includes('data-sort="rYTD"'), `${p} missing data-sort="rYTD"`);
         assert.ok(content.includes('data-sort="ter"'), `${p} missing data-sort="ter"`);

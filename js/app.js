@@ -6,7 +6,7 @@
 
 import { state, saveCustomAllocations } from "./core/state.js";
 import { initDb, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline, ensureClient, calculateEtfMetrics } from "./core/db.js";
-import { filterPriceOutliers, resolveOutliersWithAlphaVantage, calculateYtdReturn, generateTradingDates, hexToRgb } from "./core/utils.js";
+import { filterPriceOutliers, resolveOutliersWithAlphaVantage, calculateYtdReturn, generateTradingDates, hexToRgb, getReturnsCutoffDateIso, sliceHistoryToTMinus1 } from "./core/utils.js";
 import { getCanonicalEtf } from "./core/canonicalUniverse.js";
 
 // Import modules to ensure they self-register on window
@@ -16,26 +16,14 @@ import "./modules/registry.js";
 import "./modules/backtester.js";
 import "./modules/optimizer.js";
 import "./modules/tracker.js";
-import { initBlackLitterman, renderBlackLittermanUI } from "./modules/black-litterman.js";
-import { initCompareModule, renderCompareView } from "./modules/compare.js";
-import { initScreenerModule, renderScreenerView } from "./modules/screener.js";
-import { initAnalyticsModule, renderAnalyticsView, selectAnalyticsTicker } from "./modules/analytics.js";
-import { initXrayModule, renderXrayView, setXrayPortfolio } from "./modules/xray.js";
-import { initOverlapModule, renderOverlapView, setOverlapTickers } from "./modules/overlap.js";
-import { initOptimizerViewModule, renderOptimizerView } from "./modules/optimizer-view.js";
-import { initToolsModule, renderBacktesterView, renderFrontierView, renderAdvancedQuantView, resetQuantLabToDefault } from "./modules/tools.js";
+import "./modules/portfolioPnlView.js";
+// Core always-active startup views & widgets
 import { renderCommandCentreView } from "./modules/commandCentre.js";
 import { renderCurrenciesMarketIntelligence } from "./modules/marketIntelligence.js";
-import { openGoalBuilderWizard } from "./modules/goalBuilder.js";
 import { initGlobalSearch, openPalette } from "./modules/globalSearch.js";
-import { calculateEtfQualityScore, renderQualityScoreBadge, showQualityScoreMethodology } from "./modules/etfQualityScore.js";
+import { calculateEtfQualityScore, renderQualityScoreBadge, showQualityScoreMethodology, syncCanonicalScores } from "./modules/etfQualityScore.js";
 import { findEtfAlternatives, renderAlternativeFinderWidget } from "./modules/alternativeFinder.js";
-import { calculatePortfolioCostDrag, openCostAnalyserModal } from "./modules/costAnalyser.js";
-import { runMonteCarloSimulation, openMonteCarloModal } from "./modules/monteCarlo.js";
-import { renderScenarioBuilderModal } from "./modules/scenarioBuilder.js";
 import { generateDailyBriefing, renderDailyBriefingWidget } from "./modules/dailyBriefing.js";
-import { renderResearchWorkspaceModal } from "./modules/researchWorkspace.js";
-import { queryResearchCopilot, openResearchCopilotModal } from "./modules/researchCopilot.js";
 import "./modules/etfDna.js";
 import "./modules/etfThesis.js";
 import "./modules/etfRadar.js";
@@ -49,29 +37,68 @@ import "./modules/portfolioReport.js";
 import "./modules/advancedOptimizer.js";
 import "./modules/whatIfLab.js";
 import "./modules/dividendIntelligence.js";
-import "./modules/sensIntelligence.js";
-import { renderCurrencyScoreReport } from "./modules/currencyReport.js";
-import { openFactorAnalysisModal } from "./quant/models/factors/factorAnalysis.js";
-import "./modules/portfolioVersioning.js";
-import "./modules/teamWorkspace.js";
-import "./modules/peerSharing.js";
-import "./modules/auditLogger.js";
-import "./modules/apiKeyManager.js";
-import { renderInstitutionalWorkspace } from "./modules/institutionalWorkspace.js";
-import { renderPricingView } from "./modules/pricingView.js";
 import "./core/dataQualityCentre.js";
 import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
 
+// On-demand lazy ES module loader for heavy view & modal panels
+const _lazyModuleCache = new Map();
+function loadLazyModule(modulePath) {
+  if (!_lazyModuleCache.has(modulePath)) {
+    _lazyModuleCache.set(modulePath, import(modulePath).catch(err => {
+      _lazyModuleCache.delete(modulePath);
+      console.error(`[lazy-loader] Failed to load ${modulePath}:`, err);
+      throw err;
+    }));
+  }
+  return _lazyModuleCache.get(modulePath);
+}
+
+function bindLazyWindowMethods(modulePath, methodNames, initExportName = null) {
+  if (typeof window === "undefined") return;
+  let initialized = false;
+  methodNames.forEach(name => {
+    const lazyProxy = async function(...args) {
+      const mod = await loadLazyModule(modulePath);
+      if (initExportName && !initialized && typeof mod[initExportName] === "function") {
+        initialized = true;
+        mod[initExportName]();
+      }
+      const fn = (typeof mod[name] === "function" ? mod[name] : (typeof window[name] === "function" && window[name] !== lazyProxy ? window[name] : null));
+      if (typeof fn === "function") return fn(...args);
+    };
+    window[name] = lazyProxy;
+  });
+}
+
 if (typeof window !== "undefined") {
-  window.openFactorAnalysisModal = openFactorAnalysisModal;
-  window.renderInstitutionalWorkspace = renderInstitutionalWorkspace;
-  window.renderPricingView = renderPricingView;
   window.openDataQualityCentre = openDataQualityCentre;
   window.computeDataQualityAudit = computeDataQualityAudit;
   window.downloadDataQualityAuditCsv = downloadDataQualityAuditCsv;
   window.openDataStatusModal = openDataQualityCentre;
   window.renderCurrenciesMarketIntelligence = renderCurrenciesMarketIntelligence;
-  window.renderCurrencyScoreReport = renderCurrencyScoreReport;
+
+  // Lazy-bind heavy route views & modal modules (loaded on first activation)
+  bindLazyWindowMethods("./modules/black-litterman.js", ["initBlackLitterman", "renderBlackLittermanUI"]);
+  bindLazyWindowMethods("./modules/compare.js", ["initCompareModule", "renderCompareView"], "initCompareModule");
+  bindLazyWindowMethods("./modules/screener.js", ["initScreenerModule", "renderScreenerView"], "initScreenerModule");
+  bindLazyWindowMethods("./modules/etfScanner.js", ["initEtfScannerModule", "renderEtfScannerView"], "initEtfScannerModule");
+  bindLazyWindowMethods("./modules/researchDesk.js", ["initResearchDeskModule", "renderResearchDeskView", "openResearchDeskForTicker"], "initResearchDeskModule");
+  bindLazyWindowMethods("./modules/analytics.js", ["initAnalyticsModule", "renderAnalyticsView", "selectAnalyticsTicker"], "initAnalyticsModule");
+  bindLazyWindowMethods("./modules/xray.js", ["initXrayModule", "renderXrayView", "setXrayPortfolio"], "initXrayModule");
+  bindLazyWindowMethods("./modules/overlap.js", ["initOverlapModule", "renderOverlapView", "setOverlapTickers"], "initOverlapModule");
+  bindLazyWindowMethods("./modules/optimizer-view.js", ["initOptimizerViewModule", "renderOptimizerView"], "initOptimizerViewModule");
+  bindLazyWindowMethods("./modules/tools.js", ["initToolsModule", "renderBacktesterView", "renderFrontierView", "renderAdvancedQuantView", "resetQuantLabToDefault", "initHelpModule", "renderHelpCenter"], "initToolsModule");
+  bindLazyWindowMethods("./modules/sensIntelligence.js", ["initSensIntelligence"]);
+  bindLazyWindowMethods("./modules/institutionalWorkspace.js", ["renderInstitutionalWorkspace"]);
+  bindLazyWindowMethods("./modules/pricingView.js", ["renderPricingView"]);
+  bindLazyWindowMethods("./modules/currencyReport.js", ["renderCurrencyScoreReport"]);
+  bindLazyWindowMethods("./quant/models/factors/factorAnalysis.js", ["openFactorAnalysisModal"]);
+  bindLazyWindowMethods("./modules/goalBuilder.js", ["openGoalBuilderWizard"]);
+  bindLazyWindowMethods("./modules/costAnalyser.js", ["calculatePortfolioCostDrag", "openCostAnalyserModal"]);
+  bindLazyWindowMethods("./modules/monteCarlo.js", ["runMonteCarloSimulation", "openMonteCarloModal"]);
+  bindLazyWindowMethods("./modules/scenarioBuilder.js", ["renderScenarioBuilderModal"]);
+  bindLazyWindowMethods("./modules/researchWorkspace.js", ["renderResearchWorkspaceModal"]);
+  bindLazyWindowMethods("./modules/researchCopilot.js", ["queryResearchCopilot", "openResearchCopilotModal"]);
 }
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -187,6 +214,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const explorerPanel = document.querySelector(".explorer-panel");
     const comparePanel = document.getElementById("compare-panel");
     const screenerPanel = document.getElementById("screener-panel");
+    const scannerPanel = document.getElementById("scanner-panel");
+    const researchPanel = document.getElementById("research-panel");
     const analyticsPanel = document.getElementById("analytics-panel");
     const xrayPanel = document.getElementById("xray-panel");
     const overlapPanel = document.getElementById("overlap-panel");
@@ -198,6 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const currenciesIndexesPanel = document.getElementById("currencies-indexes-panel");
     const blackLittermanPanel = document.querySelector(".black-litterman-panel");
     const trackerPanel = document.getElementById("tracker-panel");
+    const portfolioPnlPanel = document.getElementById("portfolio-pnl-panel");
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
     const helpPanel = document.getElementById("help-panel");
     const appMainNav = document.getElementById("app-main-nav");
@@ -353,40 +383,79 @@ window.trackerSqlCode = trackerSqlCode;
  * Loads actual market prices, exact share volumes, turnovers, and calendar-YTD returns
  * from Yahoo Finance (/api/yahoo-market-data) across the active JSE ETF universe.
  */
-export async function syncYahooMarketData() {
+export async function syncYahooMarketData(forceRefresh = false) {
     try {
-        const res = await fetch('/api/yahoo-market-data');
+        const res = await fetch(forceRefresh ? '/api/yahoo-market-data?refresh=true' : '/api/yahoo-market-data');
         if (!res.ok) return;
         const json = await res.json();
         const yahooData = json.data || {};
         const tickers = Object.keys(yahooData);
         if (tickers.length === 0) return;
 
+        let latestTMinus1Date = null;
         const etfLists = [window.etfs, state.etfs].filter(Boolean);
         etfLists.forEach(list => {
             list.forEach(etf => {
                 const y = yahooData[etf.ticker];
                 if (y) {
+                    // Today's ~15m delayed live price
                     etf.price = y.latestPrice;
+                    etf.latestPrice = y.latestPrice;
+                    etf.intradayPrice = y.intradayPrice ?? y.latestPrice;
+                    etf.eodClosePrice = y.eodClosePrice ?? y.latestPrice;
+                    etf.intradayChangeZar = y.intradayChangeZar ?? 0;
+                    etf.intradayChangePct = y.intradayChangePct ?? 0;
+                    etf.priceDelayMinutes = y.priceDelayMinutes ?? 15;
+                    etf.priceAsOfDate = y.priceAsOfDate || json.priceAsOfDate || null;
+                    etf.priceTimestamp = y.priceTimestamp || json.timestamp || null;
+                    etf.returnsAnchorDate = y.returnsAnchorDate || json.returnsCutoffDate || null;
+
                     etf.volume = y.latestVolume;
                     etf.dailyVolume = y.latestVolume;
                     etf.dailyVolumeZar = y.turnoverZar;
                     etf.adtvZar = y.turnoverZar;
-                    etf.rYtd = y.ytdReturn;
-                    etf.r30 = y.r30;
-                    etf.r90 = y.r90;
-                    etf.r180 = y.r180;
-                    etf.r250 = y.r250;
+
+                    // All returns strictly anchored on T-1 (current date - 1) settled close.
+                    // Explicitly assign null when Yahoo history is shorter than the horizon so
+                    // newly listed funds never inherit stale seed 3Y/5Y or partial-year YTD numbers.
+                    etf.rYtd = y.ytdReturn ?? null;
+                    etf.ytdBaselineDate = y.ytdBaselineDate || null;
+                    etf.ytdBaselinePrice = y.ytdBaselinePrice ?? null;
+                    etf.r30 = y.r30 ?? null;
+                    etf.r90 = y.r90 ?? null;
+                    etf.r180 = y.r180 ?? null;
+                    etf.r250 = y.r250 ?? null;
+                    etf.r750 = y.r750 ?? null;
+                    etf.r1250 = y.r1250 ?? null;
+
                     if (y.history && y.history.length > 0) {
-                        etf.history = y.history;
-                        etf.historyDates = y.historyDates;
-                        etf.historyVolumes = y.historyVolumes;
+                        const sliced = sliceHistoryToTMinus1(y.history, y.historyDates);
+                        etf.history = sliced.history;
+                        etf.historyDates = sliced.historyDates;
+                        etf.historyVolumes = Array.isArray(y.historyVolumes) ? y.historyVolumes.slice(0, sliced.history.length) : [];
+                        const lastD = sliced.historyDates[sliced.historyDates.length - 1];
+                        if (lastD && (!latestTMinus1Date || lastD > latestTMinus1Date)) latestTMinus1Date = lastD;
                     }
                     etf.isActualYahooData = true;
                 }
             });
         });
-        console.log("[yahoo-market] Hydrated ETFs with actual Yahoo Finance prices, volumes, and returns.");
+
+        const anchorDate = latestTMinus1Date || json.returnsCutoffDate || getReturnsCutoffDateIso();
+        window.returnsAnchorDate = anchorDate;
+        window.priceAsOfDate = json.priceAsOfDate || null;
+        window.priceDelayMinutes = json.priceDelayMinutes || 15;
+        window.latestDataDate = anchorDate;
+        if (state) state.latestDataDate = anchorDate;
+        if (typeof updateSidebarDataStatus === "function") updateSidebarDataStatus(anchorDate);
+
+        console.log(`[yahoo-market] Hydrated ${tickers.length} ETFs (~15m delayed live prices · returns anchored T-1: ${anchorDate}).`);
+
+        if (!window._jseYahoo15mInterval) {
+            window._jseYahoo15mInterval = setInterval(() => {
+                syncYahooMarketData(false).catch(() => {});
+            }, 15 * 60 * 1000);
+        }
 
         try {
             if (typeof sessionStorage !== "undefined" && window.etfs && window.etfs.length > 0) {
@@ -415,6 +484,8 @@ export async function syncYahooMarketData() {
             try { window.showEtfDetails(window.activeDetailTicker); } catch(e) {}
         }
         window.dispatchEvent(new CustomEvent('jse-yahoo-synced'));
+        // Sync single canonical 10-factor scores across Screener, Explorer, Compare, Scanner & Committee
+        syncCanonicalScores(false).catch(() => {});
     } catch (e) {
         console.warn('[yahoo-market] Sync notice:', e.message);
     }
@@ -579,19 +650,21 @@ if (typeof window !== "undefined") {
                         const patchPromise = (async () => {
                             const supabase = await ensureClient();
                             if (supabase) {
-                                // 1. Get latest date in price history
+                                // 1. Get latest settled EOD date <= T-1 (current date - 1) in price history
+                                const tMinus1Cutoff = getReturnsCutoffDateIso();
                                 const { data: latestDateRow } = await supabase
                                     .from('etf_price_history')
                                     .select('trading_date')
+                                    .lte('trading_date', tMinus1Cutoff)
                                     .order('trading_date', { ascending: false })
                                     .limit(1);
                                 if (latestDateRow && latestDateRow.length > 0) {
                                     const latestDate = latestDateRow[0].trading_date;
 
-                                    // 2. Fetch prices on latest date in bulk & 1300 dates of 5-year benchmark history
+                                    // 2. Fetch prices on T-1 date in bulk & 1300 dates of 5-year benchmark history <= T-1
                                     const [latestPricesRes, datesRes] = await Promise.all([
                                         supabase.from('etf_price_history').select('etf_ticker, close_price').eq('trading_date', latestDate).limit(1000),
-                                        supabase.from('etf_price_history').select('trading_date').eq('etf_ticker', 'STX40').order('trading_date', { ascending: false }).limit(1300)
+                                        supabase.from('etf_price_history').select('trading_date').eq('etf_ticker', 'STX40').lte('trading_date', tMinus1Cutoff).order('trading_date', { ascending: false }).limit(1300)
                                     ]);
 
                                     const latestPrices = latestPricesRes.data;
@@ -697,16 +770,17 @@ if (typeof window !== "undefined") {
                 if (etfsData && etfsData.length > 0) {
                     setProgress(90, "Aligning JSE trading calendars and computing indices...");
 
-                    // Align the chart's date labels anchor to the latest date found in the database
+                    // Align the chart's date labels anchor strictly to the latest settled EOD date <= T-1 (current date - 1)
+                    const tMinus1Limit = getReturnsCutoffDateIso();
                     let maxDateFound = null;
                     if (pricesData && pricesData.length > 0) {
                         for (let i = 0; i < pricesData.length; i++) {
                             const d = pricesData[i].trading_date;
-                            if (d && (!maxDateFound || d > maxDateFound)) maxDateFound = d;
+                            if (d && d <= tMinus1Limit && (!maxDateFound || d > maxDateFound)) maxDateFound = d;
                         }
                     }
                     if (!maxDateFound) {
-                        maxDateFound = "2026-09-04";
+                        maxDateFound = tMinus1Limit;
                     }
                     window.chartAnchorDate = maxDateFound;
                     state.chartAnchorDate = maxDateFound;
@@ -754,19 +828,21 @@ if (typeof window !== "undefined") {
 
                         if (hasDbHistory) {
                             const rawHistory = tickerPrices.map(p => parseFloat(p.close_price));
-                            etfHistoryDates = tickerPrices.map(p => p.trading_date);
-                            etfHistory = filterPriceOutliers(rawHistory);
+                            const rawDates = tickerPrices.map(p => p.trading_date);
+                            const sliced = sliceHistoryToTMinus1(filterPriceOutliers(rawHistory), rawDates);
+                            etfHistory = sliced.history;
+                            etfHistoryDates = sliced.historyDates;
 
-                            // Forward-fill dates & prices up to today's date if last DB date is prior to today
-                            const todayStr = new Date().toISOString().split('T')[0];
+                            // Cap any forward-fill strictly at T-1 (current SAST date - 1) so today's intraday session never distorts returns
+                            const tMinus1Str = getReturnsCutoffDateIso();
                             const lastDbDate = etfHistoryDates[etfHistoryDates.length - 1];
-                            if (lastDbDate && lastDbDate < todayStr) {
+                            if (lastDbDate && lastDbDate < tMinus1Str) {
                                 const lastPrice = etfHistory[etfHistory.length - 1];
                                 let curr = new Date(lastDbDate);
                                 curr.setDate(curr.getDate() + 1);
-                                const todayObj = new Date(todayStr);
+                                const cutoffObj = new Date(tMinus1Str);
 
-                                while (curr <= todayObj) {
+                                while (curr <= cutoffObj) {
                                     const day = curr.getDay();
                                     if (day !== 0 && day !== 6) {
                                         const iso = curr.toISOString().split('T')[0];
@@ -1268,10 +1344,13 @@ if (typeof window !== "undefined") {
                 if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                 if (optimizerPanel) optimizerPanel.classList.add("hide");
                 if (trackerPanel) trackerPanel.classList.add("hide");
+                if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
                 if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                 if (sensFeedPanel) sensFeedPanel.classList.add("hide");
                 if (comparePanel) comparePanel.classList.add("hide");
                 if (screenerPanel) screenerPanel.classList.add("hide");
+                if (scannerPanel) scannerPanel.classList.add("hide");
+                if (researchPanel) researchPanel.classList.add("hide");
                 if (analyticsPanel) analyticsPanel.classList.add("hide");
                 if (xrayPanel) xrayPanel.classList.add("hide");
                 if (overlapPanel) overlapPanel.classList.add("hide");
@@ -1421,6 +1500,44 @@ if (typeof window !== "undefined") {
                     }
 
                     if (window.renderScreenerView) window.renderScreenerView();
+                } else if (targetTab === "scanner") {
+                    // DISCOVER -> Advanced ETF Opportunity Scanner 2.0
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
+                    if (scannerPanel) scannerPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
+
+                    if (window.renderEtfScannerView) window.renderEtfScannerView();
+                } else if (targetTab === "research") {
+                    // ANALYSE -> Institutional AI Research Desk
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
+                    if (researchPanel) researchPanel.classList.remove("hide");
+
+                    chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
+
+                    if (window.renderResearchDeskView) window.renderResearchDeskView();
                 } else if (targetTab === "dividends") {
                     // MONITOR -> Dividends & Income
                     explorerPanel.classList.add("hide");
@@ -1578,9 +1695,6 @@ if (typeof window !== "undefined") {
 
                     if (window.renderSensFeedPanel) {
                         window.renderSensFeedPanel();
-                    }
-                    if (window.renderTop10Report) {
-                        window.renderTop10Report();
                     }
                     if (window.initSensOverlapReport) {
                         window.initSensOverlapReport();
@@ -3054,15 +3168,20 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (portfoliosPanel) portfoliosPanel.classList.add("hide");
         if (optimizerPanel) optimizerPanel.classList.add("hide");
         if (trackerPanel) trackerPanel.classList.add("hide");
+        if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
         const comparePanel = document.getElementById("compare-panel");
         const screenerPanel = document.getElementById("screener-panel");
+        const scannerPanel = document.getElementById("scanner-panel");
+        const researchPanel = document.getElementById("research-panel");
         const analyticsPanel = document.getElementById("analytics-panel");
         const xrayPanel = document.getElementById("xray-panel");
         const overlapPanel = document.getElementById("overlap-panel");
         if (comparePanel) comparePanel.classList.add("hide");
         if (screenerPanel) screenerPanel.classList.add("hide");
+        if (scannerPanel) scannerPanel.classList.add("hide");
+        if (researchPanel) researchPanel.classList.add("hide");
         if (analyticsPanel) analyticsPanel.classList.add("hide");
         if (xrayPanel) xrayPanel.classList.add("hide");
         if (overlapPanel) overlapPanel.classList.add("hide");
@@ -3196,6 +3315,10 @@ const TAB_PAGE_MAP = {
     'explorer': 'explorer.html',
     'compare': 'compare.html',
     'screener': 'screener.html',
+    'scanner': 'scanner.html',
+    'radar': 'scanner.html',
+    'research': 'research.html',
+    'research-desk': 'research.html',
     'analytics': 'analytics.html',
     'xray': 'xray.html',
     'overlap': 'overlap.html',
@@ -3203,6 +3326,9 @@ const TAB_PAGE_MAP = {
     'builder': 'portfolios.html',
     'optimizer': 'optimizer.html',
     'tracker': 'tracker.html',
+    'tfsa': 'tfsa.html',
+    'pnl-report': 'pnl.html',
+    'pnl': 'pnl.html',
     'dividends': 'dividends.html',
     'sens-feed': 'sens.html',
     'sens': 'sens.html',
@@ -3240,6 +3366,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
                             (cleanTab === 'sens' && t.dataset.tab === 'sens-feed') ||
                             (cleanTab === 'currencies' && t.dataset.tab === 'currencies-indexes') ||
                             (cleanTab === 'builder' && t.dataset.tab === 'portfolios') ||
+                            (cleanTab === 'pnl' && t.dataset.tab === 'pnl-report') ||
                             (cleanTab === 'workspace' && t.dataset.tab === 'institutional');
             t.classList.toggle("active", matches);
             if (matches) activeNavTab = t;
@@ -3254,12 +3381,15 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const explorerPanel = document.querySelector(".explorer-panel");
     const comparePanel = document.getElementById("compare-panel");
     const screenerPanel = document.getElementById("screener-panel");
+    const scannerPanel = document.getElementById("scanner-panel");
+    const researchPanel = document.getElementById("research-panel");
     const analyticsPanel = document.getElementById("analytics-panel");
     const xrayPanel = document.getElementById("xray-panel");
     const overlapPanel = document.getElementById("overlap-panel");
     const portfoliosPanel = document.querySelector(".portfolios-panel");
     const optimizerPanel = document.querySelector(".optimizer-panel");
     const trackerPanel = document.getElementById("tracker-panel");
+    const portfolioPnlPanel = document.getElementById("portfolio-pnl-panel");
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
     const sensFeedPanel = document.getElementById("sens-feed-panel");
     const backtesterToolPanel = document.getElementById("backtester-tool-panel");
@@ -3279,12 +3409,15 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (explorerPanel) explorerPanel.classList.add("hide");
         if (comparePanel) comparePanel.classList.add("hide");
         if (screenerPanel) screenerPanel.classList.add("hide");
+        if (scannerPanel) scannerPanel.classList.add("hide");
+        if (researchPanel) researchPanel.classList.add("hide");
         if (analyticsPanel) analyticsPanel.classList.add("hide");
         if (xrayPanel) xrayPanel.classList.add("hide");
         if (overlapPanel) overlapPanel.classList.add("hide");
         if (portfoliosPanel) portfoliosPanel.classList.add("hide");
         if (optimizerPanel) optimizerPanel.classList.add("hide");
         if (trackerPanel) trackerPanel.classList.add("hide");
+        if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.add("hide");
@@ -3302,11 +3435,11 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const pillarNav = document.getElementById("header-pillar-nav");
     if (pillarNav) {
         let activePillar = "command";
-        if (['registry', 'explorer', 'screener', 'compare'].includes(cleanTab)) activePillar = "discover";
-        else if (['analytics', 'xray', 'overlap'].includes(cleanTab)) activePillar = "analyse";
+        if (['registry', 'explorer', 'screener', 'scanner', 'radar', 'compare'].includes(cleanTab)) activePillar = "discover";
+        else if (['research', 'research-desk', 'analytics', 'xray', 'overlap'].includes(cleanTab)) activePillar = "analyse";
         else if (['portfolios', 'builder', 'optimizer', 'goal-builder'].includes(cleanTab)) activePillar = "build";
         else if (['backtester', 'frontier', 'stress'].includes(cleanTab)) activePillar = "test";
-        else if (['tracker', 'dividends', 'sens-feed', 'sens'].includes(cleanTab)) activePillar = "monitor";
+        else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'sens-feed', 'sens'].includes(cleanTab)) activePillar = "monitor";
         else if (['quant', 'currencies-indexes', 'currencies'].includes(cleanTab)) activePillar = "quant";
         
         pillarNav.querySelectorAll(".header-pillar-btn").forEach(btn => {
@@ -3358,6 +3491,26 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.add("full-width-mode");
         }
         if (window.renderScreenerView) window.renderScreenerView();
+    } else if (cleanTab === 'scanner' || cleanTab === 'radar') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (scannerPanel) scannerPanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderEtfScannerView) window.renderEtfScannerView();
+    } else if (cleanTab === 'research' || cleanTab === 'research-desk') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (researchPanel) researchPanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderResearchDeskView) window.renderResearchDeskView();
     } else if (cleanTab === 'analytics') {
         if (chartAside) chartAside.classList.add("hide");
         if (analyticsPanel) analyticsPanel.classList.remove("hide");
@@ -3419,7 +3572,27 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.remove("chart-expanded");
             dashContainer.classList.add("full-width-mode");
         }
+        if (window.setTrackerViewMode) window.setTrackerViewMode('standard', false);
         if (window.renderPortfolioTrackerView) window.renderPortfolioTrackerView();
+    } else if (cleanTab === 'tfsa') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (trackerPanel) trackerPanel.classList.remove("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.setTrackerViewMode) window.setTrackerViewMode('tfsa', false);
+        if (window.renderPortfolioTrackerView) window.renderPortfolioTrackerView();
+    } else if (cleanTab === 'pnl-report' || cleanTab === 'pnl') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (portfolioPnlPanel) portfolioPnlPanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderPortfolioPnlView) window.renderPortfolioPnlView();
     } else if (cleanTab === 'dividends') {
         if (chartAside) chartAside.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.remove("hide");
@@ -3434,7 +3607,6 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         }
         if (window.renderSensFeedPanel) window.renderSensFeedPanel();
         if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
-        if (window.renderTop10Report) window.renderTop10Report();
     } else if (cleanTab === 'backtester') {
         if (chartAside) chartAside.classList.remove("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.remove("hide");
@@ -3504,6 +3676,9 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         'builder': 'Portfolio Builder & Vaults | JSE ETF Analyzer',
         'optimizer': 'Portfolio Optimizer (MPT & HRP) | JSE ETF Analyzer',
         'tracker': 'Portfolio Tracker & Ledger | JSE ETF Analyzer',
+        'tfsa': 'TFSA Tracker & SARS Cap Audit | JSE ETF Analyzer',
+        'pnl-report': 'Portfolio P&L, Holdings Pie & Dividends | JSE ETF Analyzer',
+        'pnl': 'Portfolio P&L, Holdings Pie & Dividends | JSE ETF Analyzer',
         'dividends': 'Dividends & Income Forecaster | JSE ETF Analyzer',
         'backtester': 'Historical Portfolio Backtester | JSE ETF Analyzer',
         'frontier': 'Efficient Frontier Lab | JSE ETF Analyzer',
@@ -3668,7 +3843,8 @@ async function refreshFxRates() {
                     const histLen = hist.length;
                     const currentYear = new Date().getFullYear();
 
-                    const ytdEntry  = hist.find(x => x.date >= `${currentYear}-01-01`);
+                    const priorYearFx = [...hist].reverse().find(x => x.date && x.date <= `${currentYear - 1}-12-31`);
+                    const ytdEntry  = priorYearFx || hist.find(x => x.date >= `${currentYear}-01-01`);
                     const fxYtdRate = ytdEntry
                         ? parseFloat(ytdEntry.rate)
                         : (hist[Math.max(0, histLen - 140)]?.rate ?? liveFx);
@@ -3746,8 +3922,7 @@ if (typeof window !== 'undefined') window.refreshFxRates = refreshFxRates;
 function startDashboard() {
   init();
   initGlobalSearch();
-  if (window.initToolsModule) window.initToolsModule();
-  if (window.initHelpModule) window.initHelpModule();
+  // tools.js & help center initialize lazily on first tab activation
   if (window.checkUserAlerts) window.checkUserAlerts();
 
   // Route and render current page
@@ -3976,32 +4151,44 @@ export function updateSidebarDataStatus(customDate) {
         lastDate = (state && state.chartAnchorDate) || "2026-09-04";
     }
 
+    const tMinus1Cutoff = getReturnsCutoffDateIso();
+    if (lastDate && lastDate > tMinus1Cutoff) {
+        lastDate = tMinus1Cutoff;
+    }
+
     if (state) state.latestDataDate = lastDate;
     window.latestDataDate = lastDate;
 
     const formattedDate = formatDataDate(lastDate);
-    const count = (window.etfs && window.etfs.length) || 142;
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const primaryColor = isLight ? '#C97816' : '#f59e0b';
+    const hasDelayedQuotes = Boolean(window.priceDelayMinutes || (window.etfs && window.etfs.some(e => e.isActualYahooData)));
+    const primaryColor = hasDelayedQuotes
+        ? (isLight ? '#087A4B' : '#00f2fe')
+        : (isLight ? '#C97816' : '#f59e0b');
 
-    badge.setAttribute("title", `Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: ${formattedDate}.`);
+    badge.setAttribute(
+        "title",
+        `Today's spot prices are ~15-minute delayed live JSE quotes (auto-refreshed every 15m). All return calculations are strictly anchored on T-1 settled EOD close (${formattedDate}).`
+    );
 
     const dotEl = badge.querySelector(".pulse-dot, .status-dot, .eod-dot");
     if (dotEl) {
-        dotEl.className = "eod-dot";
+        dotEl.className = hasDelayedQuotes ? "pulse-dot" : "eod-dot";
         dotEl.style.backgroundColor = primaryColor;
-        dotEl.style.boxShadow = isLight ? "0 0 6px rgba(201, 120, 22, 0.35)" : "0 0 6px rgba(245, 158, 11, 0.4)";
+        dotEl.style.boxShadow = hasDelayedQuotes
+            ? "0 0 8px rgba(0, 242, 254, 0.5)"
+            : (isLight ? "0 0 6px rgba(201, 120, 22, 0.35)" : "0 0 6px rgba(245, 158, 11, 0.4)");
     }
 
     const primaryEl = badge.querySelector(".status-primary");
     if (primaryEl) {
         primaryEl.style.color = primaryColor;
-        primaryEl.textContent = "Data Not Live (EOD)";
+        primaryEl.textContent = "Prices Delayed ~15m (JSE)";
     }
 
     const secondaryEl = badge.querySelector(".status-secondary, #sidebar-etf-count-status");
     if (secondaryEl) {
-        secondaryEl.textContent = `JSE Universe · Updated: ${formattedDate}`;
+        secondaryEl.textContent = `Returns: T-1 Close (${formattedDate})`;
     }
 }
 window.formatDataDate = formatDataDate;

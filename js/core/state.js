@@ -256,12 +256,21 @@ export function markGuestPortfolioSaved(cloudPortfolio) {
 
 export function setActiveUserPortfolio(portfolioId) {
     if (!portfolioId) return;
-    const found = (state.userPortfolios || []).find(p => p.portfolio_id === portfolioId || p.id === portfolioId);
+    const found = (state.userPortfolios || []).find(p => p.portfolio_id === portfolioId || p.id === portfolioId || (p.portfolio_name && p.portfolio_name.toLowerCase() === String(portfolioId).toLowerCase()) || (p.name && p.name.toLowerCase() === String(portfolioId).toLowerCase()));
     if (found) {
         state.activeUserPortfolio = found;
         state.activePortfolioId = found.portfolio_id || found.id;
         if (found.allocations && Object.keys(found.allocations).length > 0) {
             state.customAllocations = { ...found.allocations };
+            window.customAllocations = state.customAllocations;
+        } else if (Array.isArray(found.holdings) && found.holdings.length > 0) {
+            const parsedAlloc = {};
+            found.holdings.forEach(h => {
+                const tk = (h.ticker || h.symbol || "").trim().toUpperCase();
+                const w = parseFloat(h.allocation ?? h.weight ?? 0);
+                if (tk && w > 0) parsedAlloc[tk] = w;
+            });
+            state.customAllocations = parsedAlloc;
             window.customAllocations = state.customAllocations;
         } else {
             state.customAllocations = {};

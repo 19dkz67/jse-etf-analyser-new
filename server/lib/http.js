@@ -1,0 +1,122 @@
+/**
+ * server/lib/http.js
+ * Shared HTTP utilities: MIME types, gzipped JSON responses, bounded JSON body reader,
+ * and safe query string parsing.
+ */
+
+const zlib = require('zlib');
+
+const MIME_TYPES = {
+    '.html':  'text/html',
+    '.css':   'text/css',
+    '.js':    'text/javascript',
+    '.json':  'application/json',
+    '.png':   'image/png',
+    '.jpg':   'image/jpeg',
+    '.jpeg':  'image/jpeg',
+    '.gif':   'image/gif',
+    '.svg':   'image/svg+xml',
+    '.webp':  'image/webp',
+    '.ico':   'image/x-icon',
+    '.woff':  'font/woff',
+    '.woff2': 'font/woff2',
+    '.pdf':   'application/pdf',
+    '.mp3':   'audio/mpeg'
+};
+
+/**
+ * Sends a JSON response with optional gzip compression.
+ */
+function sendJson(req, res, statusCode, data) {
+    if (!res || res.headersSent || res.writableEnded) return;
+    const body = JSON.stringify(data);
+    const acceptEncoding = (req && req.headers && req.headers['accept-encoding']) || '';
+    if (acceptEncoding.includes('gzip')) {
+        zlib.gzip(Buffer.from(body, 'utf8'), (err, compressed) => {
+            if (res.headersSent || res.writableEnded) return;
+            if (err) {
+                res.writeHead(statusCode, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+                res.end(body);
+            } else {
+                res.writeHead(statusCode, {
+                    'Content-Type': 'application/json',
+                    'Content-Encoding': 'gzip',
+                    'Access-Control-Allow-Origin': '*'
+                });
+                res.end(compressed);
+            }
+        });
+    } else {
+        res.writeHead(statusCode, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(body);
+    }
+}
+
+/**
+ * Reads and parses a JSON request body with strict byte limit (default 1 MB).
+ */
+function readJsonBody(req, maxBytes = 1024 * 1024) {
+    return new Promise((resolve, reject) => {
+        let body = '';
+        let settled = false;
+        const fail = (err) => {
+            if (!settled) {
+                settled = true;
+                reject(err);
+            }
+        };
+        req.on('error', fail);
+        req.on('data', chunk => {
+            if (settled) return;
+            body += chunk.toString('utf8');
+            if (Buffer.byteLength(body, 'utf8') > maxBytes) {
+                if (typeof req.destroy === 'function') req.destroy();
+                const err = new Error('Payload Too Large');
+                err.statusCode = 413;
+                fail(err);
+            }
+        });
+        req.on('end', () => {
+            if (settled) return;
+            settled = true;
+            try {
+                resolve(body ? JSON.parse(body) : {});
+            } catch (err) {
+                err.statusCode = 400;
+                reject(err);
+            }
+        });
+    });
+}
+
+/**
+ * Parses URL query parameters safely without throwing on malformed percent-encoding.
+ */
+function parseQueryParams(reqUrl) {
+    const query = {};
+    if (!reqUrl || typeof reqUrl !== 'string') return query;
+    const qIdx = reqUrl.indexOf('?');
+    if (qIdx === -1) return query;
+    const qStr = reqUrl.substring(qIdx + 1);
+    for (const pair of qStr.split('&')) {
+        if (!pair) continue;
+        const eqIdx = pair.indexOf('=');
+        const rawK = eqIdx === -1 ? pair : pair.slice(0, eqIdx);
+        const rawV = eqIdx === -1 ? '' : pair.slice(eqIdx + 1);
+        try {
+            const k = decodeURIComponent(rawK);
+            const v = decodeURIComponent(rawV);
+            if (k) query[k] = v;
+        } catch (_) {
+            if (rawK) query[rawK] = rawV;
+        }
+    }
+    return query;
+}
+
+module.exports = {
+    MIME_TYPES,
+    sendJson,
+    readJsonBody,
+    parseQueryParams
+};

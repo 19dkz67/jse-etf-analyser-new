@@ -5,6 +5,7 @@
  */
 
 import { state, saveCustomAllocations, setActiveUserPortfolio, isTickerInWatchlist, notify } from "../core/state.js";
+import { escapeHtml } from "../core/utils.js";
 import {
     isDbAvailable,
     getSupabaseClient,
@@ -218,7 +219,8 @@ export async function loadUserWorkspaceData() {
         try {
             const ctrl = new AbortController();
             const t = setTimeout(() => ctrl.abort(), 3000);
-            const res = await fetch(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`, { signal: ctrl.signal })
+            const fetchFn = (typeof window !== 'undefined' && typeof window.authFetch === 'function') ? window.authFetch : fetch;
+            const res = await fetchFn(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`, { signal: ctrl.signal })
                 .finally(() => clearTimeout(t));
             if (res.ok) {
                 const data = await res.json();
@@ -242,6 +244,9 @@ export async function loadUserWorkspaceData() {
         updateSyncIndicatorUI();
         updatePortfolioSwitcherUI();
         updateAuthUI();
+        if (typeof window !== "undefined" && typeof window.renderCommandCentreView === "function" && typeof document !== "undefined" && document.getElementById("command-centre-panel")) {
+            window.renderCommandCentreView();
+        }
         return;
     }
 
@@ -323,6 +328,9 @@ export async function loadUserWorkspaceData() {
     updateWatchlistStarButtons();
     if (document.getElementById("tracker-panel") && typeof window.renderPortfolioTrackerView === "function") {
         window.renderPortfolioTrackerView();
+    }
+    if (typeof window !== "undefined" && typeof window.renderCommandCentreView === "function" && typeof document !== "undefined" && document.getElementById("command-centre-panel")) {
+        window.renderCommandCentreView();
     }
 }
 
@@ -578,7 +586,12 @@ export function updatePortfolioSwitcherUI() {
         return;
     }
 
-    const activeName = state.activeUserPortfolio?.portfolio_name || "Core Growth Portfolio";
+    const activeP = state.activeUserPortfolio;
+    const activeName = activeP?.portfolio_name || activeP?.name || "Core Growth Portfolio";
+    const isActiveTfsa = Boolean(
+        (activeP && (activeP.is_tfsa === true || String(activeP.account_type || "").toUpperCase() === "TFSA" || /\btfsa\b/i.test(activeName) || /tax[\s-]*free/i.test(activeName)))
+        || String(state.activePortfolioId || "").toLowerCase() === "tfsa"
+    );
 
     if (!switcher) {
         switcher = document.createElement("div");
@@ -594,9 +607,10 @@ export function updatePortfolioSwitcherUI() {
     }
 
     switcher.innerHTML = `
-        <button type="button" class="portfolio-switcher-btn" id="btn-portfolio-switcher" title="Switch active investment portfolio">
-            <i data-lucide="briefcase" style="width:11px; height:11px; color:var(--accent);"></i>
-            <span class="portfolio-switcher-name">Portfolio: ${activeName}</span>
+        <button type="button" class="portfolio-switcher-btn" id="btn-portfolio-switcher" title="Switch active investment portfolio" style="${isActiveTfsa ? 'border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.12);' : ''}">
+            <i data-lucide="${isActiveTfsa ? 'shield-check' : 'briefcase'}" style="width:11px; height:11px; color:${isActiveTfsa ? '#34d399' : 'var(--accent)'};"></i>
+            <span class="portfolio-switcher-name">${isActiveTfsa ? 'TFSA' : 'Portfolio'}: ${escapeHtml(activeName)}</span>
+            ${isActiveTfsa ? '<span style="font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.22); color:#34d399; border:1px solid rgba(16,185,129,0.4); letter-spacing:0.3px;">TAX-FREE</span>' : ''}
             <i data-lucide="chevron-down" style="width:10px; height:10px; opacity:0.7;"></i>
         </button>
         <div class="portfolio-switcher-dropdown hide" id="portfolio-switcher-dropdown">
@@ -605,15 +619,18 @@ export function updatePortfolioSwitcherUI() {
                 <button type="button" class="btn-create-p-mini" id="btn-dropdown-create-p">+ New</button>
             </div>
             <div class="portfolio-dropdown-list">
-                ${state.userPortfolios.map(p => `
+                ${state.userPortfolios.map(p => {
+                    const pIsTfsa = p.is_tfsa === true || String(p.account_type || "").toUpperCase() === "TFSA" || /\btfsa\b/i.test(p.portfolio_name || p.name || "") || /tax[\s-]*free/i.test(p.portfolio_name || p.name || "");
+                    return `
                     <div class="portfolio-dropdown-item ${(p.portfolio_id || p.id) === state.activePortfolioId ? 'active' : ''}" data-pid="${p.portfolio_id || p.id}">
                         <div class="p-item-info">
-                            <span class="p-item-name">${p.portfolio_name}</span>
-                            <span class="p-item-meta">${p.risk_profile || 'Balanced'} &bull; ${Object.keys(p.allocations || {}).length} ETFs</span>
+                            <span class="p-item-name">${escapeHtml(p.portfolio_name)} ${pIsTfsa ? '<span style="font-size:8.5px; font-weight:800; padding:1px 4px; border-radius:3px; background:rgba(16,185,129,0.18); color:#34d399; margin-left:4px;">TFSA</span>' : ''}</span>
+                            <span class="p-item-meta">${escapeHtml(p.risk_profile || 'Balanced')} &bull; ${Math.max(Object.keys(p.allocations || {}).length, Array.isArray(p.holdings) ? p.holdings.length : 0)} ETFs</span>
                         </div>
                         ${(p.portfolio_id || p.id) === state.activePortfolioId ? '<i data-lucide="check" style="width:12px;height:12px;color:#10b981;"></i>' : ''}
                     </div>
-                `).join('')}
+                `;
+                }).join('')}
             </div>
             <div class="portfolio-dropdown-footer">
                 <button type="button" id="btn-open-portfolio-manager"><i data-lucide="settings" style="width:11px;height:11px;"></i> Manage Portfolios</button>
@@ -637,10 +654,32 @@ export function updatePortfolioSwitcherUI() {
             dropdown.classList.add("hide");
             updatePortfolioSwitcherUI();
             if (window.renderCustomSliders) window.renderCustomSliders();
-            if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
-            if (window.setTrackerActivePortfolio) window.setTrackerActivePortfolio(pid);
+            if (window.setTrackerActivePortfolio) {
+                window.setTrackerActivePortfolio(pid, { syncGlobal: false });
+            } else {
+                if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
+                if (typeof window.renderPortfolioTrackerView === "function" && document.getElementById("tracker-panel")) {
+                    window.renderPortfolioTrackerView();
+                }
+            }
             if (window.runPortfolioBacktest) window.runPortfolioBacktest();
             if (window.renderCommandCentreView) window.renderCommandCentreView();
+            if (window.renderPortfolioXRay) {
+                const xr = document.getElementById("xray-panel");
+                if (xr && !xr.classList.contains("hide")) window.renderPortfolioXRay();
+            }
+            if (window.renderOverlapMatrix) {
+                const ov = document.getElementById("overlap-panel");
+                if (ov && !ov.classList.contains("hide")) window.renderOverlapMatrix();
+            }
+            if (window.renderSensFeedPanel) {
+                const sp = document.getElementById("sens-feed-panel");
+                if (sp && !sp.classList.contains("hide")) window.renderSensFeedPanel();
+            }
+            if (window.setPortfolioPnlSelection) {
+                const pnlP = document.getElementById("portfolio-pnl-panel");
+                if (pnlP && !pnlP.classList.contains("hide")) window.setPortfolioPnlSelection(pid, false);
+            }
             showToast(`Switched active portfolio to: ${state.activeUserPortfolio?.portfolio_name || 'Selected'}`, 'info');
         });
     });
@@ -2003,8 +2042,11 @@ export function openWorkspaceDashboardModal() {
                     modal.classList.add("hide");
                     updatePortfolioSwitcherUI();
                     if (window.renderCustomSliders) window.renderCustomSliders();
-                    if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
                     if (window.setTrackerActivePortfolio) window.setTrackerActivePortfolio(b.dataset.pid);
+                    else if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
+                    if (typeof window.renderPortfolioTrackerView === "function" && document.getElementById("tracker-panel")) {
+                        window.renderPortfolioTrackerView();
+                    }
                     showToast(`Switched to: ${state.activeUserPortfolio?.portfolio_name || 'Portfolio'}`, 'success');
                 });
             });
@@ -2306,6 +2348,10 @@ export function openPortfolioManagerModal(mode = 'list') {
                         updatePortfolioSwitcherUI();
                         if (window.renderCustomSliders) window.renderCustomSliders();
                         if (window.setTrackerActivePortfolio) window.setTrackerActivePortfolio(b.dataset.pid);
+                        else if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
+                        if (typeof window.renderPortfolioTrackerView === "function" && document.getElementById("tracker-panel")) {
+                            window.renderPortfolioTrackerView();
+                        }
                         showToast(`Switched active portfolio.`, 'success');
                     });
                 });

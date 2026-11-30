@@ -3802,16 +3802,15 @@ export const FEATURE_GUIDES = [
     },
     {
         id: 'guide-sens',
-        title: 'SENS Live Wire & AI Summarizer',
+        title: 'SENS Market Intelligence & Announcements',
         targetTab: 'sens-feed',
         icon: 'bell',
-        summary: 'Real-time JSE Stock Exchange News Service regulatory disclosures, distribution declarations, and Gemini AI notice summarization.',
+        summary: 'Real-time JSE Stock Exchange News Service regulatory disclosures, distribution declarations, and GraphRAG knowledge graph intelligence.',
         steps: [
-            'Monitor the live regulatory wire for official JSE announcements: dividend declarations, distribution payment timetables, and TER updates.',
-            'Filter disclosures by issuer (Satrix, Sygnia, 10X, 1nvest), announcement urgency level, or portfolio-specific holdings.',
-            'Select any announcement card to read the full regulatory notice text directly inside the wire interface.',
-            'Leverage the Gemini AI Notice Summarizer to distill lengthy complex regulatory filings into concise bulleted insights.',
-            'Securely store your own Gemini API key in local browser storage for client-side privacy.'
+            'Explore the SENS Announcement Explorer for official JSE announcements: dividend declarations, distribution payment timetables, and TER updates.',
+            'Filter disclosures by issuer (Satrix, Sygnia, 10X, 1nvest), announcement urgency level, price sensitivity, or portfolio-specific holdings.',
+            'Inspect look-through ETF constituent exposures and JSE categories to assess how corporate announcements affect your holdings.',
+            'Leverage Knowledge Graph Visualizer and GraphRAG AI Intelligence to query market impact and generate contextual takeaways.'
         ]
     },
     {

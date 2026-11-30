@@ -8,7 +8,7 @@
  */
 
 import { state } from './state.js';
-import { filterPriceOutliers, calculateYtdReturn } from './utils.js';
+import { filterPriceOutliers, calculateYtdReturn, sliceHistoryToTMinus1 } from './utils.js';
 
 // ─── Credentials (populated by initDb) ────────────────────────────────────
 let SUPABASE_URL = "https://swkwxeobnxgfhmvjwcmm.supabase.co";
@@ -74,8 +74,13 @@ export function markDbOffline() {
  *
  * @param {string} ticker
  */
-export async function ensureEtfHistoryLoaded(ticker) {
-    if (!ticker) return;
+export async function ensureEtfHistoryLoaded(tickerOrTickers) {
+    if (!tickerOrTickers) return;
+    if (Array.isArray(tickerOrTickers)) {
+        await Promise.all(tickerOrTickers.map(t => ensureEtfHistoryLoaded(t)));
+        return;
+    }
+    const ticker = tickerOrTickers;
     const allEtfLists = [state.etfs, window.etfs].filter(Boolean);
     let targetEtf = null;
     for (const list of allEtfLists) {
@@ -104,8 +109,12 @@ export async function ensureEtfHistoryLoaded(ticker) {
 
         if (data && data.length > 0) {
             const rawPrices = data.map(p => parseFloat(p.close_price));
-            const filteredHistory = filterPriceOutliers(rawPrices);
-            const historyDates = data.map(p => p.trading_date);
+            const rawFiltered = filterPriceOutliers(rawPrices);
+            const rawDates = data.map(p => p.trading_date);
+            // Enforce T-1 settled EOD cutoff for all historical return calculations
+            const sliced = sliceHistoryToTMinus1(rawFiltered, rawDates);
+            const filteredHistory = sliced.history;
+            const historyDates = sliced.historyDates;
 
             // Update all instances across state.etfs and window.etfs
             allEtfLists.forEach(list => {
@@ -115,16 +124,20 @@ export async function ensureEtfHistoryLoaded(ticker) {
                     item.historyDates = historyDates;
                     item.needsDbHistoryFetch = false;
 
-                    const current = item.history[item.history.length - 1];
-                    if (current !== undefined && !isNaN(current)) {
-                        item.price = current;
-                        item.latestPrice = current;
+                    const eodClose = item.history[item.history.length - 1];
+                    if (eodClose !== undefined && !isNaN(eodClose)) {
+                        item.eodClosePrice = eodClose;
+                        // Preserve today's ~15m delayed live Yahoo price if already hydrated
+                        if (!item.isActualYahooData) {
+                            item.price = eodClose;
+                            item.latestPrice = eodClose;
+                        }
                     }
                     
                     calculateEtfMetrics(item);
                 }
             });
-            console.log(`[db] Lazy loaded ${ticker} price history (${filteredHistory.length} records from Supabase).`);
+            console.log(`[db] Lazy loaded ${ticker} price history (${filteredHistory.length} T-1 EOD records from Supabase).`);
         }
     } catch (err) {
         console.warn(`[db] Failed to load price history for ${ticker}:`, err.message || err);
@@ -138,9 +151,10 @@ export async function ensureEtfHistoryLoaded(ticker) {
 export function calculateEtfMetrics(item) {
     if (!item) return;
 
-    const history = item.history;
+    const sliced = sliceHistoryToTMinus1(item.history, item.historyDates);
+    const history = sliced.history;
     if (Array.isArray(history) && history.length > 1) {
-        const current = history[history.length - 1];
+        const current = history[history.length - 1]; // Strictly T-1 settled EOD close
         const d30  = history[history.length - 21]  || history[0];
         const d90  = history[history.length - 63]  || history[0];
         const d180 = history[history.length - 126] || history[0];
@@ -220,6 +234,39 @@ export function calculateEtfMetrics(item) {
 // ─── PERSONAL INVESTMENT WORKSPACE CLOUD & API SERVICES ───────────────────────
 
 /**
+ * Builds HTTP headers including Authorization: Bearer <supabase_access_token>
+ * whenever a real Supabase auth session is active.
+ */
+export async function getAuthHeaders(extraHeaders = {}) {
+    const headers = { ...extraHeaders };
+    try {
+        const supabase = getSupabaseClient();
+        if (supabase && supabase.auth && typeof supabase.auth.getSession === 'function') {
+            const { data } = await supabase.auth.getSession();
+            const token = data && data.session && data.session.access_token;
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+        }
+    } catch (e) {
+        console.debug('[db] Could not read auth session token:', e);
+    }
+    return headers;
+}
+
+/**
+ * Wrapper around fetch() that automatically injects the Supabase Bearer JWT.
+ */
+export async function authFetch(url, options = {}) {
+    const headers = await getAuthHeaders(options.headers || {});
+    return fetch(url, { ...options, headers });
+}
+if (typeof window !== 'undefined') {
+    window.getAuthHeaders = getAuthHeaders;
+    window.authFetch = authFetch;
+}
+
+/**
  * Fetch user profile from Supabase with proxy fallback.
  */
 export async function fetchUserProfile(userId) {
@@ -235,7 +282,7 @@ export async function fetchUserProfile(userId) {
     }
 
     try {
-        const res = await fetch(`/api/user/profile?user_id=${encodeURIComponent(userId)}`);
+        const res = await authFetch(`/api/user/profile?user_id=${encodeURIComponent(userId)}`);
         if (res.ok) {
             const data = await res.json();
             return data.profile || null;
@@ -262,7 +309,7 @@ export async function saveUserProfile(profile) {
     }
 
     try {
-        const res = await fetch('/api/user/profile', {
+        const res = await authFetch('/api/user/profile', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(profile)
@@ -305,7 +352,7 @@ export async function fetchUserPortfolios(userId) {
     }
 
     try {
-        const res = await fetch(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`);
+        const res = await authFetch(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`);
         if (res.ok) {
             const data = await res.json();
             return data.portfolios || [];
@@ -322,7 +369,7 @@ export async function fetchUserPortfolios(userId) {
 export async function saveUserPortfolio(payload) {
     if (!payload || !payload.user_id) return null;
     try {
-        const res = await fetch('/api/user/portfolios', {
+        const res = await authFetch('/api/user/portfolios', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -343,7 +390,7 @@ export async function saveUserPortfolio(payload) {
 export async function deleteUserPortfolio(portfolioId, userId) {
     if (!portfolioId || !userId) return false;
     try {
-        const res = await fetch('/api/user/portfolios/delete', {
+        const res = await authFetch('/api/user/portfolios/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ portfolio_id: portfolioId, user_id: userId })
@@ -361,7 +408,7 @@ export async function deleteUserPortfolio(portfolioId, userId) {
 export async function fetchUserWatchlists(userId) {
     if (!userId) return [];
     try {
-        const res = await fetch(`/api/user/watchlists?user_id=${encodeURIComponent(userId)}`);
+        const res = await authFetch(`/api/user/watchlists?user_id=${encodeURIComponent(userId)}`);
         if (res.ok) {
             const data = await res.json();
             return data.watchlists || [];
@@ -378,7 +425,7 @@ export async function fetchUserWatchlists(userId) {
 export async function addWatchlistTicker(watchlistId, ticker, userId, notes = '') {
     if (!ticker || !userId) return false;
     try {
-        const res = await fetch('/api/user/watchlists', {
+        const res = await authFetch('/api/user/watchlists', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'add_item', watchlist_id: watchlistId, ticker, user_id: userId, notes })
@@ -396,7 +443,7 @@ export async function addWatchlistTicker(watchlistId, ticker, userId, notes = ''
 export async function removeWatchlistTicker(watchlistId, ticker, userId) {
     if (!ticker || !userId) return false;
     try {
-        const res = await fetch('/api/user/watchlists', {
+        const res = await authFetch('/api/user/watchlists', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'remove_item', watchlist_id: watchlistId, ticker, user_id: userId })
@@ -414,7 +461,7 @@ export async function removeWatchlistTicker(watchlistId, ticker, userId) {
 export async function createUserWatchlist(name, description, userId) {
     if (!name || !userId) return null;
     try {
-        const res = await fetch('/api/user/watchlists', {
+        const res = await authFetch('/api/user/watchlists', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, description, user_id: userId })
@@ -435,7 +482,7 @@ export async function createUserWatchlist(name, description, userId) {
 export async function fetchUserSavedAnalyses(userId) {
     if (!userId) return [];
     try {
-        const res = await fetch(`/api/user/saved-analyses?user_id=${encodeURIComponent(userId)}`);
+        const res = await authFetch(`/api/user/saved-analyses?user_id=${encodeURIComponent(userId)}`);
         if (res.ok) {
             const data = await res.json();
             return data.analyses || [];
@@ -452,7 +499,7 @@ export async function fetchUserSavedAnalyses(userId) {
 export async function saveUserAnalysis(analysisData) {
     if (!analysisData || !analysisData.user_id) return null;
     try {
-        const res = await fetch('/api/user/saved-analyses', {
+        const res = await authFetch('/api/user/saved-analyses', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(analysisData)
@@ -473,7 +520,7 @@ export async function saveUserAnalysis(analysisData) {
 export async function deleteUserAnalysis(id, userId) {
     if (!id || !userId) return false;
     try {
-        const res = await fetch('/api/user/saved-analyses/delete', {
+        const res = await authFetch('/api/user/saved-analyses/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id, user_id: userId })
@@ -491,7 +538,7 @@ export async function deleteUserAnalysis(id, userId) {
 export async function fetchUserPreferences(userId) {
     if (!userId) return null;
     try {
-        const res = await fetch(`/api/user/preferences?user_id=${encodeURIComponent(userId)}`);
+        const res = await authFetch(`/api/user/preferences?user_id=${encodeURIComponent(userId)}`);
         if (res.ok) {
             const data = await res.json();
             return data.preferences || null;
@@ -508,7 +555,7 @@ export async function fetchUserPreferences(userId) {
 export async function saveUserPreferences(preferences) {
     if (!preferences || !preferences.user_id) return null;
     try {
-        const res = await fetch('/api/user/preferences', {
+        const res = await authFetch('/api/user/preferences', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(preferences)
@@ -529,7 +576,7 @@ export async function saveUserPreferences(preferences) {
 export async function exportUserData(userId) {
     if (!userId) return null;
     try {
-        const res = await fetch(`/api/user/export-data?user_id=${encodeURIComponent(userId)}`);
+        const res = await authFetch(`/api/user/export-data?user_id=${encodeURIComponent(userId)}`);
         if (res.ok) {
             return await res.json();
         }
@@ -545,7 +592,7 @@ export async function exportUserData(userId) {
 export async function deleteUserAccount(userId) {
     if (!userId) return false;
     try {
-        const res = await fetch('/api/user/delete-account', {
+        const res = await authFetch('/api/user/delete-account', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ user_id: userId, confirm: 'DELETE' })
@@ -564,7 +611,7 @@ export async function deleteUserAccount(userId) {
 export async function migrateGuestData(userId, guestData) {
     if (!userId || !guestData) return null;
     try {
-        const res = await fetch('/api/user/migrate-guest', {
+        const res = await authFetch('/api/user/migrate-guest', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ user_id: userId, guestData })

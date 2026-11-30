@@ -4,6 +4,7 @@
  */
 
 import { state } from "../core/state.js";
+import { escapeHtml, safeHttpUrl } from "../core/utils.js";
 import { renderTop10Report } from "./top10Report.js";
 if (typeof window !== "undefined") {
     window.state = state;
@@ -17,6 +18,19 @@ let activeAlertFilter = "all"; // "all" | "sens" | "dividends" | "price" | "port
 let activeSensScope = "portfolio"; // "portfolio" | "all"
 let activeSensCategory = "all"; // "all" | "material" | "distribution" | "corporate" | "results"
 let searchSensQuery = "";
+
+// Macro chart state declared early so renderUsdZar12mChart() never hits TDZ
+let usdZarChartInstance = null;
+let currentMacroMode = "USDZAR";
+let currentMacroTimeframe = "3Y";
+let macroChartRenderSeq = 0;
+let _cachedUsdZarBundle = null;
+let _cachedUsdZarBundleAt = 0;
+
+if (typeof window !== "undefined") {
+    window.currentMacroMode = currentMacroMode;
+    window.currentMacroTimeframe = currentMacroTimeframe;
+}
 
 // Initialize default sample alerts if none stored
 function getStoredAlerts() {
@@ -54,9 +68,9 @@ function getStoredAlerts() {
             condition: "distribution",
             threshold: null,
             status: "triggered",
-            created: "2026-08-20",
-            triggeredAt: "2026-08-21T08:30:00",
-            message: "STXDIV Final Distribution Declaration: 240c/share"
+            created: "2026-10-13",
+            triggeredAt: "2026-10-26T08:30:00",
+            message: "STXDIV Quarterly Distribution: 6.44c/unit (paid 26 Oct 2026) · Q2: 4.13c/unit (paid 27 Jul 2026)"
         },
         {
             id: "alt_4",
@@ -101,7 +115,11 @@ function updateSensAlertsBadge() {
     const badge = document.getElementById("sens-alerts-badge");
     if (!badge) return;
     const alerts = getStoredAlerts();
-    const activeUnreadCount = alerts.filter(a => a.status === "triggered").length + 1; // plus latest unread SENS
+    const readIds = getReadSensIds();
+    const unreadSensCount = Array.isArray(window.activeLastSensStories)
+        ? window.activeLastSensStories.filter(s => s && s.id && !readIds.includes(s.id)).length
+        : 0;
+    const activeUnreadCount = alerts.filter(a => a.status === "triggered").length + unreadSensCount;
     if (activeUnreadCount > 0) {
         badge.textContent = activeUnreadCount;
         badge.style.display = "inline-block";
@@ -164,11 +182,7 @@ function initSensFeedModule() {
         });
     }
 
-    if (refreshAiBtn) {
-        refreshAiBtn.addEventListener("click", () => {
-            generateAiPortfolioRationale(true);
-        });
-    }
+    // Note: #btn-refresh-sens-ai clicks are handled via the delegated document listener below (handleReAnalyzePortfolioClick).
 
     if (window.initSensOverlapReport) {
         window.initSensOverlapReport();
@@ -240,7 +254,7 @@ function exportSensFeedCsv(stories, scope = "portfolio", portfolioName = "Active
 }
 window.exportSensFeedCsv = exportSensFeedCsv;
 
-async function renderSensFeedPanel() {
+async function renderSensFeedPanel(forceRefresh = false) {
     if (typeof window !== "undefined" && typeof window.initSensIntelligence === "function") {
         try { window.initSensIntelligence("sens-intelligence-root"); } catch (e) { console.warn("[sens-intelligence-init]", e); }
     }
@@ -266,14 +280,39 @@ async function renderSensFeedPanel() {
         }
     }
 
+    const resolvePortfolioAllocMap = (p) => {
+        if (!p || typeof p !== 'object') return {};
+        if (p.allocations && Object.keys(p.allocations).length > 0) return { ...p.allocations };
+        const map = {};
+        if (Array.isArray(p.holdings)) {
+            p.holdings.forEach(h => {
+                const tk = String(h.ticker || h.symbol || '').trim().toUpperCase();
+                const w = parseFloat(h.allocation ?? h.weight ?? 0);
+                if (tk && w > 0) map[tk] = w;
+            });
+        }
+        return map;
+    };
+    const activeSavedPortfolio = state.activeUserPortfolio || (state.userPortfolios || []).find(
+        p => String(p.portfolio_id || p.id) === String(state.activePortfolioId)
+    );
     if (state.activePortfolioId === "custom") {
         tickers = Object.keys(state.customAllocations || {});
         portfolioName = "Custom Builder Portfolio";
         allocationsText = Object.entries(state.customAllocations || {})
             .map(([t, w]) => `${t} (${w}%)`)
             .join(", ");
+    } else if (activeSavedPortfolio) {
+        const allocMap = resolvePortfolioAllocMap(activeSavedPortfolio);
+        const effectiveAlloc = Object.keys(allocMap).length > 0 ? allocMap : (state.customAllocations || {});
+        tickers = Object.keys(effectiveAlloc).filter(t => Number(effectiveAlloc[t]) > 0);
+        portfolioName = activeSavedPortfolio.portfolio_name || activeSavedPortfolio.name || "Active Portfolio";
+        allocationsText = Object.entries(effectiveAlloc)
+            .filter(([_, w]) => Number(w) > 0)
+            .map(([t, w]) => `${t} (${w}%)`)
+            .join(", ");
     } else {
-        const portfolio = state.portfolios.find(p => p.id === state.activePortfolioId);
+        const portfolio = (state.portfolios || []).find(p => p.id === state.activePortfolioId);
         if (portfolio) {
             tickers = Object.keys(portfolio.allocations || {});
             portfolioName = portfolio.name;
@@ -307,6 +346,9 @@ async function renderSensFeedPanel() {
                 <button type="button" class="action-btn" id="btn-sens-scope-toggle" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Toggle between Portfolio Disclosures and All JSE SENS Notices">
                     <i data-lucide="filter" style="width: 12px; height: 12px;"></i> Scope: <span id="sens-scope-label">${activeSensScope === 'all' ? 'All JSE Notices' : 'My Portfolio Disclosures'}</span>
                 </button>
+                <button type="button" class="action-btn" id="btn-sens-sync-live" style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Pull latest live JSE SENS disclosures from Moneyweb &amp; Sharenet wires">
+                    <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Sync Live SENS
+                </button>
                 <button type="button" class="action-btn" id="btn-sens-goto-tracker" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Jump to Portfolio Tracker">
                     <i data-lucide="wallet" style="width: 12px; height: 12px;"></i> Portfolio Tracker
                 </button>
@@ -319,6 +361,31 @@ async function renderSensFeedPanel() {
             `;
             header.appendChild(sensActionBar);
             if (window.lucide) window.lucide.createIcons();
+
+            const syncLiveBtn = document.getElementById("btn-sens-sync-live");
+            if (syncLiveBtn) {
+                syncLiveBtn.addEventListener("click", async () => {
+                    syncLiveBtn.disabled = true;
+                    syncLiveBtn.style.opacity = "0.65";
+                    syncLiveBtn.innerHTML = `<i data-lucide="refresh-cw" class="loading-icon-pulse" style="width: 12px; height: 12px;"></i> Syncing Wires...`;
+                    if (window.lucide) window.lucide.createIcons();
+                    try {
+                        await fetch("/api/sens-refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pages: 3, enrich_summaries: 18 }) });
+                        // Also refresh SENS Knowledge Graph in background if running
+                        fetch("/api/sens/ingestion/run", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "X-Admin-Key": "jse_admin_secret_token_2026" },
+                            body: JSON.stringify({ admin_token: "jse_admin_secret_token_2026", force_refresh: false })
+                        }).catch(() => {});
+                        await renderSensFeedPanel(false);
+                    } finally {
+                        syncLiveBtn.disabled = false;
+                        syncLiveBtn.style.opacity = "1";
+                        syncLiveBtn.innerHTML = `<i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Sync Live SENS`;
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                });
+            }
 
             const scopeBtn = document.getElementById("btn-sens-scope-toggle");
             if (scopeBtn) {
@@ -371,8 +438,9 @@ async function renderSensFeedPanel() {
     `;
 
     try {
-        const response = await fetch("/api/sens-data");
-        if (!response.ok) throw new Error("Failed to load local SENS data feed.");
+        const feedUrl = forceRefresh ? "/api/sens-data?refresh=1" : "/api/sens-data";
+        const response = await fetch(feedUrl);
+        if (!response.ok) throw new Error("Failed to load live SENS data feed.");
         const stories = await response.json();
 
         // Filter stories matching portfolio tickers if any match
@@ -432,36 +500,42 @@ async function renderSensFeedPanel() {
                 const sentimentBg = story.sentiment === "Positive" ? "rgba(16, 185, 129, 0.12)" : (story.sentiment === "Negative" ? "rgba(239, 68, 68, 0.12)" : "rgba(148, 163, 184, 0.12)");
                 const sentimentBorder = story.sentiment === "Positive" ? "rgba(16, 185, 129, 0.25)" : (story.sentiment === "Negative" ? "rgba(239, 68, 68, 0.25)" : "rgba(148, 163, 184, 0.25)");
                 
-                const moneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${story.companyTicker}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
+                const rawMoneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${encodeURIComponent(story.companyTicker)}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
+                const moneywebUrl = safeHttpUrl(rawMoneywebUrl, 'https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/');
+                const sourceSiteLabel = moneywebUrl.includes('sharenet.co.za') ? 'Sharenet' : 'Moneyweb';
+                const catPillHtml = (story.pro30Category || story.category)
+                    ? `<span style="font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.28);">${escapeHtml(story.pro30Category || story.category)}</span>`
+                    : '';
 
                 const bodyContent = story.content || story.summary || "";
-                const formattedBody = bodyContent
+                const formattedBody = escapeHtml(bodyContent)
                     .replace(/\n\n/g, '<br><br>')
                     .replace(/\n/g, '<br>');
 
                 const divScheduleHtml = story.dividend ? `
                     <div style="margin-top: 10px; padding: 8px 12px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.22); border-radius: 6px; font-size: 11px; color: #60a5fa; display: flex; gap: 14px; flex-wrap: wrap; align-items: center;">
-                        <div><strong>Payout:</strong> R ${(parseFloat(story.dividend.amountCents)/100).toFixed(2)}</div>
-                        <div><strong>LDT:</strong> ${story.dividend.ldt}</div>
-                        <div><strong>Ex-Date:</strong> ${story.dividend.exDate}</div>
-                        <div><strong>Payment:</strong> ${story.dividend.paymentDate}</div>
+                        <div><strong>Payout:</strong> R ${((parseFloat(story.dividend.amountCents) || 0)/100).toFixed(2)}</div>
+                        <div><strong>LDT:</strong> ${escapeHtml(story.dividend.ldt)}</div>
+                        <div><strong>Ex-Date:</strong> ${escapeHtml(story.dividend.exDate)}</div>
+                        <div><strong>Payment:</strong> ${escapeHtml(story.dividend.paymentDate)}</div>
                     </div>
                 ` : '';
                 
-                const previewSnippet = story.summary || (bodyContent.length > 120 ? bodyContent.substring(0, 120) + "..." : bodyContent);
+                const previewSnippet = escapeHtml(story.summary || (bodyContent.length > 120 ? bodyContent.substring(0, 120) + "..." : bodyContent));
 
                 card.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px;">
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <span class="etf-ticker-cell" style="font-size: 10px; padding: 2px 8px;">${story.companyTicker}</span>
-                            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted);">${story.sourceName || "JSE SENS"}</span>
+                            <span class="etf-ticker-cell" style="font-size: 10px; padding: 2px 8px;">${escapeHtml(story.companyTicker)}</span>
+                            ${catPillHtml}
+                            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted);">${escapeHtml(story.sourceName || "JSE SENS")}</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <span class="risk-badge" style="background: ${sentimentBg}; color: ${sentimentColor}; border: 1px solid ${sentimentBorder}; font-size: 9px; padding: 2px 8px;">${story.sentiment || "Neutral"}</span>
-                            <span style="font-size: 10px; color: var(--text-muted); white-space: nowrap;">${story.date}</span>
+                            <span class="risk-badge" style="background: ${sentimentBg}; color: ${sentimentColor}; border: 1px solid ${sentimentBorder}; font-size: 9px; padding: 2px 8px;">${escapeHtml(story.sentiment || "Neutral")}</span>
+                            <span style="font-size: 10px; color: var(--text-muted); white-space: nowrap;">${escapeHtml(story.date)}</span>
                         </div>
                     </div>
-                    <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0; line-height: 1.4;">${story.title}</h4>
+                    <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0; line-height: 1.4;">${escapeHtml(story.title)}</h4>
                     
                     <div class="sens-card-preview" style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;">
                         ${previewSnippet}
@@ -474,7 +548,7 @@ async function renderSensFeedPanel() {
                         ${divScheduleHtml}
                         <div style="margin-top: 10px;">
                             <a href="${moneywebUrl}" target="_blank" rel="noopener noreferrer" class="moneyweb-link-btn" onclick="event.stopPropagation();">
-                                <span>Read Full Notice on Moneyweb</span>
+                                <span>Read Full Notice on ${sourceSiteLabel}</span>
                                 <i data-lucide="external-link" style="width: 12px; height: 12px;"></i>
                             </a>
                         </div>
@@ -514,7 +588,7 @@ async function renderSensFeedPanel() {
         listContainer.innerHTML = `
             <div style="text-align: center; color: var(--text-muted); padding: 30px;">
                 <i data-lucide="alert-triangle" style="width: 24px; height: 24px; color: #ef4444; margin-bottom: 8px;"></i>
-                <p style="font-size: 12px; margin: 0;">Error loading SENS feed: ${err.message}</p>
+                <p style="font-size: 12px; margin: 0;">Error loading SENS feed: ${escapeHtml(err.message)}</p>
             </div>
         `;
         if (window.lucide) lucide.createIcons();
@@ -531,71 +605,181 @@ async function renderSensFeedPanel() {
     }
 }
 
-let usdZarChartInstance = null;
-let currentMacroMode = "JSE40";
-let currentMacroTimeframe = "3Y";
+// Macro chart state variables hoisted near top of file to avoid TDZ when renderSensFeed() invokes renderUsdZar12mChart() early.
 
-export const MACRO_BENCHMARK_CONFIG = {
-    // ── The 10 Core Market Overview Benchmarks ────────────
-    "ALSI": { btnId: "btn-macro-alsi", name: "FTSE/JSE All Share (ALSI)", icon: "trending-up" },
-    "JSE40": { btnId: "btn-macro-top40", name: "FTSE/JSE Top 40", icon: "trending-up" },
-    "MIDCAP": { btnId: "btn-macro-midcap", name: "FTSE/JSE Mid Cap", icon: "bar-chart-2" },
-    "SMALLCAP": { btnId: "btn-macro-smallcap", name: "FTSE/JSE Small Cap", icon: "pie-chart" },
-    "PROPERTY": { btnId: "btn-macro-property", name: "SA Property Index (SAPY)", icon: "building-2" },
-    "GOLD": { btnId: "btn-macro-gold", name: "Gold Bullion (1oz ZAR / USD)", icon: "coins" },
-    "USDZAR": { btnId: "btn-macro-usdzar", name: "US Dollar / Rand", icon: "dollar-sign" },
-    "EURZAR": { btnId: "btn-macro-eurzar", name: "Euro / Rand", icon: "euro" },
-    "GLOBALEQ": { btnId: "btn-macro-global-eq", name: "Global Equity (MSCI:WLD)", icon: "globe" },
-    "GLOBALBOND": { btnId: "btn-macro-global-bond", name: "SA Sovereign Bonds (STXGVI)", icon: "shield" },
-    // ── Additional Global Macro Views ─────────────────────
-    "NASDAQ": { btnId: "btn-macro-nasdaq", name: "NASDAQ Composite", icon: "cpu" },
-    "DOW": { btnId: "btn-macro-dow", name: "Dow Jones Industrial", icon: "bar-chart-2" },
-    "EURUSD": { btnId: "btn-macro-eurusd", name: "EUR / USD Cross", icon: "circle-dollar-sign" },
-    "GBPZAR": { btnId: "btn-macro-gbpzar", name: "GBP / ZAR Cross", icon: "wallet" },
-    "SILVER": { btnId: "btn-macro-silver", name: "Silver Spot (XAG/USD)", icon: "gem" },
-    "SACPI": { btnId: "btn-macro-sacpi", name: "SA CPI Inflation Rate", icon: "percent" }
-};
+function isMacroUsdMode() {
+    const mode = (typeof state !== "undefined" && state.currencyMode)
+        ? state.currencyMode
+        : (typeof window !== "undefined" && window.state && window.state.currencyMode ? window.state.currencyMode : "ZAR");
+    return String(mode).trim().toUpperCase() === "USD";
+}
 
-export function switchMacroCurrency(curr) {
-    if (typeof state !== "undefined") state.currencyMode = curr;
-    if (window.state) window.state.currencyMode = curr;
-    
-    // Sync navbar buttons
+function syncMacroCurrencyButtonsUI() {
+    const isUsd = isMacroUsdMode();
+    const curr = isUsd ? "USD" : "ZAR";
+
     const navZarBtn = document.getElementById("btn-currency-zar");
     const navUsdBtn = document.getElementById("btn-currency-usd");
-    if (curr === "USD") {
-        navUsdBtn?.classList.add("active");
-        if (navUsdBtn) { navUsdBtn.style.background = "var(--accent)"; navUsdBtn.style.color = "#000"; }
-        navZarBtn?.classList.remove("active");
-        if (navZarBtn) { navZarBtn.style.background = "transparent"; navZarBtn.style.color = "var(--text-muted)"; }
-    } else {
-        navZarBtn?.classList.add("active");
-        if (navZarBtn) { navZarBtn.style.background = "var(--accent)"; navZarBtn.style.color = "#000"; }
-        navUsdBtn?.classList.remove("active");
-        if (navUsdBtn) { navUsdBtn.style.background = "transparent"; navUsdBtn.style.color = "var(--text-muted)"; }
+    if (navZarBtn && navUsdBtn) {
+        navUsdBtn.classList.toggle("active", isUsd);
+        navUsdBtn.style.background = isUsd ? "var(--accent)" : "transparent";
+        navUsdBtn.style.color = isUsd ? "#000" : "var(--text-muted)";
+        navZarBtn.classList.toggle("active", !isUsd);
+        navZarBtn.style.background = !isUsd ? "var(--accent)" : "transparent";
+        navZarBtn.style.color = !isUsd ? "#000" : "var(--text-muted)";
     }
     const headerCurrencyVal = document.getElementById("header-base-currency");
     if (headerCurrencyVal) headerCurrencyVal.textContent = curr === "USD" ? "USD ($)" : "ZAR (R)";
 
-    // Sync macro card currency buttons
     const mZar = document.getElementById("btn-macro-curr-zar");
     const mUsd = document.getElementById("btn-macro-curr-usd");
     if (mZar && mUsd) {
-        if (curr === "USD") {
-            mUsd.style.background = "var(--accent)";
-            mUsd.style.color = "#000";
-            mUsd.classList.add("active");
-            mZar.style.background = "transparent";
-            mZar.style.color = "var(--text-muted)";
-            mZar.classList.remove("active");
-        } else {
-            mZar.style.background = "var(--accent)";
-            mZar.style.color = "#000";
-            mZar.classList.add("active");
-            mUsd.style.background = "transparent";
-            mUsd.style.color = "var(--text-muted)";
-            mUsd.classList.remove("active");
+        mUsd.classList.toggle("active", isUsd);
+        mUsd.style.background = isUsd ? "var(--accent)" : "transparent";
+        mUsd.style.color = isUsd ? "#000" : "var(--text-muted)";
+        mZar.classList.toggle("active", !isUsd);
+        mZar.style.background = !isUsd ? "var(--accent)" : "transparent";
+        mZar.style.color = !isUsd ? "#000" : "var(--text-muted)";
+    }
+}
+
+async function getUsdZarFxBundle() {
+    const now = Date.now();
+    if (_cachedUsdZarBundle && (now - _cachedUsdZarBundleAt) < 15 * 60 * 1000) {
+        return _cachedUsdZarBundle;
+    }
+    const fallbackSpot = (typeof state !== "undefined" && state.usdZarRate && !isNaN(state.usdZarRate))
+        ? Number(state.usdZarRate)
+        : 17.50;
+    let fxData = null;
+    try {
+        const res = await fetch('/api/exchange-rate');
+        if (res.ok) fxData = await res.json();
+    } catch (e) {
+        console.warn("[macro-chart] Could not fetch USD/ZAR bundle for conversion:", e);
+    }
+    const spot = (fxData && fxData.rate && !isNaN(parseFloat(fxData.rate))) ? parseFloat(fxData.rate) : fallbackSpot;
+    if (typeof state !== "undefined") state.usdZarRate = spot;
+    if (typeof window !== "undefined" && window.state) window.state.usdZarRate = spot;
+
+    const byDate = new Map();
+    const series = Array.isArray(fxData?.history3y) && fxData.history3y.length > 0
+        ? fxData.history3y
+        : (Array.isArray(fxData?.history12m) ? fxData.history12m : []);
+    for (const pt of series) {
+        if (pt && pt.date && pt.rate > 0) byDate.set(pt.date, Number(pt.rate));
+    }
+    _cachedUsdZarBundle = { spot, byDate, raw: fxData };
+    _cachedUsdZarBundleAt = now;
+    return _cachedUsdZarBundle;
+}
+
+function lookupUsdZarOnDate(dateStr, byDate, fallbackSpot) {
+    if (!dateStr || !byDate || byDate.size === 0) return fallbackSpot;
+    if (byDate.has(dateStr)) return byDate.get(dateStr);
+    const d = new Date(`${dateStr}T12:00:00Z`);
+    if (isNaN(d.getTime())) return fallbackSpot;
+    for (let offset = 1; offset <= 7; offset++) {
+        d.setUTCDate(d.getUTCDate() - 1);
+        const key = d.toISOString().slice(0, 10);
+        if (byDate.has(key)) return byDate.get(key);
+    }
+    return fallbackSpot;
+}
+
+function syncMacroTimeframeButtonsUI() {
+    const btn1y = document.getElementById("btn-macro-1y");
+    const btn3y = document.getElementById("btn-macro-3y");
+    if (!btn1y || !btn3y) return;
+    const is3y = currentMacroTimeframe === "3Y";
+    btn3y.classList.toggle("active", is3y);
+    btn3y.style.background = is3y ? "var(--accent)" : "transparent";
+    btn3y.style.color = is3y ? "#000" : "var(--text-muted)";
+    btn1y.classList.toggle("active", !is3y);
+    btn1y.style.background = !is3y ? "var(--accent)" : "transparent";
+    btn1y.style.color = !is3y ? "#000" : "var(--text-muted)";
+}
+
+export function switchMacroTimeframe(tf) {
+    const cleanTf = String(tf || "3Y").trim().toUpperCase() === "1Y" ? "1Y" : "3Y";
+    currentMacroTimeframe = cleanTf;
+    if (typeof window !== "undefined") window.currentMacroTimeframe = cleanTf;
+    syncMacroTimeframeButtonsUI();
+    renderUsdZar12mChart();
+}
+if (typeof window !== "undefined") {
+    window.switchMacroTimeframe = switchMacroTimeframe;
+}
+
+function destroyActiveMacroChart(canvas) {
+    if (usdZarChartInstance) {
+        try { usdZarChartInstance.destroy(); } catch (_) {}
+        usdZarChartInstance = null;
+    }
+    if (typeof Chart !== "undefined" && typeof Chart.getChart === "function" && canvas) {
+        const existing = Chart.getChart(canvas);
+        if (existing) {
+            try { existing.destroy(); } catch (_) {}
         }
+    }
+}
+
+function pickTimeframeHistory(payload, is3y, fallback3y = []) {
+    const h3 = Array.isArray(payload?.history3y) && payload.history3y.length > 0 ? payload.history3y : null;
+    const h5 = Array.isArray(payload?.history5y) && payload.history5y.length > 0 ? payload.history5y : null;
+    const h1 = Array.isArray(payload?.history12m) && payload.history12m.length > 0 ? payload.history12m : null;
+
+    if (is3y) {
+        if (h3) return h3;
+        if (h5) return h5.slice(-750);
+        if (h1) return h1;
+        return fallback3y;
+    }
+
+    // Strict 1Y window: prefer history12m, or slice trailing 250 trading days (~1Y) from history3y/5y
+    if (h1 && h1.length <= 300) return h1;
+    const base = h1 || h3 || h5;
+    if (base && base.length > 0) {
+        const lastDateStr = base[base.length - 1]?.date;
+        if (lastDateStr) {
+            const cutoff = new Date(`${lastDateStr}T12:00:00Z`);
+            if (!isNaN(cutoff.getTime())) {
+                cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+                const cutoffIso = cutoff.toISOString().slice(0, 10);
+                const sliced = base.filter(pt => pt && pt.date >= cutoffIso);
+                if (sliced.length >= 2) return sliced;
+            }
+        }
+        return base.slice(-250);
+    }
+    return fallback3y.slice(-3);
+}
+
+export const MACRO_BENCHMARK_CONFIG = {
+    // ── Currencies (FX Pairs) ─────────────────────────────
+    "USDZAR": { btnId: "btn-macro-usdzar", name: "US Dollar / Rand", icon: "dollar-sign" },
+    "EURZAR": { btnId: "btn-macro-eurzar", name: "Euro / Rand", icon: "euro" },
+    "GBPZAR": { btnId: "btn-macro-gbpzar", name: "GBP / ZAR Cross", icon: "wallet" },
+    "EURUSD": { btnId: "btn-macro-eurusd", name: "EUR / USD Cross", icon: "circle-dollar-sign" },
+    // ── Commodities (Precious Metals & Energy) ────────────
+    "GOLD": { btnId: "btn-macro-gold", name: "Gold Bullion (1oz ZAR / USD)", icon: "coins" },
+    "SILVER": { btnId: "btn-macro-silver", name: "Silver Spot (XAG/USD)", icon: "gem" },
+    "PLATINUM": { btnId: "btn-macro-platinum", name: "Platinum Futures (XPT / PL=F)", icon: "sparkles" },
+    "BRENT": { btnId: "btn-macro-brent", name: "Brent Crude Oil (ICE / BZ=F)", icon: "flame" }
+};
+
+export function switchMacroCurrency(curr) {
+    const cleanCurr = String(curr || "ZAR").trim().toUpperCase() === "USD" ? "USD" : "ZAR";
+    if (typeof state !== "undefined") state.currencyMode = cleanCurr;
+    if (typeof window !== "undefined" && window.state) window.state.currencyMode = cleanCurr;
+    if (typeof window !== "undefined") window.currentMacroMode = currentMacroMode;
+
+    syncMacroCurrencyButtonsUI();
+
+    const toggleBar = document.getElementById("macro-benchmark-toggle-bar");
+    if (toggleBar && typeof window.renderCurrenciesAndCommoditiesBarHtml === "function") {
+        toggleBar.innerHTML = window.renderCurrenciesAndCommoditiesBarHtml();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
 
     renderUsdZar12mChart();
@@ -608,139 +792,35 @@ if (typeof window !== "undefined") {
 }
 
 function initMacroCardToggle() {
-    const allBtns = Array.from(document.querySelectorAll(".macro-toggle-btn"));
-    if (allBtns.length === 0) return;
-
-    const btn1y = document.getElementById("btn-macro-1y");
-    const btn3y = document.getElementById("btn-macro-3y");
-    const mZar = document.getElementById("btn-macro-curr-zar");
-    const mUsd = document.getElementById("btn-macro-curr-usd");
-
-    if (mZar && mUsd && !mZar.dataset.listenerAttached) {
-        mZar.dataset.listenerAttached = "true";
-        mUsd.dataset.listenerAttached = "true";
-        mZar.addEventListener("click", () => switchMacroCurrency("ZAR"));
-        mUsd.addEventListener("click", () => switchMacroCurrency("USD"));
+    if (typeof window !== "undefined") window.currentMacroMode = currentMacroMode;
+    const toggleBar = document.getElementById("macro-benchmark-toggle-bar");
+    if (toggleBar && !toggleBar.querySelector(".macro-toggle-btn") && typeof window.renderCurrenciesAndCommoditiesBarHtml === "function") {
+        toggleBar.innerHTML = window.renderCurrenciesAndCommoditiesBarHtml();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
 
-    const isCurrentUsd = (typeof state !== "undefined" && state.currencyMode === "USD");
-    if (mZar && mUsd) {
-        if (isCurrentUsd) {
-            mUsd.style.background = "var(--accent)";
-            mUsd.style.color = "#000";
-            mUsd.classList.add("active");
-            mZar.style.background = "transparent";
-            mZar.style.color = "var(--text-muted)";
-            mZar.classList.remove("active");
-        } else {
-            mZar.style.background = "var(--accent)";
-            mZar.style.color = "#000";
-            mZar.classList.add("active");
-            mUsd.style.background = "transparent";
-            mUsd.style.color = "var(--text-muted)";
-            mUsd.classList.remove("active");
-        }
-    }
-
-    allBtns.forEach(btn => {
-        if (!btn.dataset.listenerAttached) {
-            btn.dataset.listenerAttached = "true";
-            btn.addEventListener("click", () => {
-                let mode = btn.dataset.macroMode;
-                if (!mode) {
-                    for (const [m, cfg] of Object.entries(MACRO_BENCHMARK_CONFIG)) {
-                        if (cfg.btnId === btn.id) {
-                            mode = m;
-                            break;
-                        }
-                    }
-                }
-                if (mode) {
-                    switchMacroBenchmarkMode(mode);
-                }
-            });
-        }
-    });
-
-    if (btn1y && btn3y && !btn1y.dataset.listenerAttached) {
-        btn1y.dataset.listenerAttached = "true";
-        btn3y.dataset.listenerAttached = "true";
-
-        btn1y.addEventListener("click", () => {
-            currentMacroTimeframe = "1Y";
-            btn1y.style.background = "var(--accent)";
-            btn1y.style.color = "#000";
-            btn1y.classList.add("active");
-            btn3y.style.background = "transparent";
-            btn3y.style.color = "var(--text-muted)";
-            btn3y.classList.remove("active");
-            renderUsdZar12mChart();
-        });
-
-        btn3y.addEventListener("click", () => {
-            currentMacroTimeframe = "3Y";
-            btn3y.style.background = "var(--accent)";
-            btn3y.style.color = "#000";
-            btn3y.classList.add("active");
-            btn1y.style.background = "transparent";
-            btn1y.style.color = "var(--text-muted)";
-            btn1y.classList.remove("active");
-            renderUsdZar12mChart();
-        });
-    }
+    // Keep ZAR/USD and 1Y/3Y active button styles strictly synchronized with state
+    syncMacroCurrencyButtonsUI();
+    syncMacroTimeframeButtonsUI();
 }
 
 function switchMacroBenchmarkMode(mode) {
     if (!mode) return;
-    const cleanMode = String(mode).trim().toUpperCase();
+    const allowedModes = new Set(["USDZAR", "EURZAR", "GBPZAR", "EURUSD", "GOLD", "SILVER", "PLATINUM", "BRENT"]);
+    const cleanMode = allowedModes.has(String(mode).trim().toUpperCase())
+        ? String(mode).trim().toUpperCase()
+        : "USDZAR";
     currentMacroMode = cleanMode;
     window.currentMacroMode = cleanMode;
 
-    const reverseMap = {
-        "JSE40": "top40",
-        "ALSI": "alsi",
-        "MIDCAP": "midcap",
-        "SMALLCAP": "smallcap",
-        "PROPERTY": "property",
-        "GOLD": "gold",
-        "USDZAR": "usdzar",
-        "EURZAR": "eurzar",
-        "GLOBALEQ": "global-eq",
-        "GLOBALBOND": "global-bond",
-        "NASDAQ": "nasdaq",
-        "DOW": "dow",
-        "EURUSD": "eurusd",
-        "GBPZAR": "gbpzar",
-        "SILVER": "silver",
-        "SACPI": "sacpi"
-    };
-    const activeIndexId = reverseMap[cleanMode] || cleanMode.toLowerCase();
-    window.activeCommandIndexId = activeIndexId;
-    if (typeof state !== "undefined" && state) {
-        state.activeCommandIndexId = activeIndexId;
+    const toggleBar = document.getElementById("macro-benchmark-toggle-bar");
+    if (toggleBar && typeof window.renderCurrenciesAndCommoditiesBarHtml === "function") {
+        toggleBar.innerHTML = window.renderCurrenciesAndCommoditiesBarHtml();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
 
-    const cfg = MACRO_BENCHMARK_CONFIG[cleanMode];
-    const targetId = cfg ? cfg.btnId : null;
-
-    const allBtns = Array.from(document.querySelectorAll(".macro-toggle-btn"));
-    allBtns.forEach(btn => {
-        const matches = (targetId && btn.id === targetId) || (btn.dataset.macroMode === cleanMode);
-        if (matches) {
-            btn.style.background = "rgba(0, 242, 254, 0.12)";
-            btn.style.color = "var(--accent)";
-            btn.style.borderColor = "rgba(0, 242, 254, 0.3)";
-            btn.classList.add("active");
-        } else {
-            btn.style.background = "rgba(255, 255, 255, 0.02)";
-            btn.style.color = "var(--text-muted)";
-            btn.style.borderColor = "rgba(255, 255, 255, 0.08)";
-            btn.classList.remove("active");
-        }
-    });
-
-    // Synchronize top Market Overview cards active border/pill
-    const overviewGrid = document.getElementById("currencies-market-overview-container") || document.getElementById("cmd-market-overview-container");
+    // Synchronize top Market Overview cards if legacy Command Centre strip is present
+    const overviewGrid = document.getElementById("cmd-market-overview-container");
     if (overviewGrid && typeof window.renderMarketOverviewGridHtml === "function") {
         overviewGrid.innerHTML = window.renderMarketOverviewGridHtml();
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -762,6 +842,7 @@ if (typeof window !== "undefined") {
 async function renderUsdZar12mChart() {
     const canvas = document.getElementById("usdzar-12m-chart");
     if (!canvas) return;
+    const myRenderSeq = ++macroChartRenderSeq;
 
     initMacroCardToggle();
 
@@ -837,10 +918,14 @@ async function renderUsdZar12mChart() {
                 macroIcon.setAttribute("data-lucide", "gem");
                 macroIcon.setAttribute("class", "lucide lucide-gem");
                 macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-gem"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M11 3 8 9l3 12 3-12-3-6z"/><path d="M2 9h20"/></svg>`;
-            } else if (currentMacroMode === "SACPI") {
-                macroIcon.setAttribute("data-lucide", "percent");
-                macroIcon.setAttribute("class", "lucide lucide-percent");
-                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-percent"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>`;
+            } else if (currentMacroMode === "PLATINUM") {
+                macroIcon.setAttribute("data-lucide", "sparkles");
+                macroIcon.setAttribute("class", "lucide lucide-sparkles");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`;
+            } else if (currentMacroMode === "BRENT") {
+                macroIcon.setAttribute("data-lucide", "flame");
+                macroIcon.setAttribute("class", "lucide lucide-flame");
+                macroIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
             }
             if (window.lucide && typeof window.lucide.createIcons === "function") {
                 window.lucide.createIcons();
@@ -963,7 +1048,7 @@ async function renderUsdZar12mChart() {
         const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
         const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
 
-        const diffSign = diffVal >= 0 ? "+" : "";
+        const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
         const isOffshore = ["NASDAQ", "DOW"].includes(currentMacroMode);
         const currTag = isOffshore ? " (USD)" : " (ZAR)";
@@ -997,7 +1082,7 @@ async function renderUsdZar12mChart() {
         }
 
         if (typeof Chart === "undefined") return;
-        if (usdZarChartInstance) usdZarChartInstance.destroy();
+        destroyActiveMacroChart(canvas);
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 220);
@@ -1077,34 +1162,48 @@ async function renderUsdZar12mChart() {
         return;
     }
 
-    if (currentMacroMode === "EURUSD") {
+    if (currentMacroMode === "EURUSD" || currentMacroMode === "EURZAR") {
         const is3y = (currentMacroTimeframe === "3Y");
+        const isUsd = isMacroUsdMode();
         const tfLabel = is3y ? "3-YEAR DAILY" : "12-MONTH DAILY";
-        if (titleEl) titleEl.textContent = `EUR/USD ${tfLabel} EXCHANGE RATE PERFORMANCE`;
-        if (subtitleEl) subtitleEl.textContent = "Euro per US Dollar (EUR/USD) — Global FX Benchmark / ECB Reference Fix";
+        const pairCode = isUsd ? "EUR/USD" : "EUR/ZAR";
+        const currSym = isUsd ? "$" : "R";
+        const currCode = isUsd ? "USD" : "ZAR";
+        const decAxis = isUsd ? 3 : 2;
+        const decSpot = isUsd ? 4 : 2;
 
-        if (labelSpot) labelSpot.textContent = "Current Spot Rate ($)";
-        if (labelDiff) labelDiff.textContent = is3y ? "3-Year Daily Change ($)" : "12-Month Daily Change ($)";
+        if (titleEl) titleEl.textContent = `${pairCode} (${currCode} QUOTE) ${tfLabel} PERFORMANCE`;
+        if (subtitleEl) subtitleEl.textContent = isUsd
+            ? "US Dollars per Euro (EUR/USD) — Global FX Benchmark / ECB Reference Fix"
+            : "South African Rand per Euro (EUR/ZAR) — ECB Frankfurt Daily Reference Fix (EXR/D.ZAR.EUR.SP00.A)";
+
+        if (labelSpot) labelSpot.textContent = `Current Spot Rate (${currCode})`;
+        if (labelDiff) labelDiff.textContent = is3y ? `3-Year Daily Change (${currSym})` : `12-Month Daily Change (${currSym})`;
         if (labelPct) labelPct.textContent = is3y ? "3-Year Daily Change (%)" : "12-Month Daily Change (%)";
-        if (labelDirection) labelDirection.textContent = is3y ? "3Y Euro Movement" : "12M Euro Movement";
+        if (labelDirection) labelDirection.textContent = isUsd
+            ? (is3y ? "3Y Euro Movement" : "12M Euro Movement")
+            : (is3y ? "3Y Rand Movement" : "12M Rand Movement");
 
         let fxData = null;
         try {
-            const res = await fetch('/api/exchange-rate?currency=EURUSD');
+            const url = isUsd ? '/api/exchange-rate?currency=EURUSD' : '/api/exchange-rate?currency=EUR';
+            const res = await fetch(url);
             if (res.ok) fxData = await res.json();
         } catch (e) {
-            console.warn("[macro-chart] Could not fetch /api/exchange-rate?currency=EURUSD:", e);
+            console.warn(`[macro-chart] Could not fetch ${pairCode}:`, e);
         }
+        if (myRenderSeq !== macroChartRenderSeq) return;
 
-        const history = (fxData && is3y && fxData.history3y && fxData.history3y.length > 0)
-            ? fxData.history3y
-            : ((fxData && fxData.history12m && fxData.history12m.length > 0)
-                ? fxData.history12m
-                : [
+        const history = pickTimeframeHistory(fxData, is3y, isUsd
+            ? [
                 { date: "2025-10-02", rate: 1.0860 },
                 { date: "2026-01-15", rate: 1.1020 },
                 { date: "2026-05-15", rate: 1.1150 },
                 { date: "2026-10-02", rate: 1.1280 }
+            ]
+            : [
+                { date: "2025-08-07", rate: 19.5000 },
+                { date: "2026-10-02", rate: 18.7377 }
             ]);
 
         const labels = history.map(item => {
@@ -1115,32 +1214,39 @@ async function renderUsdZar12mChart() {
             const day = parseInt(parts[2], 10);
             const monthIdx = parseInt(parts[1], 10) - 1;
             const yr = parts[0].slice(2);
-            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+            return is3y ? `${monthNames[monthIdx] || parts[1]} '${yr}` : `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
         });
 
-        const dataPoints = history.map(item => item.rate);
-        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 1.1280);
+        const dataPoints = history.map(item => Number(item.rate));
+        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : (isUsd ? 1.1280 : 18.7377));
         if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
 
-        if (typeof state !== "undefined") state.eurUsdRate = latestRate;
-        if (window.state) window.state.eurUsdRate = latestRate;
+        if (isUsd) {
+            if (typeof state !== "undefined") state.eurUsdRate = latestRate;
+            if (window.state) window.state.eurUsdRate = latestRate;
+        } else {
+            if (typeof state !== "undefined") state.eurZarRate = latestRate;
+            if (window.state) window.state.eurZarRate = latestRate;
+        }
 
         const startRate = dataPoints[0];
         const diffVal = latestRate - startRate;
-        const pctChange = ((latestRate - startRate) / startRate) * 100;
+        const pctChange = startRate !== 0 ? ((latestRate - startRate) / startRate) * 100 : 0;
 
-        const isGain = diffVal >= 0;
-        const trendText = isGain ? "Euro Strengthening ▲" : "Euro Weakening ▼";
-        const trendColor = isGain ? "#34d399" : "#f87171";
-        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const isPositive = isUsd ? (diffVal >= 0) : (diffVal <= 0);
+        const trendText = isUsd
+            ? (isPositive ? "Euro Strengthening ▲" : "Euro Weakening ▼")
+            : (isPositive ? "Rand Appreciation ▲" : "Rand Depreciation ▼");
+        const trendColor = isPositive ? "#34d399" : "#f87171";
+        const trendBg = isPositive ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isPositive ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
 
-        const diffSign = diffVal >= 0 ? "+" : "";
+        const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
 
-        if (spotBadge) spotBadge.textContent = `Spot: $${latestRate.toFixed(4)} / EUR`;
+        if (spotBadge) spotBadge.textContent = `Spot: ${currSym}${latestRate.toFixed(decSpot)} / EUR`;
         if (changeBadge) {
-            changeBadge.textContent = `${diffSign}$${diffVal.toFixed(4)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.textContent = `${diffSign}${currSym}${Math.abs(diffVal).toFixed(decSpot)} (${pctSign}${pctChange.toFixed(2)}%)`;
             changeBadge.style.color = trendColor;
             changeBadge.style.background = trendBg;
             changeBadge.style.border = `1px solid ${trendBorder}`;
@@ -1152,9 +1258,9 @@ async function renderUsdZar12mChart() {
             trendBadge.style.border = `1px solid ${trendBorder}`;
         }
 
-        if (statSpot) statSpot.textContent = `$${latestRate.toFixed(4)}`;
+        if (statSpot) statSpot.textContent = `${currSym}${latestRate.toFixed(decSpot)} / EUR`;
         if (statDiff) {
-            statDiff.textContent = `${diffSign}$${diffVal.toFixed(4)}`;
+            statDiff.textContent = `${diffSign}${currSym}${Math.abs(diffVal).toFixed(decSpot)} / EUR`;
             statDiff.style.color = trendColor;
         }
         if (statPct) {
@@ -1167,28 +1273,28 @@ async function renderUsdZar12mChart() {
         }
 
         if (typeof Chart === "undefined") return;
-        if (usdZarChartInstance) usdZarChartInstance.destroy();
+        destroyActiveMacroChart(canvas);
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 200);
-        gradient.addColorStop(0, isGain ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(0, isPositive ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const pointRadius = history.length > 100 ? 1.5 : 2.5;
         const minRate = Math.min(...dataPoints);
         const maxRate = Math.max(...dataPoints);
-        const padding = (maxRate - minRate) * 0.12 || 0.01;
-        const yMin = parseFloat((minRate - padding).toFixed(3));
-        const yMax = parseFloat((maxRate + padding).toFixed(3));
+        const padding = (maxRate - minRate) * 0.12 || (isUsd ? 0.01 : 0.4);
+        const yMin = isUsd ? parseFloat((minRate - padding).toFixed(3)) : Math.floor((minRate - padding) * 10) / 10;
+        const yMax = isUsd ? parseFloat((maxRate + padding).toFixed(3)) : Math.ceil((maxRate + padding) * 10) / 10;
 
         usdZarChartInstance = new Chart(ctx, {
             type: "line",
             data: {
                 labels: labels,
                 datasets: [{
-                    label: "EUR/USD Daily Spot Rate",
+                    label: `${pairCode} Daily Spot Rate`,
                     data: dataPoints,
-                    borderColor: isGain ? "#34d399" : "#f87171",
+                    borderColor: isPositive ? "#34d399" : "#f87171",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -1197,7 +1303,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: pointRadius,
                     pointHoverRadius: 6,
                     pointHitRadius: 8,
-                    pointBackgroundColor: isGain ? "#34d399" : "#f87171",
+                    pointBackgroundColor: isPositive ? "#34d399" : "#f87171",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -1214,9 +1320,10 @@ async function renderUsdZar12mChart() {
                             label: function(context) {
                                 const val = context.parsed.y;
                                 const diffFromStart = val - startRate;
-                                const pctFromStart = ((val - startRate) / startRate) * 100;
-                                const sign = diffFromStart >= 0 ? "+" : "";
-                                return ` EUR/USD: $${val.toFixed(4)} (${sign}$${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                                const pctFromStart = startRate !== 0 ? ((val - startRate) / startRate) * 100 : 0;
+                                const s = diffFromStart >= 0 ? "+" : "-";
+                                const ps = pctFromStart >= 0 ? "+" : "";
+                                return ` ${pairCode}: ${currSym}${val.toFixed(4)} (${s}${currSym}${Math.abs(diffFromStart).toFixed(4)} | ${ps}${pctFromStart.toFixed(2)}%)`;
                             }
                         }
                     }
@@ -1233,7 +1340,7 @@ async function renderUsdZar12mChart() {
                         ticks: {
                             color: "#94a3b8",
                             font: { size: 10 },
-                            callback: function(value) { return "$" + value.toFixed(3); }
+                            callback: function(value) { return currSym + value.toFixed(decAxis); }
                         }
                     }
                 }
@@ -1242,36 +1349,57 @@ async function renderUsdZar12mChart() {
         return;
     }
 
-    if (currentMacroMode === "EURZAR") {
+    if (currentMacroMode === "PLATINUM" || currentMacroMode === "BRENT") {
+        const isPlat = currentMacroMode === "PLATINUM";
         const is3y = (currentMacroTimeframe === "3Y");
-        const tfLabel = is3y ? "3-Year Daily" : "12-Month Daily";
-        if (titleEl) titleEl.textContent = `EUR/ZAR ${tfLabel} Exchange Rate Performance`;
-        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per Euro (EUR) — ECB Frankfurt Daily Reference Fix (EXR/D.ZAR.EUR.SP00.A)";
+        const tfLabel = is3y ? "3-YEAR DAILY" : "12-MONTH DAILY";
+        const isUsd = isMacroUsdMode();
+        const currSym = isUsd ? "$" : "R";
+        const currCode = isUsd ? "USD" : "ZAR";
+        const unitLabel = isPlat ? "oz" : "bbl";
+        const accentHex = isPlat ? "#a78bfa" : "#fb923c";
+        const accentRgba = isPlat ? "rgba(167, 139, 250, 0.30)" : "rgba(251, 146, 60, 0.30)";
 
-        if (labelSpot) labelSpot.textContent = "Current Spot Rate (ZAR)";
-        if (labelDiff) labelDiff.textContent = is3y ? "3-Year Daily Change (ZAR)" : "12-Month Daily Change (ZAR)";
-        if (labelPct) labelPct.textContent = is3y ? "3-Year Daily Change (%)" : "12-Month Daily Change (%)";
-        if (labelDirection) labelDirection.textContent = is3y ? "3Y Rand Movement" : "12M Rand Movement";
-
-        let fxData = null;
+        let commData = null;
+        let fxBundle = null;
         try {
-            const res = await fetch('/api/exchange-rate?currency=EUR');
-            if (res.ok) fxData = await res.json();
+            const [commRes, bundle] = await Promise.all([
+                fetch(`/api/commodity-price?symbol=${currentMacroMode}`),
+                isUsd ? Promise.resolve(null) : getUsdZarFxBundle()
+            ]);
+            if (commRes && commRes.ok) commData = await commRes.json();
+            fxBundle = bundle;
         } catch (e) {
-            console.warn("[macro-chart] Could not fetch /api/exchange-rate?currency=EUR:", e);
+            console.warn(`[macro-chart] Could not fetch /api/commodity-price?symbol=${currentMacroMode}:`, e);
         }
+        if (myRenderSeq !== macroChartRenderSeq) return;
 
-        const history = (fxData && is3y && fxData.history3y && fxData.history3y.length > 0)
-            ? fxData.history3y
-            : ((fxData && fxData.history12m && fxData.history12m.length > 0)
-                ? fxData.history12m
-                : ((fxData && fxData.history5y && fxData.history5y.length > 0)
-                    ? fxData.history5y.slice(-250)
-                    : [
-                        { date: "2025-08-07", rate: 19.5000 },
-                        { date: "2026-10-02", rate: 18.7377 }
-                    ]));
+        const usdZar = (fxBundle && fxBundle.spot) ? fxBundle.spot : ((typeof state !== "undefined" && state.usdZarRate) ? Number(state.usdZarRate) : 17.50);
 
+        if (titleEl) titleEl.textContent = isPlat
+            ? `PLATINUM (XPT/${currCode}) ${tfLabel} PERFORMANCE`
+            : `BRENT CRUDE OIL (${currCode}/BBL) ${tfLabel} PERFORMANCE`;
+        if (subtitleEl) subtitleEl.textContent = isPlat
+            ? (isUsd ? "Platinum Futures in US Dollars per Troy Ounce (PL=F) — SA PGM Benchmark" : `Platinum Futures in South African Rand per Troy Ounce (PL=F · FX Spot R${usdZar.toFixed(2)})`)
+            : (isUsd ? "ICE Brent Crude Oil Futures in US Dollars per Barrel (BZ=F) — Global Energy Benchmark" : `ICE Brent Crude Oil in South African Rand per Barrel (BZ=F · FX Spot R${usdZar.toFixed(2)})`);
+
+        if (labelSpot) labelSpot.textContent = `Current Spot Price (${currCode}/${unitLabel})`;
+        if (labelDiff) labelDiff.textContent = is3y ? `3-Year Daily Change (${currSym})` : `12-Month Daily Change (${currSym})`;
+        if (labelPct) labelPct.textContent = is3y ? "3-Year Daily Return (%)" : "12-Month Daily Return (%)";
+        if (labelDirection) labelDirection.textContent = is3y ? `3Y ${isPlat ? "Platinum" : "Brent"} Trend` : `12M ${isPlat ? "Platinum" : "Brent"} Trend`;
+
+        const rawHistory = pickTimeframeHistory(commData, is3y, [
+            { date: "2025-11-03", rate: isPlat ? 965 : 72.8 },
+            { date: "2026-11-03", rate: isPlat ? 985 : 74.5 }
+        ]);
+
+        const history = rawHistory.map(item => {
+            const fxRate = isUsd ? 1 : lookupUsdZarOnDate(item.date, fxBundle?.byDate, usdZar);
+            return {
+                date: item.date,
+                rate: isUsd ? Number(item.rate) : parseFloat((Number(item.rate) * fxRate).toFixed(2))
+            };
+        });
         const labels = history.map(item => {
             if (!item.date) return "";
             const parts = item.date.split("-");
@@ -1282,27 +1410,26 @@ async function renderUsdZar12mChart() {
             const yr = parts[0].slice(2);
             return is3y ? `${monthNames[monthIdx] || parts[1]} '${yr}` : `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
         });
-
         const dataPoints = history.map(item => item.rate);
-        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 18.7377);
+        const rawLatestUsd = (commData && commData.rate) ? parseFloat(commData.rate) : (isPlat ? 985 : 74.5);
+        const latestRate = isUsd ? rawLatestUsd : parseFloat((rawLatestUsd * usdZar).toFixed(2));
         if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
 
-        const startRate = dataPoints[0];
-        const diffZar = latestRate - startRate;
-        const pctChange = ((latestRate - startRate) / startRate) * 100;
-
-        const isAppreciation = diffZar <= 0;
-        const trendText = isAppreciation ? "Rand Appreciation ▲" : "Rand Depreciation ▼";
-        const trendColor = isAppreciation ? "#34d399" : "#f87171";
-        const trendBg = isAppreciation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isAppreciation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
-
-        const diffSign = diffZar >= 0 ? "+" : "";
+        const startRate = dataPoints[0] || latestRate;
+        const diffVal = latestRate - startRate;
+        const pctChange = startRate !== 0 ? ((latestRate - startRate) / startRate) * 100 : 0;
+        const isGain = diffVal >= 0;
+        const trendText = isGain ? `${isPlat ? "Platinum" : "Brent"} Rally ▲` : `${isPlat ? "Platinum" : "Brent"} Pullback ▼`;
+        const trendColor = isGain ? "#34d399" : "#f87171";
+        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
+        const fmtPrice = (v) => `${currSym} ${v.toLocaleString(undefined, { minimumFractionDigits: isUsd && !isPlat ? 2 : 0, maximumFractionDigits: isUsd ? 2 : 0 })}`;
 
-        if (spotBadge) spotBadge.textContent = `Spot: R${latestRate.toFixed(2)} / EUR`;
+        if (spotBadge) spotBadge.textContent = `Spot: ${fmtPrice(latestRate)} / ${unitLabel}`;
         if (changeBadge) {
-            changeBadge.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.textContent = `${diffSign}${fmtPrice(Math.abs(diffVal))} (${pctSign}${pctChange.toFixed(2)}%)`;
             changeBadge.style.color = trendColor;
             changeBadge.style.background = trendBg;
             changeBadge.style.border = `1px solid ${trendBorder}`;
@@ -1313,57 +1440,38 @@ async function renderUsdZar12mChart() {
             trendBadge.style.background = trendBg;
             trendBadge.style.border = `1px solid ${trendBorder}`;
         }
-
-        if (statSpot) statSpot.textContent = `R${latestRate.toFixed(2)} / EUR`;
-        if (statDiff) {
-            statDiff.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} / EUR`;
-            statDiff.style.color = trendColor;
-        }
-        if (statPct) {
-            statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`;
-            statPct.style.color = trendColor;
-        }
-        if (statDirection) {
-            statDirection.textContent = trendText;
-            statDirection.style.color = trendColor;
-        }
+        if (statSpot) statSpot.textContent = `${fmtPrice(latestRate)} / ${unitLabel}`;
+        if (statDiff) { statDiff.textContent = `${diffSign}${fmtPrice(Math.abs(diffVal))} / ${unitLabel}`; statDiff.style.color = trendColor; }
+        if (statPct) { statPct.textContent = `${pctSign}${pctChange.toFixed(2)}%`; statPct.style.color = trendColor; }
+        if (statDirection) { statDirection.textContent = trendText; statDirection.style.color = trendColor; }
 
         if (typeof Chart === "undefined") return;
-
-        if (usdZarChartInstance) {
-            usdZarChartInstance.destroy();
-        }
-
+        destroyActiveMacroChart(canvas);
         const ctx = canvas.getContext("2d");
-        const gradient = ctx.createLinearGradient(0, 0, 0, 200);
-        gradient.addColorStop(0, isAppreciation ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+        gradient.addColorStop(0, isGain ? accentRgba : "rgba(248, 113, 113, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
-
-        const pointRadius = history.length > 100 ? 1.5 : 2.5;
-
         const minRate = Math.min(...dataPoints);
         const maxRate = Math.max(...dataPoints);
-        const padding = (maxRate - minRate) * 0.12 || 0.4;
-        const yMin = Math.floor((minRate - padding) * 10) / 10;
-        const yMax = Math.ceil((maxRate + padding) * 10) / 10;
+        const padding = (maxRate - minRate) * 0.10 || (isUsd ? 5 : 80);
 
         usdZarChartInstance = new Chart(ctx, {
             type: "line",
             data: {
-                labels: labels,
+                labels,
                 datasets: [{
-                    label: "EUR/ZAR 12-Month Daily Cross Rate",
+                    label: `${isPlat ? "Platinum (XPT" : "Brent Crude ("}/${currCode})`,
                     data: dataPoints,
-                    borderColor: isAppreciation ? "#34d399" : "#f87171",
+                    borderColor: isGain ? accentHex : "#f87171",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
-                    tension: 0.08,
+                    tension: 0.1,
                     spanGaps: true,
-                    pointRadius: pointRadius,
-                    pointHoverRadius: 6,
-                    pointHitRadius: 8,
-                    pointBackgroundColor: isAppreciation ? "#34d399" : "#f87171",
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    pointHitRadius: 10,
+                    pointBackgroundColor: isGain ? accentHex : "#f87171",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -1376,37 +1484,24 @@ async function renderUsdZar12mChart() {
                     tooltip: {
                         mode: "index",
                         intersect: false,
+                        backgroundColor: "rgba(15, 23, 42, 0.92)",
+                        titleColor: "#94a3b8",
+                        bodyColor: accentHex,
+                        borderColor: `${accentHex}55`,
+                        borderWidth: 1,
+                        padding: 10,
                         callbacks: {
-                            label: function(context) {
+                            label: (context) => {
                                 const val = context.parsed.y;
-                                const diffFromStart = val - startRate;
-                                const pctFromStart = ((val - startRate) / startRate) * 100;
-                                const sign = diffFromStart >= 0 ? "+" : "";
-                                return ` EUR/ZAR: R${val.toFixed(4)} (${sign}R${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                                const pChg = startRate ? ((val - startRate) / startRate) * 100 : 0;
+                                return ` ${isPlat ? "Platinum" : "Brent"}: ${fmtPrice(val)}/${unitLabel} (${pChg >= 0 ? "+" : ""}${pChg.toFixed(2)}%)`;
                             }
                         }
                     }
                 },
                 scales: {
-                    x: {
-                        grid: { color: "rgba(255, 255, 255, 0.04)" },
-                        ticks: {
-                            color: "#94a3b8",
-                            font: { size: 10 },
-                            autoSkip: true,
-                            maxTicksLimit: 14
-                        }
-                    },
-                    y: {
-                        min: yMin,
-                        max: yMax,
-                        grid: { color: "rgba(255, 255, 255, 0.06)" },
-                        ticks: {
-                            color: "#94a3b8",
-                            font: { size: 10 },
-                            callback: function(value) { return "R" + value.toFixed(2); }
-                        }
-                    }
+                    x: { grid: { color: "rgba(255, 255, 255, 0.04)" }, ticks: { color: "#94a3b8", font: { size: 10 }, autoSkip: true, maxTicksLimit: 12 } },
+                    y: { min: Math.max(0, minRate - padding), max: maxRate + padding, grid: { color: "rgba(255, 255, 255, 0.06)" }, ticks: { color: "#94a3b8", font: { size: 10 }, callback: (v) => fmtPrice(v) } }
                 }
             }
         });
@@ -1416,10 +1511,25 @@ async function renderUsdZar12mChart() {
     if (currentMacroMode === "GOLD") {
         const is3y = (currentMacroTimeframe === "3Y");
         const tfLabel = is3y ? "3-YEAR DAILY" : "12-MONTH DAILY";
-        const isUsd = (typeof state !== "undefined" && state.currencyMode === "USD");
-        const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.6203;
+        const isUsd = isMacroUsdMode();
         const currSym = isUsd ? "$" : "R";
         const currCode = isUsd ? "USD" : "ZAR";
+
+        let fxData = null;
+        let fxBundle = null;
+        try {
+            const [res, bundle] = await Promise.all([
+                fetch('/api/gold-price'),
+                isUsd ? Promise.resolve(null) : getUsdZarFxBundle()
+            ]);
+            if (res && res.ok) fxData = await res.json();
+            fxBundle = bundle;
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/gold-price:", e);
+        }
+        if (myRenderSeq !== macroChartRenderSeq) return;
+
+        const usdZar = (fxBundle && fxBundle.spot) ? fxBundle.spot : ((typeof state !== "undefined" && state.usdZarRate) ? Number(state.usdZarRate) : 17.50);
 
         if (titleEl) titleEl.textContent = `GOLD (XAU/${currCode}) ${tfLabel} PERFORMANCE`;
         if (subtitleEl) subtitleEl.textContent = isUsd
@@ -1431,35 +1541,23 @@ async function renderUsdZar12mChart() {
         if (labelPct) labelPct.textContent = is3y ? "3-Year Daily Return (%)" : "12-Month Daily Return (%)";
         if (labelDirection) labelDirection.textContent = is3y ? "3Y Gold Movement" : "12M Gold Movement";
 
-        let fxData = null;
-        try {
-            const res = await fetch('/api/gold-price');
-            if (res.ok) fxData = await res.json();
-        } catch (e) {
-            console.warn("[macro-chart] Could not fetch /api/gold-price:", e);
-        }
+        const rawHistory = pickTimeframeHistory(fxData, is3y, [
+            { date: "2023-11-03", rate: 1985.20 },
+            { date: "2024-05-15", rate: 2360.50 },
+            { date: "2024-11-03", rate: 2735.00 },
+            { date: "2025-05-01", rate: 3350.00 },
+            { date: "2025-11-03", rate: 4014.00 },
+            { date: "2026-05-01", rate: 4644.50 },
+            { date: "2026-11-03", rate: 3944.40 }
+        ]);
 
-        let rawHistory = (fxData && is3y && fxData.history3y && fxData.history3y.length > 0)
-            ? fxData.history3y
-            : ((fxData && fxData.history12m && fxData.history12m.length > 0) ? fxData.history12m : []);
-
-        if (rawHistory.length === 0) {
-            const fallbackHistory3y = [
-                { date: "2023-11-03", rate: 1985.20 },
-                { date: "2024-05-15", rate: 2360.50 },
-                { date: "2024-11-03", rate: 2735.00 },
-                { date: "2025-05-01", rate: 3350.00 },
-                { date: "2025-11-03", rate: 4014.00 },
-                { date: "2026-05-01", rate: 4644.50 },
-                { date: "2026-11-03", rate: 3944.40 }
-            ];
-            rawHistory = is3y ? fallbackHistory3y : fallbackHistory3y.slice(-3);
-        }
-
-        const history = rawHistory.map(item => ({
-            date: item.date,
-            rate: isUsd ? item.rate : parseFloat((item.rate * usdZar).toFixed(2))
-        }));
+        const history = rawHistory.map(item => {
+            const fxRate = isUsd ? 1 : lookupUsdZarOnDate(item.date, fxBundle?.byDate, usdZar);
+            return {
+                date: item.date,
+                rate: isUsd ? Number(item.rate) : parseFloat((Number(item.rate) * fxRate).toFixed(2))
+            };
+        });
 
         const labels = history.map(item => {
             if (!item.date) return "";
@@ -1487,7 +1585,7 @@ async function renderUsdZar12mChart() {
         const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
         const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
 
-        const diffSign = diffVal >= 0 ? "+" : "";
+        const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
 
         if (spotBadge) spotBadge.textContent = `Spot: ${currSym} ${Math.round(latestRate).toLocaleString()} / oz`;
@@ -1519,7 +1617,7 @@ async function renderUsdZar12mChart() {
         }
 
         if (typeof Chart === "undefined") return;
-        if (usdZarChartInstance) usdZarChartInstance.destroy();
+        destroyActiveMacroChart(canvas);
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 220);
@@ -1602,10 +1700,25 @@ async function renderUsdZar12mChart() {
     if (currentMacroMode === "SILVER") {
         const is3y = (currentMacroTimeframe === "3Y");
         const tfLabel = is3y ? "3-YEAR DAILY" : "12-MONTH DAILY";
-        const isUsd = (typeof state !== "undefined" && state.currencyMode === "USD");
-        const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.6203;
+        const isUsd = isMacroUsdMode();
         const currSym = isUsd ? "$" : "R";
         const currCode = isUsd ? "USD" : "ZAR";
+
+        let fxData = null;
+        let fxBundle = null;
+        try {
+            const [res, bundle] = await Promise.all([
+                fetch('/api/silver-price'),
+                isUsd ? Promise.resolve(null) : getUsdZarFxBundle()
+            ]);
+            if (res && res.ok) fxData = await res.json();
+            fxBundle = bundle;
+        } catch (e) {
+            console.warn("[macro-chart] Could not fetch /api/silver-price:", e);
+        }
+        if (myRenderSeq !== macroChartRenderSeq) return;
+
+        const usdZar = (fxBundle && fxBundle.spot) ? fxBundle.spot : ((typeof state !== "undefined" && state.usdZarRate) ? Number(state.usdZarRate) : 17.50);
 
         if (titleEl) titleEl.textContent = `SILVER (XAG/${currCode}) ${tfLabel} PERFORMANCE`;
         if (subtitleEl) subtitleEl.textContent = isUsd
@@ -1617,40 +1730,22 @@ async function renderUsdZar12mChart() {
         if (labelPct) labelPct.textContent = is3y ? "3-Year Daily Return (%)" : "12-Month Daily Return (%)";
         if (labelDirection) labelDirection.textContent = is3y ? "3Y Silver Movement" : "12M Silver Movement";
 
-        let fxData = null;
-        try {
-            const res = await fetch('/api/silver-price');
-            if (res.ok) fxData = await res.json();
-        } catch (e) {
-            console.warn("[macro-chart] Could not fetch /api/silver-price:", e);
-        }
+        const rawHistory = pickTimeframeHistory(fxData, is3y, [
+            { date: "2023-11-03", rate: 22.80 },
+            { date: "2024-05-15", rate: 29.50 },
+            { date: "2024-11-03", rate: 32.50 },
+            { date: "2025-05-01", rate: 38.80 },
+            { date: "2025-11-03", rate: 47.89 },
+            { date: "2026-05-01", rate: 58.60 },
+            { date: "2026-11-03", rate: 49.88 }
+        ]);
 
-        let rawHistory = (fxData && is3y && fxData.history3y && fxData.history3y.length > 0)
-            ? fxData.history3y
-            : ((fxData && fxData.history12m && fxData.history12m.length > 0) ? fxData.history12m : []);
-
-        if (rawHistory.length === 0) {
-            const fallbackHistory3y = [
-                { date: "2023-11-03", rate: 22.80 },
-                { date: "2024-05-15", rate: 29.50 },
-                { date: "2024-11-03", rate: 32.50 },
-                { date: "2025-05-01", rate: 38.80 },
-                { date: "2025-11-03", rate: 47.89 },
-                { date: "2026-05-01", rate: 58.60 },
-                { date: "2026-11-03", rate: 49.88 }
-            ];
-            rawHistory = is3y ? fallbackHistory3y : fallbackHistory3y.slice(-3);
-        }
-
-        // Clean any anomalous spikes in rawHistory (> 75 is an outlier contract rollover spike)
-        const history = rawHistory.map((item, idx) => {
-            let r = item.rate;
-            if (r > 75) {
-                r = idx > 0 ? rawHistory[idx - 1].rate : 45.0;
-            }
+        const history = rawHistory.map((item) => {
+            const r = Number(item.rate);
+            const fxRate = isUsd ? 1 : lookupUsdZarOnDate(item.date, fxBundle?.byDate, usdZar);
             return {
                 date: item.date,
-                rate: isUsd ? r : parseFloat((r * usdZar).toFixed(2))
+                rate: isUsd ? r : parseFloat((r * fxRate).toFixed(2))
             };
         });
 
@@ -1680,7 +1775,7 @@ async function renderUsdZar12mChart() {
         const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
         const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
 
-        const diffSign = diffVal >= 0 ? "+" : "";
+        const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
 
         if (spotBadge) spotBadge.textContent = `Spot: ${currSym} ${latestRate.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} / oz`;
@@ -1712,7 +1807,7 @@ async function renderUsdZar12mChart() {
         }
 
         if (typeof Chart === "undefined") return;
-        if (usdZarChartInstance) usdZarChartInstance.destroy();
+        destroyActiveMacroChart(canvas);
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 220);
@@ -1794,12 +1889,20 @@ async function renderUsdZar12mChart() {
 
     if (currentMacroMode === "USDZAR") {
         const is3y = (currentMacroTimeframe === "3Y");
-        const tfLabel = is3y ? "3-Year Daily" : "12-Month Daily";
-        if (titleEl) titleEl.textContent = `USD/ZAR ${tfLabel} Exchange Rate Performance`;
-        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per US Dollar (USD) — ECB Frankfurt Daily Reference Fix (EXR/D.ZAR.USD.SP00.A)";
+        const isUsd = isMacroUsdMode();
+        const tfLabel = is3y ? "3-YEAR DAILY" : "12-MONTH DAILY";
+        const pairCode = isUsd ? "ZAR/USD" : "USD/ZAR";
+        const currSym = isUsd ? "$" : "R";
+        const currCode = isUsd ? "USD" : "ZAR";
+        const unitPer = isUsd ? "ZAR" : "USD";
 
-        if (labelSpot) labelSpot.textContent = "Current Spot Rate (ZAR)";
-        if (labelDiff) labelDiff.textContent = is3y ? "3-Year Daily Change (ZAR)" : "12-Month Daily Change (ZAR)";
+        if (titleEl) titleEl.textContent = `${pairCode} (${currCode} QUOTE) ${tfLabel} PERFORMANCE`;
+        if (subtitleEl) subtitleEl.textContent = isUsd
+            ? "US Dollars (USD) per South African Rand (ZAR) — Inverse ECB / SARB Daily Reference Fix"
+            : "South African Rand (ZAR) per US Dollar (USD) — ECB Frankfurt Daily Reference Fix (EXR/D.ZAR.USD.SP00.A)";
+
+        if (labelSpot) labelSpot.textContent = `Current Spot Rate (${currCode})`;
+        if (labelDiff) labelDiff.textContent = is3y ? `3-Year Daily Change (${currSym})` : `12-Month Daily Change (${currSym})`;
         if (labelPct) labelPct.textContent = is3y ? "3-Year Daily Change (%)" : "12-Month Daily Change (%)";
         if (labelDirection) labelDirection.textContent = is3y ? "3Y Rand Movement" : "12M Rand Movement";
 
@@ -1810,6 +1913,7 @@ async function renderUsdZar12mChart() {
         } catch (e) {
             console.warn("[macro-chart] Could not fetch /api/exchange-rate, using fallback dataset:", e);
         }
+        if (myRenderSeq !== macroChartRenderSeq) return;
 
         if (fxData && fxData.rate) {
             const liveFx = parseFloat(fxData.rate);
@@ -1819,65 +1923,22 @@ async function renderUsdZar12mChart() {
             }
         }
 
-        const history = (fxData && is3y && fxData.history3y && fxData.history3y.length > 0)
-            ? fxData.history3y
-            : ((fxData && fxData.history12m && fxData.history12m.length > 0)
-                ? fxData.history12m
-                : [
-                { date: "2025-07-16", rate: 17.8509 },
-                { date: "2025-07-22", rate: 17.5531 },
-                { date: "2025-07-31", rate: 18.1741 },
-                { date: "2025-08-08", rate: 17.8946 },
-                { date: "2025-08-15", rate: 18.0250 },
-                { date: "2025-08-22", rate: 17.6800 },
-                { date: "2025-09-01", rate: 17.4500 },
-                { date: "2025-09-08", rate: 17.7800 },
-                { date: "2025-09-16", rate: 17.3200 },
-                { date: "2025-09-24", rate: 17.6500 },
-                { date: "2025-10-01", rate: 17.2000 },
-                { date: "2025-10-08", rate: 17.5400 },
-                { date: "2025-10-16", rate: 17.0800 },
-                { date: "2025-10-24", rate: 17.4000 },
-                { date: "2025-11-03", rate: 16.9500 },
-                { date: "2025-11-10", rate: 17.3000 },
-                { date: "2025-11-18", rate: 16.8200 },
-                { date: "2025-11-25", rate: 17.1500 },
-                { date: "2025-12-02", rate: 16.7500 },
-                { date: "2025-12-09", rate: 17.0500 },
-                { date: "2025-12-16", rate: 16.6000 },
-                { date: "2025-12-23", rate: 16.9200 },
-                { date: "2026-01-02", rate: 16.5000 },
-                { date: "2026-01-09", rate: 16.8500 },
-                { date: "2026-01-16", rate: 16.3800 },
-                { date: "2026-01-23", rate: 16.7000 },
-                { date: "2026-02-02", rate: 16.2500 },
-                { date: "2026-02-10", rate: 16.5800 },
-                { date: "2026-02-17", rate: 16.1500 },
-                { date: "2026-02-24", rate: 16.4800 },
-                { date: "2026-03-03", rate: 16.0500 },
-                { date: "2026-03-10", rate: 16.3500 },
-                { date: "2026-03-17", rate: 15.9200 },
-                { date: "2026-03-25", rate: 16.2800 },
-                { date: "2026-04-01", rate: 15.8167 },
-                { date: "2026-04-08", rate: 16.2000 },
-                { date: "2026-04-15", rate: 15.9500 },
-                { date: "2026-04-22", rate: 16.3200 },
-                { date: "2026-05-04", rate: 16.0800 },
-                { date: "2026-05-11", rate: 16.4500 },
-                { date: "2026-05-18", rate: 16.1800 },
-                { date: "2026-05-25", rate: 16.5000 },
-                { date: "2026-06-01", rate: 16.2200 },
-                { date: "2026-06-08", rate: 16.5800 },
-                { date: "2026-06-15", rate: 16.1500 },
-                { date: "2026-06-22", rate: 16.4200 },
-                { date: "2026-07-01", rate: 16.2800 },
-                { date: "2026-07-08", rate: 16.5500 },
-                { date: "2026-07-13", rate: 16.3990 },
-                { date: "2026-07-14", rate: 16.3858 },
-                { date: "2026-07-15", rate: 16.3249 },
-                { date: "2026-07-16", rate: 16.3976 },
-                { date: "2026-10-02", rate: 16.6203 }
-            ]);
+        const rawHistory = pickTimeframeHistory(fxData, is3y, [
+            { date: "2025-07-16", rate: 17.8509 },
+            { date: "2025-10-01", rate: 17.2000 },
+            { date: "2026-01-02", rate: 16.5000 },
+            { date: "2026-04-01", rate: 15.8167 },
+            { date: "2026-07-16", rate: 16.3976 },
+            { date: "2026-10-02", rate: 16.6203 }
+        ]);
+
+        const history = rawHistory.map(item => {
+            const r = Number(item.rate);
+            return {
+                date: item.date,
+                rate: isUsd ? (r > 0 ? parseFloat((1 / r).toFixed(6)) : 0) : r
+            };
+        });
 
         const labels = history.map(item => {
             if (!item.date) return "";
@@ -1887,44 +1948,45 @@ async function renderUsdZar12mChart() {
             const day = parseInt(parts[2], 10);
             const monthIdx = parseInt(parts[1], 10) - 1;
             const yr = parts[0].slice(2);
-            return `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
+            return is3y ? `${monthNames[monthIdx] || parts[1]} '${yr}` : `${day} ${monthNames[monthIdx] || parts[1]} '${yr}`;
         });
 
         const dataPoints = history.map(item => item.rate);
-        const latestRate = (fxData && fxData.rate)
+        const latestUsdZar = (fxData && fxData.rate)
             ? parseFloat(fxData.rate)
-            : ((typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : 16.6203));
-        
-        if (dataPoints.length > 0) {
-            dataPoints[dataPoints.length - 1] = latestRate;
-        }
+            : ((typeof state !== "undefined" && state.usdZarRate) ? Number(state.usdZarRate) : 17.50);
+        const latestRate = isUsd ? parseFloat((1 / latestUsdZar).toFixed(6)) : latestUsdZar;
+        if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
 
         const startRate = dataPoints[0];
-        const diffZar = latestRate - startRate;
-        const pctChange = ((latestRate - startRate) / startRate) * 100;
-        const fxChange1yVal = startRate > 0 ? (latestRate - startRate) / startRate : -0.0819;
+        const diffVal = latestRate - startRate;
+        const pctChange = startRate !== 0 ? ((latestRate - startRate) / startRate) * 100 : 0;
+        const rawStartUsdZar = rawHistory[0]?.rate || latestUsdZar;
+        const fxChange1yVal = rawStartUsdZar > 0 ? (latestUsdZar - rawStartUsdZar) / rawStartUsdZar : -0.0819;
 
         if (typeof state !== "undefined") {
-            state.usdZarRate = latestRate;
+            state.usdZarRate = latestUsdZar;
             state.fxChange1y = fxChange1yVal;
         }
         if (window.state) {
-            window.state.usdZarRate = latestRate;
+            window.state.usdZarRate = latestUsdZar;
             window.state.fxChange1y = fxChange1yVal;
         }
 
-        const isAppreciation = diffZar <= 0;
+        // Rand Appreciation = USD/ZAR falls (ZAR mode) OR ZAR/USD rises (USD mode)
+        const isAppreciation = isUsd ? (diffVal >= 0) : (diffVal <= 0);
         const trendText = isAppreciation ? "Rand Appreciation ▲" : "Rand Depreciation ▼";
         const trendColor = isAppreciation ? "#34d399" : "#f87171";
         const trendBg = isAppreciation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
         const trendBorder = isAppreciation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
 
-        const diffSign = diffZar >= 0 ? "+" : "";
+        const decSpot = isUsd ? 4 : 2;
+        const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
 
-        if (spotBadge) spotBadge.textContent = `Spot: R${latestRate.toFixed(2)} / USD`;
+        if (spotBadge) spotBadge.textContent = `Spot: ${currSym}${latestRate.toFixed(decSpot)} / ${unitPer}`;
         if (changeBadge) {
-            changeBadge.textContent = `${diffSign}R${diffZar.toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.textContent = `${diffSign}${currSym}${Math.abs(diffVal).toFixed(decSpot)} (${pctSign}${pctChange.toFixed(2)}%)`;
             changeBadge.style.color = trendColor;
             changeBadge.style.background = trendBg;
             changeBadge.style.border = `1px solid ${trendBorder}`;
@@ -1936,9 +1998,9 @@ async function renderUsdZar12mChart() {
             trendBadge.style.border = `1px solid ${trendBorder}`;
         }
 
-        if (statSpot) statSpot.textContent = `R${latestRate.toFixed(2)} / USD`;
+        if (statSpot) statSpot.textContent = `${currSym}${latestRate.toFixed(decSpot)} / ${unitPer}`;
         if (statDiff) {
-            statDiff.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} / USD`;
+            statDiff.textContent = `${diffSign}${currSym}${Math.abs(diffVal).toFixed(decSpot)} / ${unitPer}`;
             statDiff.style.color = trendColor;
         }
         if (statPct) {
@@ -1951,10 +2013,7 @@ async function renderUsdZar12mChart() {
         }
 
         if (typeof Chart === "undefined") return;
-
-        if (usdZarChartInstance) {
-            usdZarChartInstance.destroy();
-        }
+        destroyActiveMacroChart(canvas);
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 200);
@@ -1962,20 +2021,18 @@ async function renderUsdZar12mChart() {
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const pointRadius = history.length > 100 ? 1.5 : 2.5;
-
-        // Calculate tight Y-axis bounds to emphasize fluctuations
         const minRate = Math.min(...dataPoints);
         const maxRate = Math.max(...dataPoints);
-        const padding = (maxRate - minRate) * 0.12 || 0.4;
-        const yMin = Math.floor((minRate - padding) * 10) / 10;
-        const yMax = Math.ceil((maxRate + padding) * 10) / 10;
+        const padding = (maxRate - minRate) * 0.12 || (isUsd ? 0.002 : 0.4);
+        const yMin = isUsd ? parseFloat(Math.max(0, minRate - padding).toFixed(4)) : Math.floor((minRate - padding) * 10) / 10;
+        const yMax = isUsd ? parseFloat((maxRate + padding).toFixed(4)) : Math.ceil((maxRate + padding) * 10) / 10;
 
         usdZarChartInstance = new Chart(ctx, {
             type: "line",
             data: {
                 labels: labels,
                 datasets: [{
-                    label: "USD/ZAR Daily Spot Rate",
+                    label: `${pairCode} Daily Spot Rate`,
                     data: dataPoints,
                     borderColor: isAppreciation ? "#34d399" : "#f87171",
                     backgroundColor: gradient,
@@ -2003,9 +2060,10 @@ async function renderUsdZar12mChart() {
                             label: function(context) {
                                 const val = context.parsed.y;
                                 const diffFromStart = val - startRate;
-                                const pctFromStart = ((val - startRate) / startRate) * 100;
-                                const sign = diffFromStart >= 0 ? "+" : "";
-                                return ` Daily Rate: R${val.toFixed(4)} (${sign}R${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                                const pctFromStart = startRate !== 0 ? ((val - startRate) / startRate) * 100 : 0;
+                                const s = diffFromStart >= 0 ? "+" : "-";
+                                const ps = pctFromStart >= 0 ? "+" : "";
+                                return ` ${pairCode}: ${currSym}${val.toFixed(4)} (${s}${currSym}${Math.abs(diffFromStart).toFixed(4)} | ${ps}${pctFromStart.toFixed(2)}%)`;
                             }
                         }
                     }
@@ -2028,7 +2086,7 @@ async function renderUsdZar12mChart() {
                             color: "#94a3b8",
                             font: { size: 10 },
                             callback: function(val) {
-                                return "R" + val.toFixed(2);
+                                return currSym + val.toFixed(isUsd ? 4 : 2);
                             }
                         }
                     }
@@ -2038,37 +2096,55 @@ async function renderUsdZar12mChart() {
         return;
     } else if (currentMacroMode === "GBPZAR") {
         const is3y = (currentMacroTimeframe === "3Y");
-        const tfLabel = is3y ? "3-Year Daily" : "12-Month Daily";
-        if (titleEl) titleEl.textContent = `GBP/ZAR ${tfLabel} Exchange Rate Performance`;
-        if (subtitleEl) subtitleEl.textContent = "South African Rand (ZAR) per British Pound (GBP) — Bank of England / SARB Reference Fix";
+        const isUsd = isMacroUsdMode();
+        const tfLabel = is3y ? "3-YEAR DAILY" : "12-MONTH DAILY";
+        const pairCode = isUsd ? "GBP/USD" : "GBP/ZAR";
+        const currSym = isUsd ? "$" : "R";
+        const currCode = isUsd ? "USD" : "ZAR";
 
-        if (labelSpot) labelSpot.textContent = "Current Spot Rate";
-        if (labelDiff) labelDiff.textContent = is3y ? "3-Year Daily Change (ZAR)" : "12-Month Daily Change (ZAR)";
+        if (titleEl) titleEl.textContent = `${pairCode} (${currCode} QUOTE) ${tfLabel} PERFORMANCE`;
+        if (subtitleEl) subtitleEl.textContent = isUsd
+            ? "US Dollars (USD) per British Pound (GBP) — Implied Daily Cross Rate (GBP/ZAR ÷ USD/ZAR)"
+            : "South African Rand (ZAR) per British Pound (GBP) — Bank of England / SARB Reference Fix";
+
+        if (labelSpot) labelSpot.textContent = `Current Spot Rate (${currCode})`;
+        if (labelDiff) labelDiff.textContent = is3y ? `3-Year Daily Change (${currSym})` : `12-Month Daily Change (${currSym})`;
         if (labelPct) labelPct.textContent = is3y ? "3-Year Daily Change (%)" : "12-Month Daily Change (%)";
-        if (labelDirection) labelDirection.textContent = is3y ? "3Y Rand Movement" : "12M Rand Movement";
+        if (labelDirection) labelDirection.textContent = isUsd
+            ? (is3y ? "3Y Sterling Movement" : "12M Sterling Movement")
+            : (is3y ? "3Y Rand Movement" : "12M Rand Movement");
 
         let fxData = null;
+        let fxBundle = null;
         try {
-            const res = await fetch('/api/exchange-rate?currency=GBP');
-            if (res.ok) fxData = await res.json();
+            const [res, bundle] = await Promise.all([
+                fetch('/api/exchange-rate?currency=GBP'),
+                isUsd ? getUsdZarFxBundle() : Promise.resolve(null)
+            ]);
+            if (res && res.ok) fxData = await res.json();
+            fxBundle = bundle;
         } catch (e) {
             console.warn("[macro-chart] Could not fetch /api/exchange-rate?currency=GBP:", e);
         }
+        if (myRenderSeq !== macroChartRenderSeq) return;
 
-        const usdZar = (typeof state !== "undefined" && state.usdZarRate) ? state.usdZarRate : 16.6203;
-        const gbpZarBase = usdZar * 1.3050;
+        const usdZar = (fxBundle && fxBundle.spot) ? fxBundle.spot : ((typeof state !== "undefined" && state.usdZarRate) ? Number(state.usdZarRate) : 17.50);
+        const gbpZarBase = usdZar * 1.28;
 
-        const history = (fxData && is3y && fxData.history3y && fxData.history3y.length > 0)
-            ? fxData.history3y
-            : ((fxData && fxData.history12m && fxData.history12m.length > 0)
-                ? fxData.history12m
-                : Array(250).fill(null).map((_, idx) => {
-                    const d = new Date();
-                    d.setDate(d.getDate() - (250 - 1 - idx) * 1.4);
-                    const drift = ((250 - 1 - idx) / 250) * 1.6;
-                    const wave = Math.sin(idx / 15) * 0.35;
-                    return { date: d.toISOString().split('T')[0], rate: Number((gbpZarBase + drift + wave).toFixed(4)) };
-                }));
+        const rawHistory = pickTimeframeHistory(fxData, is3y, Array(250).fill(null).map((_, idx) => {
+            const d = new Date();
+            d.setDate(d.getDate() - (250 - 1 - idx) * 1.4);
+            const drift = ((250 - 1 - idx) / 250) * 1.6;
+            const wave = Math.sin(idx / 15) * 0.35;
+            return { date: d.toISOString().split('T')[0], rate: Number((gbpZarBase + drift + wave).toFixed(4)) };
+        }));
+
+        const history = rawHistory.map(item => {
+            const gbpZarPt = Number(item.rate);
+            if (!isUsd) return { date: item.date, rate: gbpZarPt };
+            const usdZarPt = lookupUsdZarOnDate(item.date, fxBundle?.byDate, usdZar);
+            return { date: item.date, rate: usdZarPt > 0 ? parseFloat((gbpZarPt / usdZarPt).toFixed(4)) : parseFloat((gbpZarPt / usdZar).toFixed(4)) };
+        });
 
         const labels = history.map(item => {
             if (!item.date) return "";
@@ -2082,25 +2158,31 @@ async function renderUsdZar12mChart() {
         });
 
         const dataPoints = history.map(item => item.rate);
-        const latestRate = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : Number(gbpZarBase.toFixed(4)));
+        const latestGbpZar = (fxData && fxData.rate) ? parseFloat(fxData.rate) : (rawHistory.length > 0 ? Number(rawHistory[rawHistory.length - 1].rate) : Number(gbpZarBase.toFixed(4)));
+        if (typeof state !== "undefined") state.gbpZarRate = latestGbpZar;
+        if (window.state) window.state.gbpZarRate = latestGbpZar;
+        const latestRate = isUsd ? parseFloat((latestGbpZar / usdZar).toFixed(4)) : latestGbpZar;
         if (dataPoints.length > 0) dataPoints[dataPoints.length - 1] = latestRate;
 
         const startRate = dataPoints[0];
-        const diffZar = latestRate - startRate;
-        const pctChange = ((latestRate - startRate) / startRate) * 100;
+        const diffVal = latestRate - startRate;
+        const pctChange = startRate !== 0 ? ((latestRate - startRate) / startRate) * 100 : 0;
 
-        const isAppreciation = diffZar <= 0;
-        const trendText = isAppreciation ? "Rand Appreciation ▲" : "Rand Depreciation ▼";
-        const trendColor = isAppreciation ? "#34d399" : "#f87171";
-        const trendBg = isAppreciation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isAppreciation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const isPositive = isUsd ? (diffVal >= 0) : (diffVal <= 0);
+        const trendText = isUsd
+            ? (isPositive ? "Pound Strengthening ▲" : "Pound Weakening ▼")
+            : (isPositive ? "Rand Appreciation ▲" : "Rand Depreciation ▼");
+        const trendColor = isPositive ? "#34d399" : "#f87171";
+        const trendBg = isPositive ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
+        const trendBorder = isPositive ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
 
-        const diffSign = diffZar >= 0 ? "+" : "";
+        const decSpot = isUsd ? 4 : 2;
+        const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
 
-        if (spotBadge) spotBadge.textContent = `Spot: R${latestRate.toFixed(2)} / GBP`;
+        if (spotBadge) spotBadge.textContent = `Spot: ${currSym}${latestRate.toFixed(decSpot)} / GBP`;
         if (changeBadge) {
-            changeBadge.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} (${pctSign}${pctChange.toFixed(2)}%)`;
+            changeBadge.textContent = `${diffSign}${currSym}${Math.abs(diffVal).toFixed(decSpot)} (${pctSign}${pctChange.toFixed(2)}%)`;
             changeBadge.style.color = trendColor;
             changeBadge.style.background = trendBg;
             changeBadge.style.border = `1px solid ${trendBorder}`;
@@ -2112,9 +2194,9 @@ async function renderUsdZar12mChart() {
             trendBadge.style.border = `1px solid ${trendBorder}`;
         }
 
-        if (statSpot) statSpot.textContent = `R${latestRate.toFixed(2)} / GBP`;
+        if (statSpot) statSpot.textContent = `${currSym}${latestRate.toFixed(decSpot)} / GBP`;
         if (statDiff) {
-            statDiff.textContent = `${diffSign}R${Math.abs(diffZar).toFixed(2)} / GBP`;
+            statDiff.textContent = `${diffSign}${currSym}${Math.abs(diffVal).toFixed(decSpot)} / GBP`;
             statDiff.style.color = trendColor;
         }
         if (statPct) {
@@ -2127,28 +2209,28 @@ async function renderUsdZar12mChart() {
         }
 
         if (typeof Chart === "undefined") return;
-        if (usdZarChartInstance) usdZarChartInstance.destroy();
+        destroyActiveMacroChart(canvas);
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 200);
-        gradient.addColorStop(0, isAppreciation ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(0, isPositive ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const pointRadius = history.length > 100 ? 1.5 : 2.5;
         const minRate = Math.min(...dataPoints);
         const maxRate = Math.max(...dataPoints);
-        const padding = (maxRate - minRate) * 0.12 || 0.4;
-        const yMin = Math.floor((minRate - padding) * 10) / 10;
-        const yMax = Math.ceil((maxRate + padding) * 10) / 10;
+        const padding = (maxRate - minRate) * 0.12 || (isUsd ? 0.01 : 0.4);
+        const yMin = isUsd ? parseFloat((minRate - padding).toFixed(3)) : Math.floor((minRate - padding) * 10) / 10;
+        const yMax = isUsd ? parseFloat((maxRate + padding).toFixed(3)) : Math.ceil((maxRate + padding) * 10) / 10;
 
         usdZarChartInstance = new Chart(ctx, {
             type: "line",
             data: {
                 labels: labels,
                 datasets: [{
-                    label: "GBP/ZAR 12-Month Daily Cross Rate",
+                    label: `${pairCode} Daily Cross Rate`,
                     data: dataPoints,
-                    borderColor: isAppreciation ? "#34d399" : "#f87171",
+                    borderColor: isPositive ? "#34d399" : "#f87171",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -2157,7 +2239,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: pointRadius,
                     pointHoverRadius: 6,
                     pointHitRadius: 8,
-                    pointBackgroundColor: isAppreciation ? "#34d399" : "#f87171",
+                    pointBackgroundColor: isPositive ? "#34d399" : "#f87171",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -2174,9 +2256,10 @@ async function renderUsdZar12mChart() {
                             label: function(context) {
                                 const val = context.parsed.y;
                                 const diffFromStart = val - startRate;
-                                const pctFromStart = ((val - startRate) / startRate) * 100;
-                                const sign = diffFromStart >= 0 ? "+" : "";
-                                return ` GBP/ZAR: R${val.toFixed(4)} (${sign}R${diffFromStart.toFixed(4)} | ${sign}${pctFromStart.toFixed(2)}%)`;
+                                const pctFromStart = startRate !== 0 ? ((val - startRate) / startRate) * 100 : 0;
+                                const s = diffFromStart >= 0 ? "+" : "-";
+                                const ps = pctFromStart >= 0 ? "+" : "";
+                                return ` ${pairCode}: ${currSym}${val.toFixed(4)} (${s}${currSym}${Math.abs(diffFromStart).toFixed(4)} | ${ps}${pctFromStart.toFixed(2)}%)`;
                             }
                         }
                     }
@@ -2193,7 +2276,7 @@ async function renderUsdZar12mChart() {
                         ticks: {
                             color: "#94a3b8",
                             font: { size: 10 },
-                            callback: function(value) { return "R" + value.toFixed(2); }
+                            callback: function(value) { return currSym + value.toFixed(isUsd ? 3 : 2); }
                         }
                     }
                 }
@@ -2294,10 +2377,7 @@ async function renderUsdZar12mChart() {
         }
 
         if (typeof Chart === "undefined") return;
-
-        if (usdZarChartInstance) {
-            usdZarChartInstance.destroy();
-        }
+        destroyActiveMacroChart(canvas);
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 200);
@@ -2376,7 +2456,8 @@ async function summarizeNotice(story) {
     if (!box) return;
 
     const apiKey = localStorage.getItem("gemini_api_key");
-    const moneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${story.companyTicker}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
+    const rawMoneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${encodeURIComponent(story.companyTicker)}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
+    const moneywebUrl = safeHttpUrl(rawMoneywebUrl, "https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/");
 
     const moneywebBtnHtml = `
         <a href="${moneywebUrl}" target="_blank" rel="noopener noreferrer" class="moneyweb-link-btn" style="margin-top: 12px; display: inline-flex;">
@@ -2385,17 +2466,17 @@ async function summarizeNotice(story) {
         </a>
     `;
 
-    if (!apiKey) {
+    if (!apiKey && !(typeof window !== 'undefined' && window._serverHasGeminiKey)) {
         // Fallback: render parsed details cleanly
         let divInfo = "";
         if (story.dividend) {
             divInfo = `
                 <div style="margin-top: 10px; padding: 8px; background: rgba(0, 242, 254, 0.05); border-left: 2px solid var(--accent); border-radius: var(--radius-xs); width: 100%; box-sizing: border-box;">
                     <strong>Dividend Declaration Found:</strong><br>
-                    • Rate: ${story.dividend.amountCents} cents per unit (${story.dividend.type || "Ordinary"})<br>
-                    • Last Day to Trade (LDT): ${story.dividend.ldt || "--"}<br>
-                    • Ex-date: ${story.dividend.exDate || "--"}<br>
-                    • Payment Date: ${story.dividend.paymentDate || "--"}
+                    • Rate: ${escapeHtml(story.dividend.amountCents)} cents per unit (${escapeHtml(story.dividend.type || "Ordinary")})<br>
+                    • Last Day to Trade (LDT): ${escapeHtml(story.dividend.ldt || "--")}<br>
+                    • Ex-date: ${escapeHtml(story.dividend.exDate || "--")}<br>
+                    • Payment Date: ${escapeHtml(story.dividend.paymentDate || "--")}
                 </div>
             `;
         }
@@ -2403,10 +2484,10 @@ async function summarizeNotice(story) {
         box.innerHTML = `
             <div style="width: 100%; text-align: left;">
                 <h5 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">
-                    ${story.title}
+                    ${escapeHtml(story.title)}
                 </h5>
                 <p style="font-size: 11px; margin: 0 0 8px 0; color: var(--text-secondary); line-height: 1.5;">
-                    ${story.summary || "This announcement discloses corporate schedule timings and information on the JSE SENS wire."}
+                    ${escapeHtml(story.summary || "This announcement discloses corporate schedule timings and information on the JSE SENS wire.")}
                 </p>
                 ${divInfo}
                 <div>${moneywebBtnHtml}</div>
@@ -2430,23 +2511,23 @@ async function summarizeNotice(story) {
     try {
         const prompt = `You are an expert South African financial analyst. Please summarize the following JSE SENS announcement in 3-5 concise, high-impact bullet points focusing on the key takeaways (like distribution amount, schedule dates, type of announcement, and potential yield implications). SENS Title: ${story.title}. Content: ${story.content}. Return ONLY the clean markdown list of bullets without introductory or trailing conversational text.`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
+        const reqHeaders = { "Content-Type": "application/json" };
+        if (apiKey) reqHeaders["X-Gemini-Api-Key"] = apiKey;
+        const response = await fetch("/api/ai/gemini", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }]
-            })
+            headers: reqHeaders,
+            body: JSON.stringify({ prompt })
         });
 
         if (!response.ok) throw new Error(`Gemini API Error: ${response.status}`);
         const data = await response.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const text = data.text || data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error("Empty response received from Gemini.");
 
         box.innerHTML = `
             <div style="width: 100%; text-align: left;">
                 <h5 style="margin: 0 0 10px 0; font-size: 12px; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">
-                    ${story.title}
+                    ${escapeHtml(story.title)}
                 </h5>
                 <div style="font-size: 11px; line-height: 1.5; color: var(--text-secondary);">
                     ${formatMarkdown(text)}
@@ -2752,17 +2833,17 @@ async function generateAiPortfolioRationale(force = false) {
     try {
         const prompt = `You are a premier wealth and investment portfolio manager. Write a highly professional, concise 2-paragraph strategic investment rationale for a portfolio named '${portfolioName}' with JSE ETF allocations: ${allocationsText}. Analyze the allocation mix, specific diversification benefits across asset classes (equities vs fixed income vs commodities/currency hedges), and why this is structurally sound for South African investors. Format with clean HTML paragraphs, highlight key metrics in bold, and return only the HTML body content.`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
+        const reqHeaders = { "Content-Type": "application/json" };
+        if (apiKey) reqHeaders["X-Gemini-Api-Key"] = apiKey;
+        const response = await fetch("/api/ai/gemini", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }]
-            })
+            headers: reqHeaders,
+            body: JSON.stringify({ prompt })
         });
 
         if (!response.ok) throw new Error(`Gemini API Error: ${response.status}`);
         const data = await response.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const text = data.text || data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error("Empty response received from Gemini.");
 
         const formattedHtml = formatMarkdown(text);
@@ -2838,7 +2919,7 @@ if (typeof window !== 'undefined') {
 
 function formatMarkdown(text) {
     if (!text) return "";
-    let html = text.trim();
+    let html = escapeHtml(text.trim());
     
     html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
     

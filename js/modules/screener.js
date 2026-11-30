@@ -251,7 +251,7 @@ export function renderScreenerView() {
                 <i data-lucide="sliders-horizontal" class="panel-title-icon" style="color: var(--accent);"></i>
                 <div>
                     <h2 style="margin: 0; font-size: 16px; font-weight: 800;">ETF Institutional Screener &amp; Intelligence</h2>
-                    <span style="font-size: 11px; color: var(--text-secondary);">Multi-factor ETF filtering, Universal Quality Scores (0–100), and currency sensitivity analytics</span>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Multi-factor ETF filtering, Unified 10-Factor Scores (0–100), and currency sensitivity analytics</span>
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -271,7 +271,11 @@ export function renderScreenerView() {
             </button>
             <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === 'intelligence' ? 'active' : ''}" id="btn-subnav-intelligence" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === 'intelligence' ? 'rgba(0,242,254,0.4)' : 'var(--border-color)'}; background: ${activeScreenerSubTab === 'intelligence' ? 'var(--accent)' : 'rgba(255,255,255,0.04)'}; color: ${activeScreenerSubTab === 'intelligence' ? '#000' : 'var(--text-secondary)'}; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;">
                 <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i> ETF Intelligence &amp; Currency Scores
-                <span class="badge" style="background: ${activeScreenerSubTab === 'intelligence' ? 'rgba(0,0,0,0.2)' : 'rgba(0,242,254,0.15)'}; color: ${activeScreenerSubTab === 'intelligence' ? '#000' : 'var(--accent)'}; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 800;">0–100 Scores</span>
+                <span class="badge" style="background: ${activeScreenerSubTab === 'intelligence' ? 'rgba(0,0,0,0.2)' : 'rgba(0,242,254,0.15)'}; color: ${activeScreenerSubTab === 'intelligence' ? '#000' : 'var(--accent)'}; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 800;">Unified 10F</span>
+            </button>
+            <button type="button" class="screener-nav-tab-btn" id="btn-subnav-open-scanner" onclick="window.switchTabTo ? window.switchTabTo('scanner') : (window.location.href = 'scanner.html')" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid rgba(0,242,254,0.35); background: rgba(0,242,254,0.08); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;" title="Open the full 10-Factor ETF Opportunity Scanner 2.0">
+                <i data-lucide="radar" style="width: 14px; height: 14px;"></i> Opportunity Scanner 2.0
+                <span class="badge" style="background: rgba(16,185,129,0.18); color: #34d399; font-size: 9.5px; padding: 2px 6px; border-radius: 4px; font-weight: 800;">NEW</span>
             </button>
         </div>
 
@@ -372,6 +376,8 @@ export function renderScreenerView() {
                 </button>
                 <button type="button" id="btn-screener-export-csv" class="action-btn secondary" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export current screened list to CSV spreadsheet">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export CSV
+                </button>
+            </div>
         </div>
 
         <!-- Screener Results Table -->

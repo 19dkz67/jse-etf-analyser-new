@@ -11,7 +11,7 @@
  */
 
 import { state } from "../core/state.js";
-import { calculateYtdReturn } from "../core/utils.js";
+import { calculateYtdReturn, sliceHistoryToTMinus1 } from "../core/utils.js";
 
 export let top10State = {
     period: "1Y",      // "YTD", "1Y", "3Y", "5Y"
@@ -298,21 +298,29 @@ export function renderTop10Report() {
     const ytdTradingDays = Math.max(1, Math.min(250, Math.round((now - startOfYear) / (1000 * 60 * 60 * 24) * 5 / 7)));
 
     const processedEtfs = etfs.map(etf => {
-        const history = etf.history || [];
+        const sliced = sliceHistoryToTMinus1(etf.history || [], etf.historyDates || []);
+        const history = sliced.history;
         const ter = (etf.ter && !isNaN(etf.ter)) ? parseFloat(etf.ter) : 0;
-        const curPrice = (etf.price && !isNaN(etf.price) && etf.price > 0)
-            ? etf.price
-            : (history.length > 0 ? history[history.length - 1] : (etf.startPrice || 100));
+        // Strictly anchor ALL return calculations on T-1 settled EOD close (never today's intraday price)
+        const eodClose = (history.length > 0 && history[history.length - 1] > 0)
+            ? history[history.length - 1]
+            : ((etf.eodClosePrice && !isNaN(etf.eodClosePrice) && etf.eodClosePrice > 0) ? etf.eodClosePrice : null);
+        const isLiveYahoo = Boolean(etf.isActualYahooData);
 
         const getPeriodZarReturn = (days, fallbackKey) => {
-            if (history.length >= days) {
-                const basePrice = history[history.length - days];
-                if (basePrice && basePrice > 0) {
-                    return ((curPrice - basePrice) / basePrice) * 100;
-                }
-            }
+            // Prefer exact server-computed T-1 calendar-anchored return when available
             if (etf[fallbackKey] !== undefined && etf[fallbackKey] !== null && !isNaN(etf[fallbackKey])) {
                 return parseFloat(etf[fallbackKey]);
+            }
+            // For live Yahoo-verified ETFs, a null horizon means insufficient listing history (do NOT fall back to stale seed data)
+            if (isLiveYahoo) {
+                return null;
+            }
+            if (eodClose && history.length >= days) {
+                const basePrice = history[history.length - days];
+                if (basePrice && basePrice > 0) {
+                    return ((eodClose - basePrice) / basePrice) * 100;
+                }
             }
             if (etf.performanceMetrics) {
                 const perfKey = fallbackKey === "r250" ? "return1y" : (fallbackKey === "r750" ? "return3y" : "return5y");
@@ -335,6 +343,10 @@ export function renderTop10Report() {
         const zarYTD = (() => {
             if (typeof etf.rYtd === "number" && !isNaN(etf.rYtd)) {
                 return etf.rYtd;
+            }
+            // For live Yahoo-verified ETFs, null rYtd means mid-year listing with no prior-year close
+            if (isLiveYahoo) {
+                return null;
             }
             if (typeof calculateYtdReturn === "function") {
                 const computed = calculateYtdReturn(etf);
@@ -514,9 +526,10 @@ export function renderTop10Report() {
         if (terElem) terElem.textContent = `${avgTer.toFixed(2)}% p.a.`;
 
         if (fxElem) {
-            const fxPct = (fxChange1y * 100).toFixed(2);
+            const activeFxDrift = periodFxMap[top10State.period] ?? fxChange1y;
+            const fxPct = (activeFxDrift * 100).toFixed(2);
             const fxText = isUsd
-                ? `USD Adj (${fxPct > 0 ? '+' : ''}${fxPct}%)`
+                ? `USD Adj ${top10State.period} (${Number(fxPct) > 0 ? '+' : ''}${fxPct}%)`
                 : `ZAR Base (Spot R${((state && state.usdZarRate) || 16.5).toFixed(2)})`;
             fxElem.textContent = fxText;
         }
@@ -572,7 +585,7 @@ export function renderTop10Report() {
                 </td>
                 <td style="padding:10px; text-align:left; font-weight:700;">
                     <div style="color:var(--text-primary); font-size:13px;">${etf.ticker}</div>
-                    <div style="font-size:10px; color:var(--text-muted); font-weight:400;">${etf.name || ''}</div>
+                    <div style="font-size:10px; color:var(--text-muted); font-weight:400;">${(etf.name || '').replace(/\s*\(\s*\)\s*$/, '')}</div>
                 </td>
                 <td style="padding:10px; text-align:left; color:var(--text-secondary);">${etf.issuer || 'JSE'}</td>
                 <td style="padding:10px; text-align:left;">
