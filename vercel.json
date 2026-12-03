@@ -1,5 +1,30 @@
 {
   "version": 2,
+  "rewrites": [
+    { "source": "/dashboard.html", "destination": "/app.html" },
+    { "source": "/explorer.html", "destination": "/app.html" },
+    { "source": "/compare.html", "destination": "/app.html" },
+    { "source": "/screener.html", "destination": "/app.html" },
+    { "source": "/scanner.html", "destination": "/app.html" },
+    { "source": "/research.html", "destination": "/app.html" },
+    { "source": "/analytics.html", "destination": "/app.html" },
+    { "source": "/xray.html", "destination": "/app.html" },
+    { "source": "/overlap.html", "destination": "/app.html" },
+    { "source": "/portfolios.html", "destination": "/app.html" },
+    { "source": "/optimizer.html", "destination": "/app.html" },
+    { "source": "/backtester.html", "destination": "/app.html" },
+    { "source": "/frontier.html", "destination": "/app.html" },
+    { "source": "/quant.html", "destination": "/app.html" },
+    { "source": "/currencies.html", "destination": "/app.html" },
+    { "source": "/tracker.html", "destination": "/app.html" },
+    { "source": "/tfsa.html", "destination": "/app.html" },
+    { "source": "/pnl.html", "destination": "/app.html" },
+    { "source": "/dividends.html", "destination": "/app.html" },
+    { "source": "/sens.html", "destination": "/app.html" },
+    { "source": "/help.html", "destination": "/app.html" },
+    { "source": "/institutional.html", "destination": "/app.html" },
+    { "source": "/pricing.html", "destination": "/app.html" }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",
