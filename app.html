@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JSE ETF Analyzer — Personal Investment Workspace</title>
     <meta name="description" content="A premium investment analysis application for Johannesburg Stock Exchange (JSE) Exchange Traded Funds (ETFs). Perform daily backtests, compare expense ratios, dividend yields, and compile optimal aggressive, growth, stable, or income portfolios.">
-    <!-- Google Fonts - Outfit -->
+    <!-- Google Fonts: Newsreader (Display) + Plus Jakarta Sans (UI & Tabular Data) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Stylesheet -->
     <link rel="stylesheet" href="styles.css">
     <!-- Chart.js CDN -->
@@ -171,7 +171,7 @@
                                                 <nav class="app-nav" id="app-main-nav">
                     <!-- FLAGSHIP: COMMAND CENTRE (STICKY PINNED) -->
                     <div class="nav-command-sticky-group">
-                        <div class="nav-section-header" style="color: var(--accent); font-weight: 800;">COMMAND</div>
+                        <div class="nav-section-header" style="color: var(--accent);">Command</div>
                         <a href="dashboard.html" class="nav-tab " data-tab="dashboard" data-tooltip="Command Centre — Executive investment intelligence &amp; health">
                             <i data-lucide="layout-dashboard"></i>
                             <span class="nav-tab-text-group">
@@ -182,7 +182,7 @@
                     </div>
 
                     <!-- SECTION 1: DISCOVER -->
-                    <div class="nav-section-header">DISCOVER</div>
+                    <div class="nav-section-header">Discover</div>
                     <a href="explorer.html" class="nav-tab " data-tab="registry" data-tooltip="ETF Explorer — Browse and analyse the JSE ETF universe">
                         <i data-lucide="search"></i>
                         <span class="nav-tab-text-group">
@@ -213,7 +213,7 @@
                     </a>
 
                     <!-- SECTION 2: BUILD -->
-                    <div class="nav-section-header">BUILD</div>
+                    <div class="nav-section-header">Build</div>
                     <a href="portfolios.html" class="nav-tab " data-tab="portfolios" data-tooltip="Portfolio Builder — Create and manage an ETF portfolio">
                         <i data-lucide="briefcase"></i>
                         <span class="nav-tab-text-group">
@@ -230,7 +230,7 @@
                     </a>
 
                     <!-- SECTION 3: ANALYSE -->
-                    <div class="nav-section-header">ANALYSE</div>
+                    <div class="nav-section-header">Analyse</div>
                     <a href="research.html" class="nav-tab " data-tab="research" data-tooltip="AI Research Desk &amp; Investment Committee — 20-agent Pro 3.0 ETF committee, debate &amp; PDF memo">
                         <i data-lucide="brain"></i>
                         <span class="nav-tab-text-group">
@@ -296,7 +296,7 @@
                     </a>
 
                     <!-- SECTION 4: MONITOR -->
-                    <div class="nav-section-header">MONITOR</div>
+                    <div class="nav-section-header">Monitor</div>
                     <a href="tracker.html" class="nav-tab " data-tab="tracker" data-tooltip="Portfolio Tracker — Track standard portfolio positions, P&amp;L and performance">
                         <i data-lucide="wallet"></i>
                         <span class="nav-tab-text-group">
@@ -312,7 +312,7 @@
                         </span>
                     </a>
                     <a href="pnl.html" class="nav-tab " data-tab="pnl-report" data-tooltip="Portfolio P&amp;L &amp; Holdings — Gains, losses, holdings pie chart &amp; dividends paid out">
-                        <i data-lucide="pie-chart" style="color: #c084fc;"></i>
+                        <i data-lucide="pie-chart" style="color: var(--accent);"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Portfolio P&amp;L &amp; Pie</span>
                             <span class="nav-tab-sub">Gains/losses, holdings pie &amp; dividends paid</span>
@@ -342,7 +342,7 @@
                     </a>
 
                     <!-- SECTION 5: MY WORKSPACE -->
-                    <div class="nav-section-header">MY WORKSPACE</div>
+                    <div class="nav-section-header">Workspace</div>
                     <a href="institutional.html" class="nav-tab nav-tab-secondary " data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
                         <i data-lucide="building-2"></i>
                         <span class="nav-tab-text-group">
@@ -414,15 +414,15 @@
                         <div class="theme-segmented-ctrl" role="group" aria-label="Switch visual theme">
                             <button class="theme-seg-btn active" data-theme="dark"
                                     onclick="setTheme('dark')"
-                                    title="Existing Theme"
-                                    aria-label="Switch to Existing dark theme">
-                                ☾ Existing
+                                    title="Obsidian Dark Theme"
+                                    aria-label="Switch to Obsidian dark theme">
+                                Dark
                             </button>
                             <button class="theme-seg-btn" data-theme="light"
                                     onclick="setTheme('light')"
-                                    title="Light Theme"
-                                    aria-label="Switch to Light theme">
-                                ☀ Light
+                                    title="Ivory Light Theme"
+                                    aria-label="Switch to Ivory light theme">
+                                Light
                             </button>
                         </div>
                     </div>
@@ -476,6 +476,9 @@
                             </div>
                             <button class="clear-btn hide" id="clear-chart-btn">
                                 <i data-lucide="x"></i> Clear Selection
+                            </button>
+                            <button type="button" class="clear-btn" id="btn-hide-jump-chart" title="Hide comparison chart" style="border-color: var(--border-color); color: var(--text-secondary); background: transparent;">
+                                <i data-lucide="chevron-up"></i> Hide Chart
                             </button>
                         </div>
                     </div>
@@ -3599,9 +3602,9 @@
                     <button class="floating-dock-btn" data-mode="drawdown" title="Drawdown">🌊</button>
                     <button class="floating-dock-btn" data-mode="correlation" title="Matrix">🔥</button>
                 </div>
-                <a class="floating-dock-link" id="dock-btn-jump">
+                <button type="button" class="floating-dock-link" id="dock-btn-jump" style="background: none; border: none; cursor: pointer; font-family: inherit;">
                     Jump to Chart <i data-lucide="arrow-up-right" style="width: 12px; height: 12px;"></i>
-                </a>
+                </button>
             </div>
         </div>
     </div>

@@ -8,14 +8,14 @@ import { state, isTickerInWatchlist } from '../core/state.js';
 import { generateTradingDates } from '../core/utils.js';
 import { getIndexHistorySeries } from './marketIntelligence.js';
 
-// ─── Colour Palette ─────────────────────────────────────────────────────────
+// ─── Colour Palette (Johannesburg Financial Editorial) ──────────────────────
 export const chartColors = [
-    "#00f2fe", // Neon Teal
-    "#a855f7", // Purple
-    "#10b981", // Emerald
-    "#f59e0b", // Gold
-    "#ef4444", // Rose
-    "#3b82f6", // Sapphire Blue
+    "#D4A853", // Brass Gold
+    "#2EA977", // Mineral Emerald
+    "#5B9A94", // Deep Teal
+    "#6B8EAE", // Slate Blue
+    "#C96858", // Muted Terracotta
+    "#C98A3A", // Warm Ochre
 ];
 
 // ─── DOM refs (bound on first use) ─────────────────────────────────────────
@@ -1288,6 +1288,12 @@ export function checkFloatingDockVisibility() {
         dock.classList.add("hide");
         return;
     }
+    const chartAside = qs(".dashboard-chart-aside");
+    const isChartHidden = chartAside && chartAside.classList.contains("hide");
+    if (isChartHidden) {
+        dock.classList.remove("hide");
+        return;
+    }
     const chartWrapper = qs(".chart-section") || dom("performanceChart");
     if (!chartWrapper) return;
     const rect = chartWrapper.getBoundingClientRect();
@@ -1296,6 +1302,68 @@ export function checkFloatingDockVisibility() {
     } else {
         dock.classList.add("hide");
     }
+}
+
+/**
+ * Reveals the interactive comparison chart panel from any workspace tab,
+ * draws the active comparison (or requested visual mode), resizes Chart.js,
+ * and smoothly scrolls directly to the chart.
+ */
+export function openAndJumpToChart(requestedMode = null) {
+    const chartAside = qs(".dashboard-chart-aside");
+    const dashContainer = qs(".dashboard-main-container");
+    const chartModeToggle = dom("chart-mode-toggle");
+    const rebalanceWrapper = dom("rebalance-toggle-wrapper");
+
+    if (chartAside) {
+        chartAside.classList.remove("hide");
+        chartAside.style.width = "100%";
+        chartAside.style.maxWidth = "100%";
+        chartAside.style.marginBottom = "18px";
+    }
+    if (dashContainer) {
+        dashContainer.classList.remove("full-width-mode");
+        dashContainer.classList.add("chart-expanded");
+    }
+    if (chartModeToggle) chartModeToggle.classList.add("hide");
+    if (rebalanceWrapper) rebalanceWrapper.classList.add("hide");
+
+    if (!Array.isArray(state.selectedEtfs) || state.selectedEtfs.length === 0) {
+        state.selectedEtfs = ["STX40"];
+        if (typeof window !== "undefined") window.selectedEtfs = state.selectedEtfs;
+    }
+    state.chartMode = "comparison";
+    if (typeof window !== "undefined") window.chartMode = "comparison";
+
+    updateComparisonChips();
+    const targetMode = requestedMode || state.compareVisualMode || "returns";
+    if (typeof setCompareVisualMode === "function") {
+        setCompareVisualMode(targetMode);
+    } else {
+        drawComparisonChart();
+    }
+
+    requestAnimationFrame(() => {
+        if (state.chartInstance && typeof state.chartInstance.resize === "function") {
+            try { state.chartInstance.resize(); } catch (_) {}
+        }
+        const scrollTarget = chartAside || dom("performanceChart") || dom("chart-main-title");
+        if (scrollTarget) {
+            scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        setTimeout(checkFloatingDockVisibility, 250);
+    });
+}
+
+export function hideJumpChart() {
+    const chartAside = qs(".dashboard-chart-aside");
+    const dashContainer = qs(".dashboard-main-container");
+    if (chartAside) chartAside.classList.add("hide");
+    if (dashContainer) {
+        dashContainer.classList.remove("chart-expanded");
+        dashContainer.classList.add("full-width-mode");
+    }
+    checkFloatingDockVisibility();
 }
 
 /**
@@ -1323,9 +1391,16 @@ export function initCompareEnhancements() {
     // Floating dock actions
     const jumpBtn = dom("dock-btn-jump");
     if (jumpBtn) {
-        jumpBtn.addEventListener("click", () => {
-            const chartEl = dom("performanceChart") || dom("chart-main-title");
-            if (chartEl) chartEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        jumpBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            openAndJumpToChart();
+        });
+    }
+
+    const hideChartBtn = dom("btn-hide-jump-chart");
+    if (hideChartBtn) {
+        hideChartBtn.addEventListener("click", () => {
+            hideJumpChart();
         });
     }
 
@@ -1348,7 +1423,7 @@ export function initCompareEnhancements() {
     dockModes.forEach(btn => {
         btn.addEventListener("click", () => {
             const mode = btn.dataset.mode;
-            if (mode) setCompareVisualMode(mode);
+            if (mode) openAndJumpToChart(mode);
         });
     });
 
@@ -1377,6 +1452,8 @@ window.hideChartOverlay = hideChartOverlay;
 window.setCompareVisualMode = setCompareVisualMode;
 window.applyComparePreset = applyComparePreset;
 window.updateFloatingCompareDock = updateFloatingCompareDock;
+window.openAndJumpToChart = openAndJumpToChart;
+window.hideJumpChart = hideJumpChart;
 window.drawComparisonRadarChart = drawComparisonRadarChart;
 window.drawComparisonScatterChart = drawComparisonScatterChart;
 window.drawComparisonDrawdownChart = drawComparisonDrawdownChart;

@@ -1383,13 +1383,17 @@ if (typeof window !== "undefined") {
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
                     
                     hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
                     portfoliosPanel.classList.remove("hide");
                     
-                    chartModeToggle.classList.remove("hide");
-                    if (window.chartMode === "backtest") {
-                        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
+                    if (chartModeToggle) chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(false);
+                    const dashContainerEl = document.querySelector(".dashboard-main-container");
+                    if (dashContainerEl) {
+                        dashContainerEl.classList.remove("chart-expanded");
+                        dashContainerEl.classList.add("full-width-mode");
                     }
-                    setChartExpanded(true);
 
                     // Reset toggle button highlights
                     btnModeBacktest.classList.add("active");
@@ -1546,11 +1550,12 @@ if (typeof window !== "undefined") {
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
                     if (dividendExplorerPanel) dividendExplorerPanel.classList.remove("hide");
 
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
-                    setChartExpanded(true);
+                    setChartExpanded(false);
 
                     if (window.renderDividendsIncomeView) {
                         window.renderDividendsIncomeView();
@@ -1565,10 +1570,16 @@ if (typeof window !== "undefined") {
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
                     if (frontierToolPanel) frontierToolPanel.classList.remove("hide");
 
                     chartModeToggle.classList.add("hide");
-                    setChartExpanded(true);
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(false);
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
 
                     if (window.renderFrontierView) window.renderFrontierView();
                 } else if (targetTab === "backtester") {
@@ -1579,10 +1590,16 @@ if (typeof window !== "undefined") {
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
                     if (backtesterToolPanel) backtesterToolPanel.classList.remove("hide");
 
                     chartModeToggle.classList.add("hide");
-                    setChartExpanded(true);
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(false);
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
 
                     if (window.renderBacktesterView) window.renderBacktesterView();
                 } else if (targetTab === "black-litterman" || targetTab === "quant") {
@@ -1593,10 +1610,16 @@ if (typeof window !== "undefined") {
                     if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
 
                     hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
                     if (quantToolPanel) quantToolPanel.classList.remove("hide");
 
                     chartModeToggle.classList.add("hide");
-                    setChartExpanded(true);
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    setChartExpanded(false);
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
 
                     if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
                     else if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
@@ -1711,16 +1734,15 @@ if (typeof window !== "undefined") {
                     if (btnToggleExplorer) btnToggleExplorer.classList.add("active-btn");
 
                     hideAllWorkspacePanels();
-                    if (chartAside) chartAside.classList.remove("hide");
+                    if (chartAside) chartAside.classList.add("hide");
                     
                     chartModeToggle.classList.add("hide");
                     if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
-                    setChartExpanded(true);
-
-                    if (window.selectedEtfs && window.selectedEtfs.length > 0) {
-                        if (typeof window.drawComparisonChart === "function") window.drawComparisonChart();
-                    } else {
-                        if (typeof window.drawDefaultChart === "function") window.drawDefaultChart();
+                    setChartExpanded(false);
+                    const dashContainerEl = document.querySelector(".dashboard-main-container");
+                    if (dashContainerEl) {
+                        dashContainerEl.classList.remove("chart-expanded");
+                        dashContainerEl.classList.add("full-width-mode");
                     }
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
@@ -3189,19 +3211,18 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (chartModeToggle) chartModeToggle.classList.add("hide");
         if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
 
-        // 2. Display ONLY explorerPanel (ETF Registry) full-width with chart aside visible
-        if (chartAside) chartAside.classList.remove("hide");
+        // 2. Display ONLY explorerPanel (ETF Registry) full-width without the benchmark chart aside
+        if (chartAside) chartAside.classList.add("hide");
         if (explorerPanel) {
             explorerPanel.classList.remove("hide");
             if (splitGrid) splitGrid.classList.remove("show-explorer");
             if (btnToggleExplorer) btnToggleExplorer.classList.add("active-btn");
 
             const dashContainer = document.querySelector(".dashboard-main-container");
-            if (dashContainer) dashContainer.classList.add("chart-expanded");
-
-            requestAnimationFrame(() => {
-                if (typeof chartInstance !== "undefined" && chartInstance) chartInstance.resize();
-            });
+            if (dashContainer) {
+                dashContainer.classList.remove("chart-expanded");
+                dashContainer.classList.add("full-width-mode");
+            }
 
             if (!ticker) {
                 window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3465,13 +3486,15 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (window.bustBriefingCache) window.bustBriefingCache();
         if (window.renderCommandCentreView) window.renderCommandCentreView();
     } else if (cleanTab === 'registry' || cleanTab === 'explorer') {
-        if (chartAside) chartAside.classList.remove("hide");
+        if (chartAside) chartAside.classList.add("hide");
         if (explorerPanel) explorerPanel.classList.remove("hide");
         if (chartModeToggle) chartModeToggle.classList.add("hide");
         if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
-        if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.renderEtfCards) window.renderEtfCards();
-        if (window.drawDefaultChart) window.drawDefaultChart();
     } else if (cleanTab === 'compare') {
         if (chartAside) chartAside.classList.add("hide");
         if (comparePanel) comparePanel.classList.remove("hide");
@@ -3542,11 +3565,14 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         }
         if (window.renderOverlapView) window.renderOverlapView();
     } else if (cleanTab === 'portfolios' || cleanTab === 'builder') {
-        if (chartAside) chartAside.classList.remove("hide");
+        if (chartAside) chartAside.classList.add("hide");
         if (portfoliosPanel) portfoliosPanel.classList.remove("hide");
-        if (chartModeToggle) chartModeToggle.classList.remove("hide");
-        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.remove("hide");
-        if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.populateBuilderSelectOptions) window.populateBuilderSelectOptions();
         if (window.renderCustomSliders) window.renderCustomSliders();
         if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
@@ -3608,19 +3634,34 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (window.renderSensFeedPanel) window.renderSensFeedPanel();
         if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
     } else if (cleanTab === 'backtester') {
-        if (chartAside) chartAside.classList.remove("hide");
+        if (chartAside) chartAside.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.remove("hide");
-        if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.renderBacktesterView) window.renderBacktesterView();
     } else if (cleanTab === 'frontier') {
-        if (chartAside) chartAside.classList.remove("hide");
+        if (chartAside) chartAside.classList.add("hide");
         if (frontierToolPanel) frontierToolPanel.classList.remove("hide");
-        if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.renderFrontierView) window.renderFrontierView();
     } else if (cleanTab === 'quant') {
-        if (chartAside) chartAside.classList.remove("hide");
+        if (chartAside) chartAside.classList.add("hide");
         if (quantToolPanel) quantToolPanel.classList.remove("hide");
-        if (dashContainer) dashContainer.classList.add("chart-expanded");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
         if (window.resetQuantLabToDefault) window.resetQuantLabToDefault();
         else if (window.renderAdvancedQuantView) window.renderAdvancedQuantView();
     } else if (cleanTab === 'currencies-indexes' || cleanTab === 'currencies') {
@@ -4003,35 +4044,35 @@ window.getChartTheme = function(theme) {
     if (t === 'light') {
         return {
             background:   '#FFFFFF',
-            gridColor:    'rgba(220, 225, 220, 0.6)',
-            textColor:    '#7D857E',
-            textPrimary:  '#172019',
-            primary:      '#C97816',
-            secondary:    '#9AA19A',
-            positive:     '#087A4B',
-            negative:     '#C73535',
-            benchmark:    '#356FA8',
-            accent2:      '#6D3AB5',
-            tooltipBg:    'rgba(255, 255, 255, 0.97)',
-            tooltipBorder:'#DCE1DC',
-            tooltipText:  '#172019',
+            gridColor:    'rgba(17, 26, 22, 0.08)',
+            textColor:    '#5B6B63',
+            textPrimary:  '#111A16',
+            primary:      '#9A6F1F',
+            secondary:    '#2E6B62',
+            positive:     '#137A52',
+            negative:     '#B83232',
+            benchmark:    '#4A6B82',
+            accent2:      '#7C5815',
+            tooltipBg:    'rgba(255, 255, 255, 0.98)',
+            tooltipBorder:'rgba(17, 26, 22, 0.14)',
+            tooltipText:  '#111A16',
         };
     }
-    // dark (existing theme)
+    // dark (Johannesburg Financial Editorial — Obsidian & Brass Gold)
     return {
         background:   'transparent',
-        gridColor:    'rgba(255, 255, 255, 0.04)',
-        textColor:    '#8492a6',
-        textPrimary:  '#f8fafc',
-        primary:      '#00f2fe',
-        secondary:    '#4facfe',
-        positive:     '#10b981',
-        negative:     '#ef4444',
-        benchmark:    '#a855f7',
-        accent2:      '#f59e0b',
-        tooltipBg:    'rgba(10, 16, 32, 0.95)',
-        tooltipBorder:'rgba(0, 242, 254, 0.25)',
-        tooltipText:  '#f8fafc',
+        gridColor:    'rgba(214, 198, 165, 0.08)',
+        textColor:    '#86958D',
+        textPrimary:  '#F4F1EA',
+        primary:      '#D4A853',
+        secondary:    '#6FA39B',
+        positive:     '#2EA977',
+        negative:     '#DF5A5A',
+        benchmark:    '#5B87B0',
+        accent2:      '#E5BE70',
+        tooltipBg:    'rgba(14, 22, 19, 0.96)',
+        tooltipBorder:'rgba(212, 168, 83, 0.34)',
+        tooltipText:  '#F4F1EA',
     };
 };
 

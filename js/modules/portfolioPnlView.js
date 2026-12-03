@@ -15,9 +15,9 @@ import { escapeHtml } from "../core/utils.js";
 import { isTfsaPortfolioObj } from "./tracker/tfsa.js";
 
 const PIE_PALETTE = [
-    "#00f2fe", "#10b981", "#f59e0b", "#a855f7", "#38bdf8",
-    "#f43f5e", "#34d399", "#fb923c", "#818cf8", "#2dd4bf",
-    "#e879f9", "#facc15", "#60a5fa", "#4ade80", "#fb7185"
+    "#D4A853", "#2EA977", "#5B9A94", "#6B8EAE", "#C98A3A",
+    "#C96858", "#88A46C", "#B08D57", "#4D7C8A", "#9E7B66",
+    "#E5BE70", "#3D9970", "#7D98A1", "#BA7E4E", "#6F8B74"
 ];
 
 let pnlSelectedPortfolioId = null;
@@ -827,9 +827,9 @@ export function renderPortfolioPnlView() {
                     </div>
                 </div>
 
-                <div class="glass-box" style="padding: 12px 14px; border-radius: 10px; border-left: 3px solid #c084fc;">
+                <div class="glass-box" style="padding: 12px 14px; border-radius: 10px; border-left: 3px solid var(--purple, #6FA39B);">
                     <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Dividends Paid Out</div>
-                    <div style="font-size: 17px; font-weight: 800; color: #c084fc; font-family: monospace; margin-top: 4px;">+${formatZar(snap.totalDivPaidNet)}</div>
+                    <div style="font-size: 17px; font-weight: 800; color: var(--purple, #6FA39B); font-family: monospace; margin-top: 4px;">+${formatZar(snap.totalDivPaidNet)}</div>
                     <div style="font-size: 10px; color: var(--text-secondary); margin-top: 2px;">
                         ${snap.isTfsa ? `0% DWT (Tax-Free) · ${paidDivCount} paid` : `Gross ${formatZar(snap.totalDivPaidGross)} (-20% DWT)`}
                     </div>
@@ -864,8 +864,8 @@ export function renderPortfolioPnlView() {
                                 <button type="button" class="pnl-chart-group-btn" data-group="assetClass" style="padding: 3px 9px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; cursor: pointer; background: ${pnlChartGroupBy === 'assetClass' ? 'var(--accent)' : 'transparent'}; color: ${pnlChartGroupBy === 'assetClass' ? '#000' : 'var(--text-secondary)'};">Asset Class</button>
                             </div>
                             <div style="display: inline-flex; background: rgba(0,0,0,0.28); border: 1px solid var(--border-color); border-radius: 6px; padding: 2px;">
-                                <button type="button" class="pnl-chart-type-btn" data-ctype="pie" style="padding: 3px 9px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; cursor: pointer; background: ${pnlChartType === 'pie' ? '#a855f7' : 'transparent'}; color: ${pnlChartType === 'pie' ? '#fff' : 'var(--text-secondary)'};">Pie</button>
-                                <button type="button" class="pnl-chart-type-btn" data-ctype="doughnut" style="padding: 3px 9px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; cursor: pointer; background: ${pnlChartType === 'doughnut' ? '#a855f7' : 'transparent'}; color: ${pnlChartType === 'doughnut' ? '#fff' : 'var(--text-secondary)'};">Doughnut</button>
+                                <button type="button" class="pnl-chart-type-btn" data-ctype="pie" style="padding: 3px 9px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; cursor: pointer; background: ${pnlChartType === 'pie' ? 'var(--purple, #6FA39B)' : 'transparent'}; color: ${pnlChartType === 'pie' ? '#080D0B' : 'var(--text-secondary)'};">Pie</button>
+                                <button type="button" class="pnl-chart-type-btn" data-ctype="doughnut" style="padding: 3px 9px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; cursor: pointer; background: ${pnlChartType === 'doughnut' ? 'var(--purple, #6FA39B)' : 'transparent'}; color: ${pnlChartType === 'doughnut' ? '#080D0B' : 'var(--text-secondary)'};">Doughnut</button>
                             </div>
                         </div>
                     </div>
@@ -929,7 +929,7 @@ export function renderPortfolioPnlView() {
                     </div>
 
                     <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
-                        <div style="font-size: 10.5px; font-weight: 800; color: #c084fc; text-transform: uppercase; display: flex; justify-content: space-between;">
+                        <div style="font-size: 10.5px; font-weight: 800; color: var(--purple, #6FA39B); text-transform: uppercase; display: flex; justify-content: space-between;">
                             <span>Dividends Paid Out by ETF (${snap.isTfsa ? '0% DWT' : 'Net of 20% DWT'})</span>
                             <span>Total: +${formatZar(snap.totalDivPaidNet)}</span>
                         </div>

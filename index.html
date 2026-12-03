@@ -3,1007 +3,169 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JSE ETF Analyzer — South African ETF Investment Suite</title>
-    <meta name="description" content="The premier South African ETF investment and quantitative analysis platform. Discover the South African ETF universe listed on the JSE, solve Efficient Frontier portfolios, backtest against Top 40 benchmarks, and audit constituent holdings with zero friction.">
+    <title>JSE ETF Analyzer | South African ETF Investment Workspace</title>
+    <meta name="description" content="Analyse Johannesburg Stock Exchange ETFs, calculate exact payment-date dividends, audit SARS TFSA limits, and track portfolio gains and losses in one workspace.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="landing.css">
-    <style>
-        /* ── SPLASH SCREEN ─────────────────────────────────────── */
-        #splash{
-            position:fixed;inset:0;z-index:99999;
-            background:#070a13;
-            display:flex;align-items:center;justify-content:center;
-            flex-direction:column;
-            transition:opacity .7s ease,visibility .7s ease;
-        }
-        #splash.hide{opacity:0;visibility:hidden;pointer-events:none}
-        #splash .sp-bg{position:absolute;inset:0;background:radial-gradient(ellipse 130% 80% at 50% 110%,#071a2e 0%,#070a13 65%)}
-        #splash .sp-grid{position:absolute;inset:0;opacity:0;animation:spgfade 1s .3s forwards}
-        @keyframes spgfade{to{opacity:.13}}
-        #splash .sp-orb1,#splash .sp-orb2,#splash .sp-orb3{position:absolute;border-radius:50%;filter:blur(80px);opacity:0}
-        #splash .sp-orb1{width:520px;height:520px;background:#00f2fe;top:-150px;left:-120px;animation:spob 1.2s .1s ease forwards}
-        #splash .sp-orb2{width:320px;height:320px;background:#4facfe;bottom:-80px;right:-80px;animation:spob 1.2s .2s ease forwards}
-        #splash .sp-orb3{width:220px;height:220px;background:#00f2fe;top:38%;left:60%;animation:spob 1.4s .5s ease forwards}
-        @keyframes spob{to{opacity:.09}}
-        #splash canvas.sp-chart{position:absolute;bottom:0;left:0;width:100%;height:220px;opacity:0;animation:spcfade .6s 1.4s ease forwards}
-        @keyframes spcfade{to{opacity:1}}
-        #splash canvas.sp-parts{position:absolute;inset:0;pointer-events:none}
-        #splash .sp-stage{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center}
-        #splash .sp-icon-wrap{
-            width:76px;height:76px;border-radius:22px;
-            background:linear-gradient(135deg,#00f2fe,#4facfe);
-            display:flex;align-items:center;justify-content:center;
-            box-shadow:0 0 40px rgba(0,242,254,.45),0 0 90px rgba(79,172,254,.2);
-            transform:scale(0) rotate(-20deg);opacity:0;
-            animation:spicoIn .7s .6s cubic-bezier(.34,1.56,.64,1) forwards;
-            margin-bottom:22px;position:relative;
-        }
-        #splash .sp-ring{position:absolute;width:76px;height:76px;border-radius:22px;border:2px solid rgba(0,242,254,.5);top:0;left:0;animation:spring 2s 1.3s ease-out infinite;opacity:0}
-        @keyframes spring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.85);opacity:0}}
-        @keyframes spicoIn{to{transform:scale(1) rotate(0deg);opacity:1}}
-        #splash .sp-icon-wrap svg{width:40px;height:40px;color:#070a13}
-        #splash .sp-badge{
-            font-size:10px;font-weight:700;letter-spacing:.22em;color:#00f2fe;
-            text-transform:uppercase;opacity:0;transform:translateY(8px);
-            animation:spfadeUp .5s 1.15s ease forwards;margin-bottom:10px;
-        }
-        @keyframes spfadeUp{to{opacity:1;transform:translateY(0)}}
-        #splash .sp-title-wrap{overflow:hidden;margin-bottom:6px}
-        #splash .sp-title{
-            font-size:44px;font-weight:900;letter-spacing:-.02em;line-height:1;
-            font-family:'Outfit',sans-serif;
-            background:linear-gradient(135deg,#f8fafc 0%,#e0f7ff 30%,#00f2fe 65%,#4facfe 100%);
-            -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-            transform:translateY(110%);animation:spslideUp .7s 1.0s cubic-bezier(.22,1,.36,1) forwards;
-        }
-        @keyframes spslideUp{to{transform:translateY(0)}}
-        #splash .sp-sub-wrap{overflow:hidden}
-        #splash .sp-sub{
-            font-size:15px;font-weight:300;letter-spacing:.2em;text-transform:uppercase;
-            color:#94a3b8;font-family:'Outfit',sans-serif;
-            transform:translateY(110%);animation:spslideUp .7s 1.15s cubic-bezier(.22,1,.36,1) forwards;
-        }
-        #splash .sp-divider{
-            width:0;height:1px;
-            background:linear-gradient(90deg,transparent,#00f2fe,#4facfe,transparent);
-            margin:16px 0;animation:spdiv .8s 1.6s ease forwards;
-        }
-        @keyframes spdiv{to{width:300px}}
-        #splash .sp-tagline{
-            font-size:12px;color:#64748b;letter-spacing:.06em;
-            font-family:'Outfit',sans-serif;
-            opacity:0;animation:spfadeUp .5s 1.85s ease forwards;
-        }
-        #splash .sp-tickers{
-            position:absolute;bottom:14px;left:0;right:0;
-            overflow:hidden;opacity:0;animation:spfadeUp .5s 2.2s ease forwards;
-        }
-        #splash .sp-ticker-track{
-            display:flex;gap:32px;animation:sptick 18s linear infinite;
-            white-space:nowrap;padding:0 40px;
-        }
-        @keyframes sptick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-        #splash .sp-tick{font-size:10px;font-family:'Outfit',sans-serif;font-weight:600;color:#1e293b;letter-spacing:.06em}
-        #splash .sp-tick span.up{color:#10b981}#splash .sp-tick span.dn{color:#ef4444}
-        #splash .sp-skip{
-            position:absolute;bottom:44px;right:28px;
-            font-size:10px;font-weight:600;color:#475569;
-            letter-spacing:.08em;cursor:pointer;z-index:20;
-            opacity:0;animation:spfadeUp .4s 1.5s ease forwards;
-            background:transparent;border:1px solid rgba(0,242,254,.15);border-radius:20px;
-            padding:5px 14px;font-family:'Outfit',sans-serif;
-            transition:color .2s,border-color .2s;
-        }
-        #splash .sp-skip:hover{color:#00f2fe;border-color:rgba(0,242,254,.5)}
-        /* ========================================================
-           STREAMLINED MODERN REDESIGN — NO BLOOMBERG, NO PILLARS
-           Built on existing landing.css design tokens
-           ======================================================== */
-
-        /* Kill the Bloomberg ribbon entirely */
-        .terminal-ribbon-bar { display: none !important; }
-
-        /* Nav: edge-to-edge, no margin */
-        .navbar {
-            top: 0; margin: 0; border-radius: 0;
-            padding: 14px 48px;
-            border-bottom: 1px solid var(--border-color);
-            border-top: none; border-left: none; border-right: none;
-        }
-
-        /* Hero: centred, full-width column */
-        .hero-section {
-            display: flex; flex-direction: column; align-items: center;
-            text-align: center; padding: 100px 24px 80px;
-            max-width: 920px; margin: 0 auto; position: relative;
-        }
-        .hero-eyebrow {
-            display: inline-flex; align-items: center; gap: 8px;
-            background: rgba(0,242,254,0.07); border: 1px solid rgba(0,242,254,0.18);
-            border-radius: 50px; padding: 6px 16px; font-size: 12px;
-            font-weight: 600; color: var(--accent); letter-spacing: 0.4px; margin-bottom: 28px;
-        }
-        .hero-dot {
-            width: 6px; height: 6px; border-radius: 50%;
-            background: var(--accent); box-shadow: 0 0 8px var(--accent);
-            animation: blink 2s infinite;
-        }
-        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
-        .hero-section h1 {
-            font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 900;
-            line-height: 1.06; letter-spacing: -2px; margin-bottom: 22px;
-        }
-        .hero-section .hero-subtext {
-            font-size: 17px; color: var(--text-secondary); line-height: 1.65;
-            max-width: 620px; margin: 0 auto 40px;
-        }
-        .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 36px; }
-        .hero-trust-pills { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-        .hero-stats {
-            display: flex; gap: 48px; justify-content: center;
-            margin-top: 64px; padding-top: 40px;
-            border-top: 1px solid var(--border-color); width: 100%;
-        }
-
-        /* Ticker: flush borders */
-        .ticker-wrapper { margin: 0; border-radius: 0; border-left: none; border-right: none; }
-
-        /* Section scaffold */
-        .content-section { max-width: 1200px; margin: 0 auto; padding: 96px 24px; }
-        .section-lbl {
-            display: inline-flex; align-items: center; gap: 8px;
-            font-size: 11px; font-weight: 700; text-transform: uppercase;
-            letter-spacing: 1.2px; color: var(--accent); margin-bottom: 16px;
-        }
-        .section-lbl i { width: 13px; height: 13px; }
-        .section-ttl {
-            font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 800;
-            letter-spacing: -0.8px; line-height: 1.1; margin-bottom: 14px;
-        }
-        .section-dsc { font-size: 15px; color: var(--text-secondary); max-width: 560px; line-height: 1.65; }
-        .section-intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 48px; flex-wrap: wrap; }
-
-        /* Thematic tabs — clean pill buttons */
-        .theme-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
-        .theme-tab-btn {
-            padding: 8px 18px; border-radius: 50px; border: 1px solid var(--border-color);
-            background: transparent; color: var(--text-secondary); font-size: 13px;
-            font-weight: 600; font-family: Outfit, sans-serif; cursor: pointer; transition: var(--transition);
-        }
-        .theme-tab-btn.active, .theme-tab-btn:hover {
-            background: var(--accent); border-color: var(--accent); color: #070a13;
-        }
-
-        /* Feature trust strip */
-        .feature-strip {
-            max-width: 1200px; margin: 0 auto; padding: 0 24px 80px;
-            display: grid; grid-template-columns: repeat(3,1fr); gap: 20px;
-        }
-        @media(max-width:768px){ .feature-strip { grid-template-columns: 1fr; } }
-        .fstrip-card {
-            background: var(--bg-panel); border: 1px solid var(--border-color);
-            border-radius: 16px; padding: 28px; display: flex; gap: 18px;
-            align-items: flex-start; transition: var(--transition);
-        }
-        .fstrip-card:hover { border-color: rgba(0,242,254,0.2); transform: translateY(-2px); }
-        .fstrip-icon {
-            width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0;
-            background: linear-gradient(135deg,rgba(0,242,254,0.12),rgba(79,172,254,0.06));
-            border: 1px solid rgba(0,242,254,0.15); display: flex; align-items: center;
-            justify-content: center; color: var(--accent);
-        }
-        .fstrip-icon i { width: 18px; height: 18px; }
-        .fstrip-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
-        .fstrip-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
-
-        /* Bento tool launcher */
-        .bento-section { max-width: 1200px; margin: 0 auto; padding: 96px 24px; }
-        .bento-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-top: 48px; }
-        @media(max-width:1024px){ .bento-grid { grid-template-columns: repeat(2,1fr); } }
-        @media(max-width:600px){ .bento-grid { grid-template-columns: 1fr; } }
-
-        .bento-card {
-            background: var(--bg-panel); border: 1px solid var(--border-color);
-            border-radius: 18px; padding: 28px 28px 22px; display: flex;
-            flex-direction: column; gap: 12px; position: relative; overflow: hidden;
-            transition: var(--transition); text-decoration: none; color: inherit;
-        }
-        .bento-card::before {
-            content: ""; position: absolute; inset: 0; border-radius: inherit;
-            background: var(--accent-glow); opacity: 0; transition: var(--transition);
-        }
-        .bento-card:hover {
-            border-color: rgba(0,242,254,0.3); transform: translateY(-3px);
-            box-shadow: 0 16px 48px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,242,254,0.08);
-        }
-        .bento-card:hover::before { opacity: 1; }
-        .bento-large { grid-column: span 2; background: linear-gradient(135deg,rgba(0,242,254,0.05),rgba(79,172,254,0.03)); border-color: rgba(0,242,254,0.12); }
-        .bento-accent { background: linear-gradient(135deg,rgba(168,85,247,0.08),rgba(59,130,246,0.05)); border-color: rgba(168,85,247,0.15); }
-        .bento-icon {
-            width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.04);
-            border: 1px solid var(--border-color); display: flex; align-items: center;
-            justify-content: center; color: var(--accent); flex-shrink: 0;
-        }
-        .bento-icon i { width: 20px; height: 20px; }
-        .bento-ttl { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
-        .bento-dsc { font-size: 13px; color: var(--text-secondary); line-height: 1.55; flex: 1; }
-        .bento-arrow {
-            display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
-            font-weight: 600; color: var(--accent); margin-top: 4px; opacity: 0.7; transition: var(--transition);
-        }
-        .bento-card:hover .bento-arrow { opacity: 1; transform: translateX(3px); }
-        .bento-arrow i { width: 13px; height: 13px; }
-        .bento-tag {
-            position: absolute; top: 16px; right: 16px; font-size: 9px; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted);
-            background: var(--bg-card); border: 1px solid var(--border-color); padding: 3px 8px; border-radius: 50px;
-        }
-
-        /* Quant / about section */
-        .about-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        @media(max-width:900px){ .about-container { grid-template-columns: 1fr; } }
-
-        /* CTA */
-        .cta-section { max-width: 1200px; margin: 0 auto; padding: 0 24px 96px; }
-        .cta-banner { border-radius: 24px; padding: 64px 56px; text-align: center; position: relative; overflow: hidden; }
-        .cta-banner h2 { font-size: clamp(1.6rem,4vw,2.4rem); font-weight: 900; letter-spacing: -1px; margin-bottom: 14px; }
-        .cta-banner p { font-size: 15px; color: var(--text-secondary); max-width: 540px; margin: 0 auto 36px; line-height: 1.65; }
-        .app-footer { border-top: 1px solid var(--border-color); }
-
-        /* Animations */
-        @keyframes slideUp { from{opacity:0;transform:translateY(24px);} to{opacity:1;transform:translateY(0);} }
-        .anim { animation: slideUp 0.6s cubic-bezier(0.4,0,0.2,1) both; }
-
-        @media(max-width:768px){
-            .navbar { padding: 12px 20px; }
-            .hero-section { padding: 72px 20px 60px; }
-            .hero-stats { gap: 28px; flex-wrap: wrap; }
-            .content-section, .bento-section { padding: 64px 20px; }
-            .cta-section { padding: 0 20px 64px; }
-            .cta-banner { padding: 40px 24px; }
-            .feature-strip { padding: 0 20px 60px; }
-        }
-    </style>
-    <script>
-        (function() {
-            var theme = localStorage.getItem('jse_theme') || localStorage.getItem('jse-etf-analyzer-theme');
-            if (!theme) theme = 'dark';
-            document.documentElement.setAttribute('data-theme', theme);
-            document.addEventListener('DOMContentLoaded', function() {
-                var icons = document.querySelectorAll('.theme-toggle-icon');
-                for (var i = 0; i < icons.length; i++) {
-                    icons[i].setAttribute('data-lucide', theme === 'dark' ? 'moon' : 'sun');
-                }
-                if (window.lucide) window.lucide.createIcons();
-            });
-        })();
-        function toggleTheme() {
-            var html = document.documentElement;
-            var current = html.getAttribute('data-theme') || 'dark';
-            var next = current === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', next);
-            localStorage.setItem('jse_theme', next);
-            localStorage.setItem('jse-etf-analyzer-theme', next);
-            var icons = document.querySelectorAll('.theme-toggle-icon');
-            for (var i = 0; i < icons.length; i++) {
-                icons[i].setAttribute('data-lucide', next === 'dark' ? 'moon' : 'sun');
-            }
-            if (window.lucide) window.lucide.createIcons();
-        }
-    </script>
+    <link rel="stylesheet" href="landing-editorial.css">
 </head>
 <body>
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <a href="index.html" class="brand-wordmark">JSE ETF <span>Analyzer</span></a>
 
-    <!-- ══ SPLASH INTRO ══════════════════════════════════════════ -->
-    <div id="splash">
-      <div class="sp-bg"></div>
-      <div class="sp-grid"><svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="spg" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M 50 0 L 0 0 0 50" fill="none" stroke="#3b82f6" stroke-width=".5"/></pattern></defs><rect width="100%" height="100%" fill="url(#spg)"/></svg></div>
-      <div class="sp-orb1"></div><div class="sp-orb2"></div><div class="sp-orb3"></div>
-      <canvas class="sp-chart" id="spChart"></canvas>
-      <canvas class="sp-parts" id="spParts"></canvas>
-      <div class="sp-stage">
-        <div class="sp-icon-wrap">
-          <div class="sp-ring"></div>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-            <path d="M2 20 Q 6 13 10 9 Q 14 5 18 10 Q 20 13 22 8" stroke="white" stroke-width="1.5" fill="none"
-              stroke-dasharray="100" stroke-dashoffset="100"
-              style="animation:spdrawL 1.2s 1.4s ease forwards"/>
-          </svg>
-        </div>
-        <div class="sp-badge">South Africa&#8217;s Premier Investment Platform</div>
-        <div class="sp-title-wrap"><div class="sp-title">JSE ETF Analyzer</div></div>
-        <div class="sp-sub-wrap"><div class="sp-sub">Institutional &bull; Intelligent &bull; Insightful</div></div>
-        <div class="sp-divider"></div>
-        <div class="sp-tagline">JSE ETF Universe &nbsp;&middot;&nbsp; Quantitative Analytics &nbsp;&middot;&nbsp; Reg 28 Compliance &nbsp;&middot;&nbsp; Quant Lab</div>
-      </div>
-      <div class="sp-tickers"><div class="sp-ticker-track" id="spTickers"></div></div>
-      <button class="sp-skip" id="spSkip">SKIP INTRO</button>
-    </div>
-    <!-- ═══════════════════════════════════════════════════════════ -->
-    <style>@keyframes spdrawL{to{stroke-dashoffset:0}}</style>
-    <script>
-    (function(){
-      // Only show once per session
-      if(sessionStorage.getItem('jse_splash_shown')){
-        document.getElementById('splash').style.display='none';
-        return;
-      }
-      sessionStorage.setItem('jse_splash_shown','1');
+            <nav class="header-nav" aria-label="Primary">
+                <a href="explorer.html">ETF Explorer</a>
+                <a href="pnl.html">Portfolio P&amp;L</a>
+                <a href="tfsa.html">TFSA Audit</a>
+                <a href="sens.html">SENS Alerts</a>
+            </nav>
 
-      // ── Ticker strip
-      var TICKS=[{t:'STX40',v:'+1.24%',u:1},{t:'SYG500',v:'+0.87%',u:1},{t:'STXGVI',v:'-0.12%',u:0},
-        {t:'GLD',v:'+2.41%',u:1},{t:'PTXTEN',v:'+0.56%',u:1},{t:'NFEMOM',v:'-0.33%',u:0},
-        {t:'ETF500',v:'+1.10%',u:1},{t:'STXDIV',v:'+0.72%',u:1},{t:'CTOP50',v:'-0.09%',u:0},
-        {t:'SATRIX',v:'+0.45%',u:1},{t:'ABSA40',v:'+0.91%',u:1},{t:'SYGP',v:'+1.33%',u:1}];
-      var allTicks=TICKS.concat(TICKS); // duplicate for seamless loop
-      var tr=document.getElementById('spTickers');
-      allTicks.forEach(function(tk){
-        var d=document.createElement('div');d.className='sp-tick';
-        d.innerHTML=tk.t+'<span class="'+(tk.u?'up':'dn')+'">'+tk.v+'</span>';
-        tr.appendChild(d);
-      });
-
-      // ── Canvas chart
-      var chartEl=document.getElementById('spChart');
-      var pEl=document.getElementById('spParts');
-      function resizeCanvases(){
-        chartEl.width=window.innerWidth;chartEl.height=220;
-        pEl.width=window.innerWidth;pEl.height=window.innerHeight;
-      }
-      resizeCanvases();
-
-      // Generate trending series
-      function genSeries(n,base,vol){
-        var a=[base];
-        for(var i=1;i<n;i++){a.push(Math.max(10,a[i-1]+0.3+(Math.random()-.48)*vol));}
-        return a;
-      }
-      var N=120,S=genSeries(N,60,8),S2=genSeries(N,42,5);
-      var mn=Math.min.apply(null,S),mx=Math.max.apply(null,S);
-      function my(v){return 210-((v-mn)/(mx-mn))*180;}
-      function mx_(i){return(i/(N-1))*chartEl.width;}
-
-      var chartStart=null;
-      var CDUR=2200;
-      function drawChart(ts){
-        if(!chartStart)chartStart=ts;
-        var p=Math.min((ts-chartStart)/CDUR,1);
-        var ep=p<.5?2*p*p:(1-(2-2*p)*(2-2*p)/2);
-        var ctx=chartEl.getContext('2d');
-        var W=chartEl.width,H=chartEl.height;
-        ctx.clearRect(0,0,W,H);
-        var pts=Math.floor(ep*N);if(pts<2){requestAnimationFrame(drawChart);return;}
-        // Fill
-        var grad=ctx.createLinearGradient(0,0,0,H);
-        grad.addColorStop(0,'rgba(0,242,254,.15)');grad.addColorStop(1,'rgba(0,242,254,0)');
-        ctx.beginPath();ctx.moveTo(mx_(0),H);ctx.lineTo(mx_(0),my(S[0]));
-        for(var i=1;i<pts;i++)ctx.lineTo(mx_(i),my(S[i]));
-        ctx.lineTo(mx_(pts-1),H);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
-        // Line
-        ctx.beginPath();ctx.moveTo(mx_(0),my(S[0]));
-        for(var j=1;j<pts;j++)ctx.lineTo(mx_(j),my(S[j]));
-        var lg=ctx.createLinearGradient(0,0,W,0);
-        lg.addColorStop(0,'#00f2fe');lg.addColorStop(.6,'#4facfe');lg.addColorStop(1,'#00f2fe');
-        ctx.strokeStyle=lg;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
-        // Dot
-        var hx=mx_(pts-1),hy=my(S[pts-1]);
-        var rg=ctx.createRadialGradient(hx,hy,0,hx,hy,14);
-        rg.addColorStop(0,'rgba(0,242,254,.45)');rg.addColorStop(1,'rgba(0,242,254,0)');
-        ctx.beginPath();ctx.arc(hx,hy,14,0,Math.PI*2);ctx.fillStyle=rg;ctx.fill();
-        ctx.beginPath();ctx.arc(hx,hy,4,0,Math.PI*2);ctx.fillStyle='#00f2fe';ctx.fill();
-        // Secondary line
-        ctx.beginPath();ctx.moveTo(mx_(0),my(S2[0]));
-        for(var k=1;k<Math.floor(ep*.85*N);k++)ctx.lineTo(mx_(k),my(S2[k]));
-        ctx.strokeStyle='rgba(79,172,254,.22)';ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.stroke();
-        if(p<1)requestAnimationFrame(drawChart);
-      }
-      setTimeout(function(){requestAnimationFrame(drawChart);},1400);
-
-      // ── Floating particles
-      var dots=[];
-      for(var i=0;i<45;i++)dots.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.4,a:Math.random()*.25+.04,c:Math.random()>.5?'0,242,254':'79,172,254'});
-      function animDots(){
-        var pctx=pEl.getContext('2d');pctx.clearRect(0,0,pEl.width,pEl.height);
-        dots.forEach(function(d){
-          d.x+=d.vx;d.y+=d.vy;
-          if(d.x<0||d.x>pEl.width)d.vx*=-1;
-          if(d.y<0||d.y>pEl.height)d.vy*=-1;
-          pctx.beginPath();pctx.arc(d.x,d.y,d.r,0,Math.PI*2);
-          pctx.fillStyle='rgba('+d.c+','+d.a+')';pctx.fill();
-        });
-        requestAnimationFrame(animDots);
-      }
-      animDots();
-
-      // ── Auto-dismiss after 4.3 s
-      function dismiss(){
-        var sp=document.getElementById('splash');
-        sp.classList.add('hide');
-        setTimeout(function(){sp.style.display='none';},750);
-      }
-      setTimeout(dismiss,4300);
-      document.getElementById('spSkip').addEventListener('click',dismiss);
-    })();
-    </script>
-
-
-    <!-- Background Ambient Orbs -->
-    <div class="glow-container">
-        <div class="glow-orb glow-orb-1"></div>
-        <div class="glow-orb glow-orb-2"></div>
-        <div class="glow-orb glow-orb-3"></div>
-    </div>
-
-    <!-- Active Session Banner -->
-    <div class="session-banner" id="session-banner">
-        <span class="pulse-dot active-dot"></span>
-        <span>Signed in as <strong id="session-banner-email" class="session-banner-email"></strong></span>
-        <a href="dashboard.html" class="session-banner-link">Launch Workspace &rarr;</a>
-        <button type="button" onclick="signOut()" class="session-banner-signout" title="Sign Out">Sign Out</button>
-    </div>
-
-    <!-- ── NAVIGATION ─────────────────────────────────── -->
-    <header class="navbar glass-box">
-        <div class="nav-logo">
-            <div class="logo-glow"></div>
-            <img src="assets/logo.png" alt="JSE ETF Analyzer Logo" class="logo-icon" style="border-radius:6px;width:28px;height:28px;">
-            <div class="logo-text">
-                <h2>JSE ETF <span class="accent-text">Analyzer</span></h2>
-                <span class="logo-sub">Johannesburg Stock Exchange Suite</span>
+            <div class="header-actions">
+                <button type="button" class="header-signin" onclick="if(window.openAuthModal)openAuthModal('login');">Sign in</button>
+                <a href="dashboard.html" class="btn-primary">Open workspace</a>
             </div>
-        </div>
-        <nav class="nav-links">
-            <a href="#markets">Markets</a>
-            <a href="#sandbox">Optimizer</a>
-            <a href="#quant">Quant</a>
-            <a href="#tools">Tools</a>
-            <a href="#audio-overview">Overview</a>
-            <a href="help.html">Help</a>
-        </nav>
-        <div class="nav-right-actions">
-            <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle Theme">
-                <i class="theme-toggle-icon" data-lucide="moon" style="width:16px;height:16px;"></i>
-            </button>
-            <button type="button" class="nav-auth-btn" id="nav-auth-btn">
-                <i data-lucide="user" style="width:14px;height:14px;"></i>
-                <span id="nav-auth-text">Sign In</span>
-            </button>
-            <a href="dashboard.html" id="nav-launch-btn" class="cta-nav-btn">
-                <span>Open App</span>
-                <i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i>
-            </a>
         </div>
     </header>
 
-    <!-- ── HERO ───────────────────────────────────────── -->
-    <section class="hero-section">
-        <div class="hero-eyebrow anim">
-            <span class="hero-dot"></span>
-            &#127472;&#127462; Official JSE EOD Data &nbsp;&middot;&nbsp; South African ETF Universe
-        </div>
-        <h1 class="anim" style="animation-delay:0.06s;">
-            Invest in South African ETFs<br>with <span class="accent-text">Institutional Edge.</span>
-        </h1>
-        <p class="hero-subtext anim" style="animation-delay:0.12s;">
-            The research, backtesting, and portfolio optimization suite built exclusively for JSE investors. Solve Efficient Frontier allocations, audit look-through holdings, and screen the South African ETF universe &mdash; free, instant, no friction.
-        </p>
-        <div class="hero-actions anim" style="animation-delay:0.18s;">
-            <a href="dashboard.html" class="hero-btn-primary" id="hero-launch-primary">
-                <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i>
-                <span>Launch Free Sandbox</span>
-            </a>
-            <button type="button" class="hero-btn-secondary" id="hero-auth-trigger">
-                <i data-lucide="cloud" style="width:16px;height:16px;"></i>
-                <span id="hero-auth-label">Sign In / Sync Vault</span>
-            </button>
-        </div>
-        <div class="hero-trust-pills anim" style="animation-delay:0.22s;">
-            <span class="trust-pill"><i data-lucide="check" style="width:12px;height:12px;"></i> No registration required</span>
-            <span class="trust-pill"><i data-lucide="check" style="width:12px;height:12px;"></i> Instant Guest Sandbox</span>
-            <span class="trust-pill"><i data-lucide="check" style="width:12px;height:12px;"></i> Official JSE EOD Data</span>
-        </div>
-        <div class="hero-stats anim" style="animation-delay:0.28s;">
-            <div class="hero-stat-item">
-                <div style="display:flex;align-items:baseline;">
-                    <span class="stat-num" data-target="100">100</span><span class="stat-plus">%</span>
-                </div>
-                <span class="stat-label">JSE Market Coverage</span>
-            </div>
-            <div class="hero-stat-item">
-                <div style="display:flex;align-items:baseline;">
-                    <span class="stat-num" data-target="3000">3,000</span><span class="stat-plus">+</span>
-                </div>
-                <span class="stat-label">MPT Simulations</span>
-            </div>
-            <div class="hero-stat-item">
-                <div style="display:flex;align-items:baseline;">
-                    <span class="stat-num" data-target="100">100</span><span class="stat-plus">%</span>
-                </div>
-                <span class="stat-label">Free &amp; Client-Side</span>
-            </div>
-        </div>
-    </section>
-
-    <!-- ── EOD TICKER TAPE ────────────────────────────── -->
-    <div class="ticker-wrapper glass-box">
-        <div class="ticker-title">
-            <span class="pulse-dot" style="background:#00f2fe;box-shadow:0 0 8px #00f2fe;"></span> JSE EOD TAPE
-        </div>
-        <div class="ticker-container">
-            <div class="ticker-track">
-                <div class="ticker-item" data-ticker="STX40" title="Click to view STX40"><span class="t-ticker">STX40</span><span class="t-name">Satrix Top 40</span><span class="t-val">R109.04</span><span class="t-meta">TER 0.10%</span><span class="t-cat-tag">EQUITY</span></div>
-                <div class="ticker-item" data-ticker="STXCAP" title="Click to view STXCAP"><span class="t-ticker">STXCAP</span><span class="t-name">Satrix Capped All Share</span><span class="t-val">R58.13</span><span class="t-meta">TER 0.25%</span><span class="t-cat-tag">EQUITY</span></div>
-                <div class="ticker-item" data-ticker="STXRES" title="Click to view STXRES"><span class="t-ticker">STXRES</span><span class="t-name">Satrix Resources</span><span class="t-val">R143.30</span><span class="t-meta">TER 0.43%</span><span class="t-cat-tag">COMMODITY</span></div>
-                <div class="ticker-item" data-ticker="STXDIV" title="Click to view STXDIV"><span class="t-ticker">STXDIV</span><span class="t-name">Satrix Divi Plus</span><span class="t-val">R2.95</span><span class="t-meta">TER 0.42%</span><span class="t-cat-tag">DIVIDEND</span></div>
-                <div class="ticker-item" data-ticker="STXGOV" title="Click to view STXGOV"><span class="t-ticker">STXGOV</span><span class="t-name">Satrix SA Bond</span><span class="t-val">R9.64</span><span class="t-meta">TER 0.25%</span><span class="t-cat-tag">BONDS</span></div>
-                <div class="ticker-item" data-ticker="STXTRA" title="Click to view STXTRA"><span class="t-ticker">STXTRA</span><span class="t-name">Satrix TRACI Cash</span><span class="t-val">R10.65</span><span class="t-meta">TER 0.12%</span><span class="t-cat-tag">CASH</span></div>
-                <div class="ticker-item" data-ticker="STXPRO" title="Click to view STXPRO"><span class="t-ticker">STXPRO</span><span class="t-name">Satrix Property</span><span class="t-val">R13.74</span><span class="t-meta">TER 0.29%</span><span class="t-cat-tag">PROPERTY</span></div>
-                <div class="ticker-item" data-ticker="STXFIN" title="Click to view STXFIN"><span class="t-ticker">STXFIN</span><span class="t-name">Satrix Financial 15</span><span class="t-val">R25.95</span><span class="t-meta">TER 0.40%</span><span class="t-cat-tag">FINANCIAL</span></div>
-                <!-- seamless loop -->
-                <div class="ticker-item" data-ticker="STX40"><span class="t-ticker">STX40</span><span class="t-name">Satrix Top 40</span><span class="t-val">R109.04</span><span class="t-meta">TER 0.10%</span><span class="t-cat-tag">EQUITY</span></div>
-                <div class="ticker-item" data-ticker="STXCAP"><span class="t-ticker">STXCAP</span><span class="t-name">Satrix Capped All Share</span><span class="t-val">R58.13</span><span class="t-meta">TER 0.25%</span><span class="t-cat-tag">EQUITY</span></div>
-                <div class="ticker-item" data-ticker="STXRES"><span class="t-ticker">STXRES</span><span class="t-name">Satrix Resources</span><span class="t-val">R143.30</span><span class="t-meta">TER 0.43%</span><span class="t-cat-tag">COMMODITY</span></div>
-                <div class="ticker-item" data-ticker="STXDIV"><span class="t-ticker">STXDIV</span><span class="t-name">Satrix Divi Plus</span><span class="t-val">R2.95</span><span class="t-meta">TER 0.42%</span><span class="t-cat-tag">DIVIDEND</span></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ── FEATURE TRUST STRIP ───────────────────────── -->
-    <div class="feature-strip">
-        <div class="fstrip-card">
-            <div class="fstrip-icon"><i data-lucide="database"></i></div>
-            <div><h4>Official JSE EOD Data</h4><p>Daily closing settlement feeds for the South African ETF universe listed on the Main Board.</p></div>
-        </div>
-        <div class="fstrip-card">
-            <div class="fstrip-icon"><i data-lucide="cpu"></i></div>
-            <div><h4>Client-Side Quant Engine</h4><p>Mean-Variance optimization and 3,000+ Efficient Frontier simulations run entirely in your browser.</p></div>
-        </div>
-        <div class="fstrip-card">
-            <div class="fstrip-icon"><i data-lucide="shield-check"></i></div>
-            <div><h4>Zero Cost, Zero Lock-in</h4><p>Full guest access instantly. Cloud sync optional &mdash; your data stays yours.</p></div>
-        </div>
-    </div>
-
-    <!-- ── MARKET MONITOR ────────────────────────────── -->
-    <section class="content-section" id="markets">
-        <div class="section-intro">
-            <div>
-                <div class="section-lbl"><i data-lucide="bar-chart-2"></i> Market Intelligence</div>
-                <h2 class="section-ttl">JSE ETF Market Monitor</h2>
-                <p class="section-dsc">Thematic surveillance across the South African ETF universe. Track TER discipline, asset class exposure, and distribution yields.</p>
-            </div>
-            <a href="screener.html" class="hero-btn-primary" style="padding:10px 20px;font-size:13px;white-space:nowrap;">
-                <i data-lucide="sliders-horizontal" style="width:15px;height:15px;"></i>
-                <span>Full Screener</span>
-            </a>
-        </div>
-
-        <!-- Clean pill tabs — no [F1] function-key labels -->
-        <div class="theme-tabs" id="thematic-tabs-container">
-            <button type="button" class="theme-tab-btn active" data-theme-id="leaders">JSE Top Leaders</button>
-            <button type="button" class="theme-tab-btn" data-theme-id="resources">Resources &amp; Metals</button>
-            <button type="button" class="theme-tab-btn" data-theme-id="income">High Dividend Yield</button>
-            <button type="button" class="theme-tab-btn" data-theme-id="defensive">Bonds &amp; Defensive</button>
-            <button type="button" class="theme-tab-btn" data-theme-id="property">Property &amp; REITs</button>
-            <button type="button" class="theme-tab-btn" data-theme-id="sectors">Financials &amp; Industrials</button>
-        </div>
-        <div class="broker-cards-grid" id="thematic-cards-grid"></div>
-    </section>
-
-    <!-- ── MPT SANDBOX ───────────────────────────────── -->
-    <section class="sandbox-section" id="sandbox">
-        <div class="sandbox-container glass-box" style="max-width:1200px;margin:0 auto;border-radius:24px;">
-            <div class="sandbox-header-row">
-                <div class="sandbox-header-text">
-                    <span class="section-tag"><i data-lucide="sliders" class="tag-icon"></i> Modern Portfolio Theory</span>
-                    <h2>Efficient Frontier Sandbox</h2>
-                    <p>Adjust your risk profile. The Mean-Variance engine dynamically balances allocations and highlights your position on the Efficient Frontier curve in real time.</p>
-                </div>
-                <div class="sandbox-badge" id="sandbox-strategy-badge">Balanced Growth</div>
-            </div>
-            <div class="sandbox-body-grid">
-                <div class="sandbox-controls">
-                    <div class="slider-wrapper">
-                        <div class="slider-labels">
-                            <span class="lbl-risk">Conservative</span>
-                            <span class="lbl-risk text-accent">Aggressive Growth</span>
-                        </div>
-                        <input type="range" id="risk-slider" min="0" max="100" value="50" class="mpt-slider" aria-label="Risk Setting Slider">
-                        <div class="slider-readout">Risk Setting: <strong id="risk-pct">50%</strong></div>
-                    </div>
-                    <div class="sandbox-metrics">
-                        <div class="sandbox-metric-bubble"><span class="sm-lbl">Expected Return (Annual)</span><span class="sm-val text-teal" id="mpt-return">13.25%</span></div>
-                        <div class="sandbox-metric-bubble"><span class="sm-lbl">Sharpe Ratio</span><span class="sm-val text-purple" id="mpt-sharpe">1.54</span></div>
-                        <div class="sandbox-metric-bubble"><span class="sm-lbl">Annual Volatility</span><span class="sm-val" id="mpt-vol">6.85%</span></div>
-                    </div>
-                    <div class="sandbox-allocations">
-                        <h4>Target Portfolio Rebalancing</h4>
-                        <div class="alloc-row"><div class="alloc-meta"><span><span class="alloc-color" style="background:#10b981;"></span> Cash (STXTRA)</span><span class="alloc-val" id="w-cash">20%</span></div><div class="alloc-bar-track"><div class="alloc-bar-fill" id="fill-cash" style="width:20%;background:#10b981;"></div></div></div>
-                        <div class="alloc-row"><div class="alloc-meta"><span><span class="alloc-color" style="background:#3b82f6;"></span> SA Bonds (STXGOV)</span><span class="alloc-val" id="w-bonds">30%</span></div><div class="alloc-bar-track"><div class="alloc-bar-fill" id="fill-bonds" style="width:30%;background:#3b82f6;"></div></div></div>
-                        <div class="alloc-row"><div class="alloc-meta"><span><span class="alloc-color" style="background:#00f2fe;"></span> Blue-chip Equity (STX40)</span><span class="alloc-val" id="w-saeq">30%</span></div><div class="alloc-bar-track"><div class="alloc-bar-fill" id="fill-saeq" style="width:30%;background:#00f2fe;"></div></div></div>
-                        <div class="alloc-row"><div class="alloc-meta"><span><span class="alloc-color" style="background:#a855f7;"></span> SA Resources (STXRES)</span><span class="alloc-val" id="w-gleq">20%</span></div><div class="alloc-bar-track"><div class="alloc-bar-fill" id="fill-gleq" style="width:20%;background:#a855f7;"></div></div></div>
-                    </div>
-                </div>
-                <div class="sandbox-visualiser glass-box">
-                    <h5>Efficient Frontier</h5>
-                    <div class="sandbox-svg-container">
-                        <svg class="sandbox-svg" viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
-                            <defs><linearGradient id="curve-gradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c3aed"/><stop offset="50%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#00f2fe"/></linearGradient></defs>
-                            <line x1="30" y1="20" x2="30" y2="190" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-                            <line x1="30" y1="190" x2="280" y2="190" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-                            <line x1="30" y1="105" x2="280" y2="105" stroke="rgba(255,255,255,0.03)" stroke-width="1" stroke-dasharray="2"/>
-                            <path d="M 50,180 Q 180,100 260,35" fill="none" stroke="url(#curve-gradient)" stroke-width="4" stroke-linecap="round"/>
-                            <line x1="30" y1="190" x2="260" y2="35" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="4"/>
-                            <circle id="sandbox-tracker-dot" cx="155" cy="112" r="8" fill="#00f2fe" class="glowing-point"/>
-                            <circle id="sandbox-tracker-core" cx="155" cy="112" r="4" fill="#ffffff"/>
-                            <text x="150" y="210" fill="#64748b" font-size="9" text-anchor="middle" font-family="Outfit">Volatility (Risk)</text>
-                            <text x="12" y="105" fill="#64748b" font-size="9" text-anchor="middle" transform="rotate(-90 12 105)" font-family="Outfit">Expected Return</text>
-                            <text x="50" y="192" fill="#64748b" font-size="8" text-anchor="middle" font-family="Outfit">Min Var</text>
-                            <text x="260" y="27" fill="#64748b" font-size="8" text-anchor="middle" font-family="Outfit">Max Sharpe</text>
-                        </svg>
-                    </div>
-                    <div class="mpt-disclaimer"><i data-lucide="info"></i><span>Visualizes the mathematical upper boundary of expected returns for each unit of portfolio variance.</span></div>
+    <main>
+        <section class="hero-stage" aria-label="Introduction">
+            <img src="assets/hero-jse-editorial.jpg" alt="Johannesburg financial pavilion in deep obsidian stone and warm brass light at dusk" class="hero-bg-image">
+            <div class="hero-scrim" aria-hidden="true"></div>
+            <div class="hero-content">
+                <h1 class="hero-headline">Clarity for every South African ETF.</h1>
+                <p class="hero-copy">Track JSE-listed funds, calculate exact payment-date dividends, audit SARS TFSA caps, and measure real portfolio returns in one workspace.</p>
+                <div class="hero-action">
+                    <a href="dashboard.html" class="btn-primary">Open workspace</a>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- ── QUANT ENGINE ──────────────────────────────── -->
-    <section class="about-section" id="quant" style="padding:96px 0;">
-        <div style="max-width:1200px;margin:0 auto;padding:0 24px;">
-            <div class="section-intro">
-                <div>
-                    <div class="section-lbl"><i data-lucide="cpu"></i> Quantitative Engine</div>
-                    <h2 class="section-ttl">Under the Hood</h2>
-                    <p class="section-dsc">Client-side solvers compute compounding returns, risk attribution, and benchmark tracking error instantly &mdash; no server calls required.</p>
-                </div>
-            </div>
-            <div class="about-container">
-                <div class="about-card backtester-mock-card glass-box">
-                    <div class="card-title-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-                        <div style="display:flex;align-items:center;gap:16px;">
-                            <i data-lucide="line-chart" class="about-card-icon"></i>
-                            <div><h3>Historical Backtester</h3><p>Simulates R10,000 baseline compounding over authentic trading day arrays.</p></div>
-                        </div>
-                        <button id="shuffle-etf-btn" class="section-tag" style="cursor:pointer;background:rgba(168,85,247,0.08);border-color:rgba(168,85,247,0.2);color:#d8b4fe;font-size:10px;padding:6px 14px;display:flex;align-items:center;gap:6px;transition:all 0.3s ease;border-radius:50px;">
-                            <i data-lucide="shuffle" style="width:12px;height:12px;"></i> Shuffle ETF
-                        </button>
-                    </div>
-                    <div class="backtester-mock-visual">
-                        <div class="backtester-mock-line-container" style="overflow:visible;position:relative;">
-                            <svg id="backtester-svg" viewBox="0 0 400 100" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible;">
-                                <defs><linearGradient id="active-line-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#a855f7" stop-opacity="0.3"></stop><stop offset="100%" stop-color="#a855f7" stop-opacity="0.0"></stop></linearGradient></defs>
-                                <line x1="0" y1="50" x2="400" y2="50" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="2"></line>
-                                <path id="active-area" d="" fill="url(#active-line-grad)" style="transition:d 0.4s ease;"></path>
-                                <path id="benchmark-line" d="" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" stroke-dasharray="3" style="transition:d 0.4s ease;"></path>
-                                <path id="active-line" d="" fill="none" stroke="#a855f7" stroke-width="2.5" stroke-linecap="round" style="transition:d 0.4s ease;"></path>
-                            </svg>
-                        </div>
-                        <div class="backtester-mock-dates">
-                            <span id="backtest-date-start">May 2025</span>
-                            <span id="backtest-date-mid">Nov 2025</span>
-                            <span id="backtest-date-end">May 2026 (Live)</span>
-                        </div>
-                    </div>
-                    <div class="backtester-mock-legend" id="backtester-legend" style="display:flex;justify-content:center;gap:20px;margin-top:14px;font-size:11px;flex-wrap:wrap;"></div>
-                </div>
-                <div class="about-card covariance-mock-card glass-box" id="xray">
-                    <div class="card-title-row">
-                        <i data-lucide="grid" class="about-card-icon"></i>
-                        <div><h3>Look-Through Covariance Matrix</h3><p>Evaluates cross-fund relationships to eliminate duplicated equity risk.</p></div>
-                    </div>
-                    <div class="covariance-matrix-container">
-                        <table class="mock-covariance-table">
-                            <thead><tr><th></th><th>STX40</th><th>STXCAP</th><th>STXRES</th><th>STXTRA</th></tr></thead>
-                            <tbody>
-                                <tr><td class="table-col-label">STX40</td><td><span class="matrix-cell high-cell">+1.00</span></td><td><span class="matrix-cell high-cell">+0.94</span></td><td><span class="matrix-cell med-cell">+0.68</span></td><td><span class="matrix-cell neg-cell">-0.12</span></td></tr>
-                                <tr><td class="table-col-label">STXCAP</td><td><span class="matrix-cell high-cell">+0.94</span></td><td><span class="matrix-cell high-cell">+1.00</span></td><td><span class="matrix-cell med-cell">+0.72</span></td><td><span class="matrix-cell neg-cell">-0.10</span></td></tr>
-                                <tr><td class="table-col-label">STXRES</td><td><span class="matrix-cell med-cell">+0.68</span></td><td><span class="matrix-cell med-cell">+0.72</span></td><td><span class="matrix-cell high-cell">+1.00</span></td><td><span class="matrix-cell neg-cell">-0.15</span></td></tr>
-                                <tr><td class="table-col-label">STXTRA</td><td><span class="matrix-cell neg-cell">-0.12</span></td><td><span class="matrix-cell neg-cell">-0.10</span></td><td><span class="matrix-cell neg-cell">-0.15</span></td><td><span class="matrix-cell high-cell">+1.00</span></td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="matrix-disclaimer"><i data-lucide="shield-check"></i><span>Negative values indicate ideal hedges that stabilize returns during equity market downturns.</span></div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ── BENTO TOOL LAUNCHER (replaces pillar dock) ── -->
-    <section class="bento-section" id="tools">
-        <div class="section-intro">
-            <div>
-                <div class="section-lbl"><i data-lucide="layout-grid"></i> Investment Suite</div>
-                <h2 class="section-ttl">Everything You Need,<br>In One Place.</h2>
-                <p class="section-dsc">Modular tools built to work together &mdash; from discovery through construction to income tracking.</p>
-            </div>
-            <a href="dashboard.html" class="hero-btn-primary" style="padding:10px 20px;font-size:13px;white-space:nowrap;">
-                <span>Launch Dashboard</span>
-                <i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i>
-            </a>
-        </div>
-        <div class="bento-grid">
-            <a href="explorer.html" class="bento-card bento-large">
-                <div class="bento-tag">Research</div>
-                <div class="bento-icon"><i data-lucide="compass"></i></div>
-                <div class="bento-ttl">ETF Explorer</div>
-                <div class="bento-dsc">Browse the South African ETF universe with full factsheets, TER analysis, index methodology, and constituent breakdowns.</div>
-                <div class="bento-arrow">Explore <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="screener.html" class="bento-card">
-                <div class="bento-icon"><i data-lucide="sliders-horizontal"></i></div>
-                <div class="bento-ttl">Multi-Factor Screener</div>
-                <div class="bento-dsc">Filter by TER, asset class, index, yield, and risk profile simultaneously.</div>
-                <div class="bento-arrow">Screen <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="compare.html" class="bento-card">
-                <div class="bento-icon"><i data-lucide="arrow-left-right"></i></div>
-                <div class="bento-ttl">ETF Side-by-Side</div>
-                <div class="bento-dsc">Compare any two or more ETFs across metrics, holdings, and cost structure.</div>
-                <div class="bento-arrow">Compare <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="portfolios.html" class="bento-card bento-accent">
-                <div class="bento-icon" style="color:#a855f7;background:rgba(168,85,247,0.08);border-color:rgba(168,85,247,0.15);"><i data-lucide="folder-plus"></i></div>
-                <div class="bento-ttl">Portfolio Builder</div>
-                <div class="bento-dsc">Construct, weight, and rebalance multi-ETF portfolios with live blended-TER calculation.</div>
-                <div class="bento-arrow" style="color:#a855f7;">Build <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="optimizer.html" class="bento-card">
-                <div class="bento-icon"><i data-lucide="sliders"></i></div>
-                <div class="bento-ttl">MPT Optimizer</div>
-                <div class="bento-dsc">Solve tangency portfolios and trace the Efficient Frontier with 3,000+ Monte Carlo draws.</div>
-                <div class="bento-arrow">Optimize <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="backtester.html" class="bento-card">
-                <div class="bento-icon"><i data-lucide="history"></i></div>
-                <div class="bento-ttl">Historical Backtester</div>
-                <div class="bento-dsc">Simulate portfolio performance over authentic JSE trading day arrays with benchmark comparison.</div>
-                <div class="bento-arrow">Backtest <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="xray.html" class="bento-card">
-                <div class="bento-icon"><i data-lucide="scan"></i></div>
-                <div class="bento-ttl">Portfolio X-Ray</div>
-                <div class="bento-dsc">Look through fund wrappers to your true underlying equity exposure and overlap analysis.</div>
-                <div class="bento-arrow">Analyse <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="dividends.html" class="bento-card">
-                <div class="bento-icon"><i data-lucide="coins"></i></div>
-                <div class="bento-ttl">Dividends &amp; DRIP</div>
-                <div class="bento-dsc">Track dividend calendars, compute reinvestment scenarios, and model yield income over time.</div>
-                <div class="bento-arrow">Track <i data-lucide="arrow-right"></i></div>
-            </a>
-            <a href="quant.html" class="bento-card bento-large bento-accent">
-                <div class="bento-tag">Advanced</div>
-                <div class="bento-icon" style="color:#a855f7;background:rgba(168,85,247,0.08);border-color:rgba(168,85,247,0.15);"><i data-lucide="binary"></i></div>
-                <div class="bento-ttl">Advanced Quant Hub</div>
-                <div class="bento-dsc">Risk attribution, factor exposure decomposition, rolling Sharpe analysis, and custom volatility models &mdash; institutional quant tools without the wall-street price tag.</div>
-                <div class="bento-arrow" style="color:#a855f7;">Explore Quant <i data-lucide="arrow-right"></i></div>
-            </a>
-        </div>
-    </section>
-
-    <!-- ── PLATFORM AUDIO WALKTHROUGH ─────────────────── -->
-    <section class="content-section" id="audio-overview" style="padding-top:20px; padding-bottom:70px;">
-        <div class="section-intro" style="margin-bottom:28px;">
-            <div>
-                <div class="section-lbl"><i data-lucide="headphones"></i> Audio Tour</div>
-                <h2 class="section-ttl" style="margin-bottom:8px;">Executive Audio Overview</h2>
-                <p class="section-dsc">A concise 2-minute narrated walkthrough covering platform architecture, quantitative solvers, look-through X-ray, and client-side privacy.</p>
-            </div>
-        </div>
-        <div class="audio-briefing-card" id="audio-briefing-wrap" style="margin-top:0;">
-            <div class="audio-briefing-glow"></div>
-
-            <!-- Header Row -->
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span style="font-size:10px; font-weight:800; color:var(--accent); text-transform:uppercase; background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.3); padding:3px 10px; border-radius:50px; display:inline-flex; align-items:center; gap:5px;">
-                        <i data-lucide="headphones" style="width:12px;height:12px;"></i> Executive Audio Briefing
-                    </span>
-                    <span style="font-size:10px; font-weight:700; color:#38bdf8; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); padding:3px 10px; border-radius:50px; display:inline-flex; align-items:center; gap:4px;">
-                        <i data-lucide="mic" style="width:11px;height:11px;"></i> Human Male Voice (Ryan)
-                    </span>
-                    <span style="font-size:10px; font-weight:700; color:var(--text-muted); background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:50px;">
-                        2:06 Tour
-                    </span>
-                </div>
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <button type="button" id="btn-briefing-speed" style="background:rgba(255,255,255,0.06); border:1px solid var(--border-color); color:var(--text-secondary); font-size:11px; font-weight:700; padding:4px 9px; border-radius:6px; cursor:pointer; font-family:inherit;" title="Toggle Playback Speed">
-                        1.0x Speed
-                    </button>
-                    <button type="button" id="btn-toggle-transcript" style="background:transparent; border:none; color:var(--accent); font-size:11.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:4px; font-family:inherit; padding:0;">
-                        <span id="btn-transcript-label">Read Transcript</span>
-                        <i data-lucide="chevron-down" id="transcript-chevron" style="width:13px;height:13px; transition:transform 0.2s ease;"></i>
-                    </button>
-                </div>
-            </div>
-
-            <h3 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:0 0 6px 0; letter-spacing:-0.3px;">
-                An In-Depth Tour of the JSE ETF Analyzer Workstation
-            </h3>
-            <p style="font-size:12.5px; color:var(--text-secondary); margin:0 0 16px 0; line-height:1.5;">
-                Listen to our institutional overview detailing how the platform eliminates fee drag, solves multi-period portfolio optimization, models look-through constituent overlap, and delivers sovereign-grade analytics client-side.
-            </p>
-
-            <!-- Audio Player Element -->
-            <audio id="hero-overview-audio" src="assets/audio/jse_etf_analyzer_overview.mp3" preload="metadata"></audio>
-
-            <!-- Player Control Bar -->
-            <div style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 16px; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <button type="button" id="btn-hero-audio-play" style="background:var(--accent-gradient); color:var(--bg-main); font-weight:800; font-size:12px; padding:8px 18px; border-radius:8px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:7px; box-shadow:0 4px 16px rgba(0,242,254,0.35); font-family:inherit; transition:transform 0.15s ease;">
-                            <i data-lucide="play" id="hero-play-icon" style="width:14px;height:14px; fill:currentColor;"></i>
-                            <span id="hero-play-label">Play Audio Briefing</span>
-                        </button>
-                        <div class="audio-equalizer paused" id="hero-audio-equalizer" title="Audio Waveform">
-                            <span class="eq-bar"></span>
-                            <span class="eq-bar"></span>
-                            <span class="eq-bar"></span>
-                            <span class="eq-bar"></span>
-                            <span class="eq-bar"></span>
-                        </div>
-                        <span id="hero-audio-timer" style="font-size:12px; font-family:monospace; color:var(--text-secondary); min-width:80px;">
-                            0:00 / 2:06
-                        </span>
-                    </div>
-
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <button type="button" id="btn-hero-audio-mute" style="background:transparent; border:none; color:var(--text-secondary); cursor:pointer; padding:6px; display:flex; align-items:center; justify-content:center;" title="Mute/Unmute Audio">
-                            <i data-lucide="volume-2" id="hero-mute-icon" style="width:17px;height:17px;"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Progress Scrubber -->
-                <div class="audio-scrub-track" id="hero-scrub-track" title="Click to seek">
-                    <div class="audio-scrub-fill" id="hero-scrub-fill"></div>
-                </div>
-
-                <!-- Live Subtitle / Teleprompter Banner -->
-                <div id="hero-audio-cc-banner" style="background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.2); border-radius:6px; padding:8px 12px; display:flex; align-items:flex-start; gap:8px; font-size:12px; line-height:1.45;">
-                    <span style="display:inline-flex; align-items:center; gap:5px; color:var(--accent); font-weight:800; text-transform:uppercase; font-size:10px; white-space:nowrap; margin-top:2px;">
-                        <span id="hero-cc-dot" style="width:6px; height:6px; border-radius:50%; background:#22c55e; display:inline-block;"></span>
-                        <span id="hero-cc-section">Intro</span>:
-                    </span>
-                    <span id="hero-cc-text" style="color:var(--text-secondary); font-style:italic;">
-                        Click "Play Audio Briefing" to listen to the complete institutional walkthrough.
-                    </span>
-                </div>
-            </div>
-
-            <!-- Chapter Jump Buttons -->
-            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:8px;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">
-                        Quick Chapter Navigation
-                    </span>
-                    <span style="font-size:10px; color:var(--text-muted);">Click any chapter to jump audio</span>
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;" id="hero-audio-chapters">
-                    <button type="button" class="audio-chapter-chip active" data-start="0"><i data-lucide="play" style="width:10px;height:10px;"></i> [0:00] Overview &amp; Mission</button>
-                    <button type="button" class="audio-chapter-chip" data-start="25"><i data-lucide="play" style="width:10px;height:10px;"></i> [0:25] Command Centre &amp; Top 10</button>
-                    <button type="button" class="audio-chapter-chip" data-start="49"><i data-lucide="play" style="width:10px;height:10px;"></i> [0:49] Backtesting &amp; Sliders</button>
-                    <button type="button" class="audio-chapter-chip" data-start="76"><i data-lucide="play" style="width:10px;height:10px;"></i> [1:16] Quant Hub &amp; Frontier</button>
-                    <button type="button" class="audio-chapter-chip" data-start="98"><i data-lucide="play" style="width:10px;height:10px;"></i> [1:38] Overlap &amp; Look-Through X-Ray</button>
-                    <button type="button" class="audio-chapter-chip" data-start="115"><i data-lucide="play" style="width:10px;height:10px;"></i> [1:55] Privacy &amp; Free Sandbox</button>
-                </div>
-            </div>
-
-            <!-- Expandable Full Transcript Drawer -->
-            <div class="audio-transcript-drawer" id="hero-transcript-drawer">
-                <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px; padding:18px; margin-top:8px; display:flex; flex-direction:column; gap:14px; font-size:12.5px; line-height:1.6; color:var(--text-secondary);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
-                        <h4 style="font-size:12px; font-weight:800; text-transform:uppercase; color:var(--accent); margin:0;">
-                            Verbatim Audio Narration Transcript
-                        </h4>
-                        <span style="font-size:10.5px; color:var(--text-muted);">Voice: Ryan (en-GB-RyanNeural) &bull; Natural Speech</span>
-                    </div>
-
+        <section class="desk-section" id="live-desk">
+            <div class="container">
+                <div class="section-header-row">
                     <div>
-                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">1. Overview &amp; Mission [0:00]</strong>
-                        <p style="margin:0;">"Welcome to the JSE ETF Analyzer, South Africa's premier institutional-grade investment research, backtesting, and quantitative portfolio optimization suite, purpose-built for the Johannesburg Stock Exchange. Navigating the South African ETF universe can be challenging. Investors frequently suffer from unintended constituent overlap, excessive management fee drag, and unhedged currency volatility. The JSE ETF Analyzer solves these challenges by providing institutional-caliber analytics directly in your browser, completely free, with zero account friction."</p>
+                        <h2 class="section-heading">JSE ETF market desk</h2>
+                        <p class="section-subcopy">Compare closing prices, trailing 1-year returns, and total expense ratios across Johannesburg Stock Exchange funds.</p>
+                    </div>
+                    <div class="segmented-filter" role="tablist" aria-label="Filter ETFs by asset class" id="desk-filter-bar">
+                        <button type="button" class="active" data-ac="all" role="tab" aria-selected="true">All funds</button>
+                        <button type="button" data-ac="Global Equity" role="tab" aria-selected="false">Global equity</button>
+                        <button type="button" data-ac="SA Equity" role="tab" aria-selected="false">SA equity</button>
+                        <button type="button" data-ac="Fixed Income" role="tab" aria-selected="false">Bonds &amp; cash</button>
+                        <button type="button" data-ac="Commodities" role="tab" aria-selected="false">Commodities</button>
+                    </div>
+                </div>
+
+                <div class="desk-table-wrap">
+                    <table class="desk-table">
+                        <thead>
+                            <tr>
+                                <th>Ticker</th>
+                                <th>Fund name</th>
+                                <th>Asset class</th>
+                                <th class="desk-num">Price (ZAR)</th>
+                                <th class="desk-num">1Y return</th>
+                                <th class="desk-num">TER fee</th>
+                            </tr>
+                        </thead>
+                        <tbody id="editorial-desk-tbody">
+                            <tr>
+                                <td colspan="6" class="desk-muted" style="text-align: center; padding: 28px;">Loading JSE closing prices...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="editorial-section">
+            <div class="container">
+                <div class="editorial-split">
+                    <div class="editorial-lead">
+                        <h2 class="section-heading">Built for real Rand portfolios</h2>
+                        <p>Every calculation uses verified JSE end-of-day closes, unified 10-factor scoring, and South African tax rules so you can move from research to portfolio execution without spreadsheets.</p>
                     </div>
 
-                    <div>
-                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">2. Executive Command Centre &amp; Top 10 Report [0:25]</strong>
-                        <p style="margin:0;">"At the heart of the platform is the Executive Command Centre. Here, investors receive daily macroeconomic morning briefings, market regime tracking, and our sequential Top Ten Performing ETFs Report across one, three, and five-year compounding horizons. With a single click, you can toggle between Gross and Net returns to measure the real impact of total expense ratios, or convert returns from South African Rand to US Dollars to evaluate currency-adjusted performance."</p>
-                    </div>
+                    <div class="capability-list">
+                        <article class="capability-row">
+                            <h3>Measure exact gains, losses, and payment-date dividends</h3>
+                            <p>Select any standard, TFSA, or model portfolio to inspect holding weights on an interactive pie chart, multiply exact units held on payment date by declared distributions, and edit declared rates inline with live recalculation.</p>
+                            <a href="pnl.html" class="capability-link">Open Portfolio P&amp;L &amp; Pie &rarr;</a>
+                        </article>
 
-                    <div>
-                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">3. Backtesting Laboratory &amp; Equity Growth Curves [0:49]</strong>
-                        <p style="margin:0;">"For strategy design, the Backtesting Laboratory lets you assemble custom ETF baskets and fine-tune weightings with interactive allocation sliders, automatically normalized to one hundred percent. Our engine models historical compounding, dividend reinvestment, and maximum drawdown risk across past market cycles, generating annualized compound growth rates, volatility metrics, and Sharpe ratios calibrated to South African Reserve Bank risk-free rates."</p>
-                    </div>
+                        <article class="capability-row">
+                            <h3>Rank funds with one consistent 10-factor score</h3>
+                            <p>Screen more than 130 JSE ETFs using a single institutional score spanning cost efficiency, liquidity, risk-adjusted returns, drawdown resilience, and currency exposure across Scanner, Screener, Explorer, and the AI Committee.</p>
+                            <a href="scanner.html" class="capability-link">Open Opportunity Scanner &rarr;</a>
+                        </article>
 
-                    <div>
-                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">4. Advanced Quant Hub &amp; Efficient Frontier [1:16]</strong>
-                        <p style="margin:0;">"Beyond standard backtesting, the Advanced Quant Hub empowers you with institutional Modern Portfolio Theory. You can generate three thousand Monte Carlo portfolio permutations along the Efficient Frontier, solve for maximum Sharpe ratio or minimum volatility allocations, and test strategies against historical stress scenarios like the global financial crisis and emerging market currency shocks."</p>
-                    </div>
-
-                    <div>
-                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">5. Overlap Matrix &amp; Look-Through X-Ray [1:38]</strong>
-                        <p style="margin:0;">"To eliminate redundancy in your holdings, the Overlap Matrix and Look-Through Portfolio X-Ray reveal your true underlying company ownership. See your exact consolidated exposure to blue-chip shares like Naspers, Prosus, FirstRand, and Anglo American, ensuring you never pay multiple management fees for duplicate market exposures."</p>
-                    </div>
-
-                    <div>
-                        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;">6. Client-Side Privacy &amp; Free Sandbox [1:55]</strong>
-                        <p style="margin:0;">"Best of all, the entire platform runs client-side with zero latency and complete privacy. You can explore, backtest, and build portfolios in your local browser sandbox without registering, and seamlessly sync your work to your private Cloud Vault whenever you are ready. Experience the institutional edge with the JSE ETF Analyzer. Click Launch Free Sandbox to begin exploring today."</p>
+                        <article class="capability-row">
+                            <h3>Protect your R46,000 annual SARS TFSA allowance</h3>
+                            <p>Track tax-free contributions across South African fiscal years (1 March to end of February), verify 0% dividend withholding tax payouts versus 20% DWT standard accounts, and follow live JSE SENS corporate disclosures.</p>
+                            <a href="tfsa.html" class="capability-link">Open TFSA tracker &rarr;</a>
+                        </article>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- ── FINAL CTA ──────────────────────────────────── -->
-    <section class="cta-section">
-        <div class="cta-banner glass-box">
-            <div class="cta-glow"></div>
-            <h2>Ready to Master the JSE?</h2>
-            <p>Access the full quantitative investment suite &mdash; screen the South African ETF universe, solve Efficient Frontier portfolios, and track personal investments. 100% free, zero registration barrier.</p>
-            <div class="cta-banner-actions">
-                <a href="dashboard.html" class="cta-btn-large">
-                    <span>Open Dashboard as Guest</span>
-                    <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
-                </a>
-                <button type="button" class="cta-btn-ghost" onclick="openAuthModal('register')">
-                    <i data-lucide="user-plus" style="width:15px;height:15px;"></i>
-                    <span>Create Free Cloud Account</span>
-                </button>
+        <section class="closing-section">
+            <div class="container">
+                <div class="closing-inner">
+                    <h2 class="section-heading">Start analysing your portfolio today</h2>
+                    <p>Explore the full JSE ETF universe immediately as a guest, or sign in to sync your portfolios and trade ledger to your cloud vault.</p>
+                    <a href="dashboard.html" class="btn-primary">Launch workspace</a>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
-    <!-- ── FOOTER ────────────────────────────────────── -->
-    <footer class="app-footer">
-        <div class="footer-desc">
-            <i data-lucide="shield-alert" class="footer-icon"></i>
-            <strong>Financial &amp; Market Data Disclaimer:</strong> The JSE ETF Analyzer is an institutional simulation and educational platform demonstrating portfolio analytics and Modern Portfolio Theory models across the South African ETF universe using official JSE End-Of-Day (EOD) daily close settlement feeds. Tickers and figures reflect official daily closing prices and are not real-time tick-by-tick streaming prices. Past performance does not guarantee future results. Always read the fund Minimum Disclosure Document (MDD) before investing.
-        </div>
-        <div class="footer-bottom">
-            <span>&copy; 2026 JSE ETF Investment Dashboard. Johannesburg, South Africa.</span>
-            <div class="footer-links">
-                <a href="dashboard.html">Dashboard</a>
-                <a href="explorer.html">ETF Explorer</a>
-                <a href="screener.html">ETF Screener</a>
-                <a href="portfolios.html">Portfolio Builder</a>
-                <a href="backtester.html">Backtester</a>
-                <a href="frontier.html">Efficient Frontier</a>
-                <a href="help.html">Help &amp; Learn</a>
+    <footer class="site-footer">
+        <div class="container">
+            <p class="footer-disclaimer">Financial and market data notice: JSE ETF Analyzer is an educational portfolio analytics and simulation platform built on JSE end-of-day settlement feeds. Figures reflect closing prices rather than live exchange execution quotes. Past performance does not guarantee future results; review each fund Minimum Disclosure Document before investing.</p>
+            <div class="footer-bar">
+                <span>&copy; 2026 JSE ETF Analyzer, Johannesburg</span>
+                <div class="footer-links">
+                    <a href="dashboard.html">Command Centre</a>
+                    <a href="explorer.html">ETF Explorer</a>
+                    <a href="pnl.html">Portfolio P&amp;L</a>
+                    <a href="tracker.html">Tracker</a>
+                    <a href="tfsa.html">TFSA</a>
+                    <a href="sens.html">SENS Alerts</a>
+                    <a href="help.html">Help</a>
+                </div>
             </div>
         </div>
     </footer>
 
-    <!-- ── AUTH MODAL ────────────────────────────────── -->
+    <!-- Auth Modal (wired by landing.js) -->
     <div class="landing-modal-overlay" id="landing-auth-modal" style="display:none;">
-        <div class="landing-auth-card glass-box">
+        <div class="landing-auth-card">
             <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">&times;</button>
-            <div class="auth-card-glow"></div>
             <div class="auth-card-header">
-                <div class="auth-brand-badge"><i data-lucide="lock" style="width:14px;height:14px;"></i> Cloud Workspace</div>
-                <h3 id="auth-modal-title">Access Your Vault</h3>
-                <p id="auth-modal-sub">Sign in or create an account to synchronize your portfolios across devices.</p>
+                <h3 id="auth-modal-title">Access your vault</h3>
+                <p id="auth-modal-sub">Sign in or create an account to sync your portfolios across devices.</p>
             </div>
             <div class="auth-tabs">
-                <button class="auth-tab-btn active" id="l-tab-login">Sign In</button>
-                <button class="auth-tab-btn" id="l-tab-register">Create Account</button>
+                <button type="button" class="auth-tab-btn active" id="l-tab-login">Sign in</button>
+                <button type="button" class="auth-tab-btn" id="l-tab-register">Create account</button>
             </div>
             <div class="auth-status-msg" id="l-auth-status"></div>
             <form class="auth-form" id="l-form-login" novalidate>
-                <div class="auth-input-group"><i data-lucide="mail" class="auth-input-icon"></i><input type="text" id="l-login-email" class="auth-input" placeholder="Username or email (e.g. testuser)" required autocomplete="username"></div>
-                <div class="auth-input-group"><i data-lucide="lock" class="auth-input-icon"></i><input type="password" id="l-login-password" class="auth-input" placeholder="Password (optional for demo/local)" autocomplete="current-password"></div>
-                <div style="display:flex;justify-content:space-between;align-items:center;"><button type="button" id="l-forgot-trigger" class="auth-link-btn">Forgot password?</button></div>
-                <button type="submit" class="auth-submit-btn">Sign In to Cloud &rarr;</button>
-                <div class="guest-bypass-row"><span>Or skip for now:</span><a href="dashboard.html" class="guest-bypass-link">Continue as Guest &rarr;</a></div>
+                <div class="auth-input-group"><i data-lucide="mail" class="auth-input-icon"></i><input type="text" id="l-login-email" class="auth-input" placeholder="Username or email" required autocomplete="username"></div>
+                <div class="auth-input-group"><i data-lucide="lock" class="auth-input-icon"></i><input type="password" id="l-login-password" class="auth-input" placeholder="Password" autocomplete="current-password"></div>
+                <div style="display:flex;justify-content:flex-end;"><button type="button" id="l-forgot-trigger" class="auth-link-btn">Forgot password?</button></div>
+                <button type="submit" class="auth-submit-btn">Sign in to cloud</button>
+                <div class="guest-bypass-row"><span>Or continue without signing in:</span><a href="dashboard.html" class="guest-bypass-link">Open workspace</a></div>
             </form>
             <form class="auth-form hidden" id="l-form-forgot">
-                <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Enter your email to receive a password recovery link.</p>
+                <p style="font-size:13px;color:var(--ink-secondary);margin:0;">Enter your email to receive a password recovery link.</p>
                 <div class="auth-input-group"><i data-lucide="mail" class="auth-input-icon"></i><input type="email" id="l-forgot-email" class="auth-input" placeholder="Email address" required></div>
-                <button type="submit" class="auth-submit-btn">Send Recovery Link</button>
-                <button type="button" id="l-back-login" class="auth-link-btn" style="text-align:center;margin-top:8px;">&larr; Back to Sign In</button>
+                <button type="submit" class="auth-submit-btn">Send recovery link</button>
+                <button type="button" id="l-back-login" class="auth-link-btn" style="text-align:center;">Back to sign in</button>
             </form>
             <form class="auth-form hidden" id="l-form-register">
                 <div style="display:flex;gap:8px;">
@@ -1017,21 +179,128 @@
                 </div>
                 <div style="display:flex;gap:8px;">
                     <div class="auth-input-group" style="flex:1;"><i data-lucide="map-pin" class="auth-input-icon"></i><input type="text" id="l-register-country" class="auth-input" placeholder="Country" value="South Africa"></div>
-                    <div class="auth-input-group" style="flex:1;"><i data-lucide="trending-up" class="auth-input-icon"></i><select id="l-register-experience" class="auth-input" style="padding-left:34px;cursor:pointer;"><option value="Conservative">Conservative</option><option value="Moderate">Moderate</option><option value="Balanced" selected>Balanced</option><option value="Growth">Growth</option><option value="Aggressive">Aggressive</option></select></div>
+                    <div class="auth-input-group" style="flex:1;"><i data-lucide="trending-up" class="auth-input-icon"></i><select id="l-register-experience" class="auth-input" style="cursor:pointer;"><option value="Conservative">Conservative</option><option value="Moderate">Moderate</option><option value="Balanced" selected>Balanced</option><option value="Growth">Growth</option><option value="Aggressive">Aggressive</option></select></div>
                 </div>
-                <div style="display:flex;align-items:flex-start;gap:8px;margin-top:6px;">
-                    <input type="checkbox" id="l-register-terms" style="margin-top:3px;cursor:pointer;accent-color:var(--accent);">
-                    <label for="l-register-terms" style="font-size:11px;color:var(--text-secondary);line-height:1.4;cursor:pointer;">I agree to the <a href="help.html" style="color:var(--accent);text-decoration:underline;">Terms</a> and acknowledge this platform is for educational simulation purposes using daily closing settlement feeds.</label>
+                <div style="display:flex;align-items:flex-start;gap:8px;">
+                    <input type="checkbox" id="l-register-terms" style="margin-top:4px;cursor:pointer;accent-color:var(--accent);">
+                    <label for="l-register-terms" style="font-size:13px;color:var(--ink-secondary);line-height:1.45;cursor:pointer;">I agree to the educational terms of use.</label>
                 </div>
-                <button type="submit" class="auth-submit-btn">Create Free Account &rarr;</button>
-                <div class="guest-bypass-row"><span>Or test without signing up:</span><a href="dashboard.html" class="guest-bypass-link">Launch Sandbox &rarr;</a></div>
+                <button type="submit" class="auth-submit-btn">Create free account</button>
             </form>
-            <div class="auth-trust-row"><i data-lucide="shield-check"></i><span>Free &bull; No credit card &bull; Cloud-synced workspace</span></div>
         </div>
     </div>
 
     <script src="data.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="landing.js"></script>
+    <script>
+        (function() {
+            const header = document.getElementById("site-header");
+            const onScroll = () => {
+                if (!header) return;
+                header.classList.toggle("scrolled", window.scrollY > 24);
+            };
+            window.addEventListener("scroll", onScroll, { passive: true });
+            onScroll();
+
+            const CORE_TICKERS = ["STX40", "SYG500", "STXWDM", "STXNDQ", "GLD", "STXDIV", "STXTRA", "STXGOV", "STXRES", "STXFIN"];
+            let deskRows = [];
+            let activeAc = "all";
+
+            function normalizeAc(ac) {
+                const s = String(ac || "").toLowerCase();
+                if (s.includes("global") || s.includes("offshore") || s.includes("world") || s.includes("us")) return "Global Equity";
+                if (s.includes("bond") || s.includes("fixed") || s.includes("income") || s.includes("money")) return "Fixed Income";
+                if (s.includes("commod") || s.includes("gold") || s.includes("metal")) return "Commodities";
+                return "SA Equity";
+            }
+
+            function renderDesk() {
+                const tbody = document.getElementById("editorial-desk-tbody");
+                if (!tbody) return;
+                const filtered = activeAc === "all" ? deskRows : deskRows.filter(r => r.ac === activeAc);
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="desk-muted" style="text-align:center;padding:24px;">No funds match this category.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = filtered.slice(0, 8).map(r => {
+                    const retNum = Number(r.ret1y);
+                    const retOk = Number.isFinite(retNum);
+                    const retCls = retOk ? (retNum >= 0 ? "desk-gain" : "desk-loss") : "desk-muted";
+                    const retStr = retOk ? ((retNum >= 0 ? "+" : "") + retNum.toFixed(1) + "%") : "-";
+                    const priceStr = Number.isFinite(r.price) && r.price > 0 ? ("R " + r.price.toFixed(2)) : "-";
+                    const terStr = Number.isFinite(r.ter) ? (r.ter.toFixed(2) + "%") : "-";
+                    return `<tr onclick="window.location.href='explorer.html?ticker=${encodeURIComponent(r.ticker)}'">
+                        <td class="desk-ticker">${r.ticker}</td>
+                        <td class="desk-name">${r.name}</td>
+                        <td class="desk-muted">${r.ac}</td>
+                        <td class="desk-num tabular">${priceStr}</td>
+                        <td class="desk-num tabular ${retCls}">${retStr}</td>
+                        <td class="desk-num tabular desk-muted">${terStr}</td>
+                    </tr>`;
+                }).join("");
+            }
+
+            async function loadDeskData() {
+                const base = (window.JSE_DATA && Array.isArray(window.JSE_DATA.etfs)) ? window.JSE_DATA.etfs : [];
+                let yahooMap = {};
+                try {
+                    const res = await fetch("/api/yahoo-market-data");
+                    if (res.ok) {
+                        const payload = await res.json();
+                        yahooMap = payload.data || payload.etfs || payload || {};
+                    }
+                } catch (_) {}
+
+                const seen = new Set();
+                const ordered = [];
+                CORE_TICKERS.forEach(tk => {
+                    const found = base.find(e => String(e.ticker).toUpperCase() === tk);
+                    if (found) { ordered.push(found); seen.add(tk); }
+                });
+                base.forEach(e => {
+                    const tk = String(e.ticker || "").toUpperCase();
+                    if (tk && !seen.has(tk)) { ordered.push(e); seen.add(tk); }
+                });
+
+                deskRows = ordered.map(e => {
+                    const tk = String(e.ticker).toUpperCase();
+                    const y = yahooMap[tk];
+                    const yPrice = y ? Number(y.latestPrice || y.intradayPrice || y.eodClosePrice || (Array.isArray(y.history) && y.history.length ? y.history[y.history.length - 1] : 0)) : 0;
+                    const basePrice = Number(e.price || (Array.isArray(e.history) && e.history.length ? e.history[e.history.length - 1] : 0));
+                    const price = yPrice > 0 ? yPrice : basePrice;
+                    const ret1y = (y && y.r250 != null) ? Number(y.r250) : (e.r250 != null ? Number(e.r250) : null);
+                    const ter = Number(e.ter);
+                    return {
+                        ticker: tk,
+                        name: e.name || tk,
+                        ac: normalizeAc(e.assetClass || e.category),
+                        price,
+                        ret1y,
+                        ter: Number.isFinite(ter) ? ter : null
+                    };
+                });
+                renderDesk();
+            }
+
+            const filterBar = document.getElementById("desk-filter-bar");
+            if (filterBar) {
+                filterBar.querySelectorAll("button").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        activeAc = btn.dataset.ac || "all";
+                        filterBar.querySelectorAll("button").forEach(b => {
+                            const on = b === btn;
+                            b.classList.toggle("active", on);
+                            b.setAttribute("aria-selected", on ? "true" : "false");
+                        });
+                        renderDesk();
+                    });
+                });
+            }
+
+            loadDeskData();
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        })();
+    </script>
 </body>
 </html>

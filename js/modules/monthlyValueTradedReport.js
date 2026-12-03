@@ -31,6 +31,7 @@ function getRecentYearMonths(count = 5) {
 
 export let monthlyTurnoverState = {
     selectedMonth: getCurrentYearMonth(),
+    selectedYear: String(new Date().getFullYear()),
     assetClass: "all",
     availableMonths: [],
     data: null,
@@ -44,26 +45,26 @@ export let monthlyTurnoverState = {
 export function renderMonthlyValueTradedReportHtml() {
     return `
         <!-- TOP 10 BY VALUE TRADED PER MONTH (CAPITAL FLOWS & LIQUIDITY OBSERVATORY) -->
-        <div class="glass-box monthly-turnover-report-card" id="monthly-turnover-report-card" style="padding: 18px; display: flex; flex-direction: column; gap: 16px; border-radius: var(--radius-md); border: 1px solid rgba(0, 242, 254, 0.25); background: rgba(0, 242, 254, 0.015); box-sizing: border-box; width: 100%;">
+        <div class="glass-box monthly-turnover-report-card" id="monthly-turnover-report-card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; border-radius: var(--radius-md); border: 1px solid rgba(0, 242, 254, 0.25); background: rgba(0, 242, 254, 0.015); box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; overflow: hidden;">
             
             <!-- Report Header & Controls Toolbar -->
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 12px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center;">
-                        <i data-lucide="flame" style="color: var(--accent); width: 20px; height: 20px;"></i>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 10px; min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                    <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i data-lucide="flame" style="color: var(--accent); width: 18px; height: 18px;"></i>
                     </div>
-                    <div>
-                        <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <div style="min-width: 0;">
+                        <h3 style="font-size: 13.5px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.4px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
                             Top 10 Funds by Value Traded
-                            <span class="badge" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 10px;">Monthly Capital Flows &amp; Liquidity</span>
-                            <span id="turnover-month-badge" class="badge" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 10px;">${formatMonthLabel(monthlyTurnoverState.selectedMonth || getCurrentYearMonth())}</span>
+                            <span class="badge" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 9.5px;">Monthly Capital Flows &amp; Liquidity</span>
+                            <span id="turnover-month-badge" class="badge" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 9.5px;">${formatMonthLabel(monthlyTurnoverState.selectedMonth || getCurrentYearMonth())}</span>
                         </h3>
                         <span style="font-size: 11px; color: var(--text-secondary);">Tracking institutional trading velocity, capital rotation, and liquidity concentration across the JSE ETF market</span>
                     </div>
                 </div>
 
                 <!-- Control Actions -->
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     
                     <!-- Playback Animated Rotation Button -->
                     <button type="button" id="turnover-play-btn" class="register-trigger-btn" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border-radius: 6px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s ease;" title="Auto-advance through trailing months to visualize capital flows rotation">
@@ -88,80 +89,83 @@ export function renderMonthlyValueTradedReportHtml() {
                 </div>
             </div>
 
-            <!-- Month Scrubber / Timeline Pills Strip -->
-            <div style="display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 4px 2px; scrollbar-width: thin;" id="turnover-months-strip">
-                <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-right: 4px; white-space: nowrap;">Month:</span>
-                <div id="turnover-months-container" style="display: flex; gap: 6px;">
+            <!-- Month Scrubber / Timeline Pills Strip (Year Selector + Contained Scroll) -->
+            <div style="display: flex; align-items: center; gap: 8px; width: 100%; max-width: 100%; min-width: 0; padding: 2px 0;" id="turnover-months-strip">
+                <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; flex-shrink: 0;">Period:</span>
+                <select id="turnover-year-select" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(0,242,254,0.3); border-radius: 5px; padding: 3px 8px; font-size: 10.5px; color: var(--accent); font-weight: 700; outline: none; cursor: pointer; flex-shrink: 0;">
+                    <option value="2026">2026</option>
+                </select>
+                <div id="turnover-months-container" style="display: flex; gap: 5px; flex: 1 1 auto; min-width: 0; overflow-x: auto; padding: 2px 0; scrollbar-width: thin;">
                     <!-- Rendered dynamically -->
                     <span style="font-size: 11px; color: var(--text-muted);">Loading monthly timeline...</span>
                 </div>
             </div>
 
-            <!-- Macro Liquidity Vitals Ribbon -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" id="turnover-kpi-grid">
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                    <div>
+            <!-- Macro Liquidity Vitals Ribbon (All 4 Cards Contained Side-by-Side) -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; width: 100%; max-width: 100%; min-width: 0;" id="turnover-kpi-grid">
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;">
+                    <div style="min-width: 0;">
                         <span class="stat-label" style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; display: block;">Total Market Turnover</span>
-                        <div id="turnover-kpi-total" style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">--</div>
+                        <div id="turnover-kpi-total" style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                     </div>
-                    <i data-lucide="coins" style="width: 20px; height: 20px; color: var(--accent); opacity: 0.8;"></i>
+                    <i data-lucide="coins" style="width: 18px; height: 18px; color: var(--accent); opacity: 0.8; flex-shrink: 0;"></i>
                 </div>
 
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                    <div>
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;">
+                    <div style="min-width: 0;">
                         <span class="stat-label" style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; display: block;">Top 10 Concentration</span>
-                        <div id="turnover-kpi-concentration" style="font-size: 15px; font-weight: 800; color: #34d399; margin-top: 2px;">--</div>
+                        <div id="turnover-kpi-concentration" style="font-size: 15px; font-weight: 800; color: #34d399; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                     </div>
-                    <i data-lucide="pie-chart" style="width: 20px; height: 20px; color: #34d399; opacity: 0.8;"></i>
+                    <i data-lucide="pie-chart" style="width: 18px; height: 18px; color: #34d399; opacity: 0.8; flex-shrink: 0;"></i>
                 </div>
 
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                    <div>
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;">
+                    <div style="min-width: 0;">
                         <span class="stat-label" style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; display: block;">#1 Liquidity Leader</span>
-                        <div id="turnover-kpi-leader" style="font-size: 14px; font-weight: 800; color: #f59e0b; margin-top: 2px; white-space: nowrap;">--</div>
+                        <div id="turnover-kpi-leader" style="font-size: 13px; font-weight: 800; color: #f59e0b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                     </div>
-                    <i data-lucide="crown" style="width: 20px; height: 20px; color: #f59e0b; opacity: 0.8;"></i>
+                    <i data-lucide="crown" style="width: 18px; height: 18px; color: #f59e0b; opacity: 0.8; flex-shrink: 0;"></i>
                 </div>
 
-                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
-                    <div>
+                <div class="stat-bubble" style="background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;">
+                    <div style="min-width: 0;">
                         <span class="stat-label" style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; display: block;">Fastest MoM Velocity</span>
-                        <div id="turnover-kpi-mover" style="font-size: 14px; font-weight: 800; color: #c084fc; margin-top: 2px; white-space: nowrap;">--</div>
+                        <div id="turnover-kpi-mover" style="font-size: 13px; font-weight: 800; color: #c084fc; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                     </div>
-                    <i data-lucide="zap" style="width: 20px; height: 20px; color: #c084fc; opacity: 0.8;"></i>
+                    <i data-lucide="zap" style="width: 18px; height: 18px; color: #c084fc; opacity: 0.8; flex-shrink: 0;"></i>
                 </div>
             </div>
 
             <!-- Visual Market Share Treemap / Flow Strip -->
-            <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                     <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--accent); letter-spacing: 0.5px;">
                         <i data-lucide="bar-chart-horizontal" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
                         Proportional Monthly Turnover Share (Top 10 vs Rest of Universe)
                     </span>
-                    <span id="turnover-share-hint" style="font-size: 9.5px; color: var(--text-muted);">Hover segment for fund breakdown</span>
+                    <span id="turnover-share-hint" style="font-size: 10px; color: var(--text-secondary);">Hover segment for fund breakdown</span>
                 </div>
                 <!-- Treemap Strip Container -->
-                <div id="turnover-treemap-strip" style="height: 22px; width: 100%; display: flex; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                <div id="turnover-treemap-strip" style="height: 26px; width: 100%; max-width: 100%; display: flex; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
                     <!-- Segments rendered dynamically -->
                 </div>
             </div>
 
             <!-- Top 10 Leaderboard Table Container -->
-            <div style="overflow-x: auto; margin-top: 2px;">
+            <div style="width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; margin-top: 2px;">
                 <table id="monthly-turnover-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 11px;">
                     <thead>
                         <tr style="border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.25);">
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; width: 50px; text-align: center;">Rank</th>
-                            <th style="padding: 8px 8px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; width: 65px; text-align: center;">Velocity</th>
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; min-width: 180px;">Fund / Issuer</th>
-                            <th style="padding: 8px 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; font-size: 9px; text-align: right; min-width: 130px;">Value Traded</th>
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; width: 75px;">Share %</th>
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; min-width: 100px;">ADTV / Day</th>
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; min-width: 90px;">Volume</th>
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; width: 85px;">Month Ret</th>
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; min-width: 150px;">Capital Flow Theme</th>
-                            <th style="padding: 8px 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: center; width: 90px;">Action</th>
+                            <th style="padding: 8px 6px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; width: 42px; text-align: center;">Rank</th>
+                            <th style="padding: 8px 6px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; width: 58px; text-align: center;">Velocity</th>
+                            <th style="padding: 8px 8px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; min-width: 155px;">Fund / Issuer</th>
+                            <th style="padding: 8px 8px; font-weight: 800; color: var(--accent); text-transform: uppercase; font-size: 9px; text-align: right; white-space: nowrap;">Value Traded</th>
+                            <th style="padding: 8px 6px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; white-space: nowrap;">Share %</th>
+                            <th style="padding: 8px 8px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; white-space: nowrap;">ADTV / Day</th>
+                            <th style="padding: 8px 8px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; white-space: nowrap;">Volume</th>
+                            <th style="padding: 8px 6px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: right; white-space: nowrap;">Month Ret</th>
+                            <th style="padding: 8px 8px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; white-space: nowrap;">Capital Flow Theme</th>
+                            <th style="padding: 8px 6px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 9px; text-align: center; white-space: nowrap;">Action</th>
                         </tr>
                     </thead>
                     <tbody id="monthly-turnover-tbody">
@@ -350,16 +354,37 @@ function buildFallbackDataFromClient(month) {
 }
 
 /**
- * Renders the month button strip across all containers
+ * Renders the year selector + month button strip across all containers
  */
 function renderMonthButtons() {
-    const containers = document.querySelectorAll("#turnover-months-container, .turnover-months-container");
-    if (!containers || containers.length === 0) return;
+    const cards = document.querySelectorAll(".monthly-turnover-report-card, #monthly-turnover-report-card");
+    if (!cards || cards.length === 0) return;
 
-    const months = (monthlyTurnoverState.availableMonths && monthlyTurnoverState.availableMonths.length > 0)
+    const allMonths = (monthlyTurnoverState.availableMonths && monthlyTurnoverState.availableMonths.length > 0)
         ? monthlyTurnoverState.availableMonths
-        : getRecentYearMonths(5);
-    const html = months.map(ym => {
+        : getRecentYearMonths(12);
+
+    const years = [...new Set(allMonths.map(ym => String(ym).slice(0, 4)).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+    if (monthlyTurnoverState.selectedMonth && monthlyTurnoverState.selectedYear !== "all") {
+        const activeYr = String(monthlyTurnoverState.selectedMonth).slice(0, 4);
+        if (years.includes(activeYr) && !monthlyTurnoverState.selectedYear) {
+            monthlyTurnoverState.selectedYear = activeYr;
+        }
+    }
+    if (!monthlyTurnoverState.selectedYear || (monthlyTurnoverState.selectedYear !== "all" && !years.includes(monthlyTurnoverState.selectedYear))) {
+        monthlyTurnoverState.selectedYear = years[0] || String(new Date().getFullYear());
+    }
+
+    const visibleMonths = monthlyTurnoverState.selectedYear === "all"
+        ? allMonths
+        : allMonths.filter(ym => String(ym).startsWith(monthlyTurnoverState.selectedYear + "-"));
+
+    const yearOptionsHtml = [
+        ...years.map(y => `<option value="${y}" ${monthlyTurnoverState.selectedYear === y ? 'selected' : ''}>${y}</option>`),
+        `<option value="all" ${monthlyTurnoverState.selectedYear === 'all' ? 'selected' : ''}>All (${allMonths.length}m)</option>`
+    ].join("");
+
+    const html = visibleMonths.map(ym => {
         const isActive = ym === monthlyTurnoverState.selectedMonth;
         const bg = isActive ? "var(--accent)" : "rgba(255,255,255,0.03)";
         const color = isActive ? "#000" : "var(--text-muted)";
@@ -367,19 +392,42 @@ function renderMonthButtons() {
         const label = formatMonthLabel(ym);
         return `
             <button type="button" class="turnover-month-btn ${isActive ? 'active' : ''}" data-month="${ym}" 
-                    style="padding: 3px 9px; font-size: 10px; font-weight: 700; border-radius: 4px; background: ${bg}; color: ${color}; border: ${border}; cursor: pointer; white-space: nowrap; transition: all 0.15s ease;">
+                    style="padding: 3px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: ${bg}; color: ${color}; border: ${border}; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 0.15s ease;">
                 ${label}
             </button>
         `;
     }).join("");
 
-    containers.forEach(container => {
+    cards.forEach(card => {
+        const yearSel = card.querySelector("#turnover-year-select");
+        if (yearSel) {
+            yearSel.innerHTML = yearOptionsHtml;
+            yearSel.value = monthlyTurnoverState.selectedYear;
+            yearSel.onchange = async (e) => {
+                monthlyTurnoverState.selectedYear = e.target.value;
+                const filtered = monthlyTurnoverState.selectedYear === "all"
+                    ? allMonths
+                    : allMonths.filter(ym => String(ym).startsWith(monthlyTurnoverState.selectedYear + "-"));
+                if (filtered.length > 0 && !filtered.includes(monthlyTurnoverState.selectedMonth)) {
+                    monthlyTurnoverState.selectedMonth = filtered[0];
+                    await fetchMonthlyTurnoverData(monthlyTurnoverState.selectedMonth);
+                    renderMonthlyValueTradedReport();
+                }
+                renderMonthButtons();
+            };
+        }
+
+        const container = card.querySelector("#turnover-months-container, .turnover-months-container");
+        if (!container) return;
         container.innerHTML = html;
         container.querySelectorAll(".turnover-month-btn").forEach(btn => {
             btn.onclick = async () => {
                 const m = btn.dataset.month;
                 if (m === monthlyTurnoverState.selectedMonth) return;
                 monthlyTurnoverState.selectedMonth = m;
+                if (monthlyTurnoverState.selectedYear !== "all") {
+                    monthlyTurnoverState.selectedYear = String(m).slice(0, 4);
+                }
                 renderMonthButtons();
                 await fetchMonthlyTurnoverData(m);
                 renderMonthlyValueTradedReport();
@@ -454,10 +502,22 @@ export function renderMonthlyValueTradedReport() {
     const newEntrant = top10.find(r => r.rankDelta === "NEW");
 
     cards.forEach(card => {
-        // Update Month Badge
+        // Update Month Badge (flag MTD if partial month has < 5 trading days)
         const monthBadge = card.querySelector("#turnover-month-badge");
         if (monthBadge) {
-            monthBadge.textContent = formatMonthLabel(monthlyTurnoverState.selectedMonth);
+            const maxDays = top10.reduce((m, r) => Math.max(m, Number(r.tradingDays || 0)), 0);
+            const mtdNote = maxDays > 0 && maxDays < 5 ? ` · MTD (${maxDays}d)` : (maxDays > 0 ? ` · ${maxDays}d` : "");
+            monthBadge.textContent = `${formatMonthLabel(monthlyTurnoverState.selectedMonth)}${mtdNote}`;
+        }
+
+        // Update Treemap summary hint
+        const shareHint = card.querySelector("#turnover-share-hint");
+        if (shareHint && data.totalMarketTurnover > 0) {
+            const top10Val = data.top10Turnover || top10.reduce((s, r) => s + (r.valueTraded || 0), 0);
+            const top10Pct = data.top10ConcentrationPct || Number(((top10Val / data.totalMarketTurnover) * 100).toFixed(1));
+            const restVal = Math.max(0, data.totalMarketTurnover - top10Val);
+            const restPct = Math.max(0, Number((100 - top10Pct).toFixed(1)));
+            shareHint.innerHTML = `<strong style="color:#34d399;">Top 10: ${top10Pct}% (${formatZarAmount(top10Val)})</strong> &middot; <span style="color:var(--text-muted);">Rest of Universe: ${restPct}% (${formatZarAmount(restVal)})</span>`;
         }
 
         // Update KPI Vitals
@@ -541,12 +601,14 @@ function renderTreemapStrip(top10, totalTurnover, stripElement) {
         const color = palette[idx % palette.length];
         const title = `${item.rank}. ${item.ticker} (${item.name})\nValue Traded: ${formatZarAmount(item.valueTraded)} (${share.toFixed(1)}% market share)`;
         
+        const showInlineLabel = share >= 6.0;
         return `
-            <div style="flex: ${share}; min-width: 8px; background: ${color}; opacity: 0.9; cursor: pointer; transition: all 0.2s ease; border-right: 1px solid rgba(0,0,0,0.4);"
+            <div style="flex: ${share}; min-width: 8px; background: ${color}; opacity: 0.92; cursor: pointer; transition: all 0.2s ease; border-right: 1px solid rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0 3px;"
                  title="${title}"
-                 onmouseover="this.style.opacity='1'; this.style.filter='brightness(1.25)';"
-                 onmouseout="this.style.opacity='0.9'; this.style.filter='none';"
+                 onmouseover="this.style.opacity='1'; this.style.filter='brightness(1.2)';"
+                 onmouseout="this.style.opacity='0.92'; this.style.filter='none';"
                  onclick="window.openEtfInRegistry && window.openEtfInRegistry('${item.ticker}');">
+                 ${showInlineLabel ? `<span style="font-size: 9.5px; font-weight: 800; color: #050a14; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.2px;">${item.ticker} ${share.toFixed(0)}%</span>` : ''}
             </div>
         `;
     });
@@ -555,8 +617,9 @@ function renderTreemapStrip(top10, totalTurnover, stripElement) {
     const remainderShare = Math.max(0, 100 - combinedTop10Share);
     if (remainderShare > 0) {
         segments.push(`
-            <div style="flex: ${remainderShare}; min-width: 8px; background: rgba(255,255,255,0.1); cursor: default;"
+            <div style="flex: ${remainderShare}; min-width: 8px; background: rgba(255,255,255,0.1); cursor: default; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0 4px;"
                  title="Rest of JSE ETF universe\nCombined Value: ${formatZarAmount(totalTurnover * (remainderShare / 100))} (${remainderShare.toFixed(1)}% share)">
+                 ${remainderShare >= 12 ? `<span style="font-size: 9.5px; font-weight: 700; color: var(--text-secondary); white-space: nowrap;">Rest ${remainderShare.toFixed(0)}%</span>` : ''}
             </div>
         `);
     }
@@ -626,24 +689,24 @@ function renderTableRows(top10, tbodyElement) {
                 onmouseout="this.style.background='transparent'">
                 
                 <!-- Rank -->
-                <td style="padding: 9px 10px; text-align: center;">
-                    <span style="font-size: 11px; font-weight: 800; color: ${rank <= 3 ? '#f59e0b' : 'var(--text-secondary)'}; background: ${rank <= 3 ? 'rgba(245,158,11,0.12)' : 'rgba(255,255,255,0.03)'}; padding: 3px 7px; border-radius: 4px; border: 1px solid ${rank <= 3 ? 'rgba(245,158,11,0.3)' : 'var(--border-color)'};">
+                <td style="padding: 8px 6px; text-align: center;">
+                    <span style="font-size: 10.5px; font-weight: 800; color: ${rank <= 3 ? '#f59e0b' : 'var(--text-secondary)'}; background: ${rank <= 3 ? 'rgba(245,158,11,0.12)' : 'rgba(255,255,255,0.03)'}; padding: 2px 6px; border-radius: 4px; border: 1px solid ${rank <= 3 ? 'rgba(245,158,11,0.3)' : 'var(--border-color)'};">
                         #${rank}
                     </span>
                 </td>
 
                 <!-- Velocity -->
-                <td style="padding: 9px 8px; text-align: center;">
+                <td style="padding: 8px 6px; text-align: center; white-space: nowrap;">
                     ${deltaHtml}
                 </td>
 
                 <!-- Identity -->
-                <td style="padding: 9px 10px;">
+                <td style="padding: 8px 8px;">
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <a href="javascript:void(0)" onclick="window.openEtfInRegistry && window.openEtfInRegistry('${item.ticker}');" style="font-weight: 800; color: var(--accent); text-decoration: none; font-size: 11.5px; background: rgba(0,242,254,0.08); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,242,254,0.25);">
+                        <a href="javascript:void(0)" onclick="window.openEtfInRegistry && window.openEtfInRegistry('${item.ticker}');" style="font-weight: 800; color: var(--accent); text-decoration: none; font-size: 11px; background: rgba(0,242,254,0.08); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,242,254,0.25); flex-shrink: 0;">
                             ${item.ticker}
                         </a>
-                        <span style="font-weight: 700; color: var(--text-primary); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${item.name}">${item.name}</span>
+                        <span style="font-weight: 700; color: var(--text-primary); max-width: 155px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${item.name}">${item.name}</span>
                     </div>
                     <div style="display: flex; gap: 4px; margin-top: 3px; font-size: 9px;">
                         <span style="color: var(--text-muted);">${item.issuer}</span> · 
@@ -652,45 +715,45 @@ function renderTableRows(top10, tbodyElement) {
                 </td>
 
                 <!-- Value Traded -->
-                <td style="padding: 9px 10px; text-align: right; position: relative;">
-                    <div style="position: absolute; right: 8px; bottom: 4px; width: ${fillPct}%; height: 3px; background: linear-gradient(90deg, transparent, var(--accent)); opacity: 0.4; border-radius: 2px;"></div>
-                    <span style="font-size: 12.5px; font-weight: 800; color: var(--text-primary); font-family: 'Outfit', sans-serif;">
+                <td style="padding: 8px 8px; text-align: right; position: relative; white-space: nowrap;">
+                    <div style="position: absolute; right: 8px; bottom: 3px; width: ${fillPct}%; height: 3px; background: linear-gradient(90deg, transparent, var(--accent)); opacity: 0.45; border-radius: 2px;"></div>
+                    <span style="font-size: 12px; font-weight: 800; color: var(--text-primary); font-family: 'Outfit', sans-serif;">
                         ${formatZarAmount(item.valueTraded)}
                     </span>
                 </td>
 
                 <!-- Market Share % -->
-                <td style="padding: 9px 10px; text-align: right; font-weight: 700; color: var(--accent);">
+                <td style="padding: 8px 6px; text-align: right; font-weight: 700; color: var(--accent); white-space: nowrap;">
                     ${item.marketSharePct}%
                 </td>
 
                 <!-- ADTV / Day -->
-                <td style="padding: 9px 10px; text-align: right; font-weight: 600; color: var(--text-secondary);">
+                <td style="padding: 8px 8px; text-align: right; font-weight: 600; color: var(--text-secondary); white-space: nowrap;">
                     ${formatZarAmount(item.adtvZar)}/d
                 </td>
 
                 <!-- Volume -->
-                <td style="padding: 9px 10px; text-align: right; font-size: 10.5px; color: var(--text-secondary);">
+                <td style="padding: 8px 8px; text-align: right; font-size: 10.5px; color: var(--text-secondary); white-space: nowrap;">
                     ${(item.volume || 0).toLocaleString()}
                 </td>
 
                 <!-- Month Return % -->
-                <td style="padding: 9px 10px; text-align: right;">
+                <td style="padding: 8px 6px; text-align: right; white-space: nowrap;">
                     <span style="font-weight: 800; color: ${retColor};">
                         ${retSign}${(item.monthlyReturn || 0).toFixed(1)}%
                     </span>
                 </td>
 
                 <!-- Capital Flow Theme -->
-                <td style="padding: 9px 10px;">
-                    <span style="font-size: 9.5px; font-weight: 700; color: ${item.themeColor || 'var(--accent)'}; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 4px; white-space: nowrap; display: inline-block;">
+                <td style="padding: 8px 8px;">
+                    <span style="font-size: 9.5px; font-weight: 700; color: ${item.themeColor || 'var(--accent)'}; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; white-space: nowrap; display: inline-block;">
                         ${item.flowTheme || "Tactical Flow"}
                     </span>
                 </td>
 
                 <!-- Action Button -->
-                <td style="padding: 9px 10px; text-align: center;">
-                    <button type="button" onclick="window.openEtfInRegistry && window.openEtfInRegistry('${item.ticker}');" style="padding: 3px 8px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); cursor: pointer;" title="Inspect ${item.ticker} full tearsheet">
+                <td style="padding: 8px 6px; text-align: center; white-space: nowrap;">
+                    <button type="button" onclick="window.openEtfInRegistry && window.openEtfInRegistry('${item.ticker}');" style="padding: 3px 7px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); cursor: pointer;" title="Inspect ${item.ticker} full tearsheet">
                         Tearsheet
                     </button>
                 </td>

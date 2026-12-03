@@ -498,8 +498,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
         if (!turnoverPanel && pulsePanel && pulsePanel.parentNode) {
             turnoverPanel = document.createElement("div");
             turnoverPanel.id = "registry-turnover-panel";
-            turnoverPanel.style.display = "none";
-            turnoverPanel.style.marginTop = "12px";
+            turnoverPanel.style.cssText = "display: none; margin-top: 12px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;";
             if (typeof renderMonthlyValueTradedReportHtml === "function") {
                 turnoverPanel.innerHTML = renderMonthlyValueTradedReportHtml();
             }

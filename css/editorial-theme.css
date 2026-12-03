@@ -1,0 +1,451 @@
+/**
+ * css/editorial-theme.css
+ * Johannesburg Financial Editorial Design System (gemini-frontend-design)
+ *
+ * Palette:
+ *   Dark (default): Deep Mineral Forest Obsidian (#080D0B) + Warm Brass Gold (#D4A853) + Ivory (#F4F1EA)
+ *   Light: Architectural Limestone Ivory (#F6F4EF) + Deep Forest Ink (#111A16) + Burnished Gold (#9A6F1F)
+ *
+ * Typography (2 families strictly + tabular-nums):
+ *   Display: 'Newsreader', Georgia, serif
+ *   UI/Data: 'Plus Jakarta Sans', system-ui, sans-serif
+ */
+
+:root {
+    /* Surfaces */
+    --bg-main: #080D0B;
+    --bg-panel: #0E1613;
+    --bg-card: #131E1A;
+    --bg-card-hover: #1A2823;
+    --bg-elevated: #17231F;
+
+    /* Hairline Borders */
+    --border-color: rgba(214, 198, 165, 0.14);
+    --border-subtle: rgba(214, 198, 165, 0.08);
+    --border-focus: rgba(212, 168, 83, 0.55);
+    --border-hover: rgba(212, 168, 83, 0.34);
+
+    /* Typography & Contrast (WCAG AA+) */
+    --text-primary: #F4F1EA;
+    --text-secondary: #B9C2BC;
+    --text-muted: #86958D;
+
+    /* Deliberate Brand Accent: South African Brass Gold */
+    --accent: #D4A853;
+    --accent-hover: #E5BE70;
+    --accent-ink: #0B120F;
+    --accent-soft: rgba(212, 168, 83, 0.12);
+    --accent-gradient: linear-gradient(135deg, #D4A853 0%, #B88A36 100%);
+    --accent-glow: rgba(212, 168, 83, 0.14);
+
+    /* Secondary Structural Tone (Mineral Teal — replaces neon purple) */
+    --purple: #6FA39B;
+    --purple-glow: rgba(111, 163, 155, 0.12);
+    --purple-gradient: linear-gradient(135deg, #6FA39B 0%, #4E8078 100%);
+
+    /* Semantic Market States Only */
+    --success: #2EA977;
+    --success-bg: rgba(46, 169, 119, 0.12);
+    --danger: #DF5A5A;
+    --danger-bg: rgba(223, 90, 90, 0.12);
+    --warning: #D99B38;
+    --warning-bg: rgba(217, 155, 56, 0.12);
+
+    /* Font Families (strict 2-font system) */
+    --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    /* Type Scale (4 steps for dense financial workspace) */
+    --text-heading: 1.25rem;
+    --text-body: 0.9375rem;
+    --text-sm: 0.8125rem;
+    --text-table: 0.75rem;
+
+    /* Geometry & Motion */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Architectural Shadows (zero neon glow) */
+    --shadow-glass: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.22);
+    --shadow-neon-cyan: 0 2px 10px rgba(0, 0, 0, 0.25);
+    --shadow-neon-purple: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="light"] {
+    --bg-main: #F6F4EF;
+    --bg-panel: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #F0ECE3;
+    --bg-elevated: #EFECE4;
+
+    --border-color: rgba(17, 26, 22, 0.12);
+    --border-subtle: rgba(17, 26, 22, 0.07);
+    --border-focus: rgba(154, 111, 31, 0.55);
+    --border-hover: rgba(154, 111, 31, 0.35);
+
+    --text-primary: #111A16;
+    --text-secondary: #3E4D46;
+    --text-muted: #5B6B63;
+
+    --accent: #9A6F1F;
+    --accent-hover: #7D5815;
+    --accent-ink: #FFFFFF;
+    --accent-soft: rgba(154, 111, 31, 0.10);
+    --accent-gradient: linear-gradient(135deg, #9A6F1F 0%, #7C5815 100%);
+    --accent-glow: rgba(154, 111, 31, 0.10);
+
+    --purple: #2E6B62;
+    --purple-glow: rgba(46, 107, 98, 0.09);
+    --purple-gradient: linear-gradient(135deg, #2E6B62 0%, #23534C 100%);
+
+    --success: #137A52;
+    --success-bg: rgba(19, 122, 82, 0.10);
+    --danger: #B83232;
+    --danger-bg: rgba(184, 50, 50, 0.10);
+    --warning: #9A6F1F;
+    --warning-bg: rgba(154, 111, 31, 0.10);
+
+    --shadow-glass: 0 1px 2px rgba(17, 26, 22, 0.05), 0 6px 18px rgba(17, 26, 22, 0.05);
+    --shadow-neon-cyan: 0 2px 8px rgba(17, 26, 22, 0.06);
+    --shadow-neon-purple: 0 2px 8px rgba(17, 26, 22, 0.06);
+}
+
+/* ── Global Typography & Tabular Numerals ──────────────────────────────────── */
+html, body {
+    font-family: var(--font-sans) !important;
+    background-color: var(--bg-main) !important;
+    color: var(--text-primary) !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular numbers across financial data instead of a 3rd monospace font */
+table, th, td,
+.stat-val, .kpi-value, .price-val, .ticker-item,
+[style*="font-family: monospace"],
+[style*="font-family:monospace"] {
+    font-family: var(--font-sans) !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+/* Editorial serif headings */
+.brand-text h1,
+.app-loading-title,
+.panel-header h2,
+#portfolio-pnl-panel h2,
+#command-centre-panel h1,
+#command-centre-panel h2 {
+    font-family: var(--font-display) !important;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+}
+
+/* Suppress decorative glow orbs & synthetic pulsing dots */
+.glow-orb,
+.bg-glow,
+.pulse-dot {
+    animation: none !important;
+}
+.glow-orb {
+    display: none !important;
+}
+
+/* ── Editorial Surfaces & Hairline Discipline ─────────────────────────────── */
+.glass-box {
+    background: var(--bg-panel) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-glass) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* Avoid nested card-in-card clutter inside glass-box containers */
+.glass-box .glass-box {
+    background: var(--bg-card) !important;
+    box-shadow: none !important;
+}
+
+/* ── Sidebar Shell ────────────────────────────────────────────────────────── */
+.app-sidebar-panel {
+    background: #0B120F !important;
+    border-right: 1px solid var(--border-color) !important;
+    box-shadow: none !important;
+}
+
+[data-theme="light"] .app-sidebar-panel {
+    background: #EFECE4 !important;
+    border-right: 1px solid var(--border-color) !important;
+}
+
+.sidebar-brand-header {
+    border-bottom: 1px solid var(--border-subtle) !important;
+    padding-bottom: 14px !important;
+}
+
+.brand-text h1 {
+    font-size: 1.3rem !important;
+    line-height: 1.1 !important;
+    color: var(--text-primary) !important;
+}
+
+.brand-text .accent-text {
+    color: var(--accent) !important;
+    background: none !important;
+    -webkit-text-fill-color: var(--accent) !important;
+}
+
+.brand-text p {
+    font-size: var(--text-sm) !important;
+    color: var(--text-muted) !important;
+    margin-top: 2px !important;
+}
+
+.nav-section-header {
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: none !important;
+    color: var(--text-muted) !important;
+    padding: 12px 10px 4px !important;
+}
+
+.nav-tab {
+    border-radius: var(--radius-sm) !important;
+    border: 1px solid transparent !important;
+    transition: background-color 180ms var(--ease-editorial),
+                border-color 180ms var(--ease-editorial),
+                color 180ms var(--ease-editorial) !important;
+}
+
+.nav-tab:hover {
+    background: var(--bg-card-hover) !important;
+    border-color: var(--border-subtle) !important;
+}
+
+.nav-tab.active {
+    background: var(--accent-soft) !important;
+    border-color: rgba(212, 168, 83, 0.34) !important;
+    box-shadow: none !important;
+}
+
+.nav-tab.active::before {
+    background: var(--accent) !important;
+    box-shadow: none !important;
+}
+
+.nav-tab.active .nav-tab-label,
+.nav-tab.active i,
+.nav-tab.active svg {
+    color: var(--accent) !important;
+}
+
+.nav-tab-label {
+    font-size: var(--text-sm) !important;
+    font-weight: 600 !important;
+    color: var(--text-primary) !important;
+}
+
+.nav-tab-sub {
+    font-size: 0.72rem !important;
+    color: var(--text-muted) !important;
+}
+
+/* ── Single-Line Calm Workspace Header ────────────────────────────────────── */
+.app-header.glass-box {
+    background: var(--bg-panel) !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 10px 20px !important;
+    min-height: 54px;
+}
+
+.app-header .stat-bubble {
+    background: transparent !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-sm) !important;
+    padding: 5px 10px !important;
+}
+
+.app-header .stat-label {
+    font-size: 0.75rem !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    color: var(--text-muted) !important;
+}
+
+.app-header .action-btn,
+#btn-header-help,
+#btn-auth-action {
+    border-radius: var(--radius-sm) !important;
+    font-size: var(--text-sm) !important;
+    font-weight: 600 !important;
+    padding: 6px 12px !important;
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+    transition: background-color 180ms var(--ease-editorial),
+                border-color 180ms var(--ease-editorial),
+                color 180ms var(--ease-editorial) !important;
+}
+
+.app-header .action-btn:hover,
+#btn-header-help:hover,
+#btn-auth-action:hover {
+    background: var(--bg-card-hover) !important;
+    border-color: var(--border-hover) !important;
+    color: var(--accent) !important;
+}
+
+.theme-segmented-ctrl {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-sm) !important;
+    padding: 2px !important;
+}
+
+.theme-seg-btn {
+    border-radius: 4px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    color: var(--text-secondary) !important;
+    transition: background-color 160ms var(--ease-editorial), color 160ms var(--ease-editorial) !important;
+}
+
+.theme-seg-btn.active {
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+}
+
+/* ── Ticker Strip ─────────────────────────────────────────────────────────── */
+.ticker-wrap {
+    background: var(--bg-panel) !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    height: 34px !important;
+}
+
+/* ── Tables, Inputs & Controls Across All Panels ──────────────────────────── */
+table thead th {
+    font-size: var(--text-table) !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0.01em !important;
+    color: var(--text-secondary) !important;
+}
+
+table tbody tr {
+    transition: background-color 140ms var(--ease-editorial);
+}
+
+table tbody tr:hover {
+    background: rgba(212, 168, 83, 0.045) !important;
+}
+
+select,
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="email"],
+input[type="password"] {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-sm) !important;
+    font-family: var(--font-sans) !important;
+}
+
+select:focus,
+input:focus {
+    border-color: var(--border-focus) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.16) !important;
+}
+
+select option {
+    background-color: var(--bg-panel) !important;
+    color: var(--text-primary) !important;
+}
+
+/* Harmonize badges & status pills (subtle institutional contrast) */
+.badge {
+    border-radius: 4px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+}
+
+/* Primary action buttons */
+.primary-btn,
+.cta-primary-btn,
+button[type="submit"].submit-btn {
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+    border: 1px solid var(--accent) !important;
+    border-radius: var(--radius-sm) !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    transition: background-color 180ms var(--ease-editorial), transform 180ms var(--ease-editorial) !important;
+}
+
+.primary-btn:hover,
+.cta-primary-btn:hover {
+    background: var(--accent-hover) !important;
+}
+
+/* Loading Splash Screen — Clean Obsidian & Gold */
+.app-loading-overlay {
+    background: var(--bg-main) !important;
+}
+
+.app-loading-spinner {
+    border-color: var(--border-color) !important;
+    border-top-color: var(--accent) !important;
+}
+
+.app-loading-progress-fill {
+    background: var(--accent) !important;
+}
+
+/* Floating Comparison Dock — Match Obsidian & Gold */
+#floating-compare-dock .floating-dock-inner {
+    background: var(--bg-panel) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: var(--shadow-glass) !important;
+}
+
+#floating-compare-dock .floating-dock-link {
+    color: var(--accent) !important;
+}
+
+/* Keep revealed comparison chart strictly contained inside workspace width */
+.dashboard-chart-aside,
+.dashboard-chart-aside .chart-section {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+}
+
+.dashboard-chart-aside .chart-header {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+}
+
+.dashboard-chart-aside .chart-actions {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+}
+
+/* Respect reduced motion globally */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

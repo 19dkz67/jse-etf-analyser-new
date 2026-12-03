@@ -1175,3 +1175,24 @@
         grid-template-columns: 1fr !important;
     }
 }
+
+/* Keep Explorer & Monthly Value Traded Report strictly contained inside workspace width */
+.explorer-panel,
+#registry-turnover-panel,
+.monthly-turnover-report-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.monthly-turnover-report-card {
+    overflow: hidden !important;
+}
+
+#turnover-months-strip {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
