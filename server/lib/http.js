@@ -54,8 +54,26 @@ function sendJson(req, res, statusCode, data) {
 
 /**
  * Reads and parses a JSON request body with strict byte limit (default 1 MB).
+ * Supports both raw Node.js HTTP streams (local server.js) and pre-parsed Vercel req.body.
  */
 function readJsonBody(req, maxBytes = 1024 * 1024) {
+    if (req && req.body !== undefined && req.body !== null) {
+        if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+            return Promise.resolve(req.body);
+        }
+        try {
+            const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body);
+            if (Buffer.byteLength(raw, 'utf8') > maxBytes) {
+                const err = new Error('Payload Too Large');
+                err.statusCode = 413;
+                return Promise.reject(err);
+            }
+            return Promise.resolve(raw ? JSON.parse(raw) : {});
+        } catch (err) {
+            err.statusCode = 400;
+            return Promise.reject(err);
+        }
+    }
     return new Promise((resolve, reject) => {
         let body = '';
         let settled = false;

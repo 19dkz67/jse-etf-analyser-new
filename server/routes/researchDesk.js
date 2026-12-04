@@ -28,13 +28,16 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { sendJson, readJsonBody } = require('../lib/http');
 const { buildScoredUniverse } = require('./etfScanner');
 const { getYahooMarketDataCache } = require('./marketData');
 
 const ROOT_DIR = path.resolve(__dirname, '../..');
-const HISTORY_FILE = path.join(ROOT_DIR, 'cached_research_history.json');
+const HISTORY_FILE = process.env.VERCEL
+    ? path.join(os.tmpdir(), 'cached_research_history.json')
+    : path.join(ROOT_DIR, 'cached_research_history.json');
 const MAX_HISTORY_RUNS = 40;
 
 const PRO30_ETF_AGENT_ROSTER = [

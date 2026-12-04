@@ -1,5 +1,10 @@
 {
   "version": 2,
+  "functions": {
+    "api/research.js": {
+      "includeFiles": "data.js"
+    }
+  },
   "rewrites": [
     { "source": "/api/exchange-rate", "destination": "/api/market/exchange-rate" },
     { "source": "/api/eurusd-price", "destination": "/api/market/eurusd-price" },
@@ -8,6 +13,12 @@
     { "source": "/api/index-data", "destination": "/api/market/index-data" },
     { "source": "/api/sa-cpi", "destination": "/api/market/sa-cpi" },
     { "source": "/api/sarb-cycle", "destination": "/api/market/sarb-cycle" },
+    { "source": "/api/research/:path*", "destination": "/api/research?__prefix=research&__path=:path*" },
+    { "source": "/api/etf-scanner/:path*", "destination": "/api/research?__prefix=etf-scanner&__path=:path*" },
+    { "source": "/api/jse-ai/:path*", "destination": "/api/research?__prefix=jse-ai&__path=:path*" },
+    { "source": "/api/ai/:path*", "destination": "/api/research?__prefix=ai&__path=:path*" },
+    { "source": "/api/user/:path*", "destination": "/api/user?__path=:path*" },
+    { "source": "/api/tracker/:path*", "destination": "/api/tracker?__path=:path*" },
     { "source": "/dashboard.html", "destination": "/app.html" },
     { "source": "/explorer.html", "destination": "/app.html" },
     { "source": "/compare.html", "destination": "/app.html" },
@@ -39,7 +50,7 @@
         { "key": "Access-Control-Allow-Credentials", "value": "true" },
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET,OPTIONS,PATCH,DELETE,POST,PUT" },
-        { "key": "Access-Control-Allow-Headers", "value": "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version" }
+        { "key": "Access-Control-Allow-Headers", "value": "Authorization, X-API-Key, X-Gemini-Api-Key, X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version" }
       ]
     }
   ]
