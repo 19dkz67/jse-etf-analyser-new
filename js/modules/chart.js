@@ -8,14 +8,14 @@ import { state, isTickerInWatchlist } from '../core/state.js';
 import { generateTradingDates } from '../core/utils.js';
 import { getIndexHistorySeries } from './marketIntelligence.js';
 
-// ─── Colour Palette (Johannesburg Financial Editorial) ──────────────────────
+// ─── Colour Palette (Sandton Obsidian & Sovereign Gold — matched to jse-ai-trading-agents) ──
 export const chartColors = [
-    "#D4A853", // Brass Gold
-    "#2EA977", // Mineral Emerald
-    "#5B9A94", // Deep Teal
-    "#6B8EAE", // Slate Blue
-    "#C96858", // Muted Terracotta
-    "#C98A3A", // Warm Ochre
+    "#d4a84b", // Sovereign Gold
+    "#2ec282", // Gain Emerald
+    "#6b8eae", // Institutional Steel Blue
+    "#e2bc69", // Light Gold
+    "#e55661", // Loss Rose
+    "#9299a6", // Slate Silver
 ];
 
 // ─── DOM refs (bound on first use) ─────────────────────────────────────────

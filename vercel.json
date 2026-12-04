@@ -1,6 +1,13 @@
 {
   "version": 2,
   "rewrites": [
+    { "source": "/api/exchange-rate", "destination": "/api/market/exchange-rate" },
+    { "source": "/api/eurusd-price", "destination": "/api/market/eurusd-price" },
+    { "source": "/api/gold-price", "destination": "/api/market/gold-price" },
+    { "source": "/api/silver-price", "destination": "/api/market/silver-price" },
+    { "source": "/api/index-data", "destination": "/api/market/index-data" },
+    { "source": "/api/sa-cpi", "destination": "/api/market/sa-cpi" },
+    { "source": "/api/sarb-cycle", "destination": "/api/market/sarb-cycle" },
     { "source": "/dashboard.html", "destination": "/app.html" },
     { "source": "/explorer.html", "destination": "/app.html" },
     { "source": "/compare.html", "destination": "/app.html" },

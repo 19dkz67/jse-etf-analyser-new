@@ -1090,8 +1090,8 @@ if (typeof window !== "undefined") {
                     // Update UI Database Badge
                     const dbStatusBadge = document.getElementById("db-status-badge");
                     if (dbStatusBadge) {
-                        dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #00f2fe; box-shadow: 0 0 8px #00f2fe;"></span> Supabase Cloud`;
-                        dbStatusBadge.style.color = "#00f2fe";
+                        dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: var(--success); box-shadow: none;"></span> Supabase Cloud`;
+                        dbStatusBadge.style.color = "var(--success)";
                     }
                 } else {
                     throw new Error("ETFs table is empty");
@@ -1106,8 +1106,8 @@ if (typeof window !== "undefined") {
             markDbOffline();
             const dbStatusBadge = document.getElementById("db-status-badge");
             if (dbStatusBadge) {
-                dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span> Local Sandbox`;
-                dbStatusBadge.style.color = "#f59e0b";
+                dbStatusBadge.innerHTML = `<span class="pulse-dot" style="background-color: var(--accent); box-shadow: none;"></span> Local Sandbox`;
+                dbStatusBadge.style.color = "var(--accent)";
             }
 
             // Ensure local fallback dataset is fully synchronized to state.etfs with complete dates and metrics
@@ -4043,36 +4043,36 @@ window.getChartTheme = function(theme) {
     const t = theme || document.documentElement.getAttribute('data-theme') || 'dark';
     if (t === 'light') {
         return {
-            background:   '#FFFFFF',
-            gridColor:    'rgba(17, 26, 22, 0.08)',
-            textColor:    '#5B6B63',
-            textPrimary:  '#111A16',
-            primary:      '#9A6F1F',
-            secondary:    '#2E6B62',
-            positive:     '#137A52',
-            negative:     '#B83232',
-            benchmark:    '#4A6B82',
-            accent2:      '#7C5815',
+            background:   '#ffffff',
+            gridColor:    'rgba(19, 22, 28, 0.08)',
+            textColor:    '#585f6d',
+            textPrimary:  '#13161c',
+            primary:      '#9a6c14',
+            secondary:    '#353b47',
+            positive:     '#15803d',
+            negative:     '#be123c',
+            benchmark:    '#4338ca',
+            accent2:      '#7d560e',
             tooltipBg:    'rgba(255, 255, 255, 0.98)',
-            tooltipBorder:'rgba(17, 26, 22, 0.14)',
-            tooltipText:  '#111A16',
+            tooltipBorder:'#dad5ca',
+            tooltipText:  '#13161c',
         };
     }
-    // dark (Johannesburg Financial Editorial — Obsidian & Brass Gold)
+    // dark (Sandton Obsidian & Sovereign Gold — exact jse-ai-trading-agents match)
     return {
         background:   'transparent',
-        gridColor:    'rgba(214, 198, 165, 0.08)',
-        textColor:    '#86958D',
-        textPrimary:  '#F4F1EA',
-        primary:      '#D4A853',
-        secondary:    '#6FA39B',
-        positive:     '#2EA977',
-        negative:     '#DF5A5A',
-        benchmark:    '#5B87B0',
-        accent2:      '#E5BE70',
-        tooltipBg:    'rgba(14, 22, 19, 0.96)',
-        tooltipBorder:'rgba(212, 168, 83, 0.34)',
-        tooltipText:  '#F4F1EA',
+        gridColor:    'rgba(255, 255, 255, 0.06)',
+        textColor:    '#9299a6',
+        textPrimary:  '#f3f1ec',
+        primary:      '#d4a84b',
+        secondary:    '#c7cad1',
+        positive:     '#2ec282',
+        negative:     '#e55661',
+        benchmark:    '#6b8eae',
+        accent2:      '#e2bc69',
+        tooltipBg:    'rgba(17, 20, 26, 0.96)',
+        tooltipBorder:'rgba(212, 168, 75, 0.34)',
+        tooltipText:  '#f3f1ec',
     };
 };
 
@@ -4204,8 +4204,8 @@ export function updateSidebarDataStatus(customDate) {
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     const hasDelayedQuotes = Boolean(window.priceDelayMinutes || (window.etfs && window.etfs.some(e => e.isActualYahooData)));
     const primaryColor = hasDelayedQuotes
-        ? (isLight ? '#087A4B' : '#00f2fe')
-        : (isLight ? '#C97816' : '#f59e0b');
+        ? (isLight ? '#15803d' : '#2ec282')
+        : (isLight ? '#9a6c14' : '#d4a84b');
 
     badge.setAttribute(
         "title",
@@ -4216,9 +4216,7 @@ export function updateSidebarDataStatus(customDate) {
     if (dotEl) {
         dotEl.className = hasDelayedQuotes ? "pulse-dot" : "eod-dot";
         dotEl.style.backgroundColor = primaryColor;
-        dotEl.style.boxShadow = hasDelayedQuotes
-            ? "0 0 8px rgba(0, 242, 254, 0.5)"
-            : (isLight ? "0 0 6px rgba(201, 120, 22, 0.35)" : "0 0 6px rgba(245, 158, 11, 0.4)");
+        dotEl.style.boxShadow = "none";
     }
 
     const primaryEl = badge.querySelector(".status-primary");

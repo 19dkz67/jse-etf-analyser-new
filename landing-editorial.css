@@ -6,25 +6,25 @@
  */
 
 :root {
-    --bg-canvas: #080D0B;
-    --bg-surface: #0E1613;
-    --bg-elevated: #131E1A;
-    --border-hairline: rgba(214, 198, 165, 0.14);
-    --border-strong: rgba(212, 168, 83, 0.36);
+    --bg-canvas: #0b0d10;
+    --bg-surface: #11141a;
+    --bg-elevated: #171b23;
+    --border-hairline: #232933;
+    --border-strong: rgba(212, 168, 75, 0.34);
 
-    --ink-primary: #F4F1EA;
-    --ink-secondary: #B9C2BC;
-    --ink-muted: #86958D;
+    --ink-primary: #f3f1ec;
+    --ink-secondary: #c7cad1;
+    --ink-muted: #9299a6;
 
-    --accent: #D4A853;
-    --accent-hover: #E5BE70;
-    --accent-ink: #0A110E;
+    --accent: #d4a84b;
+    --accent-hover: #e2bc69;
+    --accent-ink: #0b0d10;
 
-    --gain: #2EA977;
-    --loss: #DF5A5A;
+    --gain: #2ec282;
+    --loss: #e55661;
 
-    --font-display: 'Newsreader', Georgia, serif;
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
 
     --text-heading: 1.75rem;
     --text-body: 0.9375rem;

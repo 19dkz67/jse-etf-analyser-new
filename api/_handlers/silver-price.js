@@ -1,4 +1,4 @@
-const { setCors, sendJson } = require('./_lib/supabase');
+const { setCors, sendJson } = require('../_lib/supabase');
 
 let cache = null;
 let cacheAt = 0;
