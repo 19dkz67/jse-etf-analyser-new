@@ -505,6 +505,276 @@ button[type="submit"].submit-btn {
     gap: 8px !important;
 }
 
+/* ── Sidebar Polish & Responsive Sizing Across Compressed Viewports ────────── */
+.app-sidebar-panel {
+    width: 248px;
+    padding: 12px 9px;
+    gap: 6px;
+}
+
+.app-sidebar-panel.collapsed {
+    width: 64px !important;
+    padding: 12px 7px !important;
+}
+
+.sidebar-collapse-btn {
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-editorial),
+                border-color 160ms var(--ease-editorial),
+                color 160ms var(--ease-editorial);
+}
+
+.sidebar-collapse-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--border-hover);
+    color: var(--accent);
+}
+
+.app-sidebar-panel.collapsed .sidebar-collapse-btn {
+    margin-left: 0;
+}
+
+.nav-command-sticky-group {
+    background: var(--bg-panel) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 0 0 6px 0 !important;
+    margin-bottom: 4px !important;
+}
+
+.mobile-menu-toggle-btn {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease-editorial),
+                border-color 160ms var(--ease-editorial),
+                color 160ms var(--ease-editorial);
+}
+
+.mobile-menu-toggle-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--border-hover);
+    color: var(--accent);
+}
+
+.sidebar-drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 8, 12, 0.62);
+    z-index: 1190;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-editorial);
+}
+
+.sidebar-drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+body.sidebar-drawer-locked {
+    overflow: hidden;
+}
+
+/* Laptop / Medium Compressed Widths (1161px – 1360px) */
+@media (max-width: 1360px) {
+    .app-layout {
+        padding: 12px !important;
+        gap: 12px !important;
+    }
+    .app-split-container {
+        gap: 14px !important;
+    }
+    .app-sidebar-panel:not(.collapsed) {
+        width: 220px !important;
+        padding: 10px 8px !important;
+        height: calc(100vh - 24px) !important;
+        max-height: calc(100vh - 24px) !important;
+    }
+    .app-sidebar-panel:not(.collapsed) .nav-tab {
+        padding: 6px 8px !important;
+        gap: 8px !important;
+    }
+    .app-sidebar-panel:not(.collapsed) .nav-tab i,
+    .app-sidebar-panel:not(.collapsed) .nav-tab svg {
+        width: 15px !important;
+        height: 15px !important;
+    }
+    .app-sidebar-panel:not(.collapsed) .nav-tab-label {
+        font-size: 0.78rem !important;
+    }
+    .app-sidebar-panel:not(.collapsed) .nav-tab-sub {
+        font-size: 0.66rem !important;
+    }
+    .sidebar-brand-header {
+        padding-bottom: 10px !important;
+    }
+    .sidebar-brand-header .logo-text h1 {
+        font-size: 13px !important;
+    }
+    .sidebar-quick-actions {
+        padding: 4px 2px 2px 2px !important;
+    }
+}
+
+/* Narrow Desktop / Half-Screen Split Pane (993px – 1160px) */
+@media (max-width: 1160px) {
+    .app-sidebar-panel:not(.collapsed) {
+        width: 196px !important;
+    }
+    .app-sidebar-panel:not(.collapsed) .nav-tab-sub,
+    .app-sidebar-panel:not(.collapsed) .sidebar-search-kbd {
+        display: none !important;
+    }
+    .app-sidebar-panel:not(.collapsed) .nav-tab {
+        padding: 6px 8px !important;
+    }
+    .app-sidebar-panel:not(.collapsed) .nav-section-header {
+        padding: 9px 8px 3px !important;
+        font-size: 0.68rem !important;
+    }
+}
+
+/* Compressed / Tablet / Mobile Viewports (<= 992px): Compact Slide-Over Drawer */
+@media (max-width: 992px) {
+    .app-layout {
+        padding: 8px !important;
+        gap: 8px !important;
+    }
+    .app-split-container {
+        flex-direction: column !important;
+        gap: 0 !important;
+    }
+    .app-workspace-panel {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+    .mobile-menu-toggle-btn {
+        display: inline-flex !important;
+    }
+    .sidebar-drawer-backdrop {
+        display: block;
+    }
+    .app-sidebar-panel,
+    .app-sidebar-panel.collapsed {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: min(244px, 76vw) !important;
+        max-width: 244px !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+        padding: 10px 8px !important;
+        border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+        border-left: none !important;
+        border-top: none !important;
+        border-bottom: none !important;
+        z-index: 1200 !important;
+        transform: translateX(-108%) !important;
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.52) !important;
+        transition: transform 220ms var(--ease-editorial) !important;
+    }
+    .app-sidebar-panel.drawer-open {
+        transform: translateX(0) !important;
+    }
+    /* Inside mobile drawer, always show crisp single-line compact rows */
+    .app-sidebar-panel.collapsed .logo-text,
+    .app-sidebar-panel.collapsed .nav-tab-text-group,
+    .app-sidebar-panel.collapsed .nav-section-header,
+    .app-sidebar-panel.collapsed .status-text-group,
+    .app-sidebar-panel.collapsed .sidebar-search-label {
+        display: block !important;
+    }
+    .app-sidebar-panel.collapsed .nav-tab {
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+    }
+    .app-sidebar-panel .nav-tab-sub,
+    .app-sidebar-panel .sidebar-search-kbd {
+        display: none !important;
+    }
+    .app-sidebar-panel .sidebar-brand-header {
+        padding-bottom: 8px !important;
+    }
+    .app-sidebar-panel .sidebar-brand-header .logo-icon {
+        width: 22px !important;
+        height: 22px !important;
+    }
+    .app-sidebar-panel .sidebar-brand-header .logo-text h1 {
+        font-size: 13px !important;
+    }
+    .app-sidebar-panel .sidebar-brand-header .logo-sub {
+        font-size: 9px !important;
+    }
+    .app-sidebar-panel .sidebar-quick-actions {
+        padding: 2px 0 !important;
+        flex-direction: row !important;
+    }
+    .app-sidebar-panel .sidebar-search-btn {
+        padding: 5px 8px !important;
+        font-size: 11px !important;
+    }
+    .app-sidebar-panel .sidebar-alerts-btn {
+        width: auto !important;
+        padding: 5px 8px !important;
+    }
+    .app-sidebar-panel .nav-command-sticky-group {
+        position: static !important;
+        margin-bottom: 2px !important;
+        padding-bottom: 4px !important;
+    }
+    .app-sidebar-panel .nav-section-header {
+        padding: 8px 8px 2px !important;
+        font-size: 0.68rem !important;
+    }
+    .app-sidebar-panel .nav-tab {
+        padding: 6px 8px !important;
+        gap: 8px !important;
+        min-height: 32px !important;
+    }
+    .app-sidebar-panel .nav-tab i,
+    .app-sidebar-panel .nav-tab svg {
+        width: 15px !important;
+        height: 15px !important;
+    }
+    .app-sidebar-panel .nav-tab-label {
+        font-size: 0.78rem !important;
+    }
+    .app-sidebar-panel .sidebar-footer {
+        padding-top: 6px !important;
+    }
+    .app-sidebar-panel .status-primary {
+        font-size: 10px !important;
+    }
+    .app-sidebar-panel .status-secondary {
+        font-size: 9px !important;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;

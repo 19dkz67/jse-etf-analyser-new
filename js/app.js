@@ -1749,11 +1749,54 @@ if (typeof window !== "undefined") {
             });
         }
 
-        // Sidebar Collapse Toggle Listener
+        // Sidebar Collapse Toggle & Responsive Off-Canvas Drawer Listener
         const collapseBtn = document.getElementById("btn-sidebar-collapse");
         const sidebarEl = document.getElementById("app-sidebar");
+        const mobileMenuBtn = document.getElementById("btn-mobile-menu");
+        const drawerBackdrop = document.getElementById("sidebar-drawer-backdrop");
+        const isCompactViewport = () => window.matchMedia && window.matchMedia("(max-width: 992px)").matches;
+
+        const setMobileDrawerOpen = (open) => {
+            if (!sidebarEl) return;
+            sidebarEl.classList.toggle("drawer-open", Boolean(open));
+            if (drawerBackdrop) drawerBackdrop.classList.toggle("open", Boolean(open));
+            if (mobileMenuBtn) mobileMenuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            document.body.classList.toggle("sidebar-drawer-locked", Boolean(open));
+        };
+
+        if (mobileMenuBtn && sidebarEl) {
+            mobileMenuBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                setMobileDrawerOpen(!sidebarEl.classList.contains("drawer-open"));
+            });
+        }
+        if (drawerBackdrop) {
+            drawerBackdrop.addEventListener("click", () => setMobileDrawerOpen(false));
+        }
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && sidebarEl && sidebarEl.classList.contains("drawer-open")) {
+                setMobileDrawerOpen(false);
+            }
+        });
+        if (sidebarEl) {
+            sidebarEl.addEventListener("click", (e) => {
+                if (isCompactViewport() && e.target.closest(".nav-tab")) {
+                    setMobileDrawerOpen(false);
+                }
+            });
+            window.addEventListener("resize", () => {
+                if (!isCompactViewport() && sidebarEl.classList.contains("drawer-open")) {
+                    setMobileDrawerOpen(false);
+                }
+            });
+        }
+
         if (collapseBtn && sidebarEl) {
             collapseBtn.addEventListener("click", () => {
+                if (isCompactViewport()) {
+                    setMobileDrawerOpen(false);
+                    return;
+                }
                 sidebarEl.classList.toggle("collapsed");
                 const isCollapsed = sidebarEl.classList.contains("collapsed");
                 localStorage.setItem("jse_sidebar_collapsed", isCollapsed ? "true" : "false");
@@ -1767,7 +1810,7 @@ if (typeof window !== "undefined") {
                 }, 300);
             });
 
-            if (localStorage.getItem("jse_sidebar_collapsed") === "true") {
+            if (!isCompactViewport() && localStorage.getItem("jse_sidebar_collapsed") === "true") {
                 sidebarEl.classList.add("collapsed");
                 const icon = collapseBtn.querySelector("i");
                 if (icon) icon.setAttribute("data-lucide", "panel-left-open");

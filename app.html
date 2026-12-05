@@ -136,6 +136,7 @@
 
     <div class="app-layout">
         <div class="app-split-container">
+            <div id="sidebar-drawer-backdrop" class="sidebar-drawer-backdrop" aria-hidden="true"></div>
             <!-- --- LEFT SIDEBAR PANEL --- -->
             <aside class="app-sidebar-panel glass-box" id="app-sidebar">
                 <div class="sidebar-brand-header">
@@ -382,6 +383,10 @@
                 <!-- --- HEADER BAR --- -->
                 <header class="app-header glass-box">
                     <div class="header-stats">
+                        <button type="button" id="btn-mobile-menu" class="mobile-menu-toggle-btn" title="Open Navigation Menu" aria-label="Open Navigation Menu" aria-expanded="false">
+                            <i data-lucide="menu" style="width: 15px; height: 15px;"></i>
+                            <span>Menu</span>
+                        </button>
                         <div class="stat-bubble">
                             <span class="stat-label">Data Engine</span>
                             <span class="stat-val" id="db-status-badge" style="color: var(--text-secondary); transition: all 0.3s ease;">
