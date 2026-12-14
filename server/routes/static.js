@@ -47,6 +47,7 @@ const SPA_SHELL_ROUTES = new Set([
     '/sens.html',
     '/data-quality.html',
     '/reports.html',
+    '/wizard.html',
     '/help.html',
     '/institutional.html',
     '/pricing.html',

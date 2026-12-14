@@ -121,6 +121,11 @@ if (typeof window !== "undefined") {
   bindLazyWindowMethods("./modules/sensIntelligence.js", ["initSensIntelligence"]);
   bindLazyWindowMethods("./modules/dataQualityWorkspaceUi.js", ["renderDataQualityWorkspace"]);
   bindLazyWindowMethods("./modules/reporting/reportingWorkspaceUi.js", ["renderInvestmentReportingWorkspace"]);
+  bindLazyWindowMethods("./modules/wizard/guidedWizardWorkspaceUi.js", ["renderGuidedWizardWorkspace"]);
+  window.openGuidedWizard = function() {
+    if (typeof window.switchTabTo === "function") window.switchTabTo("wizard");
+    else if (typeof window.activateTabAndPanel === "function") window.activateTabAndPanel("wizard");
+  };
   window.openReportStudio = function(reportType = "portfolio_performance", preset = {}) {
     if (typeof window.switchTabTo === "function") {
       window.switchTabTo("reports");
@@ -139,7 +144,9 @@ if (typeof window !== "undefined") {
   bindLazyWindowMethods("./modules/onboardingWizard.js", ["openOnboardingWizard"]);
   bindLazyWindowMethods("./modules/currencyReport.js", ["renderCurrencyScoreReport"]);
   bindLazyWindowMethods("./quant/models/factors/factorAnalysis.js", ["openFactorAnalysisModal"]);
-  bindLazyWindowMethods("./modules/goalBuilder.js", ["openGoalBuilderWizard"]);
+  window.openGoalBuilderWizard = function() {
+    if (typeof window.openGuidedWizard === "function") window.openGuidedWizard();
+  };
   bindLazyWindowMethods("./modules/costAnalyser.js", ["calculatePortfolioCostDrag", "openCostAnalyserModal"]);
   bindLazyWindowMethods("./modules/monteCarlo.js", ["runMonteCarloSimulation", "openMonteCarloModal"]);
   bindLazyWindowMethods("./modules/scenarioBuilder.js", ["renderScenarioBuilderModal"]);
@@ -280,6 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const sensFeedPanel = document.getElementById("sens-feed-panel");
     const dataQualityPanel = document.getElementById("data-quality-panel");
     const reportsPanel = document.getElementById("reports-panel");
+    const wizardPanel = document.getElementById("wizard-panel");
     const btnToggleExplorer = document.getElementById("btn-toggle-explorer");
 
     // Transaction Tracker Elements
@@ -394,6 +402,7 @@ window.trackerPanel = trackerPanel;
 window.dividendExplorerPanel = dividendExplorerPanel;
 window.dataQualityPanel = dataQualityPanel;
 window.reportsPanel = reportsPanel;
+window.wizardPanel = wizardPanel;
 window.appMainNav = appMainNav;
 window.trackerSyncStatus = trackerSyncStatus;
 window.recordTradeForm = recordTradeForm;
@@ -1426,6 +1435,7 @@ if (typeof window !== "undefined") {
                 if (sensFeedPanel) sensFeedPanel.classList.add("hide");
                 if (dataQualityPanel) dataQualityPanel.classList.add("hide");
                 if (reportsPanel) reportsPanel.classList.add("hide");
+                if (wizardPanel) wizardPanel.classList.add("hide");
                 if (comparePanel) comparePanel.classList.add("hide");
                 if (screenerPanel) screenerPanel.classList.add("hide");
                 if (scannerPanel) scannerPanel.classList.add("hide");
@@ -1762,6 +1772,25 @@ if (typeof window !== "undefined") {
                     }
 
                     if (window.renderInvestmentReportingWorkspace) window.renderInvestmentReportingWorkspace("reports-workspace-container");
+                } else if (targetTab === "wizard" || targetTab === "goal-builder") {
+                    // BUILD -> Guided Investment & Portfolio Builder Wizard (Prompt 11)
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
+                    if (wizardPanel) wizardPanel.classList.remove("hide");
+
+                    if (chartModeToggle) chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
+
+                    if (window.renderGuidedWizardWorkspace) window.renderGuidedWizardWorkspace("wizard-workspace-container");
                 } else if (targetTab === "help") {
                     // LEARN -> Help & Learn Centre
                     explorerPanel.classList.add("hide");
@@ -3433,6 +3462,8 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (dqPanelRef) dqPanelRef.classList.add("hide");
         const rptPanelRef = document.getElementById("reports-panel");
         if (rptPanelRef) rptPanelRef.classList.add("hide");
+        const wizPanelRef = document.getElementById("wizard-panel");
+        if (wizPanelRef) wizPanelRef.classList.add("hide");
         const comparePanel = document.getElementById("compare-panel");
         const screenerPanel = document.getElementById("screener-panel");
         const scannerPanel = document.getElementById("scanner-panel");
@@ -3597,6 +3628,8 @@ const TAB_PAGE_MAP = {
     'data-quality-centre': 'data-quality.html',
     'reports': 'reports.html',
     'reporting': 'reports.html',
+    'wizard': 'wizard.html',
+    'goal-builder': 'wizard.html',
     'backtester': 'backtester.html',
     'frontier': 'frontier.html',
     'quant': 'quant.html',
@@ -3634,6 +3667,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
                             (cleanTab === 'sens' && t.dataset.tab === 'sens-feed') ||
                             (cleanTab === 'data-quality-centre' && t.dataset.tab === 'data-quality') ||
                             (cleanTab === 'reporting' && t.dataset.tab === 'reports') ||
+                            (cleanTab === 'goal-builder' && t.dataset.tab === 'wizard') ||
                             (cleanTab === 'currencies' && t.dataset.tab === 'currencies-indexes') ||
                             (cleanTab === 'builder' && t.dataset.tab === 'portfolios') ||
                             (cleanTab === 'pnl' && t.dataset.tab === 'pnl-report') ||
@@ -3665,6 +3699,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const sensFeedPanel = document.getElementById("sens-feed-panel");
     const dataQualityPanel = document.getElementById("data-quality-panel");
     const reportsPanel = document.getElementById("reports-panel");
+    const wizardPanel = document.getElementById("wizard-panel");
     const backtesterToolPanel = document.getElementById("backtester-tool-panel");
     const frontierToolPanel = document.getElementById("frontier-tool-panel");
     const quantToolPanel = document.getElementById("quant-tool-panel");
@@ -3696,6 +3731,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
         if (dataQualityPanel) dataQualityPanel.classList.add("hide");
         if (reportsPanel) reportsPanel.classList.add("hide");
+        if (wizardPanel) wizardPanel.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.add("hide");
         if (frontierToolPanel) frontierToolPanel.classList.add("hide");
         if (quantToolPanel) quantToolPanel.classList.add("hide");
@@ -3714,7 +3750,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         let activePillar = "command";
         if (['registry', 'explorer', 'screener', 'scanner', 'radar', 'compare'].includes(cleanTab)) activePillar = "discover";
         else if (['research', 'research-desk', 'analytics', 'xray', 'overlap'].includes(cleanTab)) activePillar = "analyse";
-        else if (['portfolios', 'builder', 'optimizer', 'goal-builder'].includes(cleanTab)) activePillar = "build";
+        else if (['portfolios', 'builder', 'optimizer', 'goal-builder', 'wizard'].includes(cleanTab)) activePillar = "build";
         else if (['backtester', 'frontier', 'stress'].includes(cleanTab)) activePillar = "test";
         else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'sens-feed', 'sens', 'data-quality', 'data-quality-centre', 'reports', 'reporting'].includes(cleanTab)) activePillar = "monitor";
         else if (['quant', 'currencies-indexes', 'currencies'].includes(cleanTab)) activePillar = "quant";
@@ -3909,6 +3945,16 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.add("full-width-mode");
         }
         if (window.renderInvestmentReportingWorkspace) window.renderInvestmentReportingWorkspace("reports-workspace-container");
+    } else if (cleanTab === 'wizard' || cleanTab === 'goal-builder') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (wizardPanel) wizardPanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderGuidedWizardWorkspace) window.renderGuidedWizardWorkspace("wizard-workspace-container");
     } else if (cleanTab === 'backtester') {
         if (chartAside) chartAside.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.remove("hide");
@@ -4017,6 +4063,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         'data-quality-centre': 'Central Data Intelligence & Quality Centre | JSE ETF Analyzer',
         'reports': 'Professional Investment Reporting Studio | JSE ETF Analyzer',
         'reporting': 'Professional Investment Reporting Studio | JSE ETF Analyzer',
+        'wizard': 'Guided Investment & Portfolio Builder Wizard | JSE ETF Analyzer',
+        'goal-builder': 'Guided Investment & Portfolio Builder Wizard | JSE ETF Analyzer',
         'institutional': 'Institutional Workspaces & API | JSE ETF Analyzer',
         'workspace': 'Institutional Workspaces & API | JSE ETF Analyzer',
         'pricing': 'Plans & Pricing | JSE ETF Portfolio Intelligence',
@@ -4079,6 +4127,8 @@ function setupNavigationRouter() {
                 'data-quality-centre': 'data-quality-panel',
                 'reports': 'reports-panel',
                 'reporting': 'reports-panel',
+                'wizard': 'wizard-panel',
+                'goal-builder': 'wizard-panel',
                 'institutional': 'institutional-panel',
                 'workspace': 'institutional-panel'
             };
