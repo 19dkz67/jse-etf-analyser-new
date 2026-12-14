@@ -270,6 +270,7 @@ function encryptTransactionPayload(userId, tx) {
         quantity: Number(tx.quantity || 0),
         price: Number(tx.price || 0),
         brokerage_fees: Number(tx.brokerage_fees || 0),
+        other_costs: Number(tx.other_costs || 0),
         notes: tx.notes ? String(tx.notes) : ''
     };
 
@@ -311,6 +312,7 @@ function decryptTransactionRow(userId, row) {
                 quantity: Number(env.quantity ?? row.quantity ?? 0),
                 price: Number(env.price ?? row.price ?? 0),
                 brokerage_fees: Number(env.brokerage_fees ?? row.brokerage_fees ?? 0),
+                other_costs: Number(env.other_costs ?? row.other_costs ?? 0),
                 notes: env.notes ?? '',
                 vault_encrypted: true
             };

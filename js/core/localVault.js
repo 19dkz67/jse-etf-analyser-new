@@ -27,6 +27,8 @@ const SENSITIVE_EXACT_KEYS = new Set([
     "jse_tracker_cash_ledger",
     "tracker_transactions",
     "tracker_cash_ledger",
+    "jse_tracker_portfolio_meta_v1",
+    "jse_tracker_valuation_history_v1",
     "jse_purchase_auth"
 ]);
 
@@ -35,7 +37,12 @@ const SENSITIVE_PREFIXES = [
     "local_profile_",
     "local_tracker_",
     "jse_tracker_tx_",
-    "jse_tracker_cash_"
+    "jse_tracker_cash_",
+    "tracker_transactions_",
+    "tracker_cash_ledger_",
+    "tracker_recurring_plans_",
+    "jse_tracker_portfolio_meta_",
+    "jse_tracker_valuation_history_"
 ];
 
 let _cryptoKey = null;

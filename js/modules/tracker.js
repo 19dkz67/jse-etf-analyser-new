@@ -10,6 +10,7 @@ import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabase
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb, escapeHtml } from "../core/utils.js";
 import { TFSA_ANNUAL_CAP_ZAR, TFSA_LIFETIME_CAP_ZAR, isTfsaPortfolioObj, getSaTaxYearInfo, computeTfsaFyPurchaseSummary, validateTfsaAllowance } from "./tracker/tfsa.js";
 import { calculateJseTradeCosts, solveMaxUnitsForNetBudget, calculateBasketJseCosts, renderJseCostReceiptHtml, formatReceiptZar } from "./tracker/executionCosts.js";
+import { renderAdvancedTrackerWorkspace } from "./tracker/advancedTrackerWorkspaceUi.js";
 
 
 // Helper to guarantee a valid UUID format for PostgreSQL/Supabase database tables,
@@ -5540,6 +5541,9 @@ function renderPortfolioTrackerView() {
 
         </div>
 
+        <!-- Prompt 09: Advanced Portfolio Management, 10-Metric Performance, What-If Simulator, Benchmarking, Strategy vs Actual & CSV/Excel Import Suite -->
+        <div id="adv-tracker-suite-root"></div>
+
         <!-- TFSA Portfolio Breakdown & SARS Financial Year Compliance (Rendered exclusively in TFSA mode) -->
         ${isTfsaMode ? (() => {
             const currentFy = getSaTaxYearInfo(new Date());
@@ -7061,6 +7065,90 @@ function renderPortfolioTrackerView() {
 
     // 4. Attach Event Listeners
     attachTrackerEventListeners();
+
+    // 5. Mount Prompt 09 Advanced Portfolio Management, Performance Attribution, Simulator, Benchmarking & Import Suite
+    try {
+        renderAdvancedTrackerWorkspace("adv-tracker-suite-root", {
+            activePortfolioId: activeTrackerPortfolioId,
+            savedUserPortfolios,
+            holdingsData,
+            etfUniverse,
+            transactions: window.trackerTransactions || trackerTransactions || [],
+            cashLedger: window.trackerCashLedger || trackerCashLedger || [],
+            matchesPortfolio: (entry, pid) => doesEntryBelongToTrackerPortfolio(entry, pid),
+            onSelectPortfolio: (pid) => setTrackerActivePortfolio(pid),
+            onCreatePortfolio: async (newP) => {
+                const uid = (typeof window !== "undefined" && window.currentUser && window.currentUser.id) ? window.currentUser.id : "guest-user";
+                newP.user_id = uid;
+                if (!Array.isArray(state.userPortfolios)) state.userPortfolios = [];
+                state.userPortfolios.push(newP);
+                try {
+                    localStorage.setItem("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+                    if (uid) localStorage.setItem(`local_portfolios_${uid}`, JSON.stringify(state.userPortfolios));
+                } catch (_) {}
+                if (uid && uid !== "guest-user" && typeof window.saveUserPortfolio === "function") {
+                    try { await window.saveUserPortfolio(newP); } catch (_) {}
+                }
+                if (typeof window.updatePortfolioSwitcherUI === "function") window.updatePortfolioSwitcherUI();
+                activeTrackerPortfolioId = newP.portfolio_id;
+                if (newP.is_tfsa) activeTrackerViewMode = "tfsa";
+                else activeTrackerViewMode = "standard";
+                renderPortfolioTrackerView();
+                if (window.showTrackerToast) {
+                    window.showTrackerToast(`Created private portfolio "${newP.portfolio_name}" (${newP.category || "Custom"})`, "success");
+                }
+            },
+            onCommitTransactions: async (records) => {
+                const targetPid = activeTrackerPortfolioId || "ledger";
+                const portName = resolveTrackerPortfolioDisplayName(targetPid);
+                const isTfsa = isTfsaPortfolioId(targetPid);
+                for (const rec of (records || [])) {
+                    const t = String(rec.type || "BUY").toUpperCase();
+                    if (t === "DEPOSIT" || t === "WITHDRAW") {
+                        saveTrackerCashEntry({
+                            portfolio_id: targetPid,
+                            portfolio_name: portName,
+                            is_tfsa: isTfsa,
+                            account_type: isTfsa ? "TFSA" : "STANDARD",
+                            type: t,
+                            entry_type: t,
+                            entry_date: rec.date,
+                            amount: Number(rec.amount || 0),
+                            description: rec.notes || `${t} (${portName})`
+                        });
+                    } else {
+                        saveTrackerTransaction({
+                            portfolio_id: targetPid,
+                            portfolio_name: portName,
+                            is_tfsa: isTfsa,
+                            account_type: isTfsa ? "TFSA" : "STANDARD",
+                            ticker: String(rec.ticker || "").toUpperCase(),
+                            trade_date: rec.date,
+                            type: t,
+                            transaction_type: t,
+                            quantity: Number(rec.quantity || 0),
+                            price_per_share: Number(rec.price || 0),
+                            price: Number(rec.price || 0),
+                            amount: Number(rec.amount || (Number(rec.quantity || 0) * Number(rec.price || 0))),
+                            brokerage_fees: Number(rec.brokerage_fees || 0),
+                            other_costs: Number(rec.other_costs || 0),
+                            notes: rec.notes || ""
+                        });
+                    }
+                }
+                renderPortfolioTrackerView();
+                if (window.showTrackerToast) {
+                    window.showTrackerToast(`Committed ${records.length} transaction(s) to ${portName} (AES-256-GCM encrypted).`, "success");
+                }
+            },
+            onPushAllocationsToQuant: (allocMap) => {
+                state.customAllocations = { ...allocMap };
+                saveCustomAllocations(allocMap);
+            }
+        });
+    } catch (advErr) {
+        console.error("[AdvancedTrackerWorkspace] Render error:", advErr);
+    }
 }
 
 function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList, portName, cashBal) {
