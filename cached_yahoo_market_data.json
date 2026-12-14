@@ -424,27 +424,27 @@
       54398,
       133733
     ],
-    "fetchedAt": 1797249076294,
+    "fetchedAt": 1797249976905,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STX40": {
     "ticker": "STX40",
     "name": "Satrix 40 ETF",
     "currency": "ZAR",
-    "latestPrice": 101.2,
-    "intradayPrice": 101.2,
+    "latestPrice": 101.45,
+    "intradayPrice": 101.45,
     "eodClosePrice": 101.85,
-    "intradayChangeZar": -0.65,
-    "intradayChangePct": -0.64,
+    "intradayChangeZar": -0.4,
+    "intradayChangePct": -0.39,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:35:59.000Z",
+    "priceTimestamp": "2026-12-14T11:50:40.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 108.48,
-    "latestVolume": 323022,
-    "turnoverZar": 32689826,
+    "latestVolume": 330261,
+    "turnoverZar": 33504978,
     "ytdReturn": -6.11,
     "r30": -3.22,
     "r90": -4.97,
@@ -4197,7 +4197,7 @@
       272119,
       125630
     ],
-    "fetchedAt": 1797249072665,
+    "fetchedAt": 1797249972599,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "GLD": {
@@ -7976,27 +7976,27 @@
       100670,
       36247
     ],
-    "fetchedAt": 1797249073124,
+    "fetchedAt": 1797249973092,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYG500": {
     "ticker": "SYG500",
     "name": "Sygnia Itrix S&P 500 ETF",
     "currency": "ZAR",
-    "latestPrice": 124.88,
-    "intradayPrice": 124.88,
+    "latestPrice": 125.82,
+    "intradayPrice": 125.82,
     "eodClosePrice": 124.39,
-    "intradayChangeZar": 0.49,
-    "intradayChangePct": 0.39,
+    "intradayChangeZar": 1.43,
+    "intradayChangePct": 1.15,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:22:31.000Z",
+    "priceTimestamp": "2026-12-14T11:50:57.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 115.25,
-    "latestVolume": 18111,
-    "turnoverZar": 2261702,
+    "latestVolume": 18915,
+    "turnoverZar": 2379885,
     "ytdReturn": 7.93,
     "r30": -3.86,
     "r90": -0.28,
@@ -11755,7 +11755,7 @@
       76390,
       49744
     ],
-    "fetchedAt": 1797249073577,
+    "fetchedAt": 1797249973711,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXNDQ": {
@@ -15525,7 +15525,7 @@
       60868,
       50810
     ],
-    "fetchedAt": 1797249074294,
+    "fetchedAt": 1797249974310,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGEMF": {
@@ -19304,7 +19304,7 @@
       42734,
       43792
     ],
-    "fetchedAt": 1797249074791,
+    "fetchedAt": 1797249974801,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "IVYAI": {
@@ -19879,7 +19879,7 @@
       0,
       2696
     ],
-    "fetchedAt": 1797249075274,
+    "fetchedAt": 1797249975231,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYG4IR": {
@@ -23658,7 +23658,7 @@
       109397,
       5917
     ],
-    "fetchedAt": 1797249075831,
+    "fetchedAt": 1797249975915,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNBWDM": {
@@ -25601,7 +25601,7 @@
       3563,
       2315
     ],
-    "fetchedAt": 1797249076694,
+    "fetchedAt": 1797249977316,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNBWGB": {
@@ -29374,27 +29374,27 @@
       883902,
       430072
     ],
-    "fetchedAt": 1797249077430,
+    "fetchedAt": 1797249977942,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXRES": {
     "ticker": "STXRES",
     "name": "Satrix RESI ETF (A)",
     "currency": "ZAR",
-    "latestPrice": 115.41,
-    "intradayPrice": 115.41,
+    "latestPrice": 115.95,
+    "intradayPrice": 115.95,
     "eodClosePrice": 118.13,
-    "intradayChangeZar": -2.72,
-    "intradayChangePct": -2.3,
+    "intradayChangeZar": -2.18,
+    "intradayChangePct": -1.85,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:30:31.000Z",
+    "priceTimestamp": "2026-12-14T11:50:34.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 129.01,
-    "latestVolume": 13940,
-    "turnoverZar": 1608815,
+    "latestVolume": 14290,
+    "turnoverZar": 1656926,
     "ytdReturn": -8.43,
     "r30": -1.14,
     "r90": -14.27,
@@ -33153,7 +33153,7 @@
       67085,
       22366
     ],
-    "fetchedAt": 1797249078065,
+    "fetchedAt": 1797249978561,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXIND": {
@@ -36926,7 +36926,7 @@
       8064,
       1088
     ],
-    "fetchedAt": 1797249078580,
+    "fetchedAt": 1797249979259,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXFIN": {
@@ -40699,7 +40699,7 @@
       128868,
       207964
     ],
-    "fetchedAt": 1797249079106,
+    "fetchedAt": 1797249979778,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXGVI": {
@@ -44478,7 +44478,7 @@
       16081,
       121414
     ],
-    "fetchedAt": 1797249079754,
+    "fetchedAt": 1797249980405,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "CSP500": {
@@ -48257,27 +48257,27 @@
       7224,
       5356
     ],
-    "fetchedAt": 1797249080210,
+    "fetchedAt": 1797249981022,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STX500": {
     "ticker": "STX500",
     "name": "Satrix S&P 500 Feeder ETF",
     "currency": "ZAR",
-    "latestPrice": 133.12,
-    "intradayPrice": 133.12,
+    "latestPrice": 133.96,
+    "intradayPrice": 133.96,
     "eodClosePrice": 132.47,
-    "intradayChangeZar": 0.65,
-    "intradayChangePct": 0.49,
+    "intradayChangeZar": 1.49,
+    "intradayChangePct": 1.12,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:30:10.000Z",
+    "priceTimestamp": "2026-12-14T11:43:05.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 121.76,
-    "latestVolume": 62382,
-    "turnoverZar": 8304292,
+    "latestVolume": 64885,
+    "turnoverZar": 8691995,
     "ytdReturn": 8.8,
     "r30": -3.69,
     "r90": 0.16,
@@ -52036,7 +52036,7 @@
       71179,
       218298
     ],
-    "fetchedAt": 1797249080659,
+    "fetchedAt": 1797249981461,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGEU": {
@@ -55815,7 +55815,7 @@
       5085,
       13268
     ],
-    "fetchedAt": 1797249081289,
+    "fetchedAt": 1797249981898,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFRHO": {
@@ -59591,7 +59591,7 @@
       10,
       1867
     ],
-    "fetchedAt": 1797249081812,
+    "fetchedAt": 1797249982412,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXRAF": {
@@ -63364,7 +63364,7 @@
       19683,
       11061
     ],
-    "fetchedAt": 1797249082610,
+    "fetchedAt": 1797249983444,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNBEMG": {
@@ -65307,27 +65307,27 @@
       4767,
       4054
     ],
-    "fetchedAt": 1797249083028,
+    "fetchedAt": 1797249983828,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXDIV": {
     "ticker": "STXDIV",
     "name": "Satrix Divi Plus ETF (A)",
     "currency": "ZAR",
-    "latestPrice": 2.73,
-    "intradayPrice": 2.73,
+    "latestPrice": 2.74,
+    "intradayPrice": 2.74,
     "eodClosePrice": 2.77,
-    "intradayChangeZar": -0.04,
-    "intradayChangePct": -1.44,
+    "intradayChangeZar": -0.03,
+    "intradayChangePct": -1.08,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:30:10.000Z",
+    "priceTimestamp": "2026-12-14T11:47:18.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 3,
-    "latestVolume": 951919,
-    "turnoverZar": 2598739,
+    "latestVolume": 953389,
+    "turnoverZar": 2612286,
     "ytdReturn": -7.67,
     "r30": -3.82,
     "r90": -4.48,
@@ -69080,7 +69080,7 @@
       436414,
       1767789
     ],
-    "fetchedAt": 1797249083499,
+    "fetchedAt": 1797249984291,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXTRA": {
@@ -69535,27 +69535,27 @@
       0,
       0
     ],
-    "fetchedAt": 1797249083868,
+    "fetchedAt": 1797249984643,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXWDM": {
     "ticker": "STXWDM",
     "name": "Satrix MSCI World Feeder ETF",
     "currency": "ZAR",
-    "latestPrice": 118.74,
-    "intradayPrice": 118.74,
+    "latestPrice": 118.8,
+    "intradayPrice": 118.8,
     "eodClosePrice": 117.61,
-    "intradayChangeZar": 1.13,
-    "intradayChangePct": 0.96,
+    "intradayChangeZar": 1.19,
+    "intradayChangePct": 1.01,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:29:59.000Z",
+    "priceTimestamp": "2026-12-14T11:43:59.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 107.87,
-    "latestVolume": 137091,
-    "turnoverZar": 16278185,
+    "latestVolume": 137301,
+    "turnoverZar": 16311359,
     "ytdReturn": 9.03,
     "r30": -3.39,
     "r90": -0.15,
@@ -73305,27 +73305,27 @@
       254189,
       302008
     ],
-    "fetchedAt": 1797249084386,
+    "fetchedAt": 1797249985175,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXEMG": {
     "ticker": "STXEMG",
     "name": "Satrix MSCI Emerging Markets Feeder ETF",
     "currency": "ZAR",
-    "latestPrice": 81.86,
-    "intradayPrice": 81.86,
+    "latestPrice": 81.93,
+    "intradayPrice": 81.93,
     "eodClosePrice": 81.37,
-    "intradayChangeZar": 0.49,
-    "intradayChangePct": 0.6,
+    "intradayChangeZar": 0.56,
+    "intradayChangePct": 0.69,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:29:43.000Z",
+    "priceTimestamp": "2026-12-14T11:42:30.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 73.78,
-    "latestVolume": 20971,
-    "turnoverZar": 1716686,
+    "latestVolume": 175068,
+    "turnoverZar": 14343321,
     "ytdReturn": 10.29,
     "r30": -2.78,
     "r90": -6.6,
@@ -77084,7 +77084,7 @@
       81571,
       542608
     ],
-    "fetchedAt": 1797249085042,
+    "fetchedAt": 1797249985798,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "GLOBAL": {
@@ -80863,7 +80863,7 @@
       96124,
       386665
     ],
-    "fetchedAt": 1797249085594,
+    "fetchedAt": 1797249986510,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFPLD": {
@@ -84639,7 +84639,7 @@
       100,
       6
     ],
-    "fetchedAt": 1797249086140,
+    "fetchedAt": 1797249987465,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXILB": {
@@ -88412,7 +88412,7 @@
       169821,
       8213
     ],
-    "fetchedAt": 1797249087195,
+    "fetchedAt": 1797249987910,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "27FGMF": {
@@ -89698,7 +89698,7 @@
       138,
       144155
     ],
-    "fetchedAt": 1797249087622,
+    "fetchedAt": 1797249988327,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "27FGSE": {
@@ -90585,7 +90585,7 @@
       3707,
       9645
     ],
-    "fetchedAt": 1797249088107,
+    "fetchedAt": 1797249988648,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "27FLCE": {
@@ -92432,7 +92432,7 @@
       553079,
       0
     ],
-    "fetchedAt": 1797249088690,
+    "fetchedAt": 1797249989254,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "27FSMF": {
@@ -94087,7 +94087,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249089112,
+    "fetchedAt": 1797249989960,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "91DINC": {
@@ -94899,7 +94899,7 @@
       291060,
       278970
     ],
-    "fetchedAt": 1797249089504,
+    "fetchedAt": 1797249990307,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "91GINC": {
@@ -95711,7 +95711,7 @@
       9318,
       3599
     ],
-    "fetchedAt": 1797249090320,
+    "fetchedAt": 1797249990996,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AAGEET": {
@@ -96169,7 +96169,7 @@
       4000,
       0
     ],
-    "fetchedAt": 1797249091070,
+    "fetchedAt": 1797249991820,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AASAET": {
@@ -96627,7 +96627,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249091438,
+    "fetchedAt": 1797249992190,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AGOGB": {
@@ -97199,7 +97199,7 @@
       31312,
       5039
     ],
-    "fetchedAt": 1797249092809,
+    "fetchedAt": 1797249993854,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AGOGE": {
@@ -97735,7 +97735,7 @@
       28561,
       267037
     ],
-    "fetchedAt": 1797249093166,
+    "fetchedAt": 1797249994267,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AMPSTI": {
@@ -98361,27 +98361,27 @@
       2,
       1307
     ],
-    "fetchedAt": 1797249093519,
+    "fetchedAt": 1797249994676,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "APACXJ": {
     "ticker": "APACXJ",
     "name": "10X All Asia Actively Managed ETF",
     "currency": "ZAR",
-    "latestPrice": 14.11,
-    "intradayPrice": 14.11,
+    "latestPrice": 14.15,
+    "intradayPrice": 14.15,
     "eodClosePrice": 14.04,
-    "intradayChangeZar": 0.07,
-    "intradayChangePct": 0.5,
+    "intradayChangeZar": 0.11,
+    "intradayChangePct": 0.78,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:12:48.000Z",
+    "priceTimestamp": "2026-12-14T11:49:44.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 12.82,
-    "latestVolume": 45711,
-    "turnoverZar": 644982,
+    "latestVolume": 45781,
+    "turnoverZar": 647801,
     "ytdReturn": 9.52,
     "r30": -2.77,
     "r90": -4.88,
@@ -100925,7 +100925,7 @@
       11620,
       60703
     ],
-    "fetchedAt": 1797249094108,
+    "fetchedAt": 1797249995072,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AQUA": {
@@ -103204,7 +103204,7 @@
       0,
       20
     ],
-    "fetchedAt": 1797249094500,
+    "fetchedAt": 1797249996053,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ASIETF": {
@@ -104475,7 +104475,7 @@
       0,
       10000
     ],
-    "fetchedAt": 1797249094886,
+    "fetchedAt": 1797249996422,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "CARTBL": {
@@ -105182,7 +105182,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249096252,
+    "fetchedAt": 1797249998256,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "COGCAP": {
@@ -106915,7 +106915,7 @@
       60,
       7
     ],
-    "fetchedAt": 1797249096630,
+    "fetchedAt": 1797249998675,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "COGEM": {
@@ -108648,7 +108648,7 @@
       4942,
       256
     ],
-    "fetchedAt": 1797249097044,
+    "fetchedAt": 1797249999087,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "COGES": {
@@ -110381,7 +110381,7 @@
       36,
       60
     ],
-    "fetchedAt": 1797249097420,
+    "fetchedAt": 1797249999500,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "COGMAN": {
@@ -112114,7 +112114,7 @@
       132,
       0
     ],
-    "fetchedAt": 1797249097792,
+    "fetchedAt": 1797249999908,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "COGOE": {
@@ -113745,7 +113745,7 @@
       57,
       0
     ],
-    "fetchedAt": 1797249098182,
+    "fetchedAt": 1797250000253,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "COOPTI": {
@@ -115478,7 +115478,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249098558,
+    "fetchedAt": 1797250000626,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "COUSDI": {
@@ -117262,7 +117262,7 @@
       150,
       3007
     ],
-    "fetchedAt": 1797249098964,
+    "fetchedAt": 1797250000982,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "CSGOVI": {
@@ -117275,14 +117275,14 @@
     "intradayChangeZar": 0.02,
     "intradayChangePct": 0.17,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:06:28.000Z",
+    "priceTimestamp": "2026-12-14T11:50:46.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 12.23,
-    "latestVolume": 358060,
-    "turnoverZar": 4275236,
+    "latestVolume": 358090,
+    "turnoverZar": 4275595,
     "ytdReturn": -2.53,
     "r30": 0.51,
     "r90": 1.71,
@@ -120306,7 +120306,7 @@
       257968,
       466418
     ],
-    "fetchedAt": 1797249099523,
+    "fetchedAt": 1797250001527,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "CSPROP": {
@@ -124085,7 +124085,7 @@
       366443,
       403059
     ],
-    "fetchedAt": 1797249099953,
+    "fetchedAt": 1797250002093,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "CSYSB": {
@@ -125014,7 +125014,7 @@
       6506,
       27136
     ],
-    "fetchedAt": 1797249100285,
+    "fetchedAt": 1797250002462,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "CTOP50": {
@@ -128793,7 +128793,7 @@
       69104,
       114237
     ],
-    "fetchedAt": 1797249100862,
+    "fetchedAt": 1797250003041,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "DCCUS2": {
@@ -128831,27 +128831,27 @@
     "historyVolumes": [
       11
     ],
-    "fetchedAt": 1797249101182,
+    "fetchedAt": 1797250003360,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "DCCUSD": {
     "ticker": "DCCUSD",
     "name": "FRB Dollar Custodial Certificates",
     "currency": "ZAR",
-    "latestPrice": 1769,
-    "intradayPrice": 1769,
-    "eodClosePrice": 1769,
+    "latestPrice": 1774,
+    "intradayPrice": 1774,
+    "eodClosePrice": 1774,
     "intradayChangeZar": 0,
     "intradayChangePct": 0,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-11T10:44:50.000Z",
+    "priceTimestamp": "2026-12-14T11:51:32.000Z",
     "priceDelayMinutes": 15,
-    "returnsAnchorDate": "2026-12-11",
+    "returnsAnchorDate": "2026-12-14",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": null,
     "ytdBaselinePrice": null,
-    "latestVolume": 49,
-    "turnoverZar": 86681,
+    "latestVolume": 51,
+    "turnoverZar": 90474,
     "ytdReturn": null,
     "r30": 0,
     "r90": null,
@@ -128861,15 +128861,15 @@
     "r1250": null,
     "dataPoints": 1,
     "history": [
-      1769
+      1774
     ],
     "historyDates": [
-      "2026-12-11"
+      "2026-12-14"
     ],
     "historyVolumes": [
-      49
+      51
     ],
-    "fetchedAt": 1797249101515,
+    "fetchedAt": 1797250003743,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "EASY3": {
@@ -129195,7 +129195,7 @@
       0,
       6
     ],
-    "fetchedAt": 1797249101834,
+    "fetchedAt": 1797250004083,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "EASY5": {
@@ -129521,7 +129521,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249102153,
+    "fetchedAt": 1797250004495,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "EASY7": {
@@ -129847,7 +129847,7 @@
       0,
       17594
     ],
-    "fetchedAt": 1797249102483,
+    "fetchedAt": 1797250004901,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "EASYAI": {
@@ -131376,7 +131376,7 @@
       21204,
       21
     ],
-    "fetchedAt": 1797249103519,
+    "fetchedAt": 1797250005391,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "EASYBF": {
@@ -132905,7 +132905,7 @@
       34903,
       8285
     ],
-    "fetchedAt": 1797249103890,
+    "fetchedAt": 1797250005851,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "EASYGE": {
@@ -134434,27 +134434,27 @@
       16979,
       1563
     ],
-    "fetchedAt": 1797249104283,
+    "fetchedAt": 1797250006250,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETF500": {
     "ticker": "ETF500",
     "name": "1NVEST S&P 500 Index Feeder ETF",
     "currency": "ZAR",
-    "latestPrice": 660.18,
-    "intradayPrice": 660.18,
+    "latestPrice": 664.96,
+    "intradayPrice": 664.96,
     "eodClosePrice": 656.72,
-    "intradayChangeZar": 3.46,
-    "intradayChangePct": 0.53,
+    "intradayChangeZar": 8.24,
+    "intradayChangePct": 1.25,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T10:44:33.000Z",
+    "priceTimestamp": "2026-12-14T11:48:59.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 603.95,
-    "latestVolume": 2109,
-    "turnoverZar": 1392320,
+    "latestVolume": 2110,
+    "turnoverZar": 1403066,
     "ytdReturn": 8.74,
     "r30": -3.8,
     "r90": -0.19,
@@ -138213,7 +138213,7 @@
       127,
       1209
     ],
-    "fetchedAt": 1797249104846,
+    "fetchedAt": 1797250006660,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETF5IT": {
@@ -141992,7 +141992,7 @@
       49521,
       683839
     ],
-    "fetchedAt": 1797249105269,
+    "fetchedAt": 1797250007102,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFBND": {
@@ -145771,7 +145771,7 @@
       611,
       654
     ],
-    "fetchedAt": 1797249105842,
+    "fetchedAt": 1797250008221,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFEMA": {
@@ -149037,7 +149037,7 @@
       503,
       19919
     ],
-    "fetchedAt": 1797249106401,
+    "fetchedAt": 1797250008936,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFGGB": {
@@ -152816,27 +152816,27 @@
       8,
       5827
     ],
-    "fetchedAt": 1797249106827,
+    "fetchedAt": 1797250012942,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFGLD": {
     "ticker": "ETFGLD",
     "name": "1nvest Gold",
     "currency": "ZAR",
-    "latestPrice": 622.99,
-    "intradayPrice": 622.99,
+    "latestPrice": 622.62,
+    "intradayPrice": 622.62,
     "eodClosePrice": 624.44,
-    "intradayChangeZar": -1.45,
-    "intradayChangePct": -0.23,
+    "intradayChangeZar": -1.82,
+    "intradayChangePct": -0.29,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T10:31:10.000Z",
+    "priceTimestamp": "2026-12-14T11:44:49.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 694.15,
-    "latestVolume": 336,
-    "turnoverZar": 209325,
+    "latestVolume": 661,
+    "turnoverZar": 411552,
     "ytdReturn": -10.04,
     "r30": -1.79,
     "r90": -7.02,
@@ -156592,7 +156592,7 @@
       4486,
       2230
     ],
-    "fetchedAt": 1797249107282,
+    "fetchedAt": 1797250013483,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFGRE": {
@@ -160371,7 +160371,7 @@
       164,
       7160
     ],
-    "fetchedAt": 1797249107888,
+    "fetchedAt": 1797250014056,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFPLT": {
@@ -164144,7 +164144,7 @@
       4,
       247
     ],
-    "fetchedAt": 1797249108336,
+    "fetchedAt": 1797250014602,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFSAB": {
@@ -165820,7 +165820,7 @@
       560,
       1225
     ],
-    "fetchedAt": 1797249108726,
+    "fetchedAt": 1797250014957,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFSAP": {
@@ -169599,7 +169599,7 @@
       122886,
       33484
     ],
-    "fetchedAt": 1797249109160,
+    "fetchedAt": 1797250015520,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFSRI": {
@@ -172919,7 +172919,7 @@
       0,
       101
     ],
-    "fetchedAt": 1797249109607,
+    "fetchedAt": 1797250016143,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFSWX": {
@@ -176698,7 +176698,7 @@
       79079,
       3
     ],
-    "fetchedAt": 1797249110119,
+    "fetchedAt": 1797250016703,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFT40": {
@@ -180477,7 +180477,7 @@
       85,
       427
     ],
-    "fetchedAt": 1797249111032,
+    "fetchedAt": 1797250017277,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFUSD": {
@@ -183710,27 +183710,27 @@
       35381,
       10
     ],
-    "fetchedAt": 1797249111441,
+    "fetchedAt": 1797250017813,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ETFWLD": {
     "ticker": "ETFWLD",
     "name": "1NVEST MSCI World Index Feeder ETF",
     "currency": "ZAR",
-    "latestPrice": 117.54,
-    "intradayPrice": 117.54,
+    "latestPrice": 118.72,
+    "intradayPrice": 118.72,
     "eodClosePrice": 116.71,
-    "intradayChangeZar": 0.83,
-    "intradayChangePct": 0.71,
+    "intradayChangeZar": 2.01,
+    "intradayChangePct": 1.72,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T10:59:08.000Z",
+    "priceTimestamp": "2026-12-14T11:51:09.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 107.3,
-    "latestVolume": 2040,
-    "turnoverZar": 239782,
+    "latestVolume": 2044,
+    "turnoverZar": 242664,
     "ytdReturn": 8.77,
     "r30": -3.35,
     "r90": -0.12,
@@ -187489,7 +187489,7 @@
       674,
       2048
     ],
-    "fetchedAt": 1797249111884,
+    "fetchedAt": 1797250018353,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNB500": {
@@ -189438,7 +189438,7 @@
       2048,
       141
     ],
-    "fetchedAt": 1797249112282,
+    "fetchedAt": 1797250018863,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNBEQF": {
@@ -193211,7 +193211,7 @@
       9708,
       120613
     ],
-    "fetchedAt": 1797249112734,
+    "fetchedAt": 1797250019281,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNBINF": {
@@ -193224,14 +193224,14 @@
     "intradayChangeZar": -0.38,
     "intradayChangePct": -1.31,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:33:49.000Z",
+    "priceTimestamp": "2026-12-14T11:39:30.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 27.39,
-    "latestVolume": 17082,
-    "turnoverZar": 490253,
+    "latestVolume": 19613,
+    "turnoverZar": 562893,
     "ytdReturn": 6.17,
     "r30": -0.65,
     "r90": 1.01,
@@ -196984,7 +196984,7 @@
       105,
       156646
     ],
-    "fetchedAt": 1797249113173,
+    "fetchedAt": 1797250019684,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNBMID": {
@@ -200757,7 +200757,7 @@
       62022,
       212679
     ],
-    "fetchedAt": 1797249114062,
+    "fetchedAt": 1797250020222,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "FNBT40": {
@@ -204530,7 +204530,7 @@
       56751,
       75586
     ],
-    "fetchedAt": 1797249114559,
+    "fetchedAt": 1797250020613,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "GLODIV": {
@@ -208309,7 +208309,7 @@
       443781,
       211746
     ],
-    "fetchedAt": 1797249114990,
+    "fetchedAt": 1797250021011,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "GLPROP": {
@@ -212088,27 +212088,27 @@
       23991,
       2471
     ],
-    "fetchedAt": 1797249115412,
+    "fetchedAt": 1797250021428,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "INCOME": {
     "ticker": "INCOME",
     "name": "10X Income Actively Managed ETF",
     "currency": "ZAR",
-    "latestPrice": 10.66,
-    "intradayPrice": 10.66,
+    "latestPrice": 10.67,
+    "intradayPrice": 10.67,
     "eodClosePrice": 10.64,
-    "intradayChangeZar": 0.02,
-    "intradayChangePct": 0.19,
+    "intradayChangeZar": 0.03,
+    "intradayChangePct": 0.28,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:25:42.000Z",
+    "priceTimestamp": "2026-12-14T11:38:31.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 10.72,
-    "latestVolume": 7086,
-    "turnoverZar": 75537,
+    "latestVolume": 8086,
+    "turnoverZar": 86278,
     "ytdReturn": -0.75,
     "r30": 1.33,
     "r90": 0.47,
@@ -214808,7 +214808,7 @@
       16176,
       43067
     ],
-    "fetchedAt": 1797249115817,
+    "fetchedAt": 1797250021951,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "NGPLD": {
@@ -218587,7 +218587,7 @@
       8317,
       1732339
     ],
-    "fetchedAt": 1797249116625,
+    "fetchedAt": 1797250022813,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "NGPLT": {
@@ -222366,7 +222366,7 @@
       6287,
       234910
     ],
-    "fetchedAt": 1797249117198,
+    "fetchedAt": 1797250023695,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ORBIGG": {
@@ -223190,7 +223190,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249117649,
+    "fetchedAt": 1797250024056,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "OYSTER": {
@@ -223546,7 +223546,7 @@
       2812,
       1916
     ],
-    "fetchedAt": 1797249118456,
+    "fetchedAt": 1797250024869,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "PANDA": {
@@ -224121,7 +224121,7 @@
       120,
       224
     ],
-    "fetchedAt": 1797249118792,
+    "fetchedAt": 1797250025286,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "PBLNCD": {
@@ -224945,7 +224945,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249119146,
+    "fetchedAt": 1797250025696,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "PCWGE": {
@@ -226438,7 +226438,7 @@
       64557,
       259563
     ],
-    "fetchedAt": 1797249119530,
+    "fetchedAt": 1797250026114,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "PIPETF": {
@@ -226451,14 +226451,14 @@
     "intradayChangeZar": 0.03,
     "intradayChangePct": 0.28,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:20:04.000Z",
+    "priceTimestamp": "2026-12-14T11:49:44.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 10.49,
-    "latestVolume": 43632,
-    "turnoverZar": 462063,
+    "latestVolume": 44411,
+    "turnoverZar": 470312,
     "ytdReturn": 0.67,
     "r30": 0.38,
     "r90": 0.86,
@@ -228729,7 +228729,7 @@
       53402,
       487022
     ],
-    "fetchedAt": 1797249120065,
+    "fetchedAt": 1797250026538,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "PMXINC": {
@@ -230843,7 +230843,7 @@
       120769,
       125322
     ],
-    "fetchedAt": 1797249120616,
+    "fetchedAt": 1797250027046,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "PREGIP": {
@@ -232345,7 +232345,7 @@
       0,
       113964
     ],
-    "fetchedAt": 1797249120992,
+    "fetchedAt": 1797250027443,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "RFFI": {
@@ -233433,7 +233433,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249121840,
+    "fetchedAt": 1797250028671,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "RWAGP": {
@@ -235880,7 +235880,7 @@
       2000,
       1
     ],
-    "fetchedAt": 1797249122318,
+    "fetchedAt": 1797250029187,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "RWDVF": {
@@ -235918,7 +235918,7 @@
     "historyVolumes": [
       76873
     ],
-    "fetchedAt": 1797249122790,
+    "fetchedAt": 1797250029575,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "RWGPR": {
@@ -238284,7 +238284,7 @@
       21,
       11
     ],
-    "fetchedAt": 1797249123231,
+    "fetchedAt": 1797250030028,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "RWINC": {
@@ -239564,7 +239564,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249123714,
+    "fetchedAt": 1797250030414,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXACW": {
@@ -241582,27 +241582,27 @@
       199219,
       106876
     ],
-    "fetchedAt": 1797249124547,
+    "fetchedAt": 1797250031330,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXCAP": {
     "ticker": "STXCAP",
     "name": "Satrix Capped All Share ETF",
     "currency": "ZAR",
-    "latestPrice": 54.62,
-    "intradayPrice": 54.62,
+    "latestPrice": 54.23,
+    "intradayPrice": 54.23,
     "eodClosePrice": 54.72,
-    "intradayChangeZar": -0.1,
-    "intradayChangePct": -0.18,
+    "intradayChangeZar": -0.49,
+    "intradayChangePct": -0.9,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:26:43.000Z",
+    "priceTimestamp": "2026-12-14T11:45:41.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 57.99,
-    "latestVolume": 28608,
-    "turnoverZar": 1562569,
+    "latestVolume": 32223,
+    "turnoverZar": 1747453,
     "ytdReturn": -5.64,
     "r30": -4.17,
     "r90": -4.59,
@@ -245355,7 +245355,7 @@
       344361,
       127077
     ],
-    "fetchedAt": 1797249125198,
+    "fetchedAt": 1797250032216,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXCHN": {
@@ -249125,7 +249125,7 @@
       39616,
       15882
     ],
-    "fetchedAt": 1797249125785,
+    "fetchedAt": 1797250032638,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXEME": {
@@ -252895,7 +252895,7 @@
       1779,
       1027
     ],
-    "fetchedAt": 1797249126357,
+    "fetchedAt": 1797250033196,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXESG": {
@@ -256665,7 +256665,7 @@
       2670,
       4000
     ],
-    "fetchedAt": 1797249126824,
+    "fetchedAt": 1797250033648,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXEUR": {
@@ -257270,7 +257270,7 @@
       312,
       4183
     ],
-    "fetchedAt": 1797249127278,
+    "fetchedAt": 1797250033987,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXGBD": {
@@ -261040,7 +261040,7 @@
       852715,
       92560
     ],
-    "fetchedAt": 1797249127852,
+    "fetchedAt": 1797250034548,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXGLB": {
@@ -262443,7 +262443,7 @@
       673,
       11329
     ],
-    "fetchedAt": 1797249128278,
+    "fetchedAt": 1797250034919,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXGLP": {
@@ -263192,27 +263192,27 @@
       15704,
       9091
     ],
-    "fetchedAt": 1797249128685,
+    "fetchedAt": 1797250035254,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXGOV": {
     "ticker": "STXGOV",
     "name": "Satrix SA Bond Portfolio ETF",
     "currency": "ZAR",
-    "latestPrice": 9.51,
-    "intradayPrice": 9.51,
+    "latestPrice": 9.55,
+    "intradayPrice": 9.55,
     "eodClosePrice": 9.49,
-    "intradayChangeZar": 0.02,
-    "intradayChangePct": 0.21,
+    "intradayChangeZar": 0.06,
+    "intradayChangePct": 0.63,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T11:28:34.000Z",
+    "priceTimestamp": "2026-12-14T11:40:27.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 9.69,
-    "latestVolume": 1792384,
-    "turnoverZar": 17045572,
+    "latestVolume": 1795384,
+    "turnoverZar": 17145917,
     "ytdReturn": -2.06,
     "r30": 0.42,
     "r90": -1.35,
@@ -266965,7 +266965,7 @@
       250718,
       61881
     ],
-    "fetchedAt": 1797249129284,
+    "fetchedAt": 1797250035680,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXIFR": {
@@ -266978,14 +266978,14 @@
     "intradayChangeZar": -0.2,
     "intradayChangePct": -0.3,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T10:40:38.000Z",
+    "priceTimestamp": "2026-12-14T11:43:34.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 59.75,
-    "latestVolume": 1605,
-    "turnoverZar": 108386,
+    "latestVolume": 1752,
+    "turnoverZar": 118313,
     "ytdReturn": 13.36,
     "r30": 1.15,
     "r90": 8.7,
@@ -270735,7 +270735,7 @@
       12635,
       13042
     ],
-    "fetchedAt": 1797249129725,
+    "fetchedAt": 1797250036095,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXINC": {
@@ -271415,7 +271415,7 @@
       22466,
       12452
     ],
-    "fetchedAt": 1797249130072,
+    "fetchedAt": 1797250036448,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXJGE": {
@@ -273451,7 +273451,7 @@
       14841,
       130
     ],
-    "fetchedAt": 1797249130615,
+    "fetchedAt": 1797250036960,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXJPN": {
@@ -274056,7 +274056,7 @@
       2347,
       968
     ],
-    "fetchedAt": 1797249131274,
+    "fetchedAt": 1797250037366,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXLVL": {
@@ -277835,7 +277835,7 @@
       178,
       0
     ],
-    "fetchedAt": 1797249131740,
+    "fetchedAt": 1797250037932,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXMMT": {
@@ -281608,7 +281608,7 @@
       295,
       22
     ],
-    "fetchedAt": 1797249132290,
+    "fetchedAt": 1797250038341,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXNAM": {
@@ -285387,7 +285387,7 @@
       67686,
       8015
     ],
-    "fetchedAt": 1797249132850,
+    "fetchedAt": 1797250039577,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXNDA": {
@@ -289013,7 +289013,7 @@
       14352,
       174769
     ],
-    "fetchedAt": 1797249133394,
+    "fetchedAt": 1797250040103,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXPRO": {
@@ -292786,7 +292786,7 @@
       182630,
       116080
     ],
-    "fetchedAt": 1797249134302,
+    "fetchedAt": 1797250040502,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXQUA": {
@@ -296559,7 +296559,7 @@
       883,
       9900
     ],
-    "fetchedAt": 1797249135071,
+    "fetchedAt": 1797250041039,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXSAI": {
@@ -300332,7 +300332,7 @@
       4698,
       567
     ],
-    "fetchedAt": 1797249136078,
+    "fetchedAt": 1797250041585,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXSHA": {
@@ -300345,14 +300345,14 @@
     "intradayChangeZar": -0.13,
     "intradayChangePct": -2.09,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T10:33:52.000Z",
+    "priceTimestamp": "2026-12-14T11:43:22.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 6.24,
-    "latestVolume": 4271,
-    "turnoverZar": 26053,
+    "latestVolume": 4287,
+    "turnoverZar": 26151,
     "ytdReturn": -0.16,
     "r30": -0.64,
     "r90": -7.7,
@@ -304111,7 +304111,7 @@
       9008,
       120092
     ],
-    "fetchedAt": 1797249136661,
+    "fetchedAt": 1797250042334,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXVEQ": {
@@ -307890,7 +307890,7 @@
       120,
       6319
     ],
-    "fetchedAt": 1797249137131,
+    "fetchedAt": 1797250042923,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "STXWIS": {
@@ -309509,7 +309509,7 @@
       2588,
       25041
     ],
-    "fetchedAt": 1797249137993,
+    "fetchedAt": 1797250043292,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYFANG": {
@@ -311947,7 +311947,7 @@
       203928,
       28189
     ],
-    "fetchedAt": 1797249138586,
+    "fetchedAt": 1797250043809,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGCN": {
@@ -315465,27 +315465,27 @@
       539,
       260
     ],
-    "fetchedAt": 1797249139190,
+    "fetchedAt": 1797250044573,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGESG": {
     "ticker": "SYGESG",
     "name": "Sygnia Itrix S&P Global 1200 ESG ETF",
     "currency": "ZAR",
-    "latestPrice": 64.98,
-    "intradayPrice": 64.98,
+    "latestPrice": 65.11,
+    "intradayPrice": 65.11,
     "eodClosePrice": 64.85,
-    "intradayChangeZar": 0.13,
-    "intradayChangePct": 0.2,
+    "intradayChangeZar": 0.26,
+    "intradayChangePct": 0.4,
     "priceAsOfDate": "2026-12-14",
-    "priceTimestamp": "2026-12-14T10:45:45.000Z",
+    "priceTimestamp": "2026-12-14T11:45:25.000Z",
     "priceDelayMinutes": 15,
     "returnsAnchorDate": "2026-12-11",
     "returnsCutoffDate": "2026-12-13",
     "ytdBaselineDate": "2025-12-31",
     "ytdBaselinePrice": 62.27,
-    "latestVolume": 70,
-    "turnoverZar": 4549,
+    "latestVolume": 2820,
+    "turnoverZar": 183610,
     "ytdReturn": 4.14,
     "r30": -5.25,
     "r90": -3.51,
@@ -319244,7 +319244,7 @@
       61542,
       4693
     ],
-    "fetchedAt": 1797249139661,
+    "fetchedAt": 1797250045126,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGH": {
@@ -323023,7 +323023,7 @@
       19545,
       7233
     ],
-    "fetchedAt": 1797249140249,
+    "fetchedAt": 1797250045517,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGJP": {
@@ -326802,7 +326802,7 @@
       38549,
       31303
     ],
-    "fetchedAt": 1797249140826,
+    "fetchedAt": 1797250046409,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGP": {
@@ -330581,7 +330581,7 @@
       9357,
       1099
     ],
-    "fetchedAt": 1797249141848,
+    "fetchedAt": 1797250046962,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGT40": {
@@ -334360,7 +334360,7 @@
       2331,
       3077
     ],
-    "fetchedAt": 1797249142322,
+    "fetchedAt": 1797250047522,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGUK": {
@@ -338139,7 +338139,7 @@
       3162,
       526
     ],
-    "fetchedAt": 1797249142767,
+    "fetchedAt": 1797250048081,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGUS": {
@@ -341918,7 +341918,7 @@
       11881,
       6063
     ],
-    "fetchedAt": 1797249143366,
+    "fetchedAt": 1797250048641,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SYGWD": {
@@ -345697,7 +345697,7 @@
       98081,
       43690
     ],
-    "fetchedAt": 1797249143841,
+    "fetchedAt": 1797250049203,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "TBIGTF": {
@@ -346767,7 +346767,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249144192,
+    "fetchedAt": 1797250049535,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "TBIMAI": {
@@ -348209,7 +348209,7 @@
       0,
       455
     ],
-    "fetchedAt": 1797249144573,
+    "fetchedAt": 1797250049878,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "VUNGLE": {
@@ -349795,7 +349795,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249144952,
+    "fetchedAt": 1797250050290,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "WNXT40": {
@@ -352560,7 +352560,7 @@
       27931,
       77906
     ],
-    "fetchedAt": 1797249145495,
+    "fetchedAt": 1797250050825,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "WTOP20": {
@@ -355325,7 +355325,7 @@
       73618,
       59533
     ],
-    "fetchedAt": 1797249146090,
+    "fetchedAt": 1797250051246,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "91GEQ": {
@@ -355432,7 +355432,7 @@
       0,
       1000
     ],
-    "fetchedAt": 1797249089931,
+    "fetchedAt": 1797249990619,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "91SAEQ": {
@@ -355539,7 +355539,7 @@
       0,
       455
     ],
-    "fetchedAt": 1797249090728,
+    "fetchedAt": 1797249991362,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AFXBAL": {
@@ -355631,7 +355631,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249091776,
+    "fetchedAt": 1797249992646,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AFXFLX": {
@@ -355723,7 +355723,7 @@
       202,
       0
     ],
-    "fetchedAt": 1797249092127,
+    "fetchedAt": 1797249992972,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AFXGLP": {
@@ -355815,7 +355815,7 @@
       1075426,
       0
     ],
-    "fetchedAt": 1797249092459,
+    "fetchedAt": 1797249993429,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "AWWHC": {
@@ -355877,7 +355877,7 @@
       342940,
       0
     ],
-    "fetchedAt": 1797249095222,
+    "fetchedAt": 1797249997128,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "BEST": {
@@ -355984,7 +355984,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249095539,
+    "fetchedAt": 1797249997452,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "BGFMAI": {
@@ -356121,7 +356121,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249095883,
+    "fetchedAt": 1797249997834,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "MITONC": {
@@ -356246,7 +356246,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249116190,
+    "fetchedAt": 1797250022272,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "ORBT30": {
@@ -356542,7 +356542,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249118123,
+    "fetchedAt": 1797250024459,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "PWMEXI": {
@@ -356781,7 +356781,7 @@
       0,
       63700
     ],
-    "fetchedAt": 1797249121430,
+    "fetchedAt": 1797250027941,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   },
   "SQRL": {
@@ -356933,7 +356933,7 @@
       0,
       0
     ],
-    "fetchedAt": 1797249124088,
+    "fetchedAt": 1797250030808,
     "source": "YahooFinance (~15m Delayed Live Price · T-1 EOD Returns)"
   }
 }

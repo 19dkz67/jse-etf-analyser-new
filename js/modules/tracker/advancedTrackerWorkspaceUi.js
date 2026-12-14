@@ -254,6 +254,9 @@ export function renderAdvancedTrackerWorkspace(containerId, ctx) {
                         <i data-lucide="shield-check" style="width: 11px; height: 11px;"></i>
                         ${isAuthenticated ? `Private Vault · ${escapeHtml(userEmail)}` : "AES-256-GCM Local Vault"}
                     </span>
+                    <button type="button" id="adv-btn-open-report" style="padding: 6px 11px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #34d399; display: inline-flex; align-items: center; gap: 5px;">
+                        <i data-lucide="file-bar-chart-2" style="width: 13px; height: 13px;"></i> PDF / Excel Report
+                    </button>
                     <button type="button" id="adv-btn-new-portfolio" style="padding: 6px 12px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer; border: none; background: linear-gradient(135deg, #00f2fe, #4facfe); color: #000; display: inline-flex; align-items: center; gap: 5px;">
                         <i data-lucide="plus" style="width: 13px; height: 13px;"></i> New Portfolio
                     </button>
@@ -283,6 +286,12 @@ export function renderAdvancedTrackerWorkspace(containerId, ctx) {
                 ctx.onSelectPortfolio(pid);
             }
         });
+    });
+
+    root.querySelector("#adv-btn-open-report")?.addEventListener("click", () => {
+        if (typeof window.openReportStudio === "function") {
+            window.openReportStudio("portfolio_performance", { portfolioValue: perf.totalAssets > 0 ? perf.totalAssets : 250000 });
+        }
     });
 
     root.querySelector("#adv-btn-new-portfolio")?.addEventListener("click", () => {

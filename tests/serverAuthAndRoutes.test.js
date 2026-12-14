@@ -298,7 +298,7 @@ async function runTests() {
 
     // --- 6. Consolidated SPA Shell Routing (Phase 3) ---
     console.log('\n--- 6. CONSOLIDATED SPA SHELL ROUTING (app.html) ---');
-    const spaSamples = ['/dashboard.html', '/tracker.html', '/sens.html', '/data-quality.html', '/explorer.html', '/optimizer.html', '/portfolios.html', '/backtester.html', '/currencies.html', '/institutional.html', '/pricing.html'];
+    const spaSamples = ['/dashboard.html', '/tracker.html', '/sens.html', '/data-quality.html', '/reports.html', '/explorer.html', '/optimizer.html', '/portfolios.html', '/backtester.html', '/currencies.html', '/institutional.html', '/pricing.html'];
     for (const route of spaSamples) {
         const rSpa = makeRes();
         serveStaticAsset(makeReq('GET', route), rSpa, route, rootDir);
@@ -308,6 +308,7 @@ async function runTests() {
             rSpa.body.includes('id="tracker-panel"') &&
             rSpa.body.includes('id="command-centre-panel"') &&
             rSpa.body.includes('id="data-quality-panel"') &&
+            rSpa.body.includes('id="reports-panel"') &&
             rSpa.body.includes('id="opt-objective-function"') &&
             rSpa.body.includes('id="floating-compare-dock"'),
             `SPA route ${route} serves unified canonical app.html shell with all panels`

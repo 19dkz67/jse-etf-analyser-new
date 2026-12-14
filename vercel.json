@@ -42,6 +42,7 @@
     { "source": "/dividends.html", "destination": "/app.html" },
     { "source": "/sens.html", "destination": "/app.html" },
     { "source": "/data-quality.html", "destination": "/app.html" },
+    { "source": "/reports.html", "destination": "/app.html" },
     { "source": "/help.html", "destination": "/app.html" },
     { "source": "/institutional.html", "destination": "/app.html" },
     { "source": "/pricing.html", "destination": "/app.html" },

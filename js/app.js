@@ -120,6 +120,19 @@ if (typeof window !== "undefined") {
   bindLazyWindowMethods("./modules/tools.js", ["initToolsModule", "renderBacktesterView", "renderFrontierView", "renderAdvancedQuantView", "resetQuantLabToDefault", "initHelpModule", "renderHelpCenter"], "initToolsModule");
   bindLazyWindowMethods("./modules/sensIntelligence.js", ["initSensIntelligence"]);
   bindLazyWindowMethods("./modules/dataQualityWorkspaceUi.js", ["renderDataQualityWorkspace"]);
+  bindLazyWindowMethods("./modules/reporting/reportingWorkspaceUi.js", ["renderInvestmentReportingWorkspace"]);
+  window.openReportStudio = function(reportType = "portfolio_performance", preset = {}) {
+    if (typeof window.switchTabTo === "function") {
+      window.switchTabTo("reports");
+    } else if (typeof window.activateTabAndPanel === "function") {
+      window.activateTabAndPanel("reports");
+    }
+    setTimeout(() => {
+      if (typeof window.renderInvestmentReportingWorkspace === "function") {
+        window.renderInvestmentReportingWorkspace("reports-workspace-container", { reportType, ...preset });
+      }
+    }, 60);
+  };
   bindLazyWindowMethods("./modules/institutionalWorkspace.js", ["renderInstitutionalWorkspace"]);
   bindLazyWindowMethods("./modules/pricingView.js", ["renderPricingView"]);
   bindLazyWindowMethods("./modules/accountHubView.js", ["renderAccountHubView"]);
@@ -266,6 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const appMainNav = document.getElementById("app-main-nav");
     const sensFeedPanel = document.getElementById("sens-feed-panel");
     const dataQualityPanel = document.getElementById("data-quality-panel");
+    const reportsPanel = document.getElementById("reports-panel");
     const btnToggleExplorer = document.getElementById("btn-toggle-explorer");
 
     // Transaction Tracker Elements
@@ -379,6 +393,7 @@ window.optimizerPanel = optimizerPanel;
 window.trackerPanel = trackerPanel;
 window.dividendExplorerPanel = dividendExplorerPanel;
 window.dataQualityPanel = dataQualityPanel;
+window.reportsPanel = reportsPanel;
 window.appMainNav = appMainNav;
 window.trackerSyncStatus = trackerSyncStatus;
 window.recordTradeForm = recordTradeForm;
@@ -1410,6 +1425,7 @@ if (typeof window !== "undefined") {
                 if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                 if (sensFeedPanel) sensFeedPanel.classList.add("hide");
                 if (dataQualityPanel) dataQualityPanel.classList.add("hide");
+                if (reportsPanel) reportsPanel.classList.add("hide");
                 if (comparePanel) comparePanel.classList.add("hide");
                 if (screenerPanel) screenerPanel.classList.add("hide");
                 if (scannerPanel) scannerPanel.classList.add("hide");
@@ -1727,6 +1743,25 @@ if (typeof window !== "undefined") {
                     }
 
                     if (window.renderDataQualityWorkspace) window.renderDataQualityWorkspace("data-quality-workspace-container");
+                } else if (targetTab === "reports" || targetTab === "reporting") {
+                    // WORKSPACE -> Professional Investment Reporting Studio (Prompt 10)
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
+                    if (reportsPanel) reportsPanel.classList.remove("hide");
+
+                    if (chartModeToggle) chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
+
+                    if (window.renderInvestmentReportingWorkspace) window.renderInvestmentReportingWorkspace("reports-workspace-container");
                 } else if (targetTab === "help") {
                     // LEARN -> Help & Learn Centre
                     explorerPanel.classList.add("hide");
@@ -3396,6 +3431,8 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
         const dqPanelRef = document.getElementById("data-quality-panel");
         if (dqPanelRef) dqPanelRef.classList.add("hide");
+        const rptPanelRef = document.getElementById("reports-panel");
+        if (rptPanelRef) rptPanelRef.classList.add("hide");
         const comparePanel = document.getElementById("compare-panel");
         const screenerPanel = document.getElementById("screener-panel");
         const scannerPanel = document.getElementById("scanner-panel");
@@ -3558,6 +3595,8 @@ const TAB_PAGE_MAP = {
     'sens': 'sens.html',
     'data-quality': 'data-quality.html',
     'data-quality-centre': 'data-quality.html',
+    'reports': 'reports.html',
+    'reporting': 'reports.html',
     'backtester': 'backtester.html',
     'frontier': 'frontier.html',
     'quant': 'quant.html',
@@ -3594,6 +3633,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
                             (cleanTab === 'explorer' && t.dataset.tab === 'registry') ||
                             (cleanTab === 'sens' && t.dataset.tab === 'sens-feed') ||
                             (cleanTab === 'data-quality-centre' && t.dataset.tab === 'data-quality') ||
+                            (cleanTab === 'reporting' && t.dataset.tab === 'reports') ||
                             (cleanTab === 'currencies' && t.dataset.tab === 'currencies-indexes') ||
                             (cleanTab === 'builder' && t.dataset.tab === 'portfolios') ||
                             (cleanTab === 'pnl' && t.dataset.tab === 'pnl-report') ||
@@ -3624,6 +3664,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
     const sensFeedPanel = document.getElementById("sens-feed-panel");
     const dataQualityPanel = document.getElementById("data-quality-panel");
+    const reportsPanel = document.getElementById("reports-panel");
     const backtesterToolPanel = document.getElementById("backtester-tool-panel");
     const frontierToolPanel = document.getElementById("frontier-tool-panel");
     const quantToolPanel = document.getElementById("quant-tool-panel");
@@ -3654,6 +3695,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
         if (dataQualityPanel) dataQualityPanel.classList.add("hide");
+        if (reportsPanel) reportsPanel.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.add("hide");
         if (frontierToolPanel) frontierToolPanel.classList.add("hide");
         if (quantToolPanel) quantToolPanel.classList.add("hide");
@@ -3674,7 +3716,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         else if (['research', 'research-desk', 'analytics', 'xray', 'overlap'].includes(cleanTab)) activePillar = "analyse";
         else if (['portfolios', 'builder', 'optimizer', 'goal-builder'].includes(cleanTab)) activePillar = "build";
         else if (['backtester', 'frontier', 'stress'].includes(cleanTab)) activePillar = "test";
-        else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'sens-feed', 'sens', 'data-quality', 'data-quality-centre'].includes(cleanTab)) activePillar = "monitor";
+        else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'sens-feed', 'sens', 'data-quality', 'data-quality-centre', 'reports', 'reporting'].includes(cleanTab)) activePillar = "monitor";
         else if (['quant', 'currencies-indexes', 'currencies'].includes(cleanTab)) activePillar = "quant";
         
         pillarNav.querySelectorAll(".header-pillar-btn").forEach(btn => {
@@ -3857,6 +3899,16 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.add("full-width-mode");
         }
         if (window.renderDataQualityWorkspace) window.renderDataQualityWorkspace("data-quality-workspace-container");
+    } else if (cleanTab === 'reports' || cleanTab === 'reporting') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (reportsPanel) reportsPanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderInvestmentReportingWorkspace) window.renderInvestmentReportingWorkspace("reports-workspace-container");
     } else if (cleanTab === 'backtester') {
         if (chartAside) chartAside.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.remove("hide");
@@ -3963,6 +4015,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         'sens-feed': 'SENS Market Announcements & Alerts | JSE ETF Analyzer',
         'data-quality': 'Central Data Intelligence & Quality Centre | JSE ETF Analyzer',
         'data-quality-centre': 'Central Data Intelligence & Quality Centre | JSE ETF Analyzer',
+        'reports': 'Professional Investment Reporting Studio | JSE ETF Analyzer',
+        'reporting': 'Professional Investment Reporting Studio | JSE ETF Analyzer',
         'institutional': 'Institutional Workspaces & API | JSE ETF Analyzer',
         'workspace': 'Institutional Workspaces & API | JSE ETF Analyzer',
         'pricing': 'Plans & Pricing | JSE ETF Portfolio Intelligence',
@@ -4023,6 +4077,8 @@ function setupNavigationRouter() {
                 'help': 'help-panel',
                 'data-quality': 'data-quality-panel',
                 'data-quality-centre': 'data-quality-panel',
+                'reports': 'reports-panel',
+                'reporting': 'reports-panel',
                 'institutional': 'institutional-panel',
                 'workspace': 'institutional-panel'
             };

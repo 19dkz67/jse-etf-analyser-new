@@ -42,7 +42,8 @@ const SENSITIVE_PREFIXES = [
     "tracker_cash_ledger_",
     "tracker_recurring_plans_",
     "jse_tracker_portfolio_meta_",
-    "jse_tracker_valuation_history_"
+    "jse_tracker_valuation_history_",
+    "jse_saved_reports_"
 ];
 
 let _cryptoKey = null;
