@@ -2,6 +2,7 @@ import { state, saveCustomAllocations } from "../core/state.js";
 import { ensureEtfHistoryLoaded } from "../core/db.js";
 import { generateTradingDates } from "../core/utils.js";
 import { startGuestPortfolioTutorial, closeGuestPortfolioTutorial } from "./guestTutorial.js";
+import { renderEducationCentre } from "./education/educationWorkspaceUi.js";
 import {
     calculateCagr,
     calculateVolatility,
@@ -4428,6 +4429,9 @@ export function renderHelpCenter(contextHint = null) {
         <div class="help-body-stack" style="padding: 20px; display:flex; flex-direction:column; gap:20px;">
             ${contextHintBanner}
 
+            <!-- PROMPT 12: JSE ETF INVESTMENT EDUCATION & INTERACTIVE LEARNING CENTRE -->
+            <div id="education-academy-root"></div>
+
             <!-- START HERE: GUIDED TOUR CARD & SEARCH BAR -->
             <div class="help-hero-split" style="display:grid; grid-template-columns: 1.1fr 1fr; gap:16px;">
                 <!-- Start Guided Tour Card -->
@@ -4756,6 +4760,7 @@ export function renderHelpCenter(contextHint = null) {
     // Attach local event listeners
     attachHelpCenterListeners();
     renderGlossaryItems();
+    try { renderEducationCentre("education-academy-root"); } catch (e) { console.error("[EducationCentre] Render error:", e); }
 }
 
 /**

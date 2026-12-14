@@ -326,17 +326,18 @@ export function renderAdvancedTrackerWorkspace(containerId, ctx) {
 
 // ─── TAB 1: INSTITUTIONAL 10-METRIC PERFORMANCE & EXTENDED TRANSACTION ENTRY ──
 function renderPerformanceAndTxTab(el, ctx, perf, universe, targetAllocations) {
+    const helpDot = (key) => (typeof window !== "undefined" && typeof window.renderHelpIcon === "function") ? window.renderHelpIcon(key) : "";
     const kpiCards = [
         { label: "Market Value", val: fmtZar(perf.marketValue), sub: `Total Assets: ${fmtZar(perf.totalAssets)}`, color: "#00f2fe" },
         { label: "Cost Basis", val: fmtZar(perf.costBasis), sub: `Brokerage + Other: ${fmtZar(perf.totalTransactionCosts)}`, color: "#94a3b8" },
         { label: "Realised G&L", val: fmtZar(perf.realizedGain), sub: "Closed sale lots (net of fees)", color: perf.realizedGain >= 0 ? "#10b981" : "#ef4444" },
         { label: "Unrealised G&L", val: `${fmtZar(perf.unrealizedGain)}`, sub: fmtPct(perf.unrealizedGainPct), color: perf.unrealizedGain >= 0 ? "#10b981" : "#ef4444" },
         { label: "Total Return", val: fmtPct(perf.totalReturnPct), sub: fmtZar(perf.totalReturnZar), color: perf.totalReturnZar >= 0 ? "#34d399" : "#f87171" },
-        { label: "Time-Weighted (TWR)", val: fmtPct(perf.twrPct), sub: "Cashflow-neutral skill return", color: perf.twrPct >= 0 ? "#38bdf8" : "#f87171" },
-        { label: "Money-Weighted (XIRR)", val: fmtPct(perf.xirrPct), sub: "Annualised investor IRR", color: perf.xirrPct >= 0 ? "#a855f7" : "#f87171" },
-        { label: "Portfolio CAGR", val: fmtPct(perf.cagrPct), sub: `${perf.elapsedYears}y holding horizon`, color: "#f59e0b" },
-        { label: "Dividend Income", val: fmtZar(perf.dividendIncome), sub: `Cash ${fmtZar(perf.dividendCash)} · DRIP ${fmtZar(perf.dividendDrip)}`, color: "#34d399" },
-        { label: "Portfolio TER", val: `${perf.portfolioTerPct.toFixed(2)}%`, sub: `Est. ${fmtZar(perf.estimatedAnnualTerZar)}/yr drag`, color: "#e2e8f0" }
+        { label: `Time-Weighted (TWR) ${helpDot("twr")}`, val: fmtPct(perf.twrPct), sub: "Cashflow-neutral skill return", color: perf.twrPct >= 0 ? "#38bdf8" : "#f87171" },
+        { label: `Money-Weighted (XIRR) ${helpDot("xirr")}`, val: fmtPct(perf.xirrPct), sub: "Annualised investor IRR", color: perf.xirrPct >= 0 ? "#a855f7" : "#f87171" },
+        { label: `Portfolio CAGR ${helpDot("cagr")}`, val: fmtPct(perf.cagrPct), sub: `${perf.elapsedYears}y holding horizon`, color: "#f59e0b" },
+        { label: `Dividend Income ${helpDot("drip")}`, val: fmtZar(perf.dividendIncome), sub: `Cash ${fmtZar(perf.dividendCash)} · DRIP ${fmtZar(perf.dividendDrip)}`, color: "#34d399" },
+        { label: `Portfolio TER ${helpDot("ter")}`, val: `${perf.portfolioTerPct.toFixed(2)}%`, sub: `Est. ${fmtZar(perf.estimatedAnnualTerZar)}/yr drag`, color: "#e2e8f0" }
     ];
 
     const etfOptions = universe

@@ -809,8 +809,9 @@ function buildPortfolioOptimisationReport(options, catalog) {
         etfUniverse: catalog
     });
 
-    const solved = optRes?.results?.[modelId] || Object.values(optRes?.results || {})[0] || {};
-    const optWeightsRaw = solved.weights || {};
+    const solvedList = Array.isArray(optRes?.models) ? optRes.models : [];
+    const solved = solvedList.find(x => x.modelId === modelId) || solvedList[0] || {};
+    const optWeightsRaw = solved.allocations || solved.weights || {};
     // Convert decimal weights (0..1) or percent (0..100) cleanly to %
     const maxW = Math.max(0, ...Object.values(optWeightsRaw).map(Number));
     const optAllocs = {};
@@ -834,14 +835,15 @@ function buildPortfolioOptimisationReport(options, catalog) {
     };
 
     const origStats = calcStats(origAllocs);
+    const optFallback = calcStats(optAllocs);
     const m = solved.metrics || {};
     const optStats = {
-        ret: Number.isFinite(Number(m.expectedReturn ?? m.cagr)) ? round(Number(m.expectedReturn ?? m.cagr) * (Math.abs(Number(m.expectedReturn ?? m.cagr)) <= 1.5 ? 100 : 1), 2) : calcStats(optAllocs).ret,
-        vol: Number.isFinite(Number(m.volatility)) ? round(Number(m.volatility) * (Number(m.volatility) <= 1.5 ? 100 : 1), 2) : calcStats(optAllocs).vol,
-        sharpe: Number.isFinite(Number(m.sharpeRatio ?? m.sharpe)) ? round(Number(m.sharpeRatio ?? m.sharpe), 2) : calcStats(optAllocs).sharpe,
-        maxDd: Number.isFinite(Number(m.maxDrawdown)) ? round(Number(m.maxDrawdown) * (Math.abs(Number(m.maxDrawdown)) <= 1.5 ? 100 : 1), 2) : calcStats(optAllocs).maxDd,
-        ter: calcStats(optAllocs).ter,
-        yld: calcStats(optAllocs).yld
+        ret: Number.isFinite(Number(m.expectedReturnPct)) ? round(Number(m.expectedReturnPct), 2) : optFallback.ret,
+        vol: Number.isFinite(Number(m.volatilityPct)) ? round(Number(m.volatilityPct), 2) : optFallback.vol,
+        sharpe: Number.isFinite(Number(m.sharpeRatio)) ? round(Number(m.sharpeRatio), 2) : optFallback.sharpe,
+        maxDd: Number.isFinite(Number(m.maxDrawdownPct)) ? round(Number(m.maxDrawdownPct), 2) : optFallback.maxDd,
+        ter: Number.isFinite(Number(m.weightedTerPct)) ? round(Number(m.weightedTerPct), 2) : optFallback.ter,
+        yld: optFallback.yld
     };
 
     const allTickers = Array.from(new Set([...Object.keys(origAllocs), ...Object.keys(optAllocs)]));

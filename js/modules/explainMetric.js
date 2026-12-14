@@ -150,6 +150,94 @@ export const METRIC_KNOWLEDGE_BASE = {
         description: "Statutory asset allocation limits under the South African Pension Funds Act that govern retirement annuities (RAs), preservation funds, and pension/provident schemes.",
         saContext: "Amended in 2022 to raise the aggregate offshore foreign investment limit from 30% to 45%.",
         ruleOfThumb: "Portfolios holding > 45% offshore ETFs or > 75% equities cannot be held within tax-incentivized retirement annuity wrappers."
+    },
+    xirr: {
+        title: "Money-Weighted Return (XIRR)",
+        category: "Portfolio Performance",
+        formula: "∑ [ CashFlow_i / (1 + XIRR)^((Date_i - Date_0) / 365.25) ] = 0",
+        description: "Calculates your true personal annualised internal rate of return taking into account the exact date and Rand amount of every deposit, withdrawal, and current portfolio value.",
+        saContext: "Essential for South African monthly debit-order (DCA) investors because XIRR reflects the timing of your cashflows.",
+        ruleOfThumb: "Compare XIRR against TWR: if XIRR > TWR, your contribution timing added value (buying dips)."
+    },
+    twr: {
+        title: "Time-Weighted Return (TWR)",
+        category: "Portfolio Performance",
+        formula: "TWR = ∏ (1 + r_subperiod) - 1",
+        description: "Measures compound portfolio growth across sub-periods while neutralising the impact of external cash deposits and withdrawals.",
+        saContext: "Global Institutional Performance Standards (GIPS) mandate TWR for comparing a portfolio fairly against JSE or global benchmarks.",
+        ruleOfThumb: "Always use TWR (not raw Rand gain) when comparing your portfolio against the FTSE/JSE Top 40 or S&P 500."
+    },
+    drip: {
+        title: "Dividend Reinvestment Plan (DRIP)",
+        category: "Income & Compounding",
+        formula: "Reinvested Units = Net Distribution Payout / Reinvestment Price",
+        description: "Automatically uses received ETF distributions to purchase additional units, compounding income on top of income over time.",
+        saContext: "Inside a South African TFSA, reinvested dividends do NOT count toward your R46,000/yr or R500,000 lifetime contribution cap.",
+        ruleOfThumb: "Over 20 years, DRIP often adds 35%–55% more terminal portfolio wealth than withdrawing dividends in cash."
+    },
+    dwt: {
+        title: "South African Dividend Withholding Tax (DWT)",
+        category: "South African Tax",
+        formula: "Net Local Dividend = Gross Local Dividend × (1 - 0.20)",
+        description: "A 20% withholding tax deducted at source on South African equity dividends paid into standard taxable accounts.",
+        saContext: "SA Tax-Free Savings Accounts (TFSA) enjoy 0% SA DWT, while REIT distributions and bond interest are taxed at your marginal income rate.",
+        ruleOfThumb: "Always review your annual issuer IT3(b) tax certificate to distinguish local dividends, REIT income, interest, and foreign dividends."
+    },
+    tfsa: {
+        title: "SA Tax-Free Savings Account (TFSA)",
+        category: "South African Tax",
+        formula: "Annual Limit: R46,000 (1 Mar – 28 Feb) | Lifetime Limit: R500,000",
+        description: "SARS Section 12T wrapper offering 0% Capital Gains Tax, 0% SA Dividend Withholding Tax, and 0% SA interest tax on qualifying JSE ETFs.",
+        saContext: "Exceeding the annual R46,000 or lifetime R500,000 contribution cap triggers a steep 40% SARS penalty tax on the excess.",
+        ruleOfThumb: "Prioritise long-horizon growth and high-yielding ETFs inside your TFSA to maximise tax-free compounding."
+    },
+    mpt: {
+        title: "Modern Portfolio Theory (Markowitz MPT)",
+        category: "Quantitative Optimisation",
+        formula: "σ_p² = wᵀ Σ w  |  Maximise μᵀw - (λ/2) wᵀΣw",
+        description: "Nobel Prize-winning framework showing how combining imperfectly correlated assets lowers total portfolio volatility for a given expected return.",
+        saContext: "Combining JSE equities, global equities, SA bonds, and gold reduces multi-asset variance well below individual ETF volatilities.",
+        ruleOfThumb: "Apply sensible weight caps or Robust/HRP models to avoid overfitting noisy historical return averages."
+    },
+    blacklitterman: {
+        title: "Black-Litterman Optimisation",
+        category: "Quantitative Optimisation",
+        formula: "E[R] = [(τΣ)⁻¹ + PᵀΩ⁻¹P]⁻¹ [(τΣ)⁻¹Π + PᵀΩ⁻¹Q]",
+        description: "Bayesian allocation model starting from market-cap equilibrium returns and smoothly blending explicit investor views by confidence level.",
+        saContext: "Produces far more balanced, practical JSE multi-asset weights than unconstrained mean-variance optimisation.",
+        ruleOfThumb: "Ideal when you want a disciplined market-weighted core with measured tactical tilts."
+    },
+    riskparity: {
+        title: "Risk Parity (Equal Risk Contribution)",
+        category: "Quantitative Optimisation",
+        formula: "w_i (Σw)_i = w_j (Σw)_j  ∀ i, j",
+        description: "Allocates capital so each asset class contributes an equal share of total portfolio volatility rather than equal Rand weight.",
+        saContext: "Prevents volatile equities from silently generating ~90% of risk inside a traditional 60/40 SA balanced portfolio.",
+        ruleOfThumb: "Well suited to all-weather portfolios combining equities, SA government bonds, ILBs, and gold."
+    },
+    montecarlo: {
+        title: "Monte Carlo Simulation",
+        category: "Stochastic Risk Modelling",
+        formula: "S_{t+Δt} = S_t · exp((μ - 0.5σ²)Δt + σ√Δt · Z)",
+        description: "Simulates thousands of randomized market return sequences to measure the probability distribution of future wealth and retirement durability.",
+        saContext: "Reveals bear-case (10th percentile), median (50th), and bull-case (90th) Rand outcomes across volatile JSE & FX cycles.",
+        ruleOfThumb: "Plan conservatively around the 25th–50th percentile outcome rather than optimistic best-case averages."
+    },
+    correlation: {
+        title: "Correlation & Covariance",
+        category: "Diversification Analytics",
+        formula: "ρ(X,Y) = Cov(X,Y) / (σ_X · σ_Y) ∈ [-1, +1]",
+        description: "Measures how closely two ETFs move together. Values near +1 move in lockstep; values near 0 or negative provide strong diversification.",
+        saContext: "Pairing domestic JSE equities with offshore trackers, SA government bonds, and physical gold (GLD) lowers portfolio correlation.",
+        ruleOfThumb: "Watch for hidden overlap when holding multiple ETFs with pairwise correlation > 0.85."
+    },
+    alpha: {
+        title: "Portfolio Alpha (Excess Return)",
+        category: "Benchmarking",
+        formula: "Alpha = Portfolio Return (TWR) - Benchmark Return",
+        description: "Measures how much a portfolio outperformed or trailed its reference benchmark over the same evaluation window.",
+        saContext: "Evaluate JSE portfolios against matched benchmarks (Top 40, All Share, MSCI World, or a Reg 28 blended benchmark).",
+        ruleOfThumb: "Consistent positive alpha per unit of tracking error yields a strong Information Ratio (> 0.5)."
     }
 };
 
@@ -157,6 +245,18 @@ export const METRIC_KNOWLEDGE_BASE = {
 METRIC_KNOWLEDGE_BASE.maxdrawdown = METRIC_KNOWLEDGE_BASE.maxDrawdown;
 METRIC_KNOWLEDGE_BASE.trackingerror = METRIC_KNOWLEDGE_BASE.trackingError;
 METRIC_KNOWLEDGE_BASE.trackingDifference = METRIC_KNOWLEDGE_BASE.trackingdifference;
+METRIC_KNOWLEDGE_BASE.black_litterman = METRIC_KNOWLEDGE_BASE.blacklitterman;
+METRIC_KNOWLEDGE_BASE.risk_parity = METRIC_KNOWLEDGE_BASE.riskparity;
+METRIC_KNOWLEDGE_BASE.monte_carlo = METRIC_KNOWLEDGE_BASE.montecarlo;
+
+/**
+ * Generates an inline contextual "?" help icon button for any financial metric.
+ */
+export function renderHelpIcon(metricKey, title = null) {
+    const k = String(metricKey || "").toLowerCase();
+    const label = title || METRIC_KNOWLEDGE_BASE[k]?.title || metricKey;
+    return `<button type="button" class="ctx-metric-help-btn" data-explain-metric="${k}" title="Learn how ${label} works &amp; formula" aria-label="Explain ${label}" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,242,254,0.4);background:rgba(0,242,254,0.1);color:var(--accent,#00f2fe);font-size:9.5px;font-weight:800;cursor:pointer;padding:0;margin-left:4px;vertical-align:middle;line-height:1;">?</button>`;
+}
 
 /**
  * Opens an interactive Metric Explainer Modal
@@ -230,11 +330,16 @@ export function openMetricExplainer(metricId) {
                 </p>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 12px; font-size: 10px; color: var(--text-muted);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 12px; font-size: 10px; color: var(--text-muted);">
                 <span>JSE ETF Intelligence Platform • Methodology Center</span>
-                <button type="button" onclick="document.getElementById('jse-metric-explainer-modal')?.remove();" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer;">
-                    Close
-                </button>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" onclick="document.getElementById('jse-metric-explainer-modal')?.remove(); if(window.switchTabTo){window.switchTabTo('help');}else if(window.activateTabAndPanel){window.activateTabAndPanel('help');}" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); cursor: pointer;">
+                        Open Learning Centre &rarr;
+                    </button>
+                    <button type="button" onclick="document.getElementById('jse-metric-explainer-modal')?.remove();" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer;">
+                        Close
+                    </button>
+                </div>
             </div>
         </div>
     `;
@@ -248,8 +353,20 @@ export function openMetricExplainer(metricId) {
     });
 }
 
-// Global browser scope binding
+// Global browser scope binding + delegated click listener for [data-explain-metric] contextual help icons
 if (typeof window !== "undefined") {
     window.openMetricExplainer = openMetricExplainer;
+    window.renderHelpIcon = renderHelpIcon;
     window.METRIC_KNOWLEDGE_BASE = METRIC_KNOWLEDGE_BASE;
+    if (!window._jseExplainMetricDelegated && typeof document !== "undefined") {
+        window._jseExplainMetricDelegated = true;
+        document.addEventListener("click", (ev) => {
+            const btn = ev.target && ev.target.closest ? ev.target.closest("[data-explain-metric]") : null;
+            if (!btn) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const key = btn.getAttribute("data-explain-metric");
+            if (key) openMetricExplainer(key);
+        });
+    }
 }
