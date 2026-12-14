@@ -6,6 +6,33 @@
 
 const { sendJson, readJsonBody, parseQueryParams } = require('../lib/http');
 const { authenticateUserRequest, ensureDbUserExists } = require('../lib/auth');
+const {
+    isEncryptedValue,
+    encryptPortfolioPayload,
+    decryptPortfolioRow,
+    encryptTransactionPayload,
+    decryptTransactionRow,
+    encryptCashLedgerPayload,
+    decryptCashLedgerRow
+} = require('../lib/vaultCrypto');
+const {
+    getAiUsageReport,
+    consumeAiCredits,
+    getPopiaConsents,
+    recordPopiaConsent,
+    saveOnboardingProfile,
+    exportPopiaUserData,
+    erasePopiaUserData
+} = require('../lib/commercialStore');
+
+async function resolveCommercialUser(req, supabaseAdmin, fallbackUserId) {
+    const authHeader = (req && req.headers && req.headers['authorization']) || '';
+    if (/^Bearer\s+/i.test(authHeader)) {
+        return authenticateUserRequest(req, supabaseAdmin, fallbackUserId);
+    }
+    const uid = String(fallbackUserId || req.headers['x-user-id'] || 'guest_sandbox').trim() || 'guest_sandbox';
+    return { ok: true, userId: uid, email: `${uid}@jse-etf.local`, source: 'commercial_sandbox' };
+}
 
 async function handleWorkspaceRoutes(req, res, safeUrl, ctx) {
     if (!safeUrl.startsWith('/api/user/')) return false;
@@ -74,13 +101,11 @@ async function handleWorkspaceRoutes(req, res, safeUrl, ctx) {
             ]);
 
             const portfolios = (pRes.data || []).map(p => {
-                const holdings = (hRes.data || []).filter(h => h.portfolio_id === p.portfolio_id);
-                const allocations = {};
-                holdings.forEach(h => { allocations[h.ticker] = parseFloat(h.allocation); });
-                return { ...p, holdings, allocations };
+                const legacyHoldings = (hRes.data || []).filter(h => h.portfolio_id === p.portfolio_id);
+                return decryptPortfolioRow(userId, p, legacyHoldings);
             });
 
-            sendJson(req, res, 200, { portfolios });
+            sendJson(req, res, 200, { portfolios, encryption: 'AES-256-GCM' });
         } catch (err) {
             sendJson(req, res, 500, { error: err.message });
         }
@@ -98,47 +123,21 @@ async function handleWorkspaceRoutes(req, res, safeUrl, ctx) {
             const userId = auth.userId;
             if (auth.source === 'local_dev') await ensureDbUserExists(supabaseAdmin, userId);
 
-            const portfolioData = {
-                portfolio_name: payload.portfolio_name || 'My Portfolio',
-                description: payload.description || '',
-                strategy: payload.strategy || 'custom',
-                risk_profile: payload.risk_profile || 'Balanced',
-                is_default: !!payload.is_default,
-                user_id: userId,
-                updated_at: new Date().toISOString()
-            };
-
-            let portfolioId = payload.portfolio_id;
-            if (portfolioId && portfolioId.length === 36) {
-                portfolioData.portfolio_id = portfolioId;
-            }
+            // Encrypt portfolio_name, description, allocations, and holdings via AES-256-GCM
+            const { row: portfolioData } = encryptPortfolioPayload(userId, payload);
 
             const { data: pSaved, error: pErr } = await supabaseAdmin.from('user_portfolios').upsert(portfolioData).select();
             if (pErr) throw pErr;
             const savedP = pSaved[0];
-            portfolioId = savedP.portfolio_id;
+            const portfolioId = savedP.portfolio_id;
 
+            // Remove any legacy plaintext rows in portfolio_holdings so tickers & weights never sit unencrypted
             if (payload.allocations && typeof payload.allocations === 'object') {
                 await supabaseAdmin.from('portfolio_holdings').delete().eq('portfolio_id', portfolioId).eq('user_id', userId);
-
-                const holdingRows = Object.entries(payload.allocations)
-                    .filter(([_, w]) => Number(w) > 0)
-                    .map(([ticker, w]) => ({
-                        portfolio_id: portfolioId,
-                        user_id: userId,
-                        ticker,
-                        allocation: Number(w),
-                        target_weight: Number(w),
-                        updated_at: new Date().toISOString()
-                    }));
-
-                if (holdingRows.length > 0) {
-                    const { error: hErr } = await supabaseAdmin.from('portfolio_holdings').insert(holdingRows);
-                    if (hErr) console.warn('[user-portfolios] Holdings save warning:', hErr.message);
-                }
             }
 
-            sendJson(req, res, 200, { success: true, portfolio: savedP });
+            const decryptedPortfolio = decryptPortfolioRow(userId, savedP, []);
+            sendJson(req, res, 200, { success: true, portfolio: decryptedPortfolio, encryption: 'AES-256-GCM' });
         } catch (err) {
             console.error('[user-portfolio-save] Error:', err.message);
             sendJson(req, res, err.statusCode || 500, { error: err.message });
@@ -397,13 +396,22 @@ async function handleWorkspaceRoutes(req, res, safeUrl, ctx) {
                 supabaseAdmin.from('user_saved_analyses').select('*').eq('user_id', userId)
             ]);
 
+            const decryptedPortfolios = (portRes.data || []).map(p => {
+                const legacyHoldings = (holdRes.data || []).filter(h => h.portfolio_id === p.portfolio_id);
+                return decryptPortfolioRow(userId, p, legacyHoldings);
+            });
+            const decryptedHoldings = decryptedPortfolios.flatMap(p => p.holdings || []);
+            const decryptedTxs = (txRes.data || []).map(tx => decryptTransactionRow(userId, tx));
+            const decryptedCash = (ledgerRes.data || []).map(c => decryptCashLedgerRow(userId, c));
+
             sendJson(req, res, 200, {
                 exported_at: new Date().toISOString(),
+                encryption: 'AES-256-GCM',
                 profile: profileRes.data || null,
-                portfolios: portRes.data || [],
-                holdings: holdRes.data || [],
-                transactions: txRes.data || [],
-                cash_ledger: ledgerRes.data || [],
+                portfolios: decryptedPortfolios,
+                holdings: decryptedHoldings,
+                transactions: decryptedTxs,
+                cash_ledger: decryptedCash,
                 watchlists: watchRes.data || [],
                 saved_analyses: analysisRes.data || []
             });
@@ -464,63 +472,241 @@ async function handleWorkspaceRoutes(req, res, safeUrl, ctx) {
 
             if (guestData && guestData.allocations && Object.keys(guestData.allocations).length > 0) {
                 const pName = guestData.portfolioName || 'My Custom Portfolio';
-                const { data: pData, error: pErr } = await supabaseAdmin.from('user_portfolios').insert({
-                    user_id: userId,
+                const { row: encPortfolioRow } = encryptPortfolioPayload(userId, {
                     portfolio_name: pName,
                     description: 'Imported from Guest Session',
                     strategy: 'custom',
-                    is_default: true
-                }).select();
+                    is_default: true,
+                    allocations: guestData.allocations
+                });
+                const { data: pData, error: pErr } = await supabaseAdmin.from('user_portfolios').insert(encPortfolioRow).select();
 
                 if (!pErr && pData && pData[0]) {
-                    createdPortfolio = pData[0];
-                    const holdingRows = Object.entries(guestData.allocations)
-                        .filter(([_, w]) => Number(w) > 0)
-                        .map(([ticker, w]) => ({
-                            portfolio_id: createdPortfolio.portfolio_id,
-                            user_id: userId,
-                            ticker,
-                            allocation: Number(w),
-                            target_weight: Number(w)
-                        }));
-
-                    if (holdingRows.length > 0) {
-                        await supabaseAdmin.from('portfolio_holdings').insert(holdingRows);
-                    }
+                    createdPortfolio = decryptPortfolioRow(userId, pData[0], []);
                 }
             }
 
             if (guestData && Array.isArray(guestData.transactions) && guestData.transactions.length > 0) {
-                const txRows = guestData.transactions.map(tx => ({
-                    user_id: userId,
+                const txRows = guestData.transactions.map(tx => encryptTransactionPayload(userId, {
+                    ...tx,
                     portfolio_id: createdPortfolio ? createdPortfolio.portfolio_id : null,
-                    ticker: tx.ticker,
-                    trade_date: tx.trade_date || new Date().toISOString().split('T')[0],
-                    transaction_type: tx.transaction_type || 'BUY',
-                    quantity: Number(tx.quantity || 0),
-                    price: Number(tx.price || 0),
-                    brokerage_fees: Number(tx.brokerage_fees || 0),
                     notes: tx.notes || 'Imported from guest session'
-                }));
+                }).row);
                 await supabaseAdmin.from('user_transactions').insert(txRows);
             }
 
             if (guestData && Array.isArray(guestData.cashLedger) && guestData.cashLedger.length > 0) {
-                const cashRows = guestData.cashLedger.map(c => ({
-                    user_id: userId,
+                const cashRows = guestData.cashLedger.map(c => encryptCashLedgerPayload(userId, {
+                    ...c,
                     portfolio_id: createdPortfolio ? createdPortfolio.portfolio_id : null,
-                    entry_date: c.entry_date || new Date().toISOString().split('T')[0],
-                    entry_type: c.entry_type || 'DEPOSIT',
-                    amount: Number(c.amount || 0),
                     description: c.description || 'Imported from guest session'
-                }));
+                }).row);
                 await supabaseAdmin.from('user_cash_ledger').insert(cashRows);
             }
 
-            sendJson(req, res, 200, { success: true, migrated: true, portfolio: createdPortfolio });
+            sendJson(req, res, 200, { success: true, migrated: true, encryption: 'AES-256-GCM', portfolio: createdPortfolio });
         } catch (err) {
             console.error('[migrate-guest] Error:', err.message);
             sendJson(req, res, err.statusCode || 500, { error: err.message });
+        }
+        return true;
+    }
+
+    // 9. One-Click Vault Encryption Migration (encrypts any legacy unencrypted rows in-place)
+    if (safeUrl === '/api/user/encrypt-vault' && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req);
+            const auth = await authenticateUserRequest(req, supabaseAdmin, body.user_id);
+            if (!auth.ok) {
+                sendJson(req, res, auth.status, { error: auth.error });
+                return true;
+            }
+            const userId = auth.userId;
+
+            const [pRes, hRes, txRes, cashRes] = await Promise.all([
+                supabaseAdmin.from('user_portfolios').select('*').eq('user_id', userId),
+                supabaseAdmin.from('portfolio_holdings').select('*').eq('user_id', userId),
+                supabaseAdmin.from('user_transactions').select('*').eq('user_id', userId),
+                supabaseAdmin.from('user_cash_ledger').select('*').eq('user_id', userId)
+            ]);
+
+            let encryptedPortfolios = 0;
+            let encryptedTransactions = 0;
+            let encryptedCash = 0;
+
+            for (const p of (pRes.data || [])) {
+                const legacyHoldings = (hRes.data || []).filter(h => h.portfolio_id === p.portfolio_id);
+                if (!isEncryptedValue(p.portfolio_name) || !isEncryptedValue(p.description) || legacyHoldings.length > 0) {
+                    const dec = decryptPortfolioRow(userId, p, legacyHoldings);
+                    const { row } = encryptPortfolioPayload(userId, dec);
+                    await supabaseAdmin.from('user_portfolios').update({
+                        portfolio_name: row.portfolio_name,
+                        description: row.description,
+                        updated_at: row.updated_at
+                    }).eq('portfolio_id', p.portfolio_id).eq('user_id', userId);
+                    if (legacyHoldings.length > 0) {
+                        await supabaseAdmin.from('portfolio_holdings').delete().eq('portfolio_id', p.portfolio_id).eq('user_id', userId);
+                    }
+                    encryptedPortfolios += 1;
+                }
+            }
+
+            for (const tx of (txRes.data || [])) {
+                if (!isEncryptedValue(tx.notes)) {
+                    const { row } = encryptTransactionPayload(userId, tx);
+                    await supabaseAdmin.from('user_transactions').update({
+                        ticker: row.ticker,
+                        transaction_type: row.transaction_type,
+                        quantity: row.quantity,
+                        price: row.price,
+                        brokerage_fees: row.brokerage_fees,
+                        notes: row.notes
+                    }).eq('transaction_id', tx.transaction_id).eq('user_id', userId);
+                    encryptedTransactions += 1;
+                }
+            }
+
+            for (const c of (cashRes.data || [])) {
+                if (!isEncryptedValue(c.description)) {
+                    const { row } = encryptCashLedgerPayload(userId, c);
+                    await supabaseAdmin.from('user_cash_ledger').update({
+                        entry_type: row.entry_type,
+                        amount: row.amount,
+                        description: row.description
+                    }).eq('ledger_id', c.ledger_id).eq('user_id', userId);
+                    encryptedCash += 1;
+                }
+            }
+
+            sendJson(req, res, 200, {
+                success: true,
+                encryption: 'AES-256-GCM',
+                migrated: {
+                    portfolios: encryptedPortfolios,
+                    transactions: encryptedTransactions,
+                    cash_ledger: encryptedCash
+                }
+            });
+        } catch (err) {
+            console.error('[user-encrypt-vault] Error:', err.message);
+            sendJson(req, res, err.statusCode || 500, { error: err.message });
+        }
+        return true;
+    }
+
+    // 10. Phase 5 — AI Credits & Cost Analytics (/api/user/ai-usage, /api/user/ai-credits/consume)
+    if (safeUrl === '/api/user/ai-usage' && req.method === 'GET') {
+        const query = parseQueryParams(req.url);
+        const auth = await resolveCommercialUser(req, supabaseAdmin, query.user_id);
+        if (!auth.ok) {
+            sendJson(req, res, auth.status, { error: auth.error });
+            return true;
+        }
+        sendJson(req, res, 200, getAiUsageReport(auth.userId));
+        return true;
+    }
+
+    if (safeUrl === '/api/user/ai-credits/consume' && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req);
+            const auth = await resolveCommercialUser(req, supabaseAdmin, body.user_id);
+            if (!auth.ok) {
+                sendJson(req, res, auth.status, { error: auth.error });
+                return true;
+            }
+            const result = consumeAiCredits({
+                userId: auth.userId,
+                action: body.action || 'etf_ask_ai',
+                credits: body.credits,
+                estimatedCostUsd: body.estimated_cost_usd || 0,
+                ticker: body.ticker || null,
+                provider: body.provider || 'deterministic_etf_engine',
+                enforce: body.enforce
+            });
+            sendJson(req, res, 200, result);
+        } catch (err) {
+            sendJson(req, res, err.statusCode || 400, { error: err.message });
+        }
+        return true;
+    }
+
+    // 11. Phase 5 — POPIA Consents, Onboarding, Right of Access Export & Section 24 Erasure
+    if (safeUrl === '/api/user/popia/consents' && req.method === 'GET') {
+        const query = parseQueryParams(req.url);
+        const auth = await resolveCommercialUser(req, supabaseAdmin, query.user_id);
+        if (!auth.ok) {
+            sendJson(req, res, auth.status, { error: auth.error });
+            return true;
+        }
+        sendJson(req, res, 200, getPopiaConsents(auth.userId));
+        return true;
+    }
+
+    if (safeUrl === '/api/user/popia/consents' && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req);
+            const auth = await resolveCommercialUser(req, supabaseAdmin, body.user_id);
+            if (!auth.ok) {
+                sendJson(req, res, auth.status, { error: auth.error });
+                return true;
+            }
+            const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
+            const record = recordPopiaConsent({
+                userId: auth.userId,
+                consentType: body.consent_type,
+                granted: Boolean(body.granted),
+                version: body.version || '2026.1',
+                ipAddress: ip
+            });
+            sendJson(req, res, 200, record);
+        } catch (err) {
+            sendJson(req, res, err.statusCode || 400, { error: err.message });
+        }
+        return true;
+    }
+
+    if (safeUrl === '/api/user/onboarding' && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req);
+            const auth = await resolveCommercialUser(req, supabaseAdmin, body.user_id);
+            if (!auth.ok) {
+                sendJson(req, res, auth.status, { error: auth.error });
+                return true;
+            }
+            const saved = saveOnboardingProfile(auth.userId, body);
+            if (body.popia_accepted) {
+                recordPopiaConsent({ userId: auth.userId, consentType: 'privacy_popia', granted: true });
+                recordPopiaConsent({ userId: auth.userId, consentType: 'terms_and_research_disclaimer', granted: true });
+            }
+            sendJson(req, res, 200, { status: 'saved', onboarding: saved });
+        } catch (err) {
+            sendJson(req, res, err.statusCode || 400, { error: err.message });
+        }
+        return true;
+    }
+
+    if (safeUrl === '/api/user/popia/export-data' && req.method === 'GET') {
+        const query = parseQueryParams(req.url);
+        const auth = await resolveCommercialUser(req, supabaseAdmin, query.user_id);
+        if (!auth.ok) {
+            sendJson(req, res, auth.status, { error: auth.error });
+            return true;
+        }
+        sendJson(req, res, 200, exportPopiaUserData(auth.userId, auth.email));
+        return true;
+    }
+
+    if (safeUrl === '/api/user/popia/erase' && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req);
+            const auth = await resolveCommercialUser(req, supabaseAdmin, body.user_id);
+            if (!auth.ok) {
+                sendJson(req, res, auth.status, { error: auth.error });
+                return true;
+            }
+            sendJson(req, res, 200, erasePopiaUserData(auth.userId, Boolean(body.confirm)));
+        } catch (err) {
+            sendJson(req, res, err.statusCode || 400, { error: err.message });
         }
         return true;
     }

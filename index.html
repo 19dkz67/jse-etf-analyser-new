@@ -98,7 +98,7 @@
 
                         <article class="capability-row">
                             <h3>Rank funds with one consistent 10-factor score</h3>
-                            <p>Screen more than 130 JSE ETFs using a single institutional score spanning cost efficiency, liquidity, risk-adjusted returns, drawdown resilience, and currency exposure across Scanner, Screener, Explorer, and the AI Committee.</p>
+                            <p>Screen <strong id="landing-reconciled-etf-count">141</strong> JSE-listed ETFs &amp; AMETFs from one reconciled Master ETF Registry using a single institutional score spanning cost efficiency, liquidity, risk-adjusted returns, drawdown resilience, and currency exposure across Scanner, Screener, Explorer, and the AI Committee.</p>
                             <a href="scanner.html" class="capability-link">Open Opportunity Scanner &rarr;</a>
                         </article>
 
@@ -135,6 +135,7 @@
                     <a href="tracker.html">Tracker</a>
                     <a href="tfsa.html">TFSA</a>
                     <a href="sens.html">SENS Alerts</a>
+                    <a href="data-quality.html">Data Quality</a>
                     <a href="help.html">Help</a>
                 </div>
             </div>
@@ -281,6 +282,15 @@
                     };
                 });
                 renderDesk();
+
+                // Prompt 08: Reconcile Landing Page ETF count with Central Data Repository Master Registry snapshot
+                try {
+                    const snapRaw = localStorage.getItem("jse_master_registry_snapshot_v1");
+                    const snap = snapRaw ? JSON.parse(snapRaw) : null;
+                    const reconciledCount = (snap?.counts?.tradable > 0) ? Number(snap.counts.tradable) : (deskRows.length || 141);
+                    const countEl = document.getElementById("landing-reconciled-etf-count");
+                    if (countEl && reconciledCount > 0) countEl.textContent = String(reconciledCount);
+                } catch (_) {}
             }
 
             const filterBar = document.getElementById("desk-filter-bar");

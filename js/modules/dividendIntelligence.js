@@ -11,6 +11,16 @@
  */
 
 import { state } from "../core/state.js";
+export {
+    DEFAULT_SA_TAX_ASSUMPTIONS,
+    TAX_WRAPPER_PRESETS,
+    DIVIDEND_TAX_DISCLAIMER,
+    buildTrackedDistributions,
+    calculateDistributionTax,
+    buildComprehensiveDividendIntelligence,
+    detectDividendAlerts,
+    forecastPortfolioIncome
+} from "./dividendIntelligenceEngine.js";
 
 // JSE ETF Distribution Schedule Patterns
 // (Months 1-12 where dividends are traditionally declared and paid)

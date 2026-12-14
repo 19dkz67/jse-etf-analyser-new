@@ -6,6 +6,12 @@
 
 const { sendJson, readJsonBody, parseQueryParams } = require('../lib/http');
 const { authenticateUserRequest, ensureDbUserExists } = require('../lib/auth');
+const {
+    encryptTransactionPayload,
+    decryptTransactionRow,
+    encryptCashLedgerPayload,
+    decryptCashLedgerRow
+} = require('../lib/vaultCrypto');
 
 async function handleTrackerRoutes(req, res, safeUrl, ctx) {
     if (!safeUrl.startsWith('/api/tracker/')) return false;
@@ -31,9 +37,13 @@ async function handleTrackerRoutes(req, res, safeUrl, ctx) {
             if (txRes.error) throw txRes.error;
             if (ledgerRes.error) throw ledgerRes.error;
 
+            const transactions = (txRes.data || []).map(row => decryptTransactionRow(userId, row));
+            const cashLedger = (ledgerRes.data || []).map(row => decryptCashLedgerRow(userId, row));
+
             sendJson(req, res, 200, {
-                transactions: txRes.data || [],
-                cashLedger: ledgerRes.data || []
+                transactions,
+                cashLedger,
+                encryption: 'AES-256-GCM'
             });
         } catch (err) {
             sendJson(req, res, 500, { error: err.message });
@@ -50,14 +60,15 @@ async function handleTrackerRoutes(req, res, safeUrl, ctx) {
                 sendJson(req, res, auth.status, { error: auth.error });
                 return true;
             }
-            tx.user_id = auth.userId;
-            if (auth.source === 'local_dev') await ensureDbUserExists(supabaseAdmin, tx.user_id);
-            if (!tx.transaction_id || tx.transaction_id.length !== 36) {
-                delete tx.transaction_id;
-            }
-            const { data, error } = await supabaseAdmin.from('user_transactions').insert(tx).select();
+            const userId = auth.userId;
+            if (auth.source === 'local_dev') await ensureDbUserExists(supabaseAdmin, userId);
+
+            // Encrypt ticker, type, quantity, price, brokerage_fees, and notes via AES-256-GCM
+            const { row: encryptedTx } = encryptTransactionPayload(userId, tx);
+            const { data, error } = await supabaseAdmin.from('user_transactions').insert(encryptedTx).select();
             if (error) throw error;
-            sendJson(req, res, 200, { success: true, data });
+            const decryptedData = (data || []).map(r => decryptTransactionRow(userId, r));
+            sendJson(req, res, 200, { success: true, data: decryptedData, encryption: 'AES-256-GCM' });
         } catch (err) {
             console.error('[proxy-insert-tx] Error:', err.message);
             sendJson(req, res, err.statusCode || 500, { error: err.message });
@@ -100,14 +111,15 @@ async function handleTrackerRoutes(req, res, safeUrl, ctx) {
                 sendJson(req, res, auth.status, { error: auth.error });
                 return true;
             }
-            entry.user_id = auth.userId;
-            if (auth.source === 'local_dev') await ensureDbUserExists(supabaseAdmin, entry.user_id);
-            if (!entry.ledger_id || entry.ledger_id.length !== 36) {
-                delete entry.ledger_id;
-            }
-            const { data, error } = await supabaseAdmin.from('user_cash_ledger').insert(entry).select();
+            const userId = auth.userId;
+            if (auth.source === 'local_dev') await ensureDbUserExists(supabaseAdmin, userId);
+
+            // Encrypt entry_type, amount, and description via AES-256-GCM
+            const { row: encryptedEntry } = encryptCashLedgerPayload(userId, entry);
+            const { data, error } = await supabaseAdmin.from('user_cash_ledger').insert(encryptedEntry).select();
             if (error) throw error;
-            sendJson(req, res, 200, { success: true, data });
+            const decryptedData = (data || []).map(r => decryptCashLedgerRow(userId, r));
+            sendJson(req, res, 200, { success: true, data: decryptedData, encryption: 'AES-256-GCM' });
         } catch (err) {
             console.error('[proxy-insert-cash] Error:', err.message);
             sendJson(req, res, err.statusCode || 500, { error: err.message });

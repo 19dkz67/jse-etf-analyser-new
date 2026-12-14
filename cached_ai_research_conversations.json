@@ -1,0 +1,347 @@
+{
+  "byUser": {
+    "caeaa179-7186-7065-4000-000000000000": [],
+    "caadbe00-0000-0000-0000-000000000000": [
+      {
+        "id": "conv_1797186881222_4585b8",
+        "userId": "caadbe00-0000-0000-0000-000000000000",
+        "title": "Side-by-Side Comparison: STX40 vs STXCAP",
+        "portfolioContext": {
+          "id": "preset:growth",
+          "name": "Reference · Growth Balanced",
+          "source": "preset",
+          "capitalZar": 250000
+        },
+        "messages": [
+          {
+            "id": "msg_1797186881222_yrz3f",
+            "timestamp": "2026-12-13T18:34:41.222Z",
+            "query": "Compare the Satrix Top 40 and Capped All Share ETFs.",
+            "intent": "compare_etfs",
+            "title": "Side-by-Side Comparison: STX40 vs STXCAP",
+            "factualData": {
+              "keyMetrics": [
+                {
+                  "label": "Lower Cost Fund",
+                  "value": "STX40 (0.1% TER)"
+                },
+                {
+                  "label": "TER Spread",
+                  "value": "15 bps"
+                },
+                {
+                  "label": "Higher Sharpe",
+                  "value": "STX40 (0.1)"
+                },
+                {
+                  "label": "Return Correlation",
+                  "value": "ρ = 0.96"
+                },
+                {
+                  "label": "Disclosed Top-Holdings Overlap",
+                  "value": "62.5%"
+                }
+              ],
+              "summaryTable": {
+                "columns": [
+                  "Metric",
+                  "STX40 (Satrix)",
+                  "STXCAP (Satrix)"
+                ],
+                "rows": [
+                  [
+                    "Fund Name",
+                    "Satrix 40 ETF",
+                    "Satrix Capped All Share ETF"
+                  ],
+                  [
+                    "Asset Class / Geography",
+                    "SA Equity · South Africa",
+                    "SA Equity · South Africa"
+                  ],
+                  [
+                    "Latest Price (ZAR)",
+                    "R 101.85",
+                    "R 54.72"
+                  ],
+                  [
+                    "Total Expense Ratio (TER)",
+                    "0.10%",
+                    "0.25%"
+                  ],
+                  [
+                    "Trailing Distribution Yield",
+                    "3.40%",
+                    "3.50%"
+                  ],
+                  [
+                    "1-Year Return",
+                    "-2.22%",
+                    "-1.49%"
+                  ],
+                  [
+                    "3-Year CAGR",
+                    "14.39%",
+                    "14.09%"
+                  ],
+                  [
+                    "5-Year / Max CAGR",
+                    "9.29%",
+                    "9.08%"
+                  ],
+                  [
+                    "Annualised Volatility",
+                    "18.12%",
+                    "17.07%"
+                  ],
+                  [
+                    "Sharpe Ratio (7.5% Rf)",
+                    "0.10",
+                    "0.09"
+                  ],
+                  [
+                    "Max Drawdown",
+                    "-19.18%",
+                    "-18.93%"
+                  ],
+                  [
+                    "Top-10 Concentration",
+                    "66.7%",
+                    "67.6%"
+                  ],
+                  [
+                    "Top 3 Holdings",
+                    "Naspers Ltd (12.58%), Cie Financiere Richemont SA (11.48%), FirstRand Ltd (8.16%)",
+                    "Naspers Ltd (15.28%), Cie Financiere Richemont SA (10.02%), Anglo American PLC (7.75%)"
+                  ]
+                ],
+                "footnote": "Shared top constituents: Naspers Ltd (12.6% vs 15.3%); Cie Financiere Richemont SA (11.5% vs 10%); FirstRand Ltd (8.2% vs 6.9%); Anglo American PLC (6.6% vs 7.8%); Standard Bank Group Ltd (6.4% vs 6.3%); Gold Fields Ltd (5.4% vs 5.4%)."
+              },
+              "matchedEtfs": [
+                {
+                  "ticker": "STX40",
+                  "name": "Satrix 40 ETF",
+                  "terPct": 0.1,
+                  "sharpe": 0.1,
+                  "cagr1Y": -2.22,
+                  "profileUrl": "analytics.html?ticker=STX40"
+                },
+                {
+                  "ticker": "STXCAP",
+                  "name": "Satrix Capped All Share ETF",
+                  "terPct": 0.25,
+                  "sharpe": 0.09,
+                  "cagr1Y": -1.49,
+                  "profileUrl": "analytics.html?ticker=STXCAP"
+                }
+              ]
+            },
+            "aiInterpretation": {
+              "narrative": "Comparing **STX40** (Satrix 40 ETF) against **STXCAP** (Satrix Capped All Share ETF): **STX40** carries the lower ongoing fee (0.1% TER, a 15 bps cost advantage). Historically, **STX40** delivered the higher risk-adjusted Sharpe ratio (0.1). Their daily return correlation is **0.96** (very high co-movement — holding both simultaneously offers limited diversification benefit).",
+              "keyTakeaways": [
+                "Cost comparison: STX40 TER 0.1% vs STXCAP TER 0.25% (spread: 15 bps).",
+                "Historical return & risk: STX40 (1Y -2.22%, Vol 18.12%) vs STXCAP (1Y -1.49%, Vol 17.07%).",
+                "Historical return correlation ρ = 0.96 with 62.5% direct overlap across disclosed top holdings."
+              ],
+              "caveats": [
+                "Capped / broad indices (such as Capped All Share or Capped SWIX) reduce single-stock mega-cap dominance compared to uncapped Top 40 trackers, which matters during single-stock rallies or drawdowns.",
+                "Historical return differences do not guarantee future relative performance."
+              ],
+              "provider": "deterministic-rag",
+              "model": "JSE-Quant-RAG-v1"
+            },
+            "methodology": {
+              "title": "Deterministic Multi-ETF Comparison Methodology",
+              "formula": "Overlap = Σ min(w_i,A, w_i,B)  |  ρ = cov(r_A, r_B) / (σ_A · σ_B)",
+              "steps": [
+                "Retrieve matched ETF profiles, latest EOD prices, TERs, yields, and factsheet holdings from the platform catalog.",
+                "Align overlapping daily return histories to compute exact Pearson correlation ρ and compare 1Y/3Y/5Y CAGR, volatility, Sharpe, and max drawdown."
+              ],
+              "riskFreeRate": "7.50% p.a.",
+              "tradingDaysPerYear": 250
+            },
+            "provenance": {
+              "dataSource": "JSE ETF Catalog + Aligned EOD Price Series + Factsheet Holdings",
+              "freshnessTimestamp": "2026-12-13T18:34:39.735Z",
+              "catalogCount": 150,
+              "etfHistoryCoverage": "143/150 ETFs with multi-period EOD price history",
+              "disclaimer": "Analytical & Educational Research Only: All supporting metrics are calculated deterministically from platform JSE EOD price histories and official fund factsheet disclosures. AI interpretation is grounded exclusively in these verified figures. Past performance is NOT a guarantee of future returns, and this analysis does not constitute personalised or regulated financial advice under the South African FAIS Act."
+            },
+            "actions": [
+              {
+                "type": "compare_etfs",
+                "label": "Open STX40 vs STXCAP in Compare Tool",
+                "tickers": [
+                  "STX40",
+                  "STXCAP"
+                ]
+              },
+              {
+                "type": "view_etf",
+                "label": "View STX40 Profile",
+                "ticker": "STX40"
+              },
+              {
+                "type": "view_etf",
+                "label": "View STXCAP Profile",
+                "ticker": "STXCAP"
+              }
+            ]
+          },
+          {
+            "id": "msg_1797186937958_9mkjs",
+            "timestamp": "2026-12-13T18:35:37.958Z",
+            "query": "How would my portfolio perform if the rand weakened by 10%?",
+            "intent": "rand_currency_shock",
+            "title": "Portfolio Currency Sensitivity: Rand Depreciation (-10% ZAR)",
+            "factualData": {
+              "keyMetrics": [
+                {
+                  "label": "Est. Portfolio Impact (-10% ZAR)",
+                  "value": "+7.14%"
+                },
+                {
+                  "label": "Estimated Rand Change",
+                  "value": "+R 17 850"
+                },
+                {
+                  "label": "Post-Shock Value",
+                  "value": "R 267 850"
+                },
+                {
+                  "label": "Direct FX / Rand-Hedge / Direct ZAR",
+                  "value": "60% / 17.6% / 22.4%"
+                }
+              ],
+              "summaryTable": {
+                "columns": [
+                  "ETF",
+                  "Portfolio Weight",
+                  "Effective FX Beta",
+                  "Est. ETF Move",
+                  "Portfolio Impact %",
+                  "Est. Rand Impact"
+                ],
+                "rows": [
+                  [
+                    "STXWDM",
+                    "35.0%",
+                    "100%",
+                    "+10.00%",
+                    "+3.50%",
+                    "+R 8 750"
+                  ],
+                  [
+                    "STX40",
+                    "30.0%",
+                    "34%",
+                    "+3.38%",
+                    "+1.01%",
+                    "+R 2 525"
+                  ],
+                  [
+                    "SYG500",
+                    "15.0%",
+                    "100%",
+                    "+10.00%",
+                    "+1.50%",
+                    "+R 3 750"
+                  ],
+                  [
+                    "STXDIV",
+                    "10.0%",
+                    "13%",
+                    "+1.30%",
+                    "+0.13%",
+                    "+R 325"
+                  ],
+                  [
+                    "GLD",
+                    "10.0%",
+                    "100%",
+                    "+10.00%",
+                    "+1.00%",
+                    "+R 2 500"
+                  ]
+                ],
+                "footnote": "Model estimate isolating pure FX translation (direct offshore = 1.0x FX sensitivity; JSE Rand-hedge offshore earnings = 0.65x; domestic SA ZAR assets = 0.0x)."
+              },
+              "matchedEtfs": [
+                {
+                  "ticker": "STXWDM",
+                  "name": "Satrix MSCI World Feeder ETF",
+                  "weightPct": 35,
+                  "profileUrl": "analytics.html?ticker=STXWDM"
+                },
+                {
+                  "ticker": "STX40",
+                  "name": "Satrix 40 ETF",
+                  "weightPct": 30,
+                  "profileUrl": "analytics.html?ticker=STX40"
+                },
+                {
+                  "ticker": "SYG500",
+                  "name": "Sygnia Itrix S&P 500 ETF",
+                  "weightPct": 15,
+                  "profileUrl": "analytics.html?ticker=SYG500"
+                },
+                {
+                  "ticker": "STXDIV",
+                  "name": "Satrix Divi Plus ETF (A)",
+                  "weightPct": 10,
+                  "profileUrl": "analytics.html?ticker=STXDIV"
+                },
+                {
+                  "ticker": "GLD",
+                  "name": "NewGold Issuer Ltd.",
+                  "weightPct": 10,
+                  "profileUrl": "analytics.html?ticker=GLD"
+                }
+              ]
+            },
+            "aiInterpretation": {
+              "narrative": "If the South African Rand **weakened by 10%**, your portfolio's ZAR value is estimated to shift by **+7.14%** (**+R 17 850**, from R 250 000 to R 267 850), holding underlying local-currency asset prices constant. Your portfolio carries **60%** direct foreign-currency exposure plus **17.6%** indirect JSE Rand-hedge exposure (effective hard-currency beta **0.714**).",
+              "keyTakeaways": [
+                "Direct foreign-currency assets (60%) translate 1-for-1 into ZAR on currency moves.",
+                "JSE Rand-hedge equities (17.6%) contribute an estimated 0.65x FX cushion via offshore revenues.",
+                "Direct domestic ZAR exposure (22.4%) is insulated from direct FX translation, though second-order SARB rate effects can occur."
+              ],
+              "caveats": [
+                "This is a ceteris paribus currency-translation model simulation — real market moves also involve equity/bond price reactions.",
+                "Model estimates are not guaranteed outcomes."
+              ],
+              "provider": "deterministic-rag",
+              "model": "JSE-Quant-RAG-v1"
+            },
+            "methodology": {
+              "title": "Direct & Indirect ZAR Currency Translation Model",
+              "formula": "ΔPortfolio_ZAR = (w_DirectFX × 1.0 + w_RandHedge × 0.65) × FX_Translation_Shock",
+              "steps": [
+                "Decompose every held ETF into Direct ZAR, Indirect JSE Rand-Hedge, and Direct Foreign FX weights.",
+                "Apply exact FX translation multiplier (+shock for ZAR depreciation; 1/(1+shock) − 1 for ZAR appreciation).",
+                "Aggregate weighted % and Rand impact across the portfolio capital base."
+              ],
+              "riskFreeRate": "N/A",
+              "tradingDaysPerYear": 250
+            },
+            "provenance": {
+              "dataSource": "Portfolio Allocations + Currency Decomposition Model (Simulation)",
+              "freshnessTimestamp": "2026-12-13T18:35:36.692Z",
+              "catalogCount": 150,
+              "etfHistoryCoverage": "143/150 ETFs with multi-period EOD price history",
+              "disclaimer": "Analytical & Educational Research Only: All supporting metrics are calculated deterministically from platform JSE EOD price histories and official fund factsheet disclosures. AI interpretation is grounded exclusively in these verified figures. Past performance is NOT a guarantee of future returns, and this analysis does not constitute personalised or regulated financial advice under the South African FAIS Act."
+            },
+            "actions": [
+              {
+                "type": "open_doctor",
+                "label": "Inspect Currency Risk in Portfolio Doctor"
+              }
+            ]
+          }
+        ],
+        "createdAt": "2026-12-13T18:34:41.222Z",
+        "updatedAt": "2026-12-13T18:35:37.959Z"
+      }
+    ]
+  }
+}

@@ -775,6 +775,476 @@ body.sidebar-drawer-locked {
     }
 }
 
+/* ── Pricing Page & Mobile Viewport Width Containment ─────────────────────── */
+html, body {
+    overflow-x: clip;
+    max-width: 100%;
+}
+
+.app-layout,
+.app-split-container,
+.app-workspace-panel {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+#pricing-panel,
+.pricing-page-wrapper,
+.pricing-cards-grid,
+.pricing-matrix-container,
+.pricing-payfast-strip,
+.pricing-faq-section,
+.pricing-disclaimer-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+#pricing-panel {
+    overflow-x: hidden !important;
+}
+
+.pricing-matrix-swipe-hint {
+    display: none;
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.pricing-matrix-table th:first-child,
+.pricing-matrix-table td:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--bg-panel);
+    z-index: 2;
+}
+
+/* ── PayFast South Africa 4-Pillar Payment Options Showcase ───────────────── */
+.pricing-payfast-pillars {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.pf-pillar-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    padding: 14px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    min-width: 0;
+    transition: border-color 180ms var(--ease-editorial), background-color 180ms var(--ease-editorial);
+}
+
+.pf-pillar-card:hover {
+    border-color: var(--border-hover);
+}
+
+.pf-pillar-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pf-pillar-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.pf-pillar-sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    line-height: 1.35;
+    margin-top: 2px;
+}
+
+.pf-pillar-badge {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 50px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.pf-pillar-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pf-rail-chip {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--font-sans);
+    transition: border-color 160ms var(--ease-editorial),
+                background-color 160ms var(--ease-editorial),
+                transform 160ms var(--ease-editorial);
+}
+
+.pf-rail-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+}
+
+.pf-rail-svg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-rail-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.pf-rail-text strong {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pf-rail-text small {
+    font-size: 9.5px;
+    color: var(--text-muted);
+    line-height: 1.2;
+    margin-top: 1px;
+}
+
+.pf-rail-arrow {
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: color 160ms var(--ease-editorial), transform 160ms var(--ease-editorial);
+}
+
+.pf-rail-chip:hover .pf-rail-arrow {
+    color: var(--accent);
+    transform: translateX(2px);
+}
+
+.btn-pf-method:hover {
+    border-color: var(--border-hover) !important;
+    background: var(--bg-card-hover) !important;
+}
+
+.btn-pf-method.is-selected:hover {
+    border-color: var(--accent) !important;
+    background: var(--accent-soft) !important;
+}
+
+@media (max-width: 1120px) {
+    .pricing-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .pricing-payfast-pillars {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .pricing-payfast-pillars {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    .pf-rail-chip {
+        min-height: 44px;
+        padding: 8px 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Mobile-friendly wrapping top header (no right-edge clipping) */
+    .app-header.glass-box {
+        padding: 8px 10px !important;
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        height: auto !important;
+        min-height: 46px !important;
+    }
+    .app-header .header-stats {
+        gap: 6px !important;
+        flex-wrap: nowrap !important;
+        min-width: 0 !important;
+    }
+    .app-header .stat-bubble {
+        padding: 4px 8px !important;
+        gap: 5px !important;
+    }
+    .app-header .stat-label {
+        display: none !important;
+    }
+    .app-header .header-auth-container {
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-end !important;
+        max-width: 100% !important;
+    }
+    #btn-header-help {
+        display: none !important;
+    }
+    .app-header .session-indicator-pill {
+        padding: 3px 8px !important;
+        font-size: 10px !important;
+    }
+    .app-header .theme-seg-btn {
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+    }
+
+    /* Mobile Pricing & Plans layout */
+    .pricing-page-wrapper {
+        padding: 14px 10px 92px 10px !important;
+    }
+    .pricing-hero {
+        margin-bottom: 22px !important;
+    }
+    .pricing-hero-kicker span {
+        font-size: 9.5px !important;
+        letter-spacing: 0.4px !important;
+    }
+    .pricing-hero-title {
+        font-size: 22px !important;
+        line-height: 1.2 !important;
+        letter-spacing: -0.3px !important;
+    }
+    .pricing-hero-sub {
+        font-size: 13px !important;
+        line-height: 1.5 !important;
+        margin-bottom: 14px !important;
+    }
+    .pricing-billing-toggle {
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        border-radius: 10px !important;
+    }
+    .pricing-billing-toggle button {
+        width: 100% !important;
+        padding: 9px 8px !important;
+        font-size: 11.5px !important;
+        border-radius: 7px !important;
+        flex-wrap: wrap !important;
+    }
+    .pricing-promo-box {
+        max-width: 100% !important;
+    }
+    .pricing-status-banner {
+        padding: 12px !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+    }
+    .pricing-cards-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+        margin-bottom: 20px !important;
+    }
+    .pricing-card {
+        padding: 20px 16px !important;
+    }
+    .pricing-card p {
+        min-height: 0 !important;
+    }
+    .pricing-card .btn-select-plan,
+    .pricing-card button[disabled] {
+        min-height: 44px !important;
+        font-size: 13px !important;
+    }
+    .pricing-payfast-strip {
+        padding: 14px 12px !important;
+        margin-bottom: 24px !important;
+    }
+    .pricing-payfast-pills {
+        gap: 6px !important;
+    }
+    .pricing-payfast-pills > div {
+        font-size: 10.5px !important;
+        padding: 5px 8px !important;
+    }
+    .pricing-matrix-container {
+        padding: 16px 12px !important;
+        margin-bottom: 28px !important;
+    }
+    .pricing-matrix-title {
+        font-size: 18px !important;
+    }
+    .pricing-matrix-swipe-hint {
+        display: block !important;
+    }
+    .pricing-matrix-table th,
+    .pricing-matrix-table td {
+        padding: 8px 8px !important;
+        font-size: 11px !important;
+    }
+    .faq-question-btn {
+        padding: 13px 14px !important;
+        font-size: 12.5px !important;
+    }
+    .faq-answer-panel {
+        padding: 0 14px 14px 14px !important;
+        font-size: 12px !important;
+    }
+    .pricing-disclaimer-box {
+        padding: 14px !important;
+        text-align: left !important;
+        font-size: 11px !important;
+    }
+
+    /* Keep Floating Comparison Dock cleanly inside mobile screen bounds */
+    #floating-compare-dock {
+        left: 8px !important;
+        right: 8px !important;
+        bottom: 8px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: calc(100vw - 16px) !important;
+    }
+    #floating-compare-dock .floating-dock-inner {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    /* Hide floating ETF compare widget on mobile while browsing Pricing & Plans or Help & Learn */
+    body:has(#pricing-panel:not(.hide)) #floating-compare-dock,
+    body:has(#help-panel:not(.hide)) #floating-compare-dock {
+        display: none !important;
+    }
+    .app-footer {
+        flex-direction: column !important;
+        gap: 6px !important;
+        padding: 10px 12px !important;
+    }
+    .footer-left {
+        max-width: 100% !important;
+    }
+}
+
+@media (max-width: 540px) {
+    /* Mobile-friendly PayFast South Africa Checkout Modal */
+    #modal-purchase-auth {
+        padding: 8px !important;
+        align-items: flex-end !important;
+    }
+    #modal-purchase-auth .pf-modal-card {
+        padding: 16px 14px !important;
+        max-height: 92dvh !important;
+        border-radius: 14px 14px 0 0 !important;
+    }
+    #modal-purchase-auth .pf-methods-grid,
+    #modal-purchase-auth .pf-buyer-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* ── Help & Learn Centre: Editorial Gold Polish & Mobile Responsiveness ───── */
+#help-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+}
+
+#help-panel .help-video-card {
+    border: 1px solid var(--border-color) !important;
+    background: var(--bg-panel) !important;
+    transition: border-color 180ms var(--ease-editorial), transform 180ms var(--ease-editorial) !important;
+}
+
+#help-panel .help-video-card:hover {
+    border-color: var(--border-hover) !important;
+    transform: translateY(-2px);
+}
+
+#help-panel .help-play-orb {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--accent) !important;
+    color: var(--accent-ink, #0b0d10) !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 20px rgba(212, 168, 75, 0.45) !important;
+}
+
+#help-panel .help-diff-btn {
+    background: transparent;
+    color: var(--text-muted);
+    transition: background-color 160ms var(--ease-editorial), color 160ms var(--ease-editorial);
+}
+
+#help-panel .help-diff-btn.active {
+    background: var(--accent) !important;
+    color: var(--accent-ink, #0b0d10) !important;
+}
+
+@media (max-width: 768px) {
+    #help-panel .panel-header {
+        padding: 14px 12px !important;
+    }
+    #help-panel .help-body-stack {
+        padding: 12px !important;
+        gap: 16px !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    #help-panel .help-body-stack > *,
+    #help-panel .glass-box,
+    #help-panel .glass-box > div {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #help-panel .help-hero-split {
+        grid-template-columns: 1fr !important;
+    }
+    #help-panel .help-videos-grid,
+    #help-panel .help-basics-grid,
+    #help-panel .help-paths-grid,
+    #help-panel .help-features-grid,
+    #help-panel .help-calc-grid,
+    #help-panel #glossary-items-grid {
+        grid-template-columns: 1fr !important;
+    }
+    #modal-help-video {
+        padding: 10px !important;
+    }
+    #modal-help-video > .glass-box {
+        padding: 16px 14px !important;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;

@@ -7,7 +7,7 @@
 import { state, saveCustomAllocations, saveCompareList } from "../core/state.js";
 import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline } from "../core/db.js";
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb } from "../core/utils.js";
-import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityScore.js";
+import { calculateEtfQualityScore, renderQualityScoreBadge, renderEtfQualityDetailCardHtml, renderEtfResearchRankingsHtml } from "./etfQualityScore.js";
 import { classifyEtf } from "../core/etfTaxonomy.js";
 import { renderEtfDnaComponentHtml } from "./etfDna.js";
 import { renderEtfInvestmentThesisHtml } from "./etfThesis.js";
@@ -53,6 +53,77 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             activateTabAndPanel('portfolios');
         } else {
             window.location.href = 'portfolios.html';
+        }
+    };
+
+    /**
+     * Live on-demand South African JSE ETF & AMETF catalog sync trigger.
+     * Calls POST /api/etf-catalog/sync, reloads /api/etfs, and refreshes Explorer, Screener & Command Centre.
+     */
+    window.syncLiveJseEtfCatalog = async function() {
+        const btn = document.getElementById("explorer-sync-jse-btn");
+        const lbl = document.getElementById("explorer-sync-jse-label");
+        if (btn) btn.disabled = true;
+        if (lbl) lbl.textContent = "Syncing JSE…";
+
+        try {
+            const syncRes = await fetch("/api/etf-catalog/sync", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ force: true, verifyYahoo: true })
+            });
+            const syncData = await syncRes.json();
+            if (!syncRes.ok || syncData.success === false) {
+                throw new Error(syncData.error || `HTTP ${syncRes.status}`);
+            }
+
+            // Reload fresh merged active JSE ETF list from /api/etfs
+            const etfsRes = await fetch("/api/etfs");
+            if (etfsRes.ok) {
+                const freshList = await etfsRes.json();
+                if (Array.isArray(freshList) && freshList.length > 0) {
+                    const existingMap = new Map((window.etfs || []).map(e => [String(e.ticker || "").toUpperCase(), e]));
+                    const merged = freshList.map(row => {
+                        const tk = String(row.ticker || "").toUpperCase();
+                        const prev = existingMap.get(tk) || {};
+                        return {
+                            ...prev,
+                            ...row,
+                            ticker: tk,
+                            assetClass: row.assetClass || row.asset_class || prev.assetClass || "SA Equity",
+                            payoutFrequency: row.payoutFrequency || row.payout_frequency || prev.payoutFrequency || "Quarterly",
+                            payoutMonths: row.payoutMonths || row.payout_months || prev.payoutMonths || "Mar, Jun, Sep, Dec",
+                            ter: Number(row.ter ?? prev.ter ?? 0),
+                            yield: Number(row.yield ?? row.dividend_yield ?? prev.yield ?? 0)
+                        };
+                    });
+                    window.etfs = merged;
+                    if (typeof state !== "undefined") state.etfs = merged;
+                    try { sessionStorage.setItem("jse_cached_etfs", JSON.stringify(merged)); } catch (_) {}
+                }
+            }
+
+            const addedCount = Array.isArray(syncData.added) ? syncData.added.length : 0;
+            const inactiveCount = Array.isArray(syncData.flaggedInactive) ? syncData.flaggedInactive.length : 0;
+            const totalActive = syncData.totalActive || (window.etfs || []).length;
+            const msg = `JSE ETF List synced: ${totalActive} active SA ETFs/AMETFs (+${addedCount} new, ${inactiveCount} delisted/non-ETF filtered).`;
+            if (typeof showToast === "function") showToast(msg, "success");
+            if (lbl) lbl.textContent = `Synced (${totalActive})`;
+
+            populateIssuerDropdowns();
+            renderEtfCards();
+            if (typeof window.renderScreenerView === "function" && document.getElementById("screener-panel")) {
+                try { window.renderScreenerView(); } catch (_) {}
+            }
+            if (typeof window.renderCommandCentreView === "function" && document.getElementById("command-centre-panel")) {
+                try { window.renderCommandCentreView(); } catch (_) {}
+            }
+        } catch (err) {
+            console.warn("[registry] Live JSE ETF catalog sync error:", err);
+            if (typeof showToast === "function") showToast(`JSE catalog sync notice: ${err.message}`, "error");
+            if (lbl) lbl.textContent = "Sync JSE List";
+        } finally {
+            if (btn) btn.disabled = false;
         }
     };
 
@@ -170,11 +241,23 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
         const issuerVal = (typeof issuerSelect !== "undefined" && issuerSelect) ? issuerSelect.value : "all";
         const sortVal = (typeof sortSelect !== "undefined" && sortSelect) ? sortSelect.value : "ticker-asc";
 
+        // Pre-compute Quality Scores once for search/sort
+        const qualityCache = new Map();
+        const getCachedQuality = (e) => {
+            if (!qualityCache.has(e.ticker)) qualityCache.set(e.ticker, calculateEtfQualityScore(e));
+            return qualityCache.get(e.ticker);
+        };
+
         // Filter ETFs
         const filtered = etfs.filter(etf => {
-            const matchesQuery = etf.ticker.toLowerCase().includes(query) ||
+            const q = getCachedQuality(etf);
+            const matchesQuery = !query ||
+                etf.ticker.toLowerCase().includes(query) ||
                 etf.name.toLowerCase().includes(query) ||
-                etf.issuer.toLowerCase().includes(query);
+                etf.issuer.toLowerCase().includes(query) ||
+                String(q.grade || "").toLowerCase() === query ||
+                String(q.rating || "").toLowerCase().includes(query) ||
+                String(q.tier || "").toLowerCase().includes(query);
             const matchesClass = activeClassFilter === "all" || etf.assetClass === activeClassFilter;
             const matchesRisk = riskVal === "all" || etf.risk === riskVal;
             const matchesIssuer = issuerVal === "all" || etf.issuer === issuerVal;
@@ -184,6 +267,8 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
 
         // Sort ETFs
         filtered.sort((a, b) => {
+            if (sortVal === "quality-desc") return (getCachedQuality(b).totalExact ?? 0) - (getCachedQuality(a).totalExact ?? 0);
+            if (sortVal === "quality-asc") return (getCachedQuality(a).totalExact ?? 0) - (getCachedQuality(b).totalExact ?? 0);
             if (sortVal === "ticker-asc") return a.ticker.localeCompare(b.ticker);
             if (sortVal === "ticker-desc") return b.ticker.localeCompare(a.ticker);
             if (sortVal === "volume-desc") return (b.volume || 0) - (a.volume || 0);
@@ -479,7 +564,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
         const viewHint = document.getElementById("explorer-view-mode-hint");
         if (!btnDir || !btnPulse) return;
 
-        // Ensure 3rd button (Top 10 Value Traded) exists in the view switcher
+        // Ensure 3rd button (Top 10 Value Traded) and 4th button (9 Institutional Rankings) exist
         const segmentedGroup = btnDir.parentElement;
         let btnTurnover = document.getElementById("btn-view-turnover-flows");
         if (!btnTurnover && segmentedGroup) {
@@ -490,6 +575,17 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             btnTurnover.style.cssText = "padding: 5px 13px; font-size: 11px; font-weight: 700; border-radius: 4px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;";
             btnTurnover.innerHTML = `<i data-lucide="flame" style="width: 13px; height: 13px;"></i> Top 10 Value Traded`;
             segmentedGroup.appendChild(btnTurnover);
+        }
+
+        let btnRankings = document.getElementById("btn-view-rankings");
+        if (!btnRankings && segmentedGroup) {
+            btnRankings = document.createElement("button");
+            btnRankings.type = "button";
+            btnRankings.id = "btn-view-rankings";
+            btnRankings.className = "explorer-view-btn";
+            btnRankings.style.cssText = "padding: 5px 13px; font-size: 11px; font-weight: 700; border-radius: 4px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;";
+            btnRankings.innerHTML = `<i data-lucide="trophy" style="width: 13px; height: 13px;"></i> Research &amp; 9 Rankings`;
+            segmentedGroup.appendChild(btnRankings);
             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
         }
 
@@ -505,39 +601,40 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             pulsePanel.parentNode.insertBefore(turnoverPanel, pulsePanel.nextSibling);
         }
 
+        // Ensure dedicated Research & 9 Rankings panel container exists
+        let rankingsPanel = document.getElementById("registry-rankings-panel");
+        if (!rankingsPanel && pulsePanel && pulsePanel.parentNode) {
+            rankingsPanel = document.createElement("div");
+            rankingsPanel.id = "registry-rankings-panel";
+            rankingsPanel.className = "etf-rankings-mount";
+            rankingsPanel.style.cssText = "display: none; margin-top: 12px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;";
+            pulsePanel.parentNode.insertBefore(rankingsPanel, turnoverPanel ? turnoverPanel.nextSibling : pulsePanel.nextSibling);
+        }
+
+        const setActiveViewBtn = (activeBtn) => {
+            [btnDir, btnPulse, btnTurnover, btnRankings].filter(Boolean).forEach(b => {
+                const isAct = b === activeBtn;
+                b.classList.toggle("active", isAct);
+                b.style.background = isAct ? "var(--accent)" : "transparent";
+                b.style.color = isAct ? "#000" : "var(--text-muted)";
+            });
+        };
+
         btnDir.onclick = () => {
-            btnDir.classList.add("active");
-            btnDir.style.background = "var(--accent)";
-            btnDir.style.color = "#000";
-            btnPulse.classList.remove("active");
-            btnPulse.style.background = "transparent";
-            btnPulse.style.color = "var(--text-muted)";
-            if (btnTurnover) {
-                btnTurnover.classList.remove("active");
-                btnTurnover.style.background = "transparent";
-                btnTurnover.style.color = "var(--text-muted)";
-            }
+            setActiveViewBtn(btnDir);
             if (workspaceGrid) workspaceGrid.style.display = "";
             if (pulsePanel) pulsePanel.style.display = "none";
             if (turnoverPanel) turnoverPanel.style.display = "none";
+            if (rankingsPanel) rankingsPanel.style.display = "none";
             if (viewHint) viewHint.textContent = "Showing constituent ETF registry & fundamentals table";
         };
 
         btnPulse.onclick = () => {
-            btnPulse.classList.add("active");
-            btnPulse.style.background = "var(--accent)";
-            btnPulse.style.color = "#000";
-            btnDir.classList.remove("active");
-            btnDir.style.background = "transparent";
-            btnDir.style.color = "var(--text-muted)";
-            if (btnTurnover) {
-                btnTurnover.classList.remove("active");
-                btnTurnover.style.background = "transparent";
-                btnTurnover.style.color = "var(--text-muted)";
-            }
+            setActiveViewBtn(btnPulse);
             if (workspaceGrid) workspaceGrid.style.display = "none";
             if (pulsePanel) pulsePanel.style.display = "block";
             if (turnoverPanel) turnoverPanel.style.display = "none";
+            if (rankingsPanel) rankingsPanel.style.display = "none";
             if (viewHint) viewHint.textContent = "Interactive return heatmap & momentum matrix (filtered by asset class)";
             if (typeof renderMonthlyReturnsMatrix === "function") {
                 renderMonthlyReturnsMatrix(pulseState.lastFilteredEtfs);
@@ -547,23 +644,30 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
 
         if (btnTurnover) {
             btnTurnover.onclick = () => {
-                btnTurnover.classList.add("active");
-                btnTurnover.style.background = "var(--accent)";
-                btnTurnover.style.color = "#000";
-                btnDir.classList.remove("active");
-                btnDir.style.background = "transparent";
-                btnDir.style.color = "var(--text-muted)";
-                btnPulse.classList.remove("active");
-                btnPulse.style.background = "transparent";
-                btnPulse.style.color = "var(--text-muted)";
-
+                setActiveViewBtn(btnTurnover);
                 if (workspaceGrid) workspaceGrid.style.display = "none";
                 if (pulsePanel) pulsePanel.style.display = "none";
                 if (turnoverPanel) turnoverPanel.style.display = "block";
+                if (rankingsPanel) rankingsPanel.style.display = "none";
                 if (viewHint) viewHint.textContent = "Monthly institutional liquidity, trading turnover & capital flows";
                 if (typeof window.initMonthlyValueTradedReport === "function") {
                     window.initMonthlyValueTradedReport();
                 }
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+            };
+        }
+
+        if (btnRankings) {
+            btnRankings.onclick = () => {
+                setActiveViewBtn(btnRankings);
+                if (workspaceGrid) workspaceGrid.style.display = "none";
+                if (pulsePanel) pulsePanel.style.display = "none";
+                if (turnoverPanel) turnoverPanel.style.display = "none";
+                if (rankingsPanel) {
+                    rankingsPanel.style.display = "block";
+                    rankingsPanel.innerHTML = renderEtfResearchRankingsHtml();
+                }
+                if (viewHint) viewHint.textContent = "Quantitative 5-Pillar ETF Quality Score rankings across 9 institutional categories";
                 if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
             };
         }
@@ -1297,6 +1401,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                             <span class="e-val" style="font-size:11.5px; font-weight:700; color:var(--text-primary);">${etf.payoutFrequency} (${etf.payoutMonths})</span>
                         </div>
                     </div>
+
+                    <!-- 5-Pillar Quantitative ETF Quality Score Detail Card -->
+                    ${renderEtfQualityDetailCardHtml(etf)}
 
                     <!-- Clickable Returns Block -->
                     <div style="margin-top: 15px; margin-bottom: 10px;">

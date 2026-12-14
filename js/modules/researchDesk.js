@@ -15,6 +15,7 @@
 
 import { state, saveCustomAllocations, saveCompareList } from "../core/state.js";
 import { escapeHtml } from "../core/utils.js";
+import { renderAiResearchAnalyst } from "./aiResearchAnalyst.js";
 
 let rdChartInstance = null;
 
@@ -39,6 +40,7 @@ const VOTE_STYLES = {
 const VOTE_ORDER = ["Strong Buy", "Buy", "Hold", "Watch / Reduce", "Sell / Avoid"];
 
 let rdState = {
+    workspaceView: "analyst",          // analyst | committee
     selectedTicker: "STX40",
     researchMode: "standard",          // quick_scan | standard | deep
     useAi: true,
@@ -277,8 +279,6 @@ export async function runEtfResearch(ticker, mode = rdState.researchMode, forceR
 
     try {
         const headers = { "Content-Type": "application/json" };
-        const userKey = localStorage.getItem("gemini_api_key");
-        if (userKey) headers["X-Gemini-Api-Key"] = userKey;
 
         const res = await fetch("/api/research/run", {
             method: "POST",
@@ -898,6 +898,24 @@ function renderResearchDeskDom() {
 
     container.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 14px; width: 100%; box-sizing: border-box;">
+            <!-- Workspace Mode Switcher: Conversational AI Research Analyst vs 20-Agent Investment Committee -->
+            <div class="glass-box" style="padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="display: inline-flex; background: rgba(0,0,0,0.35); padding: 4px; border-radius: 8px; border: 1px solid var(--border-color); gap: 4px;">
+                    <button type="button" class="btn-rd-workspace-view" data-view="analyst" style="padding: 7px 14px; border-radius: 6px; border: none; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: ${rdState.workspaceView === 'analyst' ? 'var(--accent)' : 'transparent'}; color: ${rdState.workspaceView === 'analyst' ? '#000' : 'var(--text-secondary)'};">
+                        <i data-lucide="message-square-text" style="width: 14px; height: 14px;"></i> AI Investment Research Analyst (RAG)
+                    </button>
+                    <button type="button" class="btn-rd-workspace-view" data-view="committee" style="padding: 7px 14px; border-radius: 6px; border: none; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: ${rdState.workspaceView === 'committee' ? 'var(--accent)' : 'transparent'}; color: ${rdState.workspaceView === 'committee' ? '#000' : 'var(--text-secondary)'};">
+                        <i data-lucide="users" style="width: 14px; height: 14px;"></i> 20-Agent ETF Investment Committee
+                    </button>
+                </div>
+                <span style="font-size: 11px; color: var(--text-muted);">
+                    ${rdState.workspaceView === 'analyst' ? 'Conversational JSE ETF & Portfolio RAG Analyst · Deterministic Quant + PDF Export' : 'Deep Single-ETF 20-Agent Committee Voting & Executive Memo'}
+                </span>
+            </div>
+
+            ${rdState.workspaceView === 'analyst' ? `
+                <div id="ai-research-analyst-container"></div>
+            ` : `
             <!-- Header & ETF Selector Toolbar -->
             <div class="glass-box" style="padding: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div style="display: flex; flex-direction: column; gap: 4px; min-width: 240px; flex: 1;">
@@ -1007,8 +1025,26 @@ function renderResearchDeskDom() {
                 </div>
                 <div style="font-size: 10px; color: var(--text-muted); text-align: right;">${escapeHtml(report.analytical_disclaimer || "")}</div>
             ` : "")}
+            `}
         </div>
     `;
+
+    container.querySelectorAll(".btn-rd-workspace-view").forEach(btn => {
+        btn.addEventListener("click", () => {
+            rdState.workspaceView = btn.dataset.view;
+            if (rdState.workspaceView === "committee" && !rdState.report && !rdState.loading) {
+                fetchHistory().then(() => runEtfResearch(rdState.selectedTicker, rdState.researchMode, false));
+            } else {
+                renderResearchDeskDom();
+            }
+        });
+    });
+
+    if (rdState.workspaceView === "analyst") {
+        renderAiResearchAnalyst("ai-research-analyst-container");
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        return;
+    }
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     if (report && !rdState.loading) drawResearchPriceChart(report);
@@ -1162,8 +1198,6 @@ function attachResearchDeskEvents(container) {
         renderResearchDeskDom();
         try {
             const headers = { "Content-Type": "application/json" };
-            const userKey = localStorage.getItem("gemini_api_key");
-            if (userKey) headers["X-Gemini-Api-Key"] = userKey;
             const res = await fetch(`/api/research/${rdState.report.history_run_id}/agent/${encodeURIComponent(agentKey)}/followup`, {
                 method: "POST",
                 headers,
@@ -1191,9 +1225,13 @@ function attachResearchDeskEvents(container) {
 export function initResearchDeskModule() {
     if (typeof window !== "undefined" && window.location?.search) {
         const params = new URLSearchParams(window.location.search);
+        const mode = params.get("mode");
+        if (mode === "committee") rdState.workspaceView = "committee";
+        else if (mode === "analyst") rdState.workspaceView = "analyst";
         const stg = params.get("stage");
         if (stg && ["committee", "memo", "debate", "trade", "risk", "specialists"].includes(stg)) {
             rdState.activeStage = stg;
+            rdState.workspaceView = "committee";
         }
         const tk = params.get("ticker");
         if (tk) {
@@ -1206,10 +1244,15 @@ export function initResearchDeskModule() {
 export function renderResearchDeskView(tickerOverride) {
     if (tickerOverride) {
         const clean = String(tickerOverride).trim().toUpperCase().replace(/\.JO$/i, "");
+        rdState.workspaceView = "committee";
         if (clean && clean !== rdState.selectedTicker) {
             runEtfResearch(clean, rdState.researchMode, false);
             return;
         }
+    }
+    if (rdState.workspaceView === "analyst") {
+        renderResearchDeskDom();
+        return;
     }
     if (!rdState.report && !rdState.loading) {
         fetchHistory().then(() => runEtfResearch(rdState.selectedTicker, rdState.researchMode, false));
@@ -1221,6 +1264,7 @@ export function renderResearchDeskView(tickerOverride) {
 export function openResearchDeskForTicker(ticker) {
     const clean = String(ticker || "STX40").trim().toUpperCase().replace(/\.JO$/i, "");
     rdState.selectedTicker = clean;
+    rdState.workspaceView = "committee";
     rdState.activeStage = "committee";
     if (typeof window !== "undefined" && typeof window.switchTabTo === "function") {
         window.switchTabTo("research");

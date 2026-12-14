@@ -8,6 +8,11 @@
 
 const path = require('path');
 const { sendJson, readJsonBody } = require('../lib/http');
+const {
+    syncJseEtfCatalog,
+    mergeActiveJseCatalog,
+    getCatalogStatus
+} = require('../lib/jseEtfCatalogSync');
 
 const _priceHistoryCache = new Map();
 const PRICE_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -87,9 +92,38 @@ async function handleEtfProxyRoutes(req, res, safeUrl, ctx) {
                 console.warn('[server-etfs] Catalog yield enrichment notice:', cErr.message);
             }
 
-            sendJson(req, res, 200, allEtfs);
+            const includeInactive = req.url.includes('include_delisted=true') || req.url.includes('include_inactive=true');
+            const finalCatalog = mergeActiveJseCatalog(allEtfs, { includeInactive });
+            sendJson(req, res, 200, finalCatalog);
         } catch (err) {
             sendJson(req, res, 500, { error: err.message });
+        }
+        return true;
+    }
+
+    // GET /api/etf-catalog/status
+    if (safeUrl === '/api/etf-catalog/status' && req.method === 'GET') {
+        sendJson(req, res, 200, getCatalogStatus());
+        return true;
+    }
+
+    // POST /api/etf-catalog/sync
+    if (safeUrl === '/api/etf-catalog/sync' && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req).catch(() => ({}));
+            const baseEtfs = typeof ctx.getEtfsData === 'function' ? ctx.getEtfsData() : [];
+            const result = await syncJseEtfCatalog({
+                supabaseAdmin,
+                existingEtfs: baseEtfs,
+                force: body.force !== false,
+                verifyYahoo: body.verifyYahoo !== false
+            });
+            if (typeof ctx.invalidateEtfsCache === 'function') {
+                ctx.invalidateEtfsCache();
+            }
+            sendJson(req, res, 200, { ...result, status: getCatalogStatus() });
+        } catch (err) {
+            sendJson(req, res, 500, { success: false, error: err.message });
         }
         return true;
     }

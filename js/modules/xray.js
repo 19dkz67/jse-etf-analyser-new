@@ -289,6 +289,12 @@ export function renderXrayView() {
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 ${renderProvenanceBadgeHtml({ datasetKey: "etf_holdings", customLabel: "Factsheet Disclosures" })}
+                <button type="button" id="btn-xray-jump-doctor" style="padding: 6px 14px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(0, 242, 254, 0.2)); border: 1px solid #34d399; color: #fff; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Jump to Intelligent 7-Dimension Portfolio Doctor &amp; Simulation Sandbox">
+                    <i data-lucide="stethoscope" style="width: 13px; height: 13px; color: #34d399;"></i> Portfolio Doctor
+                </button>
+                <button type="button" id="btn-xray-goto-stress" style="padding: 6px 12px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Open Advanced Scenario &amp; Stress Testing Lab for this portfolio">
+                    <i data-lucide="activity" style="width: 12px; height: 12px;"></i> Stress Lab
+                </button>
                 <button type="button" id="btn-xray-oneclick-analyse" style="padding: 6px 14px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(168, 85, 247, 0.2)); border: 1px solid var(--accent); color: #fff; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 0 12px rgba(0, 242, 254, 0.25);">
                     <i data-lucide="sparkles" style="width: 13px; height: 13px; color: var(--accent);"></i> Analyse Portfolio
                 </button>
@@ -348,6 +354,9 @@ export function renderXrayView() {
                 </div>
             </div>
         </div>
+
+        <!-- INTELLIGENT PORTFOLIO DOCTOR (7-Dimension Diagnostic & Non-Destructive Simulator) -->
+        <div id="xray-portfolio-doctor-container" style="margin-bottom: 20px;"></div>
 
         <!-- REGULATION 28 STATUTORY PENSION AUDIT CARD (Master Spec Section 7 & 12) -->
         <div class="glass-box" style="padding: 18px 20px; border-radius: 12px; margin-bottom: 16px; border-left: 3px solid ${lastReg28Data?.isCompliant ? '#10b981' : '#f59e0b'}; background: linear-gradient(135deg, ${lastReg28Data?.isCompliant ? 'rgba(16,185,129,0.04)' : 'rgba(245,158,11,0.04)'}, rgba(0,0,0,0.2));">
@@ -614,17 +623,25 @@ export function renderXrayView() {
 
         <!-- Effective vs Nominal Diversification Engine -->
         <div id="xray-effective-diversification-container" style="margin-bottom: 20px;"></div>
-
-        <!-- Portfolio Doctor Diagnostic Engine -->
-        <div id="xray-portfolio-doctor-container" style="margin-bottom: 20px;"></div>
     `;
 
     renderEffectiveDiversificationCard("xray-effective-diversification-container", allocations);
-    renderPortfolioDoctor("xray-portfolio-doctor-container", allocations);
+    renderPortfolioDoctor("xray-portfolio-doctor-container", allocations, {
+        portfolioId: activeXrayStrategy === "custom" ? "builder:active" : `preset:${activeXrayStrategy}`,
+        portfolioName: portfolioTitle,
+        portfolioSource: activeXrayStrategy === "custom" ? "builder" : "preset"
+    });
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     attachXrayEventListeners(allocations);
+
+    if (typeof window !== "undefined" && window.location && window.location.search && window.location.search.includes("focus=doctor")) {
+        setTimeout(() => {
+            const docEl = document.getElementById("xray-portfolio-doctor-container");
+            if (docEl) docEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+    }
 }
 
 let lastSortedHoldings = [];
@@ -697,6 +714,36 @@ function attachXrayEventListeners(allocations = {}) {
     }
 
     // Rebalancing Planner Modal
+    const jumpDoctorBtn = document.getElementById("btn-xray-jump-doctor");
+    if (jumpDoctorBtn) {
+        jumpDoctorBtn.addEventListener("click", () => {
+            const docEl = document.getElementById("xray-portfolio-doctor-container");
+            if (docEl) docEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+
+    const gotoStressBtn = document.getElementById("btn-xray-goto-stress");
+    if (gotoStressBtn) {
+        gotoStressBtn.addEventListener("click", () => {
+            try {
+                sessionStorage.setItem("jse_stress_lab_handoff", JSON.stringify({
+                    allocations,
+                    portfolioName: lastPortfolioTitle || "Portfolio Intelligence Selection",
+                    capitalZar: 500000
+                }));
+            } catch (_) {}
+            if (typeof window.activateTabAndPanel === "function") {
+                window.activateTabAndPanel("backtester");
+                setTimeout(() => {
+                    const el = document.getElementById("advanced-stress-lab-container");
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 220);
+            } else {
+                window.location.href = "backtester.html?focus=stress";
+            }
+        });
+    }
+
     const rebalanceBtn = document.getElementById("btn-xray-rebalance");
     if (rebalanceBtn) {
         rebalanceBtn.addEventListener("click", () => {

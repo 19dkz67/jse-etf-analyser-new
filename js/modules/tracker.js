@@ -5,6 +5,7 @@
  */
 
 import { state, saveCustomAllocations, setActiveUserPortfolio, subscribe } from "../core/state.js";
+import { renderDividendIntelligenceSuite } from "./dividendIntelligenceUi.js";
 import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline, authFetch } from "../core/db.js";
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb, escapeHtml } from "../core/utils.js";
 import { TFSA_ANNUAL_CAP_ZAR, TFSA_LIFETIME_CAP_ZAR, isTfsaPortfolioObj, getSaTaxYearInfo, computeTfsaFyPurchaseSummary, validateTfsaAllowance } from "./tracker/tfsa.js";
@@ -8663,6 +8664,7 @@ function renderDividendsIncomeView() {
     const container = document.getElementById("dividend-explorer-panel") || document.getElementById("dividends-panel");
     if (!container) return;
 
+    renderDividendIntelligenceSuite("dividend-intelligence-suite-container");
     renderDividendRegistry();
 }
 

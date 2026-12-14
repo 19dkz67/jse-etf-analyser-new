@@ -19,6 +19,8 @@
     { "source": "/api/ai/:path*", "destination": "/api/research?__prefix=ai&__path=:path*" },
     { "source": "/api/user/:path*", "destination": "/api/user?__path=:path*" },
     { "source": "/api/tracker/:path*", "destination": "/api/tracker?__path=:path*" },
+    { "source": "/api/payfast/:path*", "destination": "/api/payfast?__prefix=payfast&__path=:path*" },
+    { "source": "/api/purchase/:path*", "destination": "/api/payfast?__prefix=purchase&__path=:path*" },
     { "source": "/dashboard.html", "destination": "/app.html" },
     { "source": "/explorer.html", "destination": "/app.html" },
     { "source": "/compare.html", "destination": "/app.html" },
@@ -39,9 +41,11 @@
     { "source": "/pnl.html", "destination": "/app.html" },
     { "source": "/dividends.html", "destination": "/app.html" },
     { "source": "/sens.html", "destination": "/app.html" },
+    { "source": "/data-quality.html", "destination": "/app.html" },
     { "source": "/help.html", "destination": "/app.html" },
     { "source": "/institutional.html", "destination": "/app.html" },
-    { "source": "/pricing.html", "destination": "/app.html" }
+    { "source": "/pricing.html", "destination": "/app.html" },
+    { "source": "/account.html", "destination": "/app.html" }
   ],
   "headers": [
     {

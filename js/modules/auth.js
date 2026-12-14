@@ -1273,20 +1273,36 @@ function handlePostAuthResume(user) {
     if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("jse-user-auth-changed", { detail: { user } }));
     }
+    let hasPendingPurchase = false;
     if (typeof sessionStorage !== "undefined") {
         const rawPending = sessionStorage.getItem("jse_pending_plan_purchase");
         if (rawPending) {
+            hasPendingPurchase = true;
             try {
                 const pending = JSON.parse(rawPending);
                 sessionStorage.removeItem("jse_pending_plan_purchase");
                 setTimeout(() => {
                     if (typeof window.renderPurchaseAuthModal === "function") {
-                        window.renderPurchaseAuthModal(pending.planId, pending.billingCycle || "annual", pending.promoCode || "");
+                        window.renderPurchaseAuthModal(
+                            pending.planId,
+                            pending.billingCycle || "annual",
+                            pending.promoCode || "",
+                            pending.paymentMethod || ""
+                        );
                     }
                 }, 600);
             } catch (e) {
                 sessionStorage.removeItem("jse_pending_plan_purchase");
             }
+        }
+    }
+    // Make the Executive Investment Intelligence Command Centre the default landing page after login
+    if (!hasPendingPurchase && typeof window !== "undefined" && typeof document !== "undefined") {
+        const cmdPanel = document.getElementById("command-centre-panel");
+        if (cmdPanel && typeof window.switchTabTo === "function") {
+            window.switchTabTo("dashboard");
+        } else if (window.location && /(^|\/)(index\.html)?$/i.test(window.location.pathname)) {
+            window.location.href = "dashboard.html";
         }
     }
 }

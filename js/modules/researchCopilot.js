@@ -337,12 +337,17 @@ export function openResearchCopilotModal(initialQuery = "") {
 
     modal.innerHTML = `
       <div class="command-palette-modal" style="max-width:680px; padding:24px; max-height:90vh; overflow-y:auto;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; gap:10px;">
           <div>
             <div style="font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px;">Institutional Assistant</div>
             <h3 style="margin:4px 0 0 0; font-size:20px; font-weight:800; color:var(--text-primary);">ETF Research Copilot</h3>
           </div>
-          <button id="btn-close-copilot-modal" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:20px; padding:4px;">✕</button>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" onclick="document.getElementById('${modalId}').classList.add('hide'); if(window.activateTabAndPanel) { window.activateTabAndPanel('research'); } else { window.location.href='research.html?mode=analyst'; }" style="background:rgba(0,242,254,0.14); border:1px solid rgba(0,242,254,0.38); color:var(--accent); border-radius:6px; padding:6px 11px; font-size:11px; font-weight:800; cursor:pointer;">
+              Open Full AI Research Analyst →
+            </button>
+            <button id="btn-close-copilot-modal" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:20px; padding:4px;">✕</button>
+          </div>
         </div>
 
         <div style="display:flex; gap:8px; margin-bottom:16px;">

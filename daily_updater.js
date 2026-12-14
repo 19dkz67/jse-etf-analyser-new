@@ -10,8 +10,9 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-// Shared live JSE SENS wire engine (Moneyweb primary + Sharenet secondary — exact jse ai agents method)
+// Shared live JSE SENS wire engine & automated JSE ETF catalog discovery sync
 const sensLiveWire = require(path.join(__dirname, 'server', 'lib', 'sensLiveWire'));
+const jseEtfCatalogSync = require(path.join(__dirname, 'server', 'lib', 'jseEtfCatalogSync'));
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://swkwxeobnxgfhmvjwcmm.supabase.co";
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
@@ -25,8 +26,26 @@ if (supabaseUrl && supabaseKey) {
 const args = process.argv.slice(2);
 const isForceRun = args.includes('--force-run');
 const isForceSens = args.includes('--force-sens');
+const isForceCatalog = args.includes('--force-catalog');
 
-if (isForceSens) {
+async function runJseCatalogSync(force = false) {
+    try {
+        let existingEtfs = [];
+        if (supabase) {
+            const { data } = await supabase.from('etfs').select('ticker, name, issuer, asset_class, ter, yield');
+            if (Array.isArray(data)) existingEtfs = data;
+        }
+        return await jseEtfCatalogSync.syncJseEtfCatalog({ supabaseAdmin: supabase, existingEtfs, force, verifyYahoo: true });
+    } catch (err) {
+        console.warn('[scheduler] JSE catalog sync notice:', err.message);
+        return null;
+    }
+}
+
+if (isForceCatalog) {
+    console.log("⚡ Manual JSE ETF catalog sync active. Discovering newly listed & delisted SA ETFs...");
+    runJseCatalogSync(true).then(res => console.log('[scheduler] Catalog sync result:', JSON.stringify(res || {})));
+} else if (isForceSens) {
     console.log("⚡ Manual SENS override active. Running SENS scraper + Neo4j graph ingestion immediately...");
     runSensScraper();
 } else if (isForceRun) {
@@ -97,6 +116,18 @@ if (isForceSens) {
         sensLiveWire.ensureFreshSens({ maxAgeHours: 6 })
             .then(() => triggerSensGraphIngestion())
             .catch(err => console.warn('[scheduler] Startup SENS catch-up notice:', err.message));
+
+        // --- Automated JSE ETF & AMETF Listing Catalog Sync (07:30 & 17:45 SAST Mon-Fri + startup catch-up) ---
+        console.log("[scheduler] JSE ETF/AMETF catalog auto-sync scheduled for 07:30 & 17:45 SAST (Mon-Fri).");
+        cron.schedule('30 7 * * 1-5', () => {
+            console.log("[scheduler] [07:30 SAST] Pre-open JSE ETF catalog discovery cron fired...");
+            runJseCatalogSync(true);
+        }, { scheduled: true, timezone: "Africa/Johannesburg" });
+        cron.schedule('45 17 * * 1-5', () => {
+            console.log("[scheduler] [17:45 SAST] Post-close JSE ETF catalog discovery cron fired...");
+            runJseCatalogSync(true);
+        }, { scheduled: true, timezone: "Africa/Johannesburg" });
+        runJseCatalogSync(false);
 
         // --- Quarterly (1st of Jan, Apr, Jul, Oct at 01:00 SAST): Holdings Extractor ---
         console.log("[scheduler] Holdings sync scheduled for 01:00 SAST on the 1st of every quarter (Jan, Apr, Jul, Oct).");

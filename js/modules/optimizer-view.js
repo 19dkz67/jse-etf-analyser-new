@@ -5,6 +5,7 @@
  */
 
 import { state, saveCustomAllocations } from "../core/state.js";
+import { renderMultiModelOptimizer } from "./multiModelOptimizerUi.js";
 
 const OBJECTIVE_PRESETS = {
     "max-growth": {
@@ -870,7 +871,12 @@ export function renderOptimizerView() {
             </div>
 
         </div>
+
+        <!-- 11-MODEL QUANTITATIVE PORTFOLIO OPTIMISATION ENGINE -->
+        <div id="optimizer-multi-model-container" style="margin-top: 20px;"></div>
     `;
+
+    renderMultiModelOptimizer("optimizer-multi-model-container", activeCandidateTickers);
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 

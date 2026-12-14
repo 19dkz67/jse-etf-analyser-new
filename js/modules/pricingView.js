@@ -13,6 +13,7 @@
 import {
     PRICING_CONFIG,
     PROMO_CODES,
+    PAYFAST_SA_METHODS,
     validatePromoCode,
     calculatePlanPrice,
     getUserPlan,
@@ -21,13 +22,17 @@ import {
     getAuthenticatedUser,
     renderRegistrationPromptModal,
     renderPurchaseAuthModal,
+    handlePayFastReturnCallback,
     FEATURE_CATEGORIES_MATRIX,
     FAQ_ITEMS
 } from "../core/pricing.js";
 
 let activeBillingCycle = "annual"; // Default to annual with 16% savings
 let activePromoCode = "";
+let activePaymentMethod = "";
 let promoMessage = null;
+let payfastNotice = null;
+let payfastCallbackChecked = false;
 
 /**
  * Main render function for the Pricing and Plan Comparison View
@@ -37,7 +42,7 @@ export function renderPricingView(containerId = "pricing-panel") {
     const container = document.getElementById(containerId);
     if (!container) return;
 
-    // Check for query parameter pre-selections
+    // Check for query parameter pre-selections & PayFast SA return/cancel callbacks
     if (typeof window !== "undefined") {
         const urlParams = new URLSearchParams(window.location.search);
         const codeParam = urlParams.get("code") || urlParams.get("promo");
@@ -48,47 +53,62 @@ export function renderPricingView(containerId = "pricing-panel") {
                 promoMessage = { text: check.message, success: true };
             }
         }
+        if (!payfastCallbackChecked && urlParams.get("payfast")) {
+            payfastCallbackChecked = true;
+            handlePayFastReturnCallback().then(result => {
+                if (result && result.status === "cancelled") {
+                    payfastNotice = { type: "warning", text: result.message };
+                    renderPricingView(containerId);
+                } else if (result && (result.status === "COMPLETE" || result.status === "AUTHORIZED")) {
+                    payfastNotice = {
+                        type: "success",
+                        text: `PayFast South Africa confirmed your ${result.plan_name} tier (${result.authorization_code}).`
+                    };
+                    renderPricingView(containerId);
+                }
+            }).catch(() => {});
+        }
     }
 
     const currentPlan = getUserPlan();
 
     container.innerHTML = `
-        <div class="pricing-page-wrapper" style="max-width: 1320px; margin: 0 auto; padding: 24px 20px 60px 20px;">
+        <div class="pricing-page-wrapper" style="max-width: 1320px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; padding: 24px 20px 60px 20px;">
             
             <!-- Hero Header Section -->
-            <div class="pricing-hero" style="text-align: center; margin-bottom: 36px; position: relative;">
-                <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 50px; padding: 5px 16px; margin-bottom: 14px;">
-                    <i data-lucide="sparkles" style="width: 14px; height: 14px; color: var(--accent);"></i>
-                    <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--accent);">
-                        Commercial Licensing &bull; 2026 Institutional Release
+            <div class="pricing-hero" style="text-align: center; margin-bottom: 32px; position: relative;">
+                <div class="pricing-hero-kicker" style="display: inline-flex; align-items: center; gap: 8px; background: var(--accent-soft); border: 1px solid var(--border-hover); border-radius: 50px; padding: 5px 14px; margin-bottom: 14px; max-width: 100%; box-sizing: border-box;">
+                    <i data-lucide="sparkles" style="width: 14px; height: 14px; color: var(--accent); flex-shrink: 0;"></i>
+                    <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent);">
+                        Commercial Licensing &bull; 2026 Release
                     </span>
                 </div>
-                <h1 style="font-size: 32px; font-weight: 800; color: var(--text-primary); margin: 0 0 12px 0; letter-spacing: -0.5px;">
-                    Quantitative ETF Intelligence <span style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Built for Precision</span>
+                <h1 class="pricing-hero-title" style="font-size: 32px; font-weight: 800; color: var(--text-primary); margin: 0 0 12px 0; letter-spacing: -0.5px; line-height: 1.18;">
+                    Quantitative ETF Intelligence <span style="color: var(--accent);">Built for Precision</span>
                 </h1>
-                <p style="font-size: 14.5px; color: var(--text-secondary); max-width: 760px; margin: 0 auto 20px auto; line-height: 1.6;">
+                <p class="pricing-hero-sub" style="font-size: 14.5px; color: var(--text-secondary); max-width: 760px; margin: 0 auto 20px auto; line-height: 1.6;">
                     From retail portfolio diagnostics to institutional factor radar models, Black-Litterman optimization, and programmatic REST API integrations. Choose the tier engineered for your investment mandate.
                 </p>
 
                 <!-- Billing Cycle Segmented Switch -->
-                <div style="display: inline-flex; align-items: center; background: rgba(0,0,0,0.35); border: 1px solid var(--border-color); border-radius: 50px; padding: 4px; margin-top: 10px; gap: 4px;">
-                    <button type="button" id="btn-billing-monthly" style="padding: 8px 20px; border-radius: 50px; font-size: 12px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; ${activeBillingCycle === 'monthly' ? 'background: var(--accent-gradient, #00f2fe); color: #000; box-shadow: 0 2px 10px rgba(0,242,254,0.3);' : 'background: transparent; color: var(--text-muted);'}">
+                <div class="pricing-billing-toggle" style="display: inline-flex; align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 50px; padding: 4px; margin-top: 10px; gap: 4px; max-width: 100%; box-sizing: border-box;">
+                    <button type="button" id="btn-billing-monthly" style="padding: 8px 18px; border-radius: 50px; font-size: 12px; font-weight: 700; border: none; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; ${activeBillingCycle === 'monthly' ? 'background: var(--accent); color: var(--accent-ink, #0b0d10);' : 'background: transparent; color: var(--text-muted);'}">
                         Monthly Billing
                     </button>
-                    <button type="button" id="btn-billing-annual" style="padding: 8px 20px; border-radius: 50px; font-size: 12px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; ${activeBillingCycle === 'annual' ? 'background: var(--accent-gradient, #00f2fe); color: #000; box-shadow: 0 2px 10px rgba(0,242,254,0.3);' : 'background: transparent; color: var(--text-muted);'}">
+                    <button type="button" id="btn-billing-annual" style="padding: 8px 18px; border-radius: 50px; font-size: 12px; font-weight: 700; border: none; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; display: flex; align-items: center; justify-content: center; gap: 6px; ${activeBillingCycle === 'annual' ? 'background: var(--accent); color: var(--accent-ink, #0b0d10);' : 'background: transparent; color: var(--text-muted);'}">
                         <span>Annual Billing</span>
-                        <span style="font-size: 10px; font-weight: 800; background: ${activeBillingCycle === 'annual' ? 'rgba(0,0,0,0.2)' : 'rgba(16,185,129,0.18)'}; color: ${activeBillingCycle === 'annual' ? '#000' : '#10b981'}; padding: 2px 7px; border-radius: 50px; border: 1px solid ${activeBillingCycle === 'annual' ? 'rgba(0,0,0,0.1)' : 'rgba(16,185,129,0.3)'};">
+                        <span style="font-size: 10px; font-weight: 800; background: ${activeBillingCycle === 'annual' ? 'rgba(0,0,0,0.18)' : 'var(--success-bg)'}; color: ${activeBillingCycle === 'annual' ? 'var(--accent-ink, #0b0d10)' : 'var(--success)'}; padding: 2px 7px; border-radius: 50px; border: 1px solid ${activeBillingCycle === 'annual' ? 'rgba(0,0,0,0.12)' : 'rgba(46,194,130,0.3)'}; white-space: nowrap;">
                             Save ~16%
                         </span>
                     </button>
                 </div>
 
                 <!-- Promo Code Strip -->
-                <div style="margin-top: 18px; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div style="display: flex; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 6px; max-width: 320px; width: 100%;">
-                        <i data-lucide="tag" style="width: 14px; height: 14px; color: var(--text-muted); margin: 0 6px;"></i>
-                        <input type="text" id="input-promo-code" value="${activePromoCode}" placeholder="Promo / Voucher Code" style="background: transparent; border: none; color: var(--text-primary); font-size: 12px; font-weight: 700; outline: none; width: 100%; text-transform: uppercase;">
-                        <button type="button" id="btn-apply-promo" style="padding: 5px 12px; border-radius: 6px; background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                <div class="pricing-promo-row" style="margin-top: 16px; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="pricing-promo-box" style="display: flex; align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 6px; max-width: 340px; width: 100%; box-sizing: border-box;">
+                        <i data-lucide="tag" style="width: 14px; height: 14px; color: var(--text-muted); margin: 0 6px; flex-shrink: 0;"></i>
+                        <input type="text" id="input-promo-code" value="${activePromoCode}" placeholder="Promo / Voucher Code" style="background: transparent !important; border: none !important; color: var(--text-primary); font-size: 12px; font-weight: 700; outline: none; width: 100%; min-width: 0; text-transform: uppercase;">
+                        <button type="button" id="btn-apply-promo" style="padding: 6px 12px; border-radius: 6px; background: var(--accent-soft); border: 1px solid var(--border-hover); color: var(--accent); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;">
                             Apply
                         </button>
                         ${activePromoCode ? `
@@ -103,14 +123,14 @@ export function renderPricingView(containerId = "pricing-panel") {
                 </div>
 
                 ${promoMessage ? `
-                    <div style="margin-top: 10px; font-size: 12px; font-weight: 700; color: ${promoMessage.success ? '#10b981' : '#ef4444'};">
+                    <div style="margin-top: 10px; font-size: 12px; font-weight: 700; color: ${promoMessage.success ? 'var(--success)' : 'var(--danger)'};">
                         ${promoMessage.text}
                     </div>
                 ` : ''}
             </div>
 
             <!-- Active User Plan Status Banner -->
-            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 20px; margin-bottom: 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div class="pricing-status-banner" style="background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; width: 100%; box-sizing: border-box;">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.25); display: flex; align-items: center; justify-content: center; color: var(--accent);">
                         <i data-lucide="shield-check" style="width: 16px; height: 16px;"></i>
@@ -135,6 +155,9 @@ export function renderPricingView(containerId = "pricing-panel") {
                             <span>Guest Sandbox &bull; <button type="button" onclick="if(window.openAuthModal) window.openAuthModal('register');" style="background: transparent; border: none; color: var(--accent); font-weight: 800; cursor: pointer; text-decoration: underline; padding: 0;">Sign Up to Subscribe</button></span>
                         </div>
                     `}
+                    <button type="button" onclick="if(window.switchTabTo) window.switchTabTo('account');" style="padding: 6px 12px; border-radius: 6px; background: var(--accent-soft); border: 1px solid var(--border-hover); color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;">
+                        Invoices, AI Credits &amp; POPIA
+                    </button>
                     <button type="button" id="btn-quick-reset-free" style="padding: 6px 12px; border-radius: 6px; background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer;">
                         Reset to Free
                     </button>
@@ -144,31 +167,134 @@ export function renderPricingView(containerId = "pricing-panel") {
                 </div>
             </div>
 
-            <!-- 5-Tier Commercial Grid -->
-            <div class="pricing-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-bottom: 50px;">
+            ${payfastNotice ? `
+                <div style="margin-bottom: 18px; padding: 12px 16px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; font-weight: 600; background: ${payfastNotice.type === 'success' ? 'var(--success-bg)' : 'var(--accent-soft)'}; border: 1px solid ${payfastNotice.type === 'success' ? 'rgba(46,194,130,0.4)' : 'var(--border-hover)'}; color: ${payfastNotice.type === 'success' ? 'var(--success)' : 'var(--accent)'};">
+                    <span>${payfastNotice.text}</span>
+                    <button type="button" id="btn-dismiss-pf-notice" style="background: transparent; border: none; color: inherit; cursor: pointer; font-size: 16px; line-height: 1;">&times;</button>
+                </div>
+            ` : ''}
+
+            <!-- 4-Tier Self-Serve Commercial Grid + Full-Width Enterprise Banner -->
+            <div class="pricing-cards-grid" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px;">
                 ${renderTierCard("free", currentPlan)}
                 ${renderTierCard("investor", currentPlan)}
                 ${renderTierCard("professional", currentPlan, true)}
                 ${renderTierCard("advisor", currentPlan)}
-                ${renderTierCard("enterprise", currentPlan)}
+            </div>
+
+            ${renderEnterpriseBanner(currentPlan)}
+
+            <!-- PayFast South Africa Multiple Payment Options Showcase -->
+            <div class="pricing-payfast-strip glass-box" style="padding: 24px 24px 22px 24px; border-radius: 14px; border: 1px solid var(--border-hover); margin-bottom: 36px; background: linear-gradient(160deg, rgba(212,168,75,0.07) 0%, var(--bg-panel) 48%, var(--bg-panel) 100%); width: 100%; box-sizing: border-box;">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color);">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                        <div style="width: 44px; height: 44px; border-radius: 11px; background: linear-gradient(135deg, rgba(212,168,75,0.22) 0%, rgba(46,194,130,0.12) 100%); border: 1px solid var(--border-hover); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true">
+                                <path d="M14 3l8.5 3.6v6.2c0 5.5-3.6 10.4-8.5 12.2-4.9-1.8-8.5-6.7-8.5-12.2V6.6L14 3z" fill="rgba(212,168,75,0.18)" stroke="#d4a84b" stroke-width="1.6"/>
+                                <path d="M10.2 14.3l2.5 2.6 5.2-5.6" stroke="#2ec282" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div style="min-width: 0;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <h3 style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin: 0; letter-spacing: -0.02em;">Pay Your Way with PayFast South Africa</h3>
+                                <span style="font-size: 9.5px; font-weight: 800; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--border-hover); border-radius: 50px; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.4px;">ZAR &middot; 10 SA Rails</span>
+                            </div>
+                            <p style="font-size: 12px; color: var(--text-secondary); margin: 3px 0 0 0; line-height: 1.4;">
+                                Click any South African payment option below to launch secure hosted checkout with your preferred rail pre-selected.
+                            </p>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; color: var(--success); background: var(--success-bg); border: 1px solid rgba(46,194,130,0.32); border-radius: 50px; padding: 4px 10px;">
+                            <i data-lucide="lock" style="width: 11px; height: 11px;"></i> PCI-DSS Level 1
+                        </span>
+                        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 50px; padding: 4px 10px;">
+                            <i data-lucide="zap" style="width: 11px; height: 11px; color: var(--accent);"></i> Instant Activation
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 4-Pillar South African Payment Category Grid -->
+                <div class="pricing-payfast-pillars">
+                    ${[
+                        {
+                            title: "Cards & Auto-Renew",
+                            subtitle: "Recurring subscriptions or once-off billing",
+                            badge: "3D Secure",
+                            badgeColor: "var(--accent)",
+                            badgeBg: "var(--accent-soft)",
+                            codes: ["cc", "dc"]
+                        },
+                        {
+                            title: "Instant EFT & SA Banks",
+                            subtitle: "FNB, Capitec Pay, Standard, Absa, Nedbank, Investec, TymeBank",
+                            badge: "No Card Needed",
+                            badgeColor: "var(--success)",
+                            badgeBg: "var(--success-bg)",
+                            codes: ["ef"]
+                        },
+                        {
+                            title: "QR & Express Wallets",
+                            subtitle: "Scan or tap to pay in seconds on mobile",
+                            badge: "Instant QR",
+                            badgeColor: "#38bdf8",
+                            badgeBg: "rgba(56, 189, 248, 0.12)",
+                            codes: ["ss", "mp", "ap", "sp"]
+                        },
+                        {
+                            title: "Credit & Retail Cash",
+                            subtitle: "Instalments or pay at Checkers, Shoprite & Pick n Pay",
+                            badge: "Flexible SA",
+                            badgeColor: "#f59e0b",
+                            badgeBg: "rgba(245, 158, 11, 0.12)",
+                            codes: ["mc", "sc"]
+                        }
+                    ].map(cat => {
+                        const methods = cat.codes.map(c => PAYFAST_SA_METHODS.find(m => m.code === c)).filter(Boolean);
+                        return `
+                            <div class="pf-pillar-card">
+                                <div class="pf-pillar-head">
+                                    <div>
+                                        <div class="pf-pillar-title">${cat.title}</div>
+                                        <div class="pf-pillar-sub">${cat.subtitle}</div>
+                                    </div>
+                                    <span class="pf-pillar-badge" style="color: ${cat.badgeColor}; background: ${cat.badgeBg};">${cat.badge}</span>
+                                </div>
+                                <div class="pf-pillar-items">
+                                    ${methods.map(m => `
+                                        <button type="button" class="pf-rail-chip ${activePaymentMethod === m.code ? 'is-selected' : ''}" data-pf-method="${m.code}" title="Pay with ${m.label} — ${m.subtitle}" style="${activePaymentMethod === m.code ? 'border-color: var(--accent); background: var(--accent-soft);' : ''}">
+                                            <span class="pf-rail-svg">${m.svgMark}</span>
+                                            <span class="pf-rail-text">
+                                                <strong>${m.shortLabel}</strong>
+                                                <small>${m.supportsRecurring ? 'Subscription / Pass' : 'Once-Off Pass'}</small>
+                                            </span>
+                                            <span class="pf-rail-arrow">${activePaymentMethod === m.code ? '&#10003;' : '&rarr;'}</span>
+                                        </button>
+                                    `).join("")}
+                                </div>
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
             </div>
 
             <!-- Full Feature Comparison Matrix Section -->
-            <div id="matrix-section" class="pricing-matrix-container glass-box" style="padding: 30px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 50px; background: rgba(15, 23, 42, 0.65);">
-                <div style="text-align: center; margin-bottom: 28px;">
+            <div id="matrix-section" class="pricing-matrix-container glass-box" style="padding: 28px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 44px; background: var(--bg-panel); width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;">
+                <div style="text-align: center; margin-bottom: 22px;">
                     <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 1px; margin-bottom: 6px;">
                         Side-by-Side Entitlements
                     </div>
-                    <h2 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0;">
+                    <h2 class="pricing-matrix-title" style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0;">
                         Feature &amp; Quantitative Engine Comparison Matrix
                     </h2>
                     <p style="font-size: 13px; color: var(--text-secondary); max-width: 650px; margin: 0 auto;">
                         Review comprehensive functional depth, mathematical models, portfolio limits, and institutional compliance standards across all five tiers.
                     </p>
+                    <div class="pricing-matrix-swipe-hint">Swipe horizontally to compare all 5 tiers &rarr;</div>
                 </div>
 
-                <div style="overflow-x: auto;">
-                    <table style="width: 100%; border-collapse: collapse; min-width: 820px; font-size: 12px;">
+                <div class="pricing-matrix-scroll" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
+                    <table class="pricing-matrix-table" style="width: 100%; border-collapse: collapse; min-width: 720px; font-size: 12px;">
                         <thead>
                             <tr style="border-bottom: 2px solid var(--border-color);">
                                 <th style="text-align: left; padding: 14px 12px; font-weight: 800; color: var(--text-primary); width: 34%;">Capability / Metric</th>
@@ -232,6 +358,47 @@ export function renderPricingView(containerId = "pricing-panel") {
 
     // Attach Event Listeners
     attachEventListeners(container);
+}
+
+/**
+ * Renders the Enterprise tier as a full-width institutional banner (no awkward 5th orphan card)
+ */
+function renderEnterpriseBanner(currentPlan) {
+    const plan = PRICING_CONFIG.plans.enterprise;
+    if (!plan) return "";
+    const isCurrent = currentPlan.toLowerCase() === "enterprise";
+    return `
+        <div class="pricing-enterprise-banner glass-box" style="padding: 20px 24px; border-radius: 14px; border: 1px solid var(--border-color); background: var(--bg-panel); margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; width: 100%; box-sizing: border-box;">
+            <div style="flex: 1 1 420px; min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--border-hover); padding: 2px 8px; border-radius: 50px;">${plan.badge}</span>
+                    <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 0;">${plan.name} &mdash; Custom Institutional Mandate</h3>
+                    ${isCurrent ? `<span style="font-size: 9px; font-weight: 800; background: var(--success-bg); color: var(--success); border: 1px solid rgba(46,194,130,0.4); padding: 2px 8px; border-radius: 50px; text-transform: uppercase;">Active Plan</span>` : ""}
+                </div>
+                <p style="font-size: 12.5px; color: var(--text-secondary); margin: 0 0 10px 0; line-height: 1.45;">
+                    ${plan.description}
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px 16px;">
+                    ${plan.features.slice(1, 5).map(feat => `
+                        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-secondary);">
+                            <i data-lucide="check" style="width: 13px; height: 13px; color: var(--success); flex-shrink: 0;"></i>
+                            <span>${feat}</span>
+                        </span>
+                    `).join("")}
+                </div>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">
+                <div style="font-size: 20px; font-weight: 800; color: var(--text-primary);">Custom ZAR SLA</div>
+                ${isCurrent ? `
+                    <button type="button" disabled style="padding: 10px 20px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: not-allowed;">Current Active Plan</button>
+                ` : `
+                    <button type="button" class="btn-select-plan" data-plan="enterprise" style="padding: 10px 20px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-hover); color: var(--accent); font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                        Contact Institutional Desk &rarr;
+                    </button>
+                `}
+            </div>
+        </div>
+    `;
 }
 
 /**
@@ -416,6 +583,26 @@ function renderMatrixRows() {
  * Attaches event listeners to the view
  */
 function attachEventListeners(container) {
+    const dismissPfBtn = container.querySelector("#btn-dismiss-pf-notice");
+    if (dismissPfBtn) {
+        dismissPfBtn.addEventListener("click", () => {
+            payfastNotice = null;
+            renderPricingView(container.id);
+        });
+    }
+
+    // Direct PayFast payment rail buttons open checkout pre-selected to that rail
+    container.querySelectorAll(".pf-rail-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const methodCode = btn.dataset.pfMethod ?? "";
+            activePaymentMethod = methodCode;
+            const current = getUserPlan();
+            const targetPlan = current === "investor" ? "professional" : "investor";
+            renderPricingView(container.id);
+            renderPurchaseAuthModal(targetPlan, activeBillingCycle, activePromoCode, methodCode);
+        });
+    });
+
     // Billing Cycle Toggle
     const btnMonthly = container.querySelector("#btn-billing-monthly");
     const btnAnnual = container.querySelector("#btn-billing-annual");
@@ -506,11 +693,11 @@ function attachEventListeners(container) {
             }
             // Mandatory Registration Guard: check if user is authenticated before opening purchase
             if (!isUserAuthenticated()) {
-                renderRegistrationPromptModal(planId, activeBillingCycle, activePromoCode);
+                renderRegistrationPromptModal(planId, activeBillingCycle, activePromoCode, activePaymentMethod);
                 return;
             }
-            // Trigger FastAPI Purchase Authorisation Flow
-            renderPurchaseAuthModal(planId, activeBillingCycle, activePromoCode);
+            // Trigger PayFast Purchase Checkout with any pre-selected rail preserved
+            renderPurchaseAuthModal(planId, activeBillingCycle, activePromoCode, activePaymentMethod);
         });
     });
 

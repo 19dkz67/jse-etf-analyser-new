@@ -45,9 +45,11 @@ const SPA_SHELL_ROUTES = new Set([
     '/pnl.html',
     '/dividends.html',
     '/sens.html',
+    '/data-quality.html',
     '/help.html',
     '/institutional.html',
-    '/pricing.html'
+    '/pricing.html',
+    '/account.html'
 ]);
 
 function proxyToFastApi(req, res, safeUrl) {

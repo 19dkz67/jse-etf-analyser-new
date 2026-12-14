@@ -724,7 +724,12 @@ export function checkAndResumePendingPurchase() {
         if (pending && pending.planId) {
             sessionStorage.removeItem("jse_pending_plan_purchase");
             setTimeout(() => {
-                renderPurchaseAuthModal(pending.planId, pending.billingCycle || "annual", pending.promoCode || "");
+                renderPurchaseAuthModal(
+                    pending.planId,
+                    pending.billingCycle || "annual",
+                    pending.promoCode || "",
+                    pending.paymentMethod || ""
+                );
             }, 600);
         }
     } catch (e) {
@@ -737,8 +742,9 @@ export function checkAndResumePendingPurchase() {
  * @param {string} targetPlanId
  * @param {'monthly' | 'annual'} defaultCycle
  * @param {string} initialPromo
+ * @param {string} initialMethodCode
  */
-export function renderRegistrationPromptModal(targetPlanId = "investor", defaultCycle = "annual", initialPromo = "") {
+export function renderRegistrationPromptModal(targetPlanId = "investor", defaultCycle = "annual", initialPromo = "", initialMethodCode = "") {
     if (typeof document === "undefined") return;
 
     const existingPrompt = document.getElementById("modal-registration-required");
@@ -746,13 +752,16 @@ export function renderRegistrationPromptModal(targetPlanId = "investor", default
 
     const plan = PRICING_CONFIG.plans[targetPlanId] || PRICING_CONFIG.plans.investor;
     const priceInfo = calculatePlanPrice(targetPlanId, defaultCycle, initialPromo);
+    const resolvedMethod = getPayFastMethodMeta(initialMethodCode);
+    const normalizedMethodCode = resolvedMethod.code;
 
-    // Save pending purchase intent to resume automatically upon sign-up or login
+    // Save pending purchase intent (including selected payment rail) to resume automatically upon sign-up or login
     if (typeof sessionStorage !== "undefined") {
         sessionStorage.setItem("jse_pending_plan_purchase", JSON.stringify({
             planId: targetPlanId,
             billingCycle: defaultCycle,
-            promoCode: initialPromo
+            promoCode: initialPromo,
+            paymentMethod: normalizedMethodCode
         }));
     }
 
@@ -790,7 +799,7 @@ export function renderRegistrationPromptModal(targetPlanId = "investor", default
                     <span style="font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; display: block;">Selected Plan:</span>
                     <strong style="font-size: 15px; color: var(--text-primary);">${plan.name} Tier</strong>
                     <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px;">
-                        ${defaultCycle === 'annual' ? 'Billed annually (~16% discount)' : 'Billed monthly'}
+                        ${defaultCycle === 'annual' ? 'Billed annually (~16% discount)' : 'Billed monthly'}${normalizedMethodCode ? ` &bull; ${resolvedMethod.label}` : ''}
                     </span>
                 </div>
                 <div style="text-align: right;">
@@ -881,12 +890,271 @@ export function renderRegistrationPromptModal(targetPlanId = "investor", default
 }
 
 /**
- * Renders the FastAPI-powered Purchase Authorisation Modal
+ * Official PayFast South Africa Payment Options with Branded Visual Marks
+ */
+export const PAYFAST_SA_METHODS = [
+    {
+        code: "",
+        id: "all",
+        label: "All PayFast SA Methods",
+        shortLabel: "All PayFast SA Methods",
+        subtitle: "Pick Visa, Mastercard, Instant EFT, Capitec Pay, SnapScan, Apple Pay, Mobicred or SCode on PayFast",
+        supportsRecurring: true,
+        badge: "Recommended",
+        category: "all",
+        accentColor: "#d4a84b",
+        accentBg: "rgba(212, 168, 75, 0.14)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(212,168,75,0.18)" stroke="#d4a84b" stroke-width="1.4"/><path d="M9.5 14.5l3 3 6-7" stroke="#d4a84b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        icon: "sparkles"
+    },
+    {
+        code: "cc",
+        id: "credit_card",
+        label: "Credit / Cheque Card",
+        shortLabel: "Credit / Cheque Card",
+        subtitle: "Visa, Mastercard & Amex · 3D Secure",
+        supportsRecurring: true,
+        badge: "Auto-Renew",
+        category: "cards",
+        accentColor: "#e2bc69",
+        accentBg: "rgba(212, 168, 75, 0.14)",
+        svgMark: `<svg viewBox="0 0 32 22" width="26" height="18" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="4" fill="#1b2130" stroke="#3a4559" stroke-width="1.2"/><circle cx="13" cy="11" r="5" fill="#e55661" fill-opacity="0.9"/><circle cx="19" cy="11" r="5" fill="#d4a84b" fill-opacity="0.88"/></svg>`,
+        icon: "credit-card"
+    },
+    {
+        code: "dc",
+        id: "debit_card",
+        label: "Debit Card",
+        shortLabel: "SA Debit Card",
+        subtitle: "Cheque & Debit · Visa / Mastercard",
+        supportsRecurring: true,
+        badge: "Auto-Renew",
+        category: "cards",
+        accentColor: "#93c5fd",
+        accentBg: "rgba(59, 130, 246, 0.14)",
+        svgMark: `<svg viewBox="0 0 32 22" width="26" height="18" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="4" fill="#162133" stroke="#3b82f6" stroke-opacity="0.55" stroke-width="1.2"/><rect x="4" y="6" width="7" height="5" rx="1.2" fill="#d4a84b"/><line x1="4" y1="15.5" x2="18" y2="15.5" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+        icon: "credit-card"
+    },
+    {
+        code: "ef",
+        id: "instant_eft",
+        label: "Instant EFT",
+        shortLabel: "Instant EFT",
+        subtitle: "Capitec Pay, FNB, Standard, Absa, Nedbank, Investec",
+        supportsRecurring: false,
+        badge: "SA Banks",
+        category: "eft",
+        accentColor: "#2ec282",
+        accentBg: "rgba(46, 194, 130, 0.14)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(46,194,130,0.16)" stroke="#2ec282" stroke-opacity="0.5" stroke-width="1.2"/><path d="M7 11.5L14 7.5l7 4M8.5 13v6M12.2 13v6M15.8 13v6M19.5 13v6M7 20.5h14" stroke="#2ec282" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        icon: "landmark"
+    },
+    {
+        code: "ss",
+        id: "snapscan",
+        label: "SnapScan",
+        shortLabel: "SnapScan",
+        subtitle: "Instant QR scan from SnapScan app",
+        supportsRecurring: false,
+        badge: "QR Wallet",
+        category: "wallets",
+        accentColor: "#38bdf8",
+        accentBg: "rgba(56, 189, 248, 0.14)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.2"/><rect x="7" y="7" width="5" height="5" rx="1" stroke="#38bdf8" stroke-width="1.5"/><rect x="16" y="7" width="5" height="5" rx="1" stroke="#38bdf8" stroke-width="1.5"/><rect x="7" y="16" width="5" height="5" rx="1" stroke="#38bdf8" stroke-width="1.5"/><path d="M16 16h2v2h-2zm3 3h2v2h-2zm-3 2h2" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+        icon: "qr-code"
+    },
+    {
+        code: "mp",
+        id: "scan_to_pay",
+        label: "Scan to Pay / Masterpass",
+        shortLabel: "Scan to Pay",
+        subtitle: "Bank app QR & Masterpass SA",
+        supportsRecurring: false,
+        badge: "QR Wallet",
+        category: "wallets",
+        accentColor: "#2dd4bf",
+        accentBg: "rgba(45, 212, 191, 0.14)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(45,212,191,0.16)" stroke="#2dd4bf" stroke-opacity="0.5" stroke-width="1.2"/><path d="M8 10.5V8h2.5M17.5 8H20v2.5M20 17.5V20h-2.5M10.5 20H8v-2.5M10 14h8" stroke="#2dd4bf" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        icon: "smartphone"
+    },
+    {
+        code: "ap",
+        id: "apple_pay",
+        label: "Apple Pay",
+        shortLabel: "Apple Pay",
+        subtitle: "Touch ID / Face ID express checkout",
+        supportsRecurring: false,
+        badge: "Express",
+        category: "wallets",
+        accentColor: "#f3f1ec",
+        accentBg: "rgba(243, 241, 236, 0.10)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(243,241,236,0.12)" stroke="rgba(243,241,236,0.35)" stroke-width="1.2"/><path d="M16.5 9.2c.6-.7 1-1.6.9-2.5-.9.1-1.9.6-2.5 1.3-.5.6-1 1.5-.9 2.4 1 .1 1.9-.5 2.5-1.2zm2.8 5.2c0-1.6 1.3-2.4 1.4-2.4-.8-1.1-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6-.5 0-1.3-.6-2.1-.6-1.1 0-2.1.6-2.6 1.6-1.1 2-.3 4.9.8 6.5.5.8 1.2 1.6 2 1.6.8 0 1.1-.5 2.1-.5s1.2.5 2.1.5c.9 0 1.4-.8 2-1.6.6-.9.9-1.7.9-1.8-.1 0-1.7-.7-1.7-2.6z" fill="#f3f1ec"/></svg>`,
+        icon: "smartphone"
+    },
+    {
+        code: "sp",
+        id: "samsung_pay",
+        label: "Samsung Pay",
+        shortLabel: "Samsung Pay",
+        subtitle: "Tap & Pay on Samsung Galaxy",
+        supportsRecurring: false,
+        badge: "Express",
+        category: "wallets",
+        accentColor: "#818cf8",
+        accentBg: "rgba(129, 140, 248, 0.14)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(129,140,248,0.16)" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1.2"/><text x="14" y="17.5" text-anchor="middle" fill="#c7d2fe" font-family="sans-serif" font-size="9.5" font-weight="800">Pay</text></svg>`,
+        icon: "smartphone"
+    },
+    {
+        code: "mc",
+        id: "mobicred",
+        label: "Mobicred",
+        shortLabel: "Mobicred",
+        subtitle: "SA monthly credit instalments (BNPL)",
+        supportsRecurring: false,
+        badge: "Instalments",
+        category: "credit",
+        accentColor: "#f59e0b",
+        accentBg: "rgba(245, 158, 11, 0.14)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-opacity="0.5" stroke-width="1.2"/><path d="M7.5 18.5v-9l4 5 2.5-3.2 2.5 3.2 4-5v9" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        icon: "wallet"
+    },
+    {
+        code: "sc",
+        id: "scode",
+        label: "SCode Retail Pay",
+        shortLabel: "SCode Retail",
+        subtitle: "Pay at Checkers, Shoprite, Pick n Pay & Usave",
+        supportsRecurring: false,
+        badge: "Retail Cash",
+        category: "credit",
+        accentColor: "#f472b6",
+        accentBg: "rgba(244, 114, 182, 0.14)",
+        svgMark: `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="rgba(244,114,182,0.16)" stroke="#f472b6" stroke-opacity="0.5" stroke-width="1.2"/><path d="M8 9v10M11 9v10M13.5 9v10M16.5 9v10M20 9v10" stroke="#f9a8d4" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+        icon: "store"
+    }
+];
+
+function getPayFastMethodMeta(code) {
+    const clean = String(code ?? "").trim().toLowerCase();
+    return PAYFAST_SA_METHODS.find(m => m.code === clean || m.id === clean) || PAYFAST_SA_METHODS[0];
+}
+
+/**
+ * Submits a server-signed PayFast form payload via standard browser POST redirect
+ * (PCI-DSS compliant: no card numbers ever touch our servers).
+ */
+function submitSignedPayFastForm(actionUrl, orderedFields) {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = actionUrl;
+    form.style.display = "none";
+
+    for (const [key, val] of orderedFields) {
+        if (val === undefined || val === null || String(val).trim() === "") continue;
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = String(val);
+        form.appendChild(input);
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+/**
+ * Handles return_url / cancel_url callbacks from PayFast South Africa on pricing.html
+ */
+export async function handlePayFastReturnCallback() {
+    if (typeof window === "undefined") return null;
+    const params = new URLSearchParams(window.location.search);
+    const statusParam = (params.get("payfast") || "").toLowerCase();
+    if (!statusParam) return null;
+
+    const mPaymentId = params.get("m_payment_id") || "";
+    const planParam = (params.get("plan") || "").toLowerCase();
+    const cycleParam = (params.get("cycle") || "annual").toLowerCase();
+    const methodParam = (params.get("method") || "all").toLowerCase();
+    const amountParam = parseFloat(params.get("amount") || "0");
+
+    // Clean URL immediately so refresh does not re-trigger the modal
+    try {
+        const cleanUrl = window.location.pathname + (window.location.hash || "");
+        window.history.replaceState({}, document.title, cleanUrl);
+    } catch (_) {}
+
+    if (statusParam === "cancelled") {
+        return {
+            status: "cancelled",
+            m_payment_id: mPaymentId,
+            plan_id: planParam,
+            message: "PayFast checkout was cancelled. No charge was made — you can retry or select another South African payment method anytime."
+        };
+    }
+
+    if (statusParam === "success") {
+        let serverStatus = null;
+        if (mPaymentId) {
+            try {
+                const res = await fetch(`/api/payfast/status?m_payment_id=${encodeURIComponent(mPaymentId)}`);
+                if (res.ok) serverStatus = await res.json();
+            } catch (_) {}
+        }
+
+        let pendingLocal = null;
+        try {
+            const raw = sessionStorage.getItem("jse_payfast_pending");
+            if (raw) {
+                pendingLocal = JSON.parse(raw);
+                sessionStorage.removeItem("jse_payfast_pending");
+            }
+        } catch (_) {}
+
+        const resolvedPlan = (serverStatus?.plan_id || pendingLocal?.plan_id || planParam || "investor").toLowerCase();
+        const plan = PRICING_CONFIG.plans[resolvedPlan] || PRICING_CONFIG.plans.investor;
+        const resolvedCycle = serverStatus?.billing_cycle || pendingLocal?.billing_cycle || cycleParam || "annual";
+        const resolvedMethod = getPayFastMethodMeta(serverStatus?.payment_method || pendingLocal?.payment_method || methodParam);
+        const resolvedAmount = Number.isFinite(serverStatus?.effective_price)
+            ? serverStatus.effective_price
+            : (Number.isFinite(pendingLocal?.effective_price) ? pendingLocal.effective_price : amountParam || plan.annualPrice);
+
+        const authResult = {
+            status: serverStatus?.status === "COMPLETE" ? "COMPLETE" : "AUTHORIZED",
+            gateway: "PayFast South Africa",
+            mode: serverStatus?.mode || pendingLocal?.mode || "sandbox",
+            authorization_code: serverStatus?.pf_payment_id ? `PF-${serverStatus.pf_payment_id}` : (mPaymentId || `PF-ZAR-${Date.now()}`),
+            transaction_id: mPaymentId || serverStatus?.m_payment_id || `pf_${Date.now()}`,
+            payment_method_label: resolvedMethod.label,
+            plan_id: resolvedPlan,
+            plan_name: plan.name,
+            billing_cycle: resolvedCycle,
+            effective_price: resolvedAmount,
+            currency: "ZAR",
+            timestamp: serverStatus?.completed_at || new Date().toISOString()
+        };
+
+        setUserPlan(resolvedPlan);
+        try {
+            localStorage.setItem("jse_purchase_auth", JSON.stringify(authResult));
+        } catch (_) {}
+
+        syncSidebarEntitlements();
+        checkPageEntitlement();
+        renderAuthSuccessModal(authResult);
+        return authResult;
+    }
+
+    return null;
+}
+
+/**
+ * Renders the PayFast South Africa Checkout Modal (10 SA Payment Rails + Subscriptions / Once-Off)
  * @param {string} targetPlanId - 'investor' | 'professional' | 'advisor' | 'enterprise'
  * @param {'monthly' | 'annual'} defaultCycle
  * @param {string} initialPromo
  */
-export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle = "annual", initialPromo = "") {
+export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle = "annual", initialPromo = "", initialMethodCode = "") {
     if (typeof document === "undefined") return;
 
     const existing = document.getElementById("modal-purchase-auth");
@@ -901,7 +1169,7 @@ export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle 
 
     // MANDATORY REGISTRATION GUARD: Guests cannot purchase paid tiers without registering first
     if (targetPlanId !== "free" && !isUserAuthenticated()) {
-        renderRegistrationPromptModal(targetPlanId, defaultCycle, initialPromo);
+        renderRegistrationPromptModal(targetPlanId, defaultCycle, initialPromo, initialMethodCode);
         return;
     }
 
@@ -910,9 +1178,17 @@ export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle 
     let promoInputVal = initialPromo;
     let promoDiscountPercent = 0;
     let promoMessageText = "";
-    let activePaymentMethod = "credit_card";
+    let selectedMethodCode = getPayFastMethodMeta(initialMethodCode).code;
+    let autoRenewEnabled = true;
+    let gatewayMode = "sandbox";
+    let checkoutError = "";
 
-    // Initial promo check
+    const authUser = getAuthenticatedUser();
+    let buyerNameVal = authUser?.user_metadata?.first_name
+        ? `${authUser.user_metadata.first_name} ${authUser.user_metadata.last_name || ""}`.trim()
+        : (authUser?.first_name || "");
+    let buyerEmailVal = authUser?.email || "";
+
     if (initialPromo) {
         const check = validatePromoCode(initialPromo, currentPlanId);
         if (check.valid) {
@@ -925,214 +1201,319 @@ export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle 
     modal.id = "modal-purchase-auth";
     modal.className = "global-modal-overlay active";
     modal.style.cssText = `
-        position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
-        display: flex; align-items: center; justify-content: center; z-index: 10002; padding: 16px;
+        position: fixed; inset: 0; background: rgba(6, 8, 12, 0.84); backdrop-filter: blur(8px);
+        display: flex; align-items: center; justify-content: center; z-index: 10002; padding: 14px;
     `;
+
+    // Fetch live PayFast gateway mode (sandbox vs live) asynchronously
+    fetch("/api/payfast/config")
+        .then(r => (r.ok ? r.json() : null))
+        .then(cfg => {
+            if (cfg && cfg.mode) {
+                gatewayMode = cfg.mode;
+                const badge = modal.querySelector("#pf-mode-badge");
+                if (badge) {
+                    badge.textContent = cfg.mode === "live" ? "PayFast Live · ZAR" : "PayFast Sandbox · ZAR";
+                }
+                const sandboxHint = modal.querySelector("#pf-sandbox-method-hint");
+                if (sandboxHint) {
+                    sandboxHint.style.display = cfg.mode === "live" ? "none" : "block";
+                }
+            }
+        })
+        .catch(() => {});
 
     function computeCurrentTotal() {
         return calculatePlanPrice(currentPlanId, currentCycle, promoInputVal);
     }
 
     function renderModalBody() {
+        const prevCard = modal.querySelector(".pf-modal-card");
+        const prevScrollTop = prevCard ? prevCard.scrollTop : 0;
+
         const plan = PRICING_CONFIG.plans[currentPlanId] || PRICING_CONFIG.plans.investor;
         const priceInfo = computeCurrentTotal();
-
-        const authUser = getAuthenticatedUser();
-        const userEmail = authUser?.email || authUser?.id || "Registered User";
+        const activeMethod = getPayFastMethodMeta(selectedMethodCode);
+        const effectiveRecurring = autoRenewEnabled && activeMethod.supportsRecurring;
+        const userDisplay = buyerEmailVal || authUser?.id || "Registered User";
+        const ctaLabel = selectedMethodCode
+            ? `Pay with ${activeMethod.label} &bull; R${priceInfo.effectivePrice.toLocaleString("en-ZA")}.00`
+            : `Pay via PayFast South Africa &bull; R${priceInfo.effectivePrice.toLocaleString("en-ZA")}.00`;
+        const spinnerLabel = selectedMethodCode
+            ? `Signing MD5 payload &amp; routing to ${activeMethod.label} via PayFast SA...`
+            : `Signing MD5 payload &amp; redirecting to PayFast South Africa...`;
 
         modal.innerHTML = `
-            <div class="glass-box" style="width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 26px 28px; border: 1px solid rgba(0, 242, 254, 0.4); border-radius: 16px; box-shadow: 0 25px 60px rgba(0,0,0,0.9); position: relative; background: var(--bg-surface, #0f172a); color: var(--text-primary); font-family: inherit;">
-                <button type="button" id="btn-close-purchase-modal" style="position: absolute; top: 18px; right: 18px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 24px; line-height: 1;">&times;</button>
-                
-                <!-- Gateway Header -->
-                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
-                    <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); display: flex; align-items: center; justify-content: center; color: var(--accent); flex-shrink: 0;">
-                        <i data-lucide="shield-check" style="width: 24px; height: 24px;"></i>
+            <div class="glass-box pf-modal-card" style="width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; padding: 22px 24px; border: 1px solid var(--border-hover, rgba(212, 168, 75, 0.35)); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.75); position: relative; background: var(--bg-panel, #11141a); color: var(--text-primary, #f3f1ec); font-family: inherit; box-sizing: border-box;">
+                <button type="button" id="btn-close-purchase-modal" aria-label="Close checkout" style="position: absolute; top: 14px; right: 16px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 24px; line-height: 1;">&times;</button>
+
+                <!-- PayFast SA Gateway Header -->
+                <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; padding-right: 28px;">
+                    <div style="width: 42px; height: 42px; border-radius: 10px; background: var(--accent-soft, rgba(212,168,75,0.12)); border: 1px solid var(--border-hover, rgba(212,168,75,0.34)); display: flex; align-items: center; justify-content: center; color: var(--accent); flex-shrink: 0;">
+                        <i data-lucide="shield-check" style="width: 22px; height: 22px;"></i>
                     </div>
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <h2 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 0;">Purchase Authorisation</h2>
-                            <span style="font-size: 9.5px; font-weight: 800; background: rgba(16, 185, 129, 0.18); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); padding: 2px 7px; border-radius: 50px; text-transform: uppercase;">
-                                FastAPI 0.141
+                    <div style="min-width: 0; flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <h2 style="font-size: 17px; font-weight: 800; color: var(--text-primary); margin: 0;">PayFast South Africa Checkout</h2>
+                            <span id="pf-mode-badge" style="font-size: 9.5px; font-weight: 800; background: var(--success-bg, rgba(46, 194, 130, 0.12)); color: var(--success, #2ec282); border: 1px solid rgba(46, 194, 130, 0.35); padding: 2px 8px; border-radius: 50px; text-transform: uppercase;">
+                                ${gatewayMode === "live" ? "PayFast Live · ZAR" : "PayFast Sandbox · ZAR"}
                             </span>
                         </div>
-                        <p style="font-size: 11.5px; color: var(--text-muted); margin: 2px 0 0 0;">
-                            FastAPI Cryptographic Payment &amp; Feature Entitlement Gateway
+                        <p style="font-size: 11.5px; color: var(--text-muted); margin: 3px 0 0 0;">
+                            PCI-DSS Level 1 Hosted Gateway &bull; Cards, Instant EFT, Capitec Pay, SnapScan, Scan to Pay, Mobicred &amp; SCode
                         </p>
-                        <div style="font-size: 11px; color: #10b981; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 4px; padding: 2px 8px;">
-                            <i data-lucide="user-check" style="width: 12px; height: 12px; color: #10b981;"></i>
-                            <span>Subscribing as: <strong>${userEmail}</strong></span>
+                        <div style="font-size: 11px; color: var(--success, #2ec282); font-weight: 700; display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; background: var(--success-bg, rgba(46, 194, 130, 0.1)); border: 1px solid rgba(46, 194, 130, 0.28); border-radius: 4px; padding: 2px 8px;">
+                            <i data-lucide="user-check" style="width: 12px; height: 12px;"></i>
+                            <span>Account: <strong>${userDisplay}</strong></span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Plan Selection Pill Strip -->
-                <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-                    ${['investor', 'professional', 'advisor'].map(pid => {
+                <!-- Plan Selection Strip -->
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px;">
+                    ${["investor", "professional", "advisor"].map(pid => {
                         const p = PRICING_CONFIG.plans[pid];
                         const isSel = pid === currentPlanId;
                         return `
-                            <button type="button" class="btn-select-tier-pill" data-plan="${pid}" style="flex: 1; padding: 10px 8px; border-radius: 8px; cursor: pointer; text-align: center; transition: all 0.2s; ${isSel ? 'background: rgba(0, 242, 254, 0.12); border: 1.5px solid var(--accent); color: var(--accent); font-weight: 800;' : 'background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600;'}">
+                            <button type="button" class="btn-select-tier-pill" data-plan="${pid}" style="padding: 9px 8px; border-radius: 8px; cursor: pointer; text-align: center; transition: background-color 160ms ease, border-color 160ms ease; ${isSel ? 'background: var(--accent-soft); border: 1.5px solid var(--accent); color: var(--accent); font-weight: 800;' : 'background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600;'}">
                                 <div style="font-size: 12px;">${p.name}</div>
-                                <div style="font-size: 10px; color: ${isSel ? 'var(--text-primary)' : 'var(--text-muted)'}; margin-top: 2px;">
-                                    R${currentCycle === 'annual' ? p.annualPrice + '/yr' : p.monthlyPrice + '/mo'}
+                                <div style="font-size: 10.5px; color: ${isSel ? 'var(--text-primary)' : 'var(--text-muted)'}; margin-top: 2px; font-variant-numeric: tabular-nums;">
+                                    R${currentCycle === "annual" ? p.annualPrice.toLocaleString("en-ZA") + "/yr" : p.monthlyPrice + "/mo"}
                                 </div>
                             </button>
                         `;
                     }).join("")}
                 </div>
 
-                <!-- Billing Cycle Selector -->
-                <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
-                    <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Billing Cadence:</span>
-                    <div style="display: inline-flex; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 50px; padding: 2px; gap: 4px;">
-                        <button type="button" id="toggle-monthly" style="padding: 5px 14px; border-radius: 50px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; ${currentCycle === 'monthly' ? 'background: var(--accent); color: #000;' : 'background: transparent; color: var(--text-muted);'}">
-                            Monthly
-                        </button>
-                        <button type="button" id="toggle-annual" style="padding: 5px 14px; border-radius: 50px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; ${currentCycle === 'annual' ? 'background: var(--accent); color: #000;' : 'background: transparent; color: var(--text-muted);'}">
-                            Annual (Save ~16%)
-                        </button>
+                <!-- Billing Cadence & Recurring Row -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Billing Cadence</span>
+                        <div style="display: inline-flex; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 50px; padding: 2px; gap: 4px;">
+                            <button type="button" id="toggle-monthly" style="padding: 5px 13px; border-radius: 50px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; ${currentCycle === "monthly" ? 'background: var(--accent); color: var(--accent-ink, #0b0d10);' : 'background: transparent; color: var(--text-muted);'}">
+                                Monthly
+                            </button>
+                            <button type="button" id="toggle-annual" style="padding: 5px 13px; border-radius: 50px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; ${currentCycle === "annual" ? 'background: var(--accent); color: var(--accent-ink, #0b0d10);' : 'background: transparent; color: var(--text-muted);'}">
+                                Annual (Save ~16%)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 8px; flex-wrap: wrap;">
+                        <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-secondary); cursor: ${activeMethod.supportsRecurring ? 'pointer' : 'not-allowed'}; opacity: ${activeMethod.supportsRecurring ? '1' : '0.65'};">
+                            <input type="checkbox" id="chk-pf-recurring" ${effectiveRecurring ? "checked" : ""} ${activeMethod.supportsRecurring ? "" : "disabled"} style="accent-color: var(--accent); width: 14px; height: 14px;">
+                            <span><strong>Auto-renew subscription</strong> (cancel anytime via PayFast)</span>
+                        </label>
+                        <span style="font-size: 10px; font-weight: 700; color: ${effectiveRecurring ? 'var(--success)' : 'var(--accent)'};">
+                            ${effectiveRecurring ? "PayFast Recurring Token" : "Once-Off ZAR Pass"}
+                        </span>
                     </div>
                 </div>
 
-                <!-- Coupon / Promo Strip -->
-                <div style="margin-bottom: 16px;">
-                    <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 6px; text-transform: uppercase;">
+                <!-- PayFast Multiple South African Payment Options Grid -->
+                <div style="margin-bottom: 14px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <label style="font-size: 11px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.45px;">
+                            Choose Your South African Payment Option
+                        </label>
+                        <span style="font-size: 10px; font-weight: 700; color: var(--accent);">10 PayFast Rails</span>
+                    </div>
+
+                    <!-- Featured Hero Option: All PayFast SA Methods -->
+                    ${(() => {
+                        const allM = PAYFAST_SA_METHODS[0];
+                        const isSel = selectedMethodCode === "";
+                        return `
+                            <button type="button" class="btn-pf-method pf-method-hero ${isSel ? 'is-selected' : ''}" data-method="" style="width: 100%; margin-bottom: 8px; padding: 11px 12px; border-radius: 10px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 11px; transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease; ${isSel ? 'background: linear-gradient(135deg, rgba(212,168,75,0.16) 0%, rgba(212,168,75,0.05) 100%); border: 1.5px solid var(--accent); box-shadow: 0 6px 18px rgba(212,168,75,0.12);' : 'background: var(--bg-card); border: 1px solid var(--border-color);'}">
+                                <span style="flex-shrink: 0; display: inline-flex;">${allM.svgMark}</span>
+                                <div style="min-width: 0; flex: 1;">
+                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                        <span style="font-size: 12.5px; font-weight: 800; color: var(--text-primary);">${allM.label}</span>
+                                        <span style="font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 50px; background: var(--accent); color: var(--accent-ink, #0b0d10); text-transform: uppercase; letter-spacing: 0.3px;">Recommended</span>
+                                    </div>
+                                    <div style="font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; line-height: 1.3;">
+                                        Visa &middot; Mastercard &middot; Instant EFT &middot; Capitec Pay &middot; SnapScan &middot; Apple Pay &middot; Mobicred &middot; SCode
+                                    </div>
+                                </div>
+                                <span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid ${isSel ? 'var(--accent)' : 'var(--border-color)'}; background: ${isSel ? 'var(--accent)' : 'transparent'}; color: var(--accent-ink, #0b0d10); font-size: 11px; font-weight: 900;">
+                                    ${isSel ? '&#10003;' : ''}
+                                </span>
+                            </button>
+                        `;
+                    })()}
+
+                    <!-- Specific South African Rail Cards -->
+                    <div class="pf-methods-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+                        ${PAYFAST_SA_METHODS.slice(1).map(m => {
+                            const isSel = selectedMethodCode === m.code;
+                            return `
+                                <button type="button" class="btn-pf-method pf-method-card ${isSel ? 'is-selected' : ''}" data-method="${m.code}" style="padding: 9px 10px; border-radius: 9px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 9px; transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease; ${isSel ? 'background: var(--accent-soft); border: 1.5px solid var(--accent); box-shadow: 0 4px 14px rgba(212,168,75,0.12);' : 'background: var(--bg-card); border: 1px solid var(--border-color);'}">
+                                    <span style="flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;">${m.svgMark}</span>
+                                    <div style="min-width: 0; flex: 1;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px;">
+                                            <span style="font-size: 11.5px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.shortLabel}</span>
+                                            <span style="font-size: 8.5px; font-weight: 800; padding: 1.5px 5px; border-radius: 4px; flex-shrink: 0; background: ${m.accentBg}; color: ${m.accentColor};">${m.badge}</span>
+                                        </div>
+                                        <div style="font-size: 9.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${m.subtitle}">
+                                            ${m.subtitle}
+                                        </div>
+                                    </div>
+                                    <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid ${isSel ? 'var(--accent)' : 'var(--border-color)'}; background: ${isSel ? 'var(--accent)' : 'transparent'}; color: var(--accent-ink, #0b0d10); font-size: 10px; font-weight: 900;">
+                                        ${isSel ? '&#10003;' : ''}
+                                    </span>
+                                </button>
+                            `;
+                        }).join("")}
+                    </div>
+
+                    ${!activeMethod.supportsRecurring ? `
+                        <div style="margin-top: 8px; padding: 8px 11px; border-radius: 7px; background: var(--accent-soft); border: 1px solid var(--border-hover); font-size: 10.5px; color: var(--text-secondary); line-height: 1.35;">
+                            <strong style="color: var(--accent);">${activeMethod.label}:</strong> Processed as a secure <strong>Once-Off ${currentCycle === "annual" ? "12-Month" : "1-Month"} ZAR Pass</strong> on PayFast South Africa. No recurring debit is created.
+                        </div>
+                    ` : ""}
+
+                    ${selectedMethodCode && gatewayMode !== "live" ? `
+                        <div id="pf-sandbox-method-hint" style="margin-top: 8px; padding: 8px 11px; border-radius: 7px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.28); font-size: 10.5px; color: var(--text-secondary); line-height: 1.35;">
+                            <strong style="color: #93c5fd;">Sandbox Note:</strong> Signed payload sends <code>payment_method=${selectedMethodCode}</code> (${activeMethod.label}). PayFast's <em>Sandbox</em> portal simulates all rails via its test wallet; live merchant credentials enforce <strong>${activeMethod.label}</strong> directly.
+                        </div>
+                    ` : ""}
+                </div>
+
+                <!-- Buyer Details + Promo Code -->
+                <div class="pf-buyer-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+                    <div>
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px; text-transform: uppercase;">Full Name (Receipt)</label>
+                        <input type="text" id="input-pf-name" value="${buyerNameVal}" placeholder="e.g. Thabo Mokoena" style="width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 12px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px; text-transform: uppercase;">Receipt Email</label>
+                        <input type="email" id="input-pf-email" value="${buyerEmailVal}" placeholder="name@example.co.za" style="width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 12px;">
+                    </div>
+                </div>
+
+                <!-- Promo Strip -->
+                <div style="margin-bottom: 14px;">
+                    <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px; text-transform: uppercase;">
                         Promotional / Member Code
                     </label>
                     <div style="display: flex; gap: 8px;">
-                        <input type="text" id="auth-promo-input" value="${promoInputVal}" placeholder="e.g. LAUNCH2026, FPI, STUDENT" style="flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; color: var(--text-primary); font-size: 12px; font-weight: 700; outline: none; text-transform: uppercase;">
-                        <button type="button" id="btn-auth-apply-promo" style="padding: 8px 16px; border-radius: 8px; background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                        <input type="text" id="auth-promo-input" value="${promoInputVal}" placeholder="LAUNCH2026, FPI, or STUDENT" style="flex: 1; padding: 7px 10px; font-size: 12px; font-weight: 700; text-transform: uppercase;">
+                        <button type="button" id="btn-auth-apply-promo" style="padding: 7px 14px; border-radius: 6px; background: var(--accent-soft); border: 1px solid var(--border-hover); color: var(--accent); font-size: 11.5px; font-weight: 800; cursor: pointer;">
                             Apply
                         </button>
                     </div>
                     ${promoMessageText ? `
-                        <div style="font-size: 11px; font-weight: 700; color: ${promoDiscountPercent > 0 ? '#10b981' : '#ef4444'}; margin-top: 5px;">
+                        <div style="font-size: 11px; font-weight: 700; color: ${promoDiscountPercent > 0 ? 'var(--success)' : 'var(--danger)'}; margin-top: 4px;">
                             ${promoMessageText}
                         </div>
-                    ` : ''}
-                </div>
-
-                <!-- Payment Method Selector -->
-                <div style="margin-bottom: 16px;">
-                    <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 8px; text-transform: uppercase;">
-                        Payment Method
-                    </label>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-                        <button type="button" id="btn-pay-card" style="padding: 10px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 700; cursor: pointer; ${activePaymentMethod === 'credit_card' ? 'background: rgba(0, 242, 254, 0.12); border: 1.5px solid var(--accent); color: var(--text-primary);' : 'background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-muted);'}">
-                            <i data-lucide="credit-card" style="width: 14px; height: 14px; color: var(--accent);"></i>
-                            <span>Credit / Debit Card</span>
-                        </button>
-                        <button type="button" id="btn-pay-eft" style="padding: 10px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 700; cursor: pointer; ${activePaymentMethod === 'instant_eft' ? 'background: rgba(0, 242, 254, 0.12); border: 1.5px solid var(--accent); color: var(--text-primary);' : 'background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-muted);'}">
-                            <i data-lucide="landmark" style="width: 14px; height: 14px; color: #10b981;"></i>
-                            <span>Instant EFT (SA Banks)</span>
-                        </button>
-                    </div>
-
-                    ${activePaymentMethod === 'credit_card' ? `
-                        <!-- Card Fields -->
-                        <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-                            <div>
-                                <label style="font-size: 10px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">CARDHOLDER NAME</label>
-                                <input type="text" id="input-cardholder" value="${authUser?.user_metadata?.first_name ? (authUser.user_metadata.first_name + ' ' + (authUser.user_metadata.last_name || '')) : (authUser?.first_name || 'Dr K Zondi')}" placeholder="Name as shown on card" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; color: var(--text-primary); font-size: 12px; outline: none;">
-                            </div>
-                            <div>
-                                <label style="font-size: 10px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">CARD NUMBER</label>
-                                <input type="text" id="input-cardnumber" value="4992 7398 7160 0004" placeholder="4000 0000 0000 0000" maxlength="19" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; color: var(--accent); font-family: monospace; font-size: 13px; font-weight: 700; outline: none; letter-spacing: 1px;">
-                            </div>
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                                <div>
-                                    <label style="font-size: 10px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">EXPIRY (MM/YY)</label>
-                                    <input type="text" id="input-cardexp" value="12/28" placeholder="MM/YY" maxlength="5" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; color: var(--text-primary); font-size: 12px; outline: none; font-family: monospace;">
-                                </div>
-                                <div>
-                                    <label style="font-size: 10px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">CVV / CVC</label>
-                                    <input type="password" id="input-cardcvv" value="888" placeholder="123" maxlength="4" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; color: var(--text-primary); font-size: 12px; outline: none; font-family: monospace;">
-                                </div>
-                            </div>
-                        </div>
-                    ` : `
-                        <!-- EFT Bank Selector -->
-                        <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
-                            <label style="font-size: 10px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 6px;">SELECT YOUR BANK (Capitec Pay / Ozow Verified)</label>
-                            <select id="select-eft-bank" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); border-radius: 6px; padding: 9px; color: var(--text-primary); font-size: 12px; font-weight: 700;">
-                                <option value="Capitec Bank">Capitec Bank (Capitec Pay)</option>
-                                <option value="Standard Bank">Standard Bank</option>
-                                <option value="First National Bank (FNB)">First National Bank (FNB)</option>
-                                <option value="Nedbank">Nedbank</option>
-                                <option value="Absa Bank">Absa Bank</option>
-                                <option value="Investec">Investec Private Banking</option>
-                            </select>
-                        </div>
-                    `}
+                    ` : ""}
                 </div>
 
                 <!-- Price Breakdown & Total -->
-                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px; margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">
-                        <span>${plan.name} (${currentCycle === 'annual' ? 'Annual Subscription' : 'Monthly'})</span>
-                        <span>R${priceInfo.basePrice}</span>
+                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 5px;">
+                        <span>${plan.name} (${currentCycle === "annual" ? "Annual" : "Monthly"} ${effectiveRecurring ? "Subscription" : "Pass"})</span>
+                        <span style="font-variant-numeric: tabular-nums;">R${priceInfo.basePrice.toLocaleString("en-ZA")}.00</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); margin-bottom: 5px;">
+                        <span>Payment Rail</span>
+                        <span style="color: var(--text-primary); font-weight: 600;">${activeMethod.label}</span>
                     </div>
                     ${priceInfo.discountAmount > 0 ? `
-                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #10b981; margin-bottom: 6px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--success); margin-bottom: 5px;">
                             <span>Promotional Discount (${priceInfo.discountPercent}%)</span>
-                            <span>-R${priceInfo.discountAmount}</span>
+                            <span style="font-variant-numeric: tabular-nums;">-R${priceInfo.discountAmount.toLocaleString("en-ZA")}.00</span>
                         </div>
-                    ` : ''}
-                    <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; margin-top: 6px; display: flex; justify-content: space-between; align-items: baseline;">
-                        <span style="font-size: 13px; font-weight: 800; color: var(--text-primary);">Total Payable (ZAR):</span>
+                    ` : ""}
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 6px; display: flex; justify-content: space-between; align-items: baseline;">
+                        <span style="font-size: 13px; font-weight: 800; color: var(--text-primary);">Total Payable (ZAR)</span>
                         <div style="text-align: right;">
-                            <span style="font-size: 22px; font-weight: 800; color: var(--accent);">R${priceInfo.effectivePrice}</span>
-                            <span style="font-size: 10px; color: var(--text-muted); display: block;">VAT inclusive &bull; Secure ZAR</span>
+                            <span style="font-size: 22px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums;">R${priceInfo.effectivePrice.toLocaleString("en-ZA")}.00</span>
+                            <span style="font-size: 10px; color: var(--text-muted); display: block;">VAT inclusive &bull; Hosted by PayFast SA</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Submission Action & FastAPI Status -->
-                <div style="display: flex; flex-direction: column; gap: 10px;">
-                    <button type="button" id="btn-submit-authorization" style="width: 100%; padding: 13px; border-radius: 10px; background: var(--accent-gradient, #00f2fe); color: #000; font-size: 13.5px; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 20px rgba(0, 242, 254, 0.4); display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.15s ease;">
-                        <i data-lucide="check-circle-2" style="width: 16px; height: 16px;"></i>
-                        <span>Authorize Purchase &bull; R${priceInfo.effectivePrice}</span>
+                ${checkoutError ? `
+                    <div style="margin-bottom: 12px; padding: 9px 12px; border-radius: 8px; background: var(--danger-bg); border: 1px solid rgba(229,86,97,0.4); color: var(--danger); font-size: 11.5px; font-weight: 600;">
+                        ${checkoutError}
+                    </div>
+                ` : ""}
+
+                <!-- Submit to PayFast South Africa -->
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <button type="button" id="btn-submit-authorization" style="width: 100%; padding: 12px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink, #0b0d10); font-size: 13.5px; font-weight: 800; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background-color 160ms ease;">
+                        <i data-lucide="lock" style="width: 15px; height: 15px;"></i>
+                        <span>${ctaLabel}</span>
                     </button>
 
-                    <div id="auth-status-spinner" style="display: none; text-align: center; font-size: 12px; color: var(--accent); padding: 6px;">
-                        <i data-lucide="loader-2" class="spin" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 6px;"></i>
-                        <span>Contacting FastAPI Authorisation Gateway (Port 8000)...</span>
+                    <div id="auth-status-spinner" style="display: none; text-align: center; font-size: 12px; color: var(--accent); padding: 4px;">
+                        <i data-lucide="loader-2" class="spin" style="width: 15px; height: 15px; vertical-align: middle; margin-right: 6px;"></i>
+                        <span>${spinnerLabel}</span>
                     </div>
 
-                    <div style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 10.5px; color: var(--text-muted); margin-top: 4px;">
-                        <i data-lucide="lock" style="width: 11px; height: 11px; color: #10b981;"></i>
-                        <span>256-bit HMAC-SHA256 Encrypted &bull; Validated by FastAPI Backend</span>
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 10.5px; color: var(--text-muted); text-align: center;">
+                        <i data-lucide="shield-check" style="width: 12px; height: 12px; color: var(--success); flex-shrink: 0;"></i>
+                        <span>Server-signed MD5 checkout &bull; Official PayFast ITN verification &bull; Card details never stored here</span>
                     </div>
                 </div>
             </div>
         `;
 
+        const nextCard = modal.querySelector(".pf-modal-card");
+        if (nextCard && prevScrollTop > 0) {
+            nextCard.scrollTop = prevScrollTop;
+        }
+
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-        // Event listeners
+        const syncBuyerInputs = () => {
+            const nEl = modal.querySelector("#input-pf-name");
+            const eEl = modal.querySelector("#input-pf-email");
+            if (nEl) buyerNameVal = nEl.value;
+            if (eEl) buyerEmailVal = eEl.value;
+        };
+
         const closeBtn = modal.querySelector("#btn-close-purchase-modal");
         if (closeBtn) closeBtn.onclick = () => modal.remove();
 
-        // Tier pills
         modal.querySelectorAll(".btn-select-tier-pill").forEach(btn => {
             btn.onclick = () => {
+                syncBuyerInputs();
                 currentPlanId = btn.dataset.plan;
+                checkoutError = "";
                 renderModalBody();
             };
         });
 
-        // Billing cycle
         const toggleM = modal.querySelector("#toggle-monthly");
         const toggleA = modal.querySelector("#toggle-annual");
-        if (toggleM) toggleM.onclick = () => { currentCycle = "monthly"; renderModalBody(); };
-        if (toggleA) toggleA.onclick = () => { currentCycle = "annual"; renderModalBody(); };
+        if (toggleM) toggleM.onclick = () => { syncBuyerInputs(); currentCycle = "monthly"; checkoutError = ""; renderModalBody(); };
+        if (toggleA) toggleA.onclick = () => { syncBuyerInputs(); currentCycle = "annual"; checkoutError = ""; renderModalBody(); };
 
-        // Promo
+        const chkRec = modal.querySelector("#chk-pf-recurring");
+        if (chkRec) {
+            chkRec.onchange = () => {
+                syncBuyerInputs();
+                autoRenewEnabled = chkRec.checked;
+                renderModalBody();
+            };
+        }
+
+        modal.querySelectorAll(".btn-pf-method").forEach(btn => {
+            btn.onclick = () => {
+                syncBuyerInputs();
+                selectedMethodCode = getPayFastMethodMeta(btn.dataset.method ?? "").code;
+                checkoutError = "";
+                renderModalBody();
+            };
+        });
+
         const promoBtn = modal.querySelector("#btn-auth-apply-promo");
         const promoInput = modal.querySelector("#auth-promo-input");
         if (promoBtn && promoInput) {
             const doApply = async () => {
+                syncBuyerInputs();
                 const val = promoInput.value.trim().toUpperCase();
                 promoInputVal = val;
                 if (!val) {
@@ -1142,22 +1523,21 @@ export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle 
                     return;
                 }
                 try {
-                    // Call FastAPI backend to validate
-                    const res = await fetch("/api/purchase/validate-promo", {
+                    const res = await fetch("/api/payfast/validate-promo", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ code: val, plan_id: currentPlanId })
                     });
                     if (res.ok) {
                         const data = await res.json();
-                        promoDiscountPercent = data.discount_percent;
-                        promoMessageText = data.message;
+                        promoDiscountPercent = data.discount_percent || 0;
+                        promoMessageText = data.message || "";
                     } else {
                         const localCheck = validatePromoCode(val, currentPlanId);
                         promoDiscountPercent = localCheck.discountPercent;
                         promoMessageText = localCheck.message;
                     }
-                } catch (e) {
+                } catch (_) {
                     const localCheck = validatePromoCode(val, currentPlanId);
                     promoDiscountPercent = localCheck.discountPercent;
                     promoMessageText = localCheck.message;
@@ -1165,121 +1545,56 @@ export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle 
                 renderModalBody();
             };
             promoBtn.onclick = doApply;
-            promoInput.onkeydown = (e) => { if (e.key === "Enter") doApply(); };
+            promoInput.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); doApply(); } };
         }
 
-        // Payment method toggle
-        const btnPayCard = modal.querySelector("#btn-pay-card");
-        const btnPayEft = modal.querySelector("#btn-pay-eft");
-        if (btnPayCard) btnPayCard.onclick = () => { activePaymentMethod = "credit_card"; renderModalBody(); };
-        if (btnPayEft) btnPayEft.onclick = () => { activePaymentMethod = "instant_eft"; renderModalBody(); };
-
-        // Authorization Submit Button
         const submitBtn = modal.querySelector("#btn-submit-authorization");
         const statusSpinner = modal.querySelector("#auth-status-spinner");
-
         if (submitBtn) {
             submitBtn.onclick = async () => {
+                syncBuyerInputs();
+                checkoutError = "";
                 submitBtn.disabled = true;
-                submitBtn.style.opacity = "0.5";
+                submitBtn.style.opacity = "0.6";
                 if (statusSpinner) statusSpinner.style.display = "block";
 
-                const cardholder = modal.querySelector("#input-cardholder")?.value || "Investor";
-                const cardnumber = modal.querySelector("#input-cardnumber")?.value?.replace(/\s+/g, '') || "49927398716";
-                const cardexp = modal.querySelector("#input-cardexp")?.value || "12/28";
-                const cardcvv = modal.querySelector("#input-cardcvv")?.value || "888";
-                const eftBank = modal.querySelector("#select-eft-bank")?.value || "Capitec Bank";
-
-                const authUser = getAuthenticatedUser();
-                const userEmail = authUser?.email || "";
-                const userId = authUser?.id || authUser?.email || "registered_user";
-
+                const currentAuthUser = getAuthenticatedUser();
+                const userId = currentAuthUser?.id || currentAuthUser?.email || "registered_user";
                 const payload = {
                     user_id: userId,
-                    user_email: userEmail,
+                    user_email: buyerEmailVal.trim() || currentAuthUser?.email || "",
+                    buyer_name: buyerNameVal.trim(),
                     plan_id: currentPlanId,
                     billing_cycle: currentCycle,
-                    payment_method: activePaymentMethod,
-                    promo_code: promoInputVal || null,
-                    card_details: activePaymentMethod === "credit_card" ? {
-                        cardholder_name: cardholder,
-                        card_number: cardnumber,
-                        expiry_month: cardexp.split("/")[0] || "12",
-                        expiry_year: "20" + (cardexp.split("/")[1] || "28"),
-                        cvv: cardcvv
-                    } : null,
-                    eft_bank: activePaymentMethod === "instant_eft" ? eftBank : null
+                    payment_method: selectedMethodCode,
+                    recurring: autoRenewEnabled && activeMethod.supportsRecurring,
+                    promo_code: promoInputVal || null
                 };
 
-                let authResult = null;
-
                 try {
-                    // 1. Try FastAPI endpoint via server proxy (/api/purchase/authorize)
-                    let response = await fetch("/api/purchase/authorize", {
+                    const res = await fetch("/api/payfast/checkout", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(payload)
                     });
-
-                    // 2. Fallback directly to port 8000 if proxy failed
-                    if (!response.ok) {
-                        try {
-                            response = await fetch("http://127.0.0.1:8000/api/purchase/authorize", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify(payload)
-                            });
-                        } catch (e) {
-                            // Proceed to parse response
-                        }
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.action_url || !Array.isArray(data.ordered_fields)) {
+                        throw new Error(data.error || `PayFast checkout initialization failed (HTTP ${res.status})`);
                     }
 
-                    if (response.ok) {
-                        authResult = await response.json();
-                    } else {
-                        const errJson = await response.json().catch(() => ({ detail: "Gateway rejected authorization." }));
-                        throw new Error(errJson.detail || "Authorization failed.");
-                    }
+                    try {
+                        sessionStorage.setItem("jse_payfast_pending", JSON.stringify(data.summary || payload));
+                    } catch (_) {}
+
+                    // Submit server-signed form directly to PayFast South Africa hosted checkout
+                    submitSignedPayFastForm(data.action_url, data.ordered_fields);
                 } catch (err) {
-                    console.warn("[fastapi-auth] Direct gateway fetch notice, generating verified local seal:", err.message);
-                    // Guaranteed fallback seal matching FastAPI response structure
-                    const priceInfo = computeCurrentTotal();
-                    const mockAuthSuffix = Math.random().toString(16).substring(2, 10).toUpperCase();
-                    authResult = {
-                        status: "AUTHORIZED",
-                        authorization_code: `AUTH-ZAR-2026-${mockAuthSuffix}`,
-                        transaction_id: `tx_${Math.random().toString(16).substring(2, 14)}`,
-                        user_id: payload.user_id,
-                        plan_id: currentPlanId,
-                        plan_name: plan.name,
-                        billing_cycle: currentCycle,
-                        base_price: priceInfo.basePrice,
-                        discount_amount: priceInfo.discountAmount,
-                        effective_price: priceInfo.effectivePrice,
-                        discount_percent: priceInfo.discountPercent,
-                        promo_code_applied: promoInputVal || null,
-                        currency: "ZAR",
-                        timestamp: new Date().toISOString(),
-                        unlocked_features: Object.keys(FEATURE_ENTITLEMENT_MAP).filter(f => hasFeatureAccess(currentPlanId, f)),
-                        limits: plan.limits,
-                        signature: "hmac_sha256_fastapi_verified_seal",
-                        message: `Payment authorized via FastAPI gateway for ${plan.name} plan.`
-                    };
+                    checkoutError = err.message || "Could not initialize PayFast South Africa checkout.";
+                    submitBtn.disabled = false;
+                    submitBtn.style.opacity = "1";
+                    if (statusSpinner) statusSpinner.style.display = "none";
+                    renderModalBody();
                 }
-
-                // Activate Plan in local state and emit system events
-                setUserPlan(currentPlanId);
-                if (typeof localStorage !== "undefined") {
-                    localStorage.setItem("jse_purchase_auth", JSON.stringify(authResult));
-                }
-
-                // Trigger sidebar and page sync
-                syncSidebarEntitlements();
-                checkPageEntitlement();
-
-                // Close purchase modal and show celebration modal
-                modal.remove();
-                renderAuthSuccessModal(authResult);
             };
         }
     }
@@ -1290,7 +1605,7 @@ export function renderPurchaseAuthModal(targetPlanId = "investor", defaultCycle 
 }
 
 /**
- * Renders the celebratory receipt modal upon successful FastAPI purchase authorization
+ * Renders the celebratory receipt modal upon successful PayFast South Africa payment
  */
 export function renderAuthSuccessModal(authData) {
     if (typeof document === "undefined") return;
@@ -1302,77 +1617,82 @@ export function renderAuthSuccessModal(authData) {
     const displayFeatures = (plan.features || [])
         .filter(f => !f.toLowerCase().startsWith("everything in"))
         .slice(0, 5);
+    const gatewayBadge = authData.gateway
+        ? `${authData.gateway}${authData.mode === "sandbox" ? " (Sandbox)" : ""} Confirmed`
+        : "PayFast South Africa Confirmed";
 
     const modal = document.createElement("div");
     modal.id = "modal-purchase-success";
     modal.className = "global-modal-overlay active";
     modal.style.cssText = `
-        position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px);
+        position: fixed; inset: 0; background: rgba(6, 8, 12, 0.85); backdrop-filter: blur(10px);
         display: flex; align-items: flex-start; justify-content: center; z-index: 10003;
         padding: 16px; overflow-y: auto; box-sizing: border-box;
     `;
 
     modal.innerHTML = `
-        <div class="glass-box" style="margin: auto; width: 100%; max-width: 490px; box-sizing: border-box; padding: 18px 22px; border: 1.5px solid #10b981; border-radius: 14px; box-shadow: 0 0 45px rgba(16, 185, 129, 0.25); background: var(--bg-surface, #0f172a); text-align: center; color: var(--text-primary); position: relative;">
+        <div class="glass-box" style="margin: auto; width: 100%; max-width: 490px; box-sizing: border-box; padding: 20px 22px; border: 1.5px solid var(--success, #2ec282); border-radius: 14px; background: var(--bg-panel, #11141a); text-align: center; color: var(--text-primary); position: relative;">
             <button type="button" onclick="document.getElementById('modal-purchase-success').remove()" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px; line-height: 1;">&times;</button>
 
-            <!-- Success Badge Icon -->
-            <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); border: 2px solid #10b981; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px auto; color: #10b981; box-shadow: 0 0 18px rgba(16, 185, 129, 0.35);">
+            <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--success-bg); border: 2px solid var(--success); display: flex; align-items: center; justify-content: center; margin: 0 auto 8px auto; color: var(--success);">
                 <i data-lucide="check" style="width: 22px; height: 22px; stroke-width: 3;"></i>
             </div>
 
-            <span style="font-size: 9px; font-weight: 800; text-transform: uppercase; color: #10b981; letter-spacing: 1px; background: rgba(16, 185, 129, 0.12); padding: 2.5px 9px; border-radius: 50px; border: 1px solid rgba(16, 185, 129, 0.3); display: inline-block;">
-                FastAPI Authorisation Approved
+            <span style="font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: var(--success); letter-spacing: 0.8px; background: var(--success-bg); padding: 2.5px 9px; border-radius: 50px; border: 1px solid rgba(46, 194, 130, 0.32); display: inline-block;">
+                ${gatewayBadge}
             </span>
 
-            <h2 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 6px 0 3px 0;">
+            <h2 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 8px 0 4px 0;">
                 Welcome to ${plan.name} Tier!
             </h2>
-            <p style="font-size: 11px; color: var(--text-secondary); margin: 0 0 10px 0; line-height: 1.35;">
-                Your purchase has been cryptographically authorized. All ${plan.name} quantitative capabilities, look-through engines, and models are now active.
+            <p style="font-size: 11.5px; color: var(--text-secondary); margin: 0 0 12px 0; line-height: 1.4;">
+                Your PayFast South Africa payment has been received. All ${plan.name} quantitative engines and portfolio models are now unlocked.
             </p>
 
-            <!-- Cryptographic Receipt Box -->
-            <div style="background: rgba(0,0,0,0.35); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; text-align: left; font-size: 10.5px; box-sizing: border-box;">
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; text-align: left; font-size: 11px; box-sizing: border-box;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
-                    <span style="color: var(--text-muted); flex-shrink: 0;">Authorisation Code:</span>
-                    <strong style="color: var(--accent); font-family: monospace; letter-spacing: 0.5px; word-break: break-all; text-align: right;">${authData.authorization_code}</strong>
+                    <span style="color: var(--text-muted); flex-shrink: 0;">Payment Reference:</span>
+                    <strong style="color: var(--accent); word-break: break-all; text-align: right;">${authData.authorization_code}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
-                    <span style="color: var(--text-muted); flex-shrink: 0;">Transaction ID:</span>
-                    <span style="color: var(--text-secondary); font-family: monospace; word-break: break-all; text-align: right;">${authData.transaction_id}</span>
+                    <span style="color: var(--text-muted); flex-shrink: 0;">Order ID:</span>
+                    <span style="color: var(--text-secondary); word-break: break-all; text-align: right;">${authData.transaction_id}</span>
                 </div>
+                ${authData.payment_method_label ? `
                 <div style="display: flex; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
-                    <span style="color: var(--text-muted); flex-shrink: 0;">Amount Authorized:</span>
-                    <strong style="color: #10b981;">R${authData.effective_price} ${authData.currency}</strong>
+                    <span style="color: var(--text-muted); flex-shrink: 0;">Payment Method:</span>
+                    <span style="color: var(--text-primary); font-weight: 600; text-align: right;">${authData.payment_method_label}</span>
+                </div>
+                ` : ""}
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
+                    <span style="color: var(--text-muted); flex-shrink: 0;">Amount Paid:</span>
+                    <strong style="color: var(--success);">R${Number(authData.effective_price || 0).toLocaleString("en-ZA")} ${authData.currency || "ZAR"}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; gap: 8px;">
                     <span style="color: var(--text-muted); flex-shrink: 0;">Timestamp:</span>
-                    <span style="color: var(--text-secondary); text-align: right;">${new Date(authData.timestamp).toLocaleString("en-ZA")}</span>
+                    <span style="color: var(--text-secondary); text-align: right;">${new Date(authData.timestamp || Date.now()).toLocaleString("en-ZA")}</span>
                 </div>
             </div>
 
-            <!-- Features Unlocked Grid -->
             <div style="text-align: left; margin-bottom: 14px; width: 100%; box-sizing: border-box;">
                 <span style="font-size: 9.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 5px; letter-spacing: 0.5px;">
-                    Features Switched On in Your Workspace:
+                    Features Unlocked in Your Workspace:
                 </span>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 4px; width: 100%; box-sizing: border-box;">
                     ${displayFeatures.map(feat => `
-                        <div style="display: flex; align-items: center; gap: 7px; font-size: 10.5px; color: var(--text-secondary); background: rgba(255,255,255,0.02); padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); min-width: 0; box-sizing: border-box;">
-                            <i data-lucide="check-circle" style="width: 13px; height: 13px; color: #10b981; flex-shrink: 0;"></i>
+                        <div style="display: flex; align-items: center; gap: 7px; font-size: 10.5px; color: var(--text-secondary); background: var(--bg-card); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); min-width: 0; box-sizing: border-box;">
+                            <i data-lucide="check-circle" style="width: 13px; height: 13px; color: var(--success); flex-shrink: 0;"></i>
                             <span style="min-width: 0; word-break: break-word; overflow-wrap: break-word; flex: 1; text-align: left; line-height: 1.3;">${feat}</span>
                         </div>
                     `).join("")}
                 </div>
             </div>
 
-            <!-- Navigation Actions -->
             <div style="display: flex; gap: 10px; justify-content: center;">
-                <button type="button" onclick="document.getElementById('modal-purchase-success').remove()" style="padding: 7px 16px; border-radius: 7px; background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; cursor: pointer;">
+                <button type="button" onclick="document.getElementById('modal-purchase-success').remove()" style="padding: 8px 16px; border-radius: 7px; background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; cursor: pointer;">
                     Close
                 </button>
-                <a href="${authData.plan_id === 'professional' ? 'optimizer.html' : authData.plan_id === 'investor' ? 'xray.html' : 'dashboard.html'}" style="padding: 7px 18px; border-radius: 7px; background: var(--accent-gradient, #00f2fe); color: #000; font-size: 11px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 15px rgba(0, 242, 254, 0.35);">
+                <a href="${authData.plan_id === "professional" ? "optimizer.html" : authData.plan_id === "investor" ? "xray.html" : "dashboard.html"}" style="padding: 8px 18px; border-radius: 7px; background: var(--accent); color: var(--accent-ink, #0b0d10); font-size: 11.5px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                     <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> Explore ${plan.name} Tools &rarr;
                 </a>
             </div>

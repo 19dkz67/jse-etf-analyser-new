@@ -326,9 +326,22 @@ export async function saveUserProfile(profile) {
 
 /**
  * Fetch all user portfolios and holdings.
+ * Always calls server /api/user/portfolios first so AES-256-GCM encrypted portfolios & holdings
+ * are transparently decrypted on the server before reaching the browser.
  */
 export async function fetchUserPortfolios(userId) {
     if (!userId) return [];
+
+    try {
+        const res = await authFetch(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`);
+        if (res.ok) {
+            const data = await res.json();
+            return data.portfolios || [];
+        }
+    } catch (e) {
+        console.warn('[db] Portfolios API failed, checking legacy fallback:', e);
+    }
+
     try {
         const supabase = getSupabaseClient();
         if (supabase) {
@@ -338,6 +351,14 @@ export async function fetchUserPortfolios(userId) {
             ]);
 
             if (!pRes.error && pRes.data) {
+                const hasEncryptedRows = pRes.data.some(p =>
+                    (typeof p.portfolio_name === 'string' && p.portfolio_name.startsWith('enc:v1:')) ||
+                    (typeof p.description === 'string' && p.description.startsWith('enc:v1:'))
+                );
+                if (hasEncryptedRows) {
+                    console.warn('[db] Encrypted portfolio rows require /api/user/portfolios decryption.');
+                    return [];
+                }
                 const holdings = hRes.data || [];
                 return pRes.data.map(p => {
                     const pHoldings = holdings.filter(h => h.portfolio_id === p.portfolio_id);
@@ -348,17 +369,7 @@ export async function fetchUserPortfolios(userId) {
             }
         }
     } catch (e) {
-        console.debug('[db] Supabase client portfolios fetch fallback:', e);
-    }
-
-    try {
-        const res = await authFetch(`/api/user/portfolios?user_id=${encodeURIComponent(userId)}`);
-        if (res.ok) {
-            const data = await res.json();
-            return data.portfolios || [];
-        }
-    } catch (e) {
-        console.warn('[db] Portfolios API failed:', e);
+        console.debug('[db] Supabase client portfolios fallback:', e);
     }
     return [];
 }

@@ -4,7 +4,8 @@
  * Wires together the core modules and triggers the initial page load.
  */
 
-import { state, saveCustomAllocations } from "./core/state.js";
+import { state, saveCustomAllocations, hydrateStateFromLocalVault } from "./core/state.js";
+import { initLocalEncryptedVault } from "./core/localVault.js";
 import { initDb, isDbAvailable, getSupabaseClient, resetSupabaseClient, markDbOffline, ensureClient, calculateEtfMetrics } from "./core/db.js";
 import { filterPriceOutliers, resolveOutliersWithAlphaVantage, calculateYtdReturn, generateTradingDates, hexToRgb, getReturnsCutoffDateIso, sliceHistoryToTMinus1 } from "./core/utils.js";
 import { getCanonicalEtf } from "./core/canonicalUniverse.js";
@@ -39,6 +40,33 @@ import "./modules/whatIfLab.js";
 import "./modules/dividendIntelligence.js";
 import "./core/dataQualityCentre.js";
 import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
+import { centralDataRepository } from "./core/centralDataRepository.js";
+
+function syncCentralDataRepository(etfList, sourceMeta = {}) {
+  try {
+    if (!centralDataRepository || !Array.isArray(etfList) || etfList.length === 0) return;
+    centralDataRepository.ingestMasterUniverse(etfList, sourceMeta);
+    const val = centralDataRepository.runValidationSuite();
+    const openCrit = (val?.exceptions || []).filter(e => e.status === "open" && e.severity === "critical").length;
+    const openWarn = (val?.exceptions || []).filter(e => e.status === "open" && e.severity === "warning").length;
+    const openIssues = openCrit + openWarn;
+    if (typeof document !== "undefined") {
+      const badge = document.getElementById("dq-issues-badge");
+      if (badge) {
+        if (openIssues > 0) {
+          badge.textContent = String(openIssues);
+          badge.style.display = "inline-block";
+          badge.style.background = openCrit > 0 ? "#ef4444" : "#f59e0b";
+          badge.style.color = openCrit > 0 ? "#fff" : "#000";
+        } else {
+          badge.style.display = "none";
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("[CentralDataRepository] sync error:", e);
+  }
+}
 
 // On-demand lazy ES module loader for heavy view & modal panels
 const _lazyModuleCache = new Map();
@@ -75,6 +103,8 @@ if (typeof window !== "undefined") {
   window.computeDataQualityAudit = computeDataQualityAudit;
   window.downloadDataQualityAuditCsv = downloadDataQualityAuditCsv;
   window.openDataStatusModal = openDataQualityCentre;
+  window.centralDataRepository = centralDataRepository;
+  window.syncCentralDataRepository = syncCentralDataRepository;
   window.renderCurrenciesMarketIntelligence = renderCurrenciesMarketIntelligence;
 
   // Lazy-bind heavy route views & modal modules (loaded on first activation)
@@ -89,8 +119,11 @@ if (typeof window !== "undefined") {
   bindLazyWindowMethods("./modules/optimizer-view.js", ["initOptimizerViewModule", "renderOptimizerView"], "initOptimizerViewModule");
   bindLazyWindowMethods("./modules/tools.js", ["initToolsModule", "renderBacktesterView", "renderFrontierView", "renderAdvancedQuantView", "resetQuantLabToDefault", "initHelpModule", "renderHelpCenter"], "initToolsModule");
   bindLazyWindowMethods("./modules/sensIntelligence.js", ["initSensIntelligence"]);
+  bindLazyWindowMethods("./modules/dataQualityWorkspaceUi.js", ["renderDataQualityWorkspace"]);
   bindLazyWindowMethods("./modules/institutionalWorkspace.js", ["renderInstitutionalWorkspace"]);
   bindLazyWindowMethods("./modules/pricingView.js", ["renderPricingView"]);
+  bindLazyWindowMethods("./modules/accountHubView.js", ["renderAccountHubView"]);
+  bindLazyWindowMethods("./modules/onboardingWizard.js", ["openOnboardingWizard"]);
   bindLazyWindowMethods("./modules/currencyReport.js", ["renderCurrencyScoreReport"]);
   bindLazyWindowMethods("./quant/models/factors/factorAnalysis.js", ["openFactorAnalysisModal"]);
   bindLazyWindowMethods("./modules/goalBuilder.js", ["openGoalBuilderWizard"]);
@@ -232,6 +265,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const helpPanel = document.getElementById("help-panel");
     const appMainNav = document.getElementById("app-main-nav");
     const sensFeedPanel = document.getElementById("sens-feed-panel");
+    const dataQualityPanel = document.getElementById("data-quality-panel");
     const btnToggleExplorer = document.getElementById("btn-toggle-explorer");
 
     // Transaction Tracker Elements
@@ -344,6 +378,7 @@ window.portfoliosPanel = portfoliosPanel;
 window.optimizerPanel = optimizerPanel;
 window.trackerPanel = trackerPanel;
 window.dividendExplorerPanel = dividendExplorerPanel;
+window.dataQualityPanel = dataQualityPanel;
 window.appMainNav = appMainNav;
 window.trackerSyncStatus = trackerSyncStatus;
 window.recordTradeForm = recordTradeForm;
@@ -451,6 +486,23 @@ export async function syncYahooMarketData(forceRefresh = false) {
 
         console.log(`[yahoo-market] Hydrated ${tickers.length} ETFs (~15m delayed live prices · returns anchored T-1: ${anchorDate}).`);
 
+        // Prompt 08: Record live market price freshness & refresh Central Data Repository
+        try {
+            if (window.etfs && window.etfs.length > 0) {
+                syncCentralDataRepository(window.etfs, {
+                    sourceId: "jse_eod",
+                    sourceName: "JSE EOD + Yahoo Delayed Market Feed",
+                    asOf: anchorDate
+                });
+            }
+            centralDataRepository.recordFreshness("prices", {
+                source: "JSE EOD + Yahoo Market Feed",
+                lastUpdated: json.priceAsOfDate || anchorDate,
+                coverageEnd: anchorDate,
+                recordCount: tickers.length
+            });
+        } catch (_) {}
+
         if (!window._jseYahoo15mInterval) {
             window._jseYahoo15mInterval = setInterval(() => {
                 syncYahooMarketData(false).catch(() => {});
@@ -512,6 +564,14 @@ if (typeof window !== "undefined") {
             _splashOverlay.style.pointerEvents = "none";
         }
         document.documentElement.style.cursor = "default";
+
+        // Decrypt AES-256-GCM browser localStorage vault before auth/tracker read local caches
+        try {
+            await initLocalEncryptedVault();
+            hydrateStateFromLocalVault();
+        } catch (vaultErr) {
+            console.warn("[local-vault] Init notice:", vaultErr);
+        }
 
         // ── PHASE 2: RENDER LOCAL DATA IMMEDIATELY ───────────────────────────
         // Use bundled static data to populate the UI while Supabase loads
@@ -1044,6 +1104,7 @@ if (typeof window !== "undefined") {
                     console.log("[db-init] ✅ Mapped ETFs from Supabase.");
                     window.etfs = mappedEtfs;
                     state.etfs = mappedEtfs;
+                    syncCentralDataRepository(mappedEtfs, { sourceId: "supabase_cloud", sourceName: "Supabase Cloud Master DB" });
                     try { syncYahooMarketData(); } catch(e) {}
 
                     // Immediately re-render Command Centre & Briefing with live Supabase ETF prices.
@@ -1133,6 +1194,7 @@ if (typeof window !== "undefined") {
             });
             window.etfs = localEtfs;
             state.etfs = localEtfs;
+            syncCentralDataRepository(localEtfs, { sourceId: "local_canonical", sourceName: "Local Canonical ETF Registry" });
             try { syncYahooMarketData(); } catch(e) {}
             window.portfolios = (window.JSE_DATA && window.JSE_DATA.portfolios) || [];
             loadCustomLocalRegistryEtfs();
@@ -1347,6 +1409,7 @@ if (typeof window !== "undefined") {
                 if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
                 if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                 if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+                if (dataQualityPanel) dataQualityPanel.classList.add("hide");
                 if (comparePanel) comparePanel.classList.add("hide");
                 if (screenerPanel) screenerPanel.classList.add("hide");
                 if (scannerPanel) scannerPanel.classList.add("hide");
@@ -1645,6 +1708,25 @@ if (typeof window !== "undefined") {
                     if (window.renderCurrenciesMarketIntelligence) window.renderCurrenciesMarketIntelligence();
                     if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
                     if (window.lucide) window.lucide.createIcons();
+                } else if (targetTab === "data-quality" || targetTab === "data-quality-centre") {
+                    // MONITOR -> Central Data Intelligence & Quality Centre (Prompt 08)
+                    explorerPanel.classList.add("hide");
+                    const splitGrid = document.querySelector(".dashboard-split-grid");
+                    if (splitGrid) splitGrid.classList.remove("show-explorer");
+                    if (btnToggleExplorer) btnToggleExplorer.classList.remove("active-btn");
+
+                    hideAllWorkspacePanels();
+                    if (chartAside) chartAside.classList.add("hide");
+                    if (dataQualityPanel) dataQualityPanel.classList.remove("hide");
+
+                    if (chartModeToggle) chartModeToggle.classList.add("hide");
+                    if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+                    if (dashContainer) {
+                        dashContainer.classList.remove("chart-expanded");
+                        dashContainer.classList.add("full-width-mode");
+                    }
+
+                    if (window.renderDataQualityWorkspace) window.renderDataQualityWorkspace("data-quality-workspace-container");
                 } else if (targetTab === "help") {
                     // LEARN -> Help & Learn Centre
                     explorerPanel.classList.add("hide");
@@ -2887,6 +2969,82 @@ if (typeof window !== "undefined") {
             });
         }
 
+        const btnBuilderDoctor = document.getElementById("btn-builder-doctor");
+        if (btnBuilderDoctor) {
+            btnBuilderDoctor.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                const activePort = (state.userPortfolios || []).find(p => p.id === state.activePortfolioId);
+                const payload = {
+                    allocations: allocs,
+                    portfolioId: activePort ? `builder:${activePort.id}` : "builder:active",
+                    portfolioName: activePort ? activePort.name : "Custom Builder Portfolio",
+                    portfolioSource: "builder",
+                    capitalZar: Number(activePort?.initialCapital || activePort?.capital || 250000)
+                };
+                try {
+                    sessionStorage.setItem("jse_portfolio_doctor_handoff", JSON.stringify(payload));
+                    sessionStorage.setItem("jse_xray_custom_allocations", JSON.stringify(allocs));
+                } catch (_) {}
+                if (typeof window.activateTabAndPanel === "function") {
+                    window.activateTabAndPanel("xray");
+                    setTimeout(() => {
+                        const el = document.getElementById("xray-portfolio-doctor-container");
+                        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }, 180);
+                } else {
+                    window.location.href = "xray.html?focus=doctor";
+                }
+            });
+        }
+
+        const btnBuilderStressLab = document.getElementById("btn-builder-stress-lab");
+        if (btnBuilderStressLab) {
+            btnBuilderStressLab.addEventListener("click", () => {
+                const allocs = window.customAllocations || state.customAllocations || {};
+                const activePort = (state.userPortfolios || []).find(p => p.id === state.activePortfolioId);
+                try {
+                    sessionStorage.setItem("jse_stress_lab_handoff", JSON.stringify({
+                        allocations: allocs,
+                        portfolioName: activePort ? activePort.name : "Custom Builder Portfolio",
+                        capitalZar: Number(activePort?.initialCapital || activePort?.capital || 500000)
+                    }));
+                } catch (_) {}
+                if (typeof window.activateTabAndPanel === "function") {
+                    window.activateTabAndPanel("backtester");
+                    setTimeout(() => {
+                        const el = document.getElementById("advanced-stress-lab-container");
+                        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }, 220);
+                } else {
+                    window.location.href = "backtester.html?focus=stress";
+                }
+            });
+        }
+
+        const btnTrackerDoctor = document.getElementById("btn-tracker-doctor");
+        if (btnTrackerDoctor) {
+            btnTrackerDoctor.addEventListener("click", () => {
+                import("./modules/portfolioDoctor.js").then(mod => {
+                    const ports = mod.collectDiagnosablePortfolios();
+                    const tracked = ports.find(p => p.source === "tracker") || ports[0];
+                    if (tracked) {
+                        mod.launchPortfolioDoctorForPortfolio(tracked.allocations, {
+                            portfolioId: tracked.id,
+                            portfolioName: tracked.name,
+                            portfolioSource: tracked.source,
+                            capitalZar: tracked.capitalZar
+                        });
+                    } else if (typeof window.activateTabAndPanel === "function") {
+                        window.activateTabAndPanel("xray");
+                    } else {
+                        window.location.href = "xray.html?focus=doctor";
+                    }
+                }).catch(() => {
+                    window.location.href = "xray.html?focus=doctor";
+                });
+            });
+        }
+
         const btnBuilderXray = document.getElementById("btn-builder-xray");
         if (btnBuilderXray) {
             btnBuilderXray.addEventListener("click", () => {
@@ -3236,6 +3394,8 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+        const dqPanelRef = document.getElementById("data-quality-panel");
+        if (dqPanelRef) dqPanelRef.classList.add("hide");
         const comparePanel = document.getElementById("compare-panel");
         const screenerPanel = document.getElementById("screener-panel");
         const scannerPanel = document.getElementById("scanner-panel");
@@ -3396,6 +3556,8 @@ const TAB_PAGE_MAP = {
     'dividends': 'dividends.html',
     'sens-feed': 'sens.html',
     'sens': 'sens.html',
+    'data-quality': 'data-quality.html',
+    'data-quality-centre': 'data-quality.html',
     'backtester': 'backtester.html',
     'frontier': 'frontier.html',
     'quant': 'quant.html',
@@ -3405,7 +3567,10 @@ const TAB_PAGE_MAP = {
     'institutional': 'institutional.html',
     'workspace': 'institutional.html',
     'pricing': 'pricing.html',
-    'plans': 'pricing.html'
+    'plans': 'pricing.html',
+    'account': 'account.html',
+    'billing': 'account.html',
+    'popia': 'account.html'
 };
 
 function getTabFromPath(path) {
@@ -3428,10 +3593,12 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             const matches = t.dataset.tab === cleanTab || 
                             (cleanTab === 'explorer' && t.dataset.tab === 'registry') ||
                             (cleanTab === 'sens' && t.dataset.tab === 'sens-feed') ||
+                            (cleanTab === 'data-quality-centre' && t.dataset.tab === 'data-quality') ||
                             (cleanTab === 'currencies' && t.dataset.tab === 'currencies-indexes') ||
                             (cleanTab === 'builder' && t.dataset.tab === 'portfolios') ||
                             (cleanTab === 'pnl' && t.dataset.tab === 'pnl-report') ||
-                            (cleanTab === 'workspace' && t.dataset.tab === 'institutional');
+                            (cleanTab === 'workspace' && t.dataset.tab === 'institutional') ||
+                            ((cleanTab === 'billing' || cleanTab === 'popia') && t.dataset.tab === 'account');
             t.classList.toggle("active", matches);
             if (matches) activeNavTab = t;
         });
@@ -3456,6 +3623,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const portfolioPnlPanel = document.getElementById("portfolio-pnl-panel");
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
     const sensFeedPanel = document.getElementById("sens-feed-panel");
+    const dataQualityPanel = document.getElementById("data-quality-panel");
     const backtesterToolPanel = document.getElementById("backtester-tool-panel");
     const frontierToolPanel = document.getElementById("frontier-tool-panel");
     const quantToolPanel = document.getElementById("quant-tool-panel");
@@ -3463,6 +3631,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const helpPanel = document.getElementById("help-panel");
     const institutionalPanel = document.getElementById("institutional-panel");
     const pricingPanel = document.getElementById("pricing-panel");
+    const accountPanel = document.getElementById("account-panel");
     const chartAside = document.querySelector(".dashboard-chart-aside");
     const chartModeToggle = document.getElementById("chart-mode-toggle");
     const rebalanceToggleWrapper = document.getElementById("rebalance-toggle-wrapper");
@@ -3484,6 +3653,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+        if (dataQualityPanel) dataQualityPanel.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.add("hide");
         if (frontierToolPanel) frontierToolPanel.classList.add("hide");
         if (quantToolPanel) quantToolPanel.classList.add("hide");
@@ -3491,6 +3661,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (helpPanel) helpPanel.classList.add("hide");
         if (institutionalPanel) institutionalPanel.classList.add("hide");
         if (pricingPanel) pricingPanel.classList.add("hide");
+        if (accountPanel) accountPanel.classList.add("hide");
     };
 
     hideAll();
@@ -3503,7 +3674,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         else if (['research', 'research-desk', 'analytics', 'xray', 'overlap'].includes(cleanTab)) activePillar = "analyse";
         else if (['portfolios', 'builder', 'optimizer', 'goal-builder'].includes(cleanTab)) activePillar = "build";
         else if (['backtester', 'frontier', 'stress'].includes(cleanTab)) activePillar = "test";
-        else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'sens-feed', 'sens'].includes(cleanTab)) activePillar = "monitor";
+        else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'sens-feed', 'sens', 'data-quality', 'data-quality-centre'].includes(cleanTab)) activePillar = "monitor";
         else if (['quant', 'currencies-indexes', 'currencies'].includes(cleanTab)) activePillar = "quant";
         
         pillarNav.querySelectorAll(".header-pillar-btn").forEach(btn => {
@@ -3676,6 +3847,16 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         }
         if (window.renderSensFeedPanel) window.renderSensFeedPanel();
         if (window.renderUsdZar12mChart) window.renderUsdZar12mChart();
+    } else if (cleanTab === 'data-quality' || cleanTab === 'data-quality-centre') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (dataQualityPanel) dataQualityPanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderDataQualityWorkspace) window.renderDataQualityWorkspace("data-quality-workspace-container");
     } else if (cleanTab === 'backtester') {
         if (chartAside) chartAside.classList.add("hide");
         if (backtesterToolPanel) backtesterToolPanel.classList.remove("hide");
@@ -3742,6 +3923,15 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.add("full-width-mode");
         }
         if (window.renderPricingView) window.renderPricingView();
+    } else if (cleanTab === 'account' || cleanTab === 'billing' || cleanTab === 'popia') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (accountPanel) accountPanel.classList.remove("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        const sub = cleanTab === 'popia' ? 'popia' : null;
+        if (window.renderAccountHubView) window.renderAccountHubView('account-panel', sub);
     }
 
     // 4. Dynamically synchronize document title with active tool
@@ -3771,10 +3961,15 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         'currencies-indexes': 'Currencies & Global Benchmarks | JSE ETF Analyzer',
         'sens': 'SENS Market Announcements & Alerts | JSE ETF Analyzer',
         'sens-feed': 'SENS Market Announcements & Alerts | JSE ETF Analyzer',
+        'data-quality': 'Central Data Intelligence & Quality Centre | JSE ETF Analyzer',
+        'data-quality-centre': 'Central Data Intelligence & Quality Centre | JSE ETF Analyzer',
         'institutional': 'Institutional Workspaces & API | JSE ETF Analyzer',
         'workspace': 'Institutional Workspaces & API | JSE ETF Analyzer',
         'pricing': 'Plans & Pricing | JSE ETF Portfolio Intelligence',
         'plans': 'Plans & Pricing | JSE ETF Portfolio Intelligence',
+        'account': 'Account, Subscriptions, AI Credits & POPIA | JSE ETF Analyzer',
+        'billing': 'Account, Subscriptions, AI Credits & POPIA | JSE ETF Analyzer',
+        'popia': 'POPIA Privacy & Consent Governance | JSE ETF Analyzer',
         'help': 'Help & Learn Center | JSE ETF Analyzer'
     };
     if (tabTitles[cleanTab] && typeof document !== "undefined") {
@@ -3822,7 +4017,12 @@ function setupNavigationRouter() {
                 'command': 'command-centre-panel',
                 'pricing': 'pricing-panel',
                 'plans': 'pricing-panel',
+                'account': 'account-panel',
+                'billing': 'account-panel',
+                'popia': 'account-panel',
                 'help': 'help-panel',
+                'data-quality': 'data-quality-panel',
+                'data-quality-centre': 'data-quality-panel',
                 'institutional': 'institutional-panel',
                 'workspace': 'institutional-panel'
             };
@@ -3914,6 +4114,13 @@ async function refreshFxRates() {
                 };
 
                 setS('usdZarRate', liveFx);
+                try {
+                    centralDataRepository.recordFreshness("macroFx", {
+                        source: "ECB / SARB FX Feed",
+                        lastUpdated: new Date().toISOString().split("T")[0],
+                        latestRate: liveFx
+                    });
+                } catch (_) {}
 
                 const hist = usdData.history12m || [];
                 if (hist.length > 0) {
@@ -4009,9 +4216,9 @@ function startDashboard() {
   // tools.js & help center initialize lazily on first tab activation
   if (window.checkUserAlerts) window.checkUserAlerts();
 
-  // Route and render current page
+  // Route and render current page (default to Executive Investment Intelligence Command Centre)
   setupNavigationRouter();
-  const initialPath = window.location.pathname.split('/').pop().toLowerCase() || 'explorer.html';
+  const initialPath = window.location.pathname.split('/').pop().toLowerCase() || 'dashboard.html';
   const initialTab = getTabFromPath(initialPath);
   activateTabAndPanel(initialTab);
 

@@ -30,6 +30,8 @@ import {
     HISTORICAL_SENS_TIMELINE_EVENTS,
     KNOWN_SECURITIES
 } from "./sensStressModel.js";
+import { renderAdvancedStressTestingLab } from "./stressTestingLab.js";
+import { renderMultiModelOptimizer } from "./multiModelOptimizerUi.js";
 
 // Active states
 let activeBacktestAllocations = null;
@@ -313,7 +315,7 @@ export function renderBacktesterView() {
     if (!container) return;
 
     // Check URL parameters for deep-linking
-    if (typeof window !== "undefined" && window.location.search) {
+    if (typeof window !== "undefined" && window.location && window.location.search) {
         const urlParams = new URLSearchParams(window.location.search);
         const tickersParam = urlParams.get("tickers") || urlParams.get("candidates");
         if (tickersParam) {
@@ -943,11 +945,26 @@ export function renderBacktesterView() {
             </div>
 
         </div>
+
+        <!-- ADVANCED SCENARIO & STRESS TESTING LAB (7 Scenario Families + Custom Combined Shocks) -->
+        <div id="advanced-stress-lab-container" style="margin-top: 20px;"></div>
     `;
+
+    renderAdvancedStressTestingLab("advanced-stress-lab-container", activeBacktestAllocations, {
+        capitalZar: activeBacktestInitial || 500000,
+        portfolioName: "Active Backtester Portfolio"
+    });
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     attachBacktesterEventListeners();
+
+    if (typeof window !== "undefined" && window.location && window.location.search && window.location.search.includes("focus=stress")) {
+        setTimeout(() => {
+            const el = document.getElementById("advanced-stress-lab-container");
+            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 160);
+    }
 }
 
 function computeBacktestSimulation(allocations, initial, monthly, period, rebalance) {
@@ -1587,10 +1604,11 @@ function attachBacktesterEventListeners() {
     const gotoScenariosBtn = document.getElementById("btn-bt-goto-scenarios");
     if (gotoScenariosBtn) {
         gotoScenariosBtn.addEventListener("click", () => {
-            if (window.openStressTestModal) {
+            const labEl = document.getElementById("advanced-stress-lab-container");
+            if (labEl) {
+                labEl.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else if (window.openStressTestModal) {
                 window.openStressTestModal(activeBacktestAllocations);
-            } else if (window.renderScenarioBuilderModal) {
-                window.renderScenarioBuilderModal();
             }
         });
     }
@@ -1803,7 +1821,7 @@ export function renderFrontierView() {
     const container = document.getElementById("frontier-tool-panel");
     if (!container) return;
 
-    if (typeof window !== "undefined" && window.location.search) {
+    if (typeof window !== "undefined" && window.location && window.location.search) {
         const urlParams = new URLSearchParams(window.location.search);
         const tickersParam = urlParams.get("tickers") || urlParams.get("candidates");
         if (tickersParam) {
@@ -1849,6 +1867,9 @@ export function renderFrontierView() {
                 </button>
             </div>
         </div>
+
+        <!-- 11-MODEL QUANTITATIVE PORTFOLIO OPTIMISATION ENGINE & LIVE EFFICIENT FRONTIER -->
+        <div id="frontier-multi-model-container" style="margin-bottom: 20px;"></div>
 
         <!-- 2-Column Main Layout: Left (Controls & Constraints) | Right (Interactive Scatter Canvas & Key Portfolios) -->
         <div style="display: grid; grid-template-columns: 320px 1fr; gap: 20px;">
@@ -1959,6 +1980,8 @@ export function renderFrontierView() {
 
         </div>
     `;
+
+    renderMultiModelOptimizer("frontier-multi-model-container", activeFrontierTickers);
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
@@ -3460,6 +3483,56 @@ export const GLOSSARY_TERMS = [
         formula: 'Score = Σ (w_i × Pillar_i), Score ∈ [0, 100]',
         relatedTerms: ['ETF Intelligence & Currency Score Report', 'Sharpe Ratio', 'TER'],
         difficulty: 'advanced'
+    },
+    {
+        id: 'aes-256-gcm-vault',
+        term: 'AES-256-GCM Encrypted Portfolio Vault',
+        category: 'portfolio',
+        shortDesc: 'Authenticated 256-bit encryption protecting portfolio names, holdings, allocations, trade quantities, prices, and cash amounts.',
+        definition: 'Every portfolio, holding weight, transaction quantity/price, and cash ledger balance is encrypted using NIST AES-256-GCM with random 96-bit IVs and per-user Additional Authenticated Data (AAD) before storage in Supabase Postgres, while browser localStorage caches are encrypted via Web Crypto AES-256-GCM with a non-extractable IndexedDB key.',
+        whyItMatters: 'Ensures sensitive personal wealth balances and portfolio allocations cannot be read in plaintext in database tables or browser DevTools storage.',
+        relatedTerms: ['Portfolio Tracker', 'Cloud Vault', 'Guest Sandbox'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'payfast-south-africa',
+        term: 'PayFast South Africa Checkout (10 SA Rails)',
+        category: 'portfolio',
+        shortDesc: 'PCI-DSS Level 1 South African payment gateway supporting ZAR subscriptions and once-off passes across 10 local payment rails.',
+        definition: 'Commercial upgrades are processed securely through PayFast South Africa using server-signed MD5 payloads and Instant Transaction Notification (ITN) verification. Supports Credit & Debit Cards (auto-renew or once-off) plus once-off passes via Instant EFT (Capitec Pay, FNB, Standard, Absa, Nedbank, Investec, TymeBank), SnapScan, Scan to Pay / Masterpass, Apple Pay, Samsung Pay, Mobicred, and SCode retail pay.',
+        whyItMatters: 'Lets South African investors subscribe in ZAR (VAT inclusive) using their preferred local bank, QR wallet, card, or retail voucher without exposing card details to the application.',
+        relatedTerms: ['Cloud Vault', 'AES-256-GCM Encrypted Portfolio Vault'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'ai-investment-committee',
+        term: '20-Agent AI Investment Committee',
+        category: 'quant',
+        shortDesc: 'Multi-agent JSE ETF research desk synthesizing 20 specialist viewpoints, consensus voting, and non-concealed disagreements.',
+        definition: 'Runs either a fast 8-agent Quick Scan or the full 20-agent institutional committee covering cost structure, technicals, quantitative factors, momentum, dividends, SA macro/FX, SENS compliance, liquidity, market regime, statistical arbitrage, independent bear stress-testing, and a Risk Gatekeeper with VETO power.',
+        whyItMatters: 'Surfaces both the consensus Buy/Accumulate/Hold/Avoid verdict and explicit inter-agent disagreements so blind spots are never hidden.',
+        relatedTerms: ['Universal Quality Score (0–100)', 'Sharpe Ratio', 'Portfolio X-Ray (Look-Through)'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'tfsa-sars-cap',
+        term: 'SARS TFSA Cap (R46,000 Annual / R500,000 Lifetime)',
+        category: 'portfolio',
+        shortDesc: 'South African Revenue Service Tax-Free Savings Account contribution limits exempting capital gains and dividends from tax.',
+        definition: 'South African residents may contribute up to R46,000 per tax year (1 March – 28/29 February) and R500,000 over their lifetime into approved JSE ETFs inside a TFSA, paying 0% Dividends Withholding Tax (DWT) and 0% Capital Gains Tax (CGT). Contributions above the cap incur a 40% SARS penalty.',
+        whyItMatters: 'Tracking annual and lifetime headroom prevents costly 40% SARS over-contribution penalties while maximizing tax-free compounding.',
+        relatedTerms: ['DRIP (Dividend Reinvestment Plan)', 'Payment-Date Dividend Accounting'],
+        difficulty: 'beginner'
+    },
+    {
+        id: 'payment-date-dividends',
+        term: 'Payment-Date Dividend Accounting & Inline Editor',
+        category: 'performance',
+        shortDesc: 'Cash-basis distribution tracking anchored on official JSE Payment Date with 20% SA DWT calculation and click-to-edit rate overrides.',
+        definition: 'Counts ETF distributions as Paid Income only once the official JSE Payment Date has arrived (separating Upcoming LDT accruals from settled cash) and automatically applies 20% South African Dividends Withholding Tax (0% for TFSA portfolios). Clicking any declared amount lets you edit the rate inline in cents (c) or Rand (R) and recalculate all portfolio payouts live.',
+        whyItMatters: 'Prevents phantom or inflated dividend totals from unverified estimates and matches the exact cash arriving in your brokerage account.',
+        relatedTerms: ['DRIP (Dividend Reinvestment Plan)', 'SARS TFSA Cap (R46,000 Annual / R500,000 Lifetime)'],
+        difficulty: 'beginner'
     }
 ];
 
@@ -3598,32 +3671,71 @@ export const CORE_BASICS = [
                 <li><strong>Accurate Long-Term Backtesting:</strong> Provides the definitive basis for computing multi-year CAGR, Sharpe ratios, and drawdown curves.</li>
             </ul>
         `
+    },
+    {
+        id: 'basics-ai-committee',
+        title: '20-Agent AI Committee & Scanner',
+        subtitle: 'Multi-agent ETF due diligence & 10-factor scoring',
+        icon: 'cpu',
+        color: '#d4a84b',
+        summary: 'Learn how the 20-Agent AI Investment Committee evaluates any JSE ETF across cost, technicals, macro regime, SENS wire, and risk VETO rules.',
+        readTime: '4 min read',
+        level: 'intermediate',
+        content: `
+            <h3>Institutional Multi-Agent ETF Research</h3>
+            <p>The <strong>AI Research &amp; Committee</strong> desk convenes either 8 high-signal core agents (<strong>Quick Scan</strong>) or all <strong>20 Core ETF Specialists</strong> (<strong>Standard / Deep</strong>) to deliver a structured verdict on any JSE-listed ETF.</p>
+            <h4>What Makes the Committee Institutional-Grade</h4>
+            <ul>
+                <li><strong>Non-Concealed Disagreements:</strong> Pairwise agent score spreads of 18+ points are surfaced explicitly instead of averaged away.</li>
+                <li><strong>Risk Gatekeeper VETO:</strong> Evaluates 1-month 95% VaR, liquidity (ADTV), and concentration caps before clearing an allocation.</li>
+                <li><strong>Interactive Follow-Up Q&amp;A &amp; PDF Memo:</strong> Ask any of the 20 agents follow-up questions and export a clean investment committee memo.</li>
+            </ul>
+        `
+    },
+    {
+        id: 'basics-vault-security',
+        title: 'AES-256 Vault & PayFast SA Billing',
+        subtitle: 'End-to-end portfolio encryption & 10 South African payment rails',
+        icon: 'shield-check',
+        color: '#2ec282',
+        summary: 'Understand how your portfolios, holdings, and trade amounts are encrypted with AES-256-GCM and how PayFast South Africa secures ZAR subscriptions.',
+        readTime: '4 min read',
+        level: 'beginner',
+        content: `
+            <h3>AES-256-GCM Encrypted Portfolio Vault</h3>
+            <p>All portfolio names, ETF holdings, allocation weights, trade quantities, execution prices, and cash ledger balances are protected using <strong>AES-256-GCM</strong> authenticated encryption with per-user AAD binding before storage in Supabase Postgres, plus Web Crypto AES-256-GCM encryption for browser <code>localStorage</code> caches.</p>
+            <h4>PayFast South Africa (10 ZAR Payment Rails)</h4>
+            <ul>
+                <li><strong>Auto-Renew Subscriptions or Once-Off Passes:</strong> Credit / Cheque Cards &amp; SA Debit Cards.</li>
+                <li><strong>Instant EFT &amp; Local Banks:</strong> Capitec Pay, FNB, Standard Bank, Absa, Nedbank, Investec, and TymeBank.</li>
+                <li><strong>QR, Wallets, Credit &amp; Retail Cash:</strong> SnapScan, Scan to Pay / Masterpass, Apple Pay, Samsung Pay, Mobicred instalments, and SCode (Checkers, Shoprite, Pick n Pay, Usave).</li>
+            </ul>
+        `
     }
 ];
 
 export const FEATURE_GUIDES = [
     {
         id: 'guide-command',
-        title: 'Command Centre & Top 10 Leaderboard',
+        title: 'Command Centre & Daily Briefing',
         targetTab: 'dashboard',
         icon: 'layout-dashboard',
         videoSrc: 'assets/videos/help_command.webp',
         audioSrc: 'assets/videos/help_command.mp3',
-        videoDuration: '0:15 Demo',
-        videoTitle: 'Command Centre Executive Briefing & Leaderboard',
-        voice: 'Studio British Male (Ryan • Financial Analyst)',
-        summary: 'Executive market workstation featuring daily morning briefing, macroeconomic regime model, sequential Top 10 Performing ETFs Report (1Y/3Y/5Y), and portfolio health analytics.',
+        videoDuration: '0:29 Demo',
+        videoTitle: 'Command Centre, Daily Briefing & Compact Workspace',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Executive market workstation featuring the Institutional Morning Wire, Top YTD Gainers/Laggards, session attribution, Macro FX context, and compact responsive navigation.',
         screens: [
-            { time: '0:00 - 0:05', startSec: 0, endSec: 5, screen: 'Executive Morning Briefing', transcript: 'Welcome to the JSE ETF Analyzer Command Centre. Here you get an instant executive overview of macroeconomic regimes, market volatility, and live portfolio health.' },
-            { time: '0:05 - 0:11', startSec: 5, endSec: 11, screen: 'Top 10 Leaderboard', transcript: "The Top 10 Leaderboard ranks South Africa's leading ETFs across one-year, three-year, and five-year compounding horizons." },
-            { time: '0:11 - 0:16', startSec: 11, endSec: 16, screen: 'TER Fee & Currency Toggles', transcript: 'You can toggle between Gross and Net returns to evaluate the real impact of total expense ratios, or switch from South African Rand to US Dollars to track currency-adjusted performance.' }
+            { time: '0:00 - 0:11', startSec: 0, endSec: 11, screen: 'Executive Morning Briefing', transcript: 'Welcome to the redesigned JSE ETF Analyzer Command Centre. Start every session with the Institutional Morning Wire, live Top YTD Gainers and Laggards, and session-level portfolio attribution.' },
+            { time: '0:11 - 0:20', startSec: 11, endSec: 20, screen: 'Macro FX & Global Benchmarks', transcript: 'Monitor South African Rand translation effects, global benchmark indices, and SARB monetary cycles alongside nine-pillar ETF quality scores.' },
+            { time: '0:20 - 0:29', startSec: 20, endSec: 29, screen: 'Compact Workspace & ETF Explorer', transcript: 'Navigate effortlessly with the compact responsive sidebar and mobile menu drawer, or click any fund to explore returns, fees, and monthly value traded.' }
         ],
         steps: [
-            'Review the executive Morning Briefing and Macro Regime model for live economic indicators and market sentiment.',
-            'Inspect the sequential Top 10 Performing ETFs Report across 1-Year, 3-Year, and 5-Year time horizons.',
-            'Toggle Net vs Gross returns (deducting TER fee drag) and evaluate ZAR vs USD currency-adjusted performance.',
-            'Filter the Top 10 leaderboard by asset class (Equities, Bonds, Commodities, Cash) and export rankings to CSV.',
-            'Track portfolio vitals: Blended TER fee drag, aggregate dividend yields, Sharpe ratios, and active health alerts.'
+            'Review the Institutional Morning Wire, Top YTD Gainers/Laggards, and What Changed session attribution cards.',
+            'Inspect per-portfolio executive breakdown metrics (Current Value, Unrealized P&L, 1D/1W/1M/YTD returns, and Net Yield).',
+            'Use the compact responsive sidebar on laptop widths or the Menu drawer button on mobile and compressed screens.',
+            'Toggle between Sandton Obsidian Dark Mode and Highveld Broadsheet Light Mode in the top-right header.'
         ]
     },
     {
@@ -3631,108 +3743,170 @@ export const FEATURE_GUIDES = [
         title: 'Guest Portfolio & Cloud Migration',
         targetTab: 'portfolios',
         icon: 'layers',
-        videoSrc: 'assets/videos/help_builder.webp',
-        audioSrc: 'assets/videos/help_builder.mp3',
-        videoDuration: '0:30 Demo',
-        videoTitle: 'Sandbox Portfolio Builder & Zero-Loss Cloud Sync',
-        voice: 'Studio British Male (Ryan • Financial Analyst)',
-        summary: 'Build custom ETF portfolios in your browser sandbox without an account, then migrate seamlessly to cloud sync with zero data loss.',
+        summary: 'Build custom ETF portfolios in your browser sandbox without an account, then migrate seamlessly to your AES-256-GCM encrypted Supabase cloud vault with zero data loss.',
         isInteractiveTutorial: true,
-        keywords: ['guest', 'sandbox', 'offline', 'migration', 'save your work', 'without account', 'portfolio builder', 'zero loss', 'convert'],
-        screens: [
-            { time: '0:00 - 0:07', startSec: 0, endSec: 7, screen: 'Browser Sandbox & Sliders', transcript: 'In the Portfolio Builder, build and test custom multi-asset strategies in your local browser sandbox with zero account required.' },
-            { time: '0:07 - 0:16', startSec: 7, endSec: 16, screen: 'Institutional Presets & Math', transcript: 'Select institutional model presets like Aggressive Growth or Global Balanced, or adjust weight sliders to immediately see blended fee drag and projected annual distributions.' },
-            { time: '0:16 - 0:26', startSec: 16, endSec: 26, screen: 'Cloud Vault Migration', transcript: 'When you are ready, use the Cloud Vault sync to save your allocations and backtest results to your private account with zero data loss.' }
-        ],
+        keywords: ['guest', 'sandbox', 'offline', 'migration', 'save your work', 'without account', 'portfolio builder', 'zero loss', 'convert', 'encrypted'],
         steps: [
-            'Launch into the Local Sandbox: build and test portfolios directly in browser memory without credentials.',
+            'Launch into the Local Sandbox: build and test portfolios directly in encrypted browser storage without credentials.',
             'Research and star leading JSE ETFs (e.g., STX40, SYG500, GLD) to your persistent browser watchlist.',
             'Assemble custom models with interactive allocation sliders, real-time fee (TER) and dividend yield math.',
             'Run full historical backtests to compute CAGR, Sharpe ratio, and drawdowns stored in client-side state.',
-            'Convert to an account anytime using the automated "Save Your Work" modal to migrate sandbox data to your Cloud Vault.'
+            'Convert to an account anytime using the automated "Save Your Work" modal to migrate sandbox data into your AES-256-GCM encrypted Cloud Vault.'
         ]
     },
     {
         id: 'guide-explorer',
-        title: 'ETF Explorer & Performance Pulse',
+        title: 'ETF Explorer & Monthly Value Traded',
         targetTab: 'registry',
         icon: 'search',
-        summary: 'Search, filter, and inspect over 143 JSE-listed ETFs across three synchronized views: Table View, Visual Grid (Performance Pulse heatmap), and DNA Deep Dive.',
+        summary: 'Search, filter, and inspect 143+ JSE-listed ETFs across Table View, Performance Pulse Grid, DNA Deep Dive, and the Monthly Value Traded Report with Year filtering.',
         steps: [
-            'Use the search bar to find any ETF by ticker or fund name (e.g., STX40, SYG500, 10XWORLD), or filter by asset class and issuer.',
-            'Switch seamlessly between three synchronized view modes: Table View (classic metrics), Visual Grid (Pulse heatmap), and DNA Deep Dive (10-factor spider radar).',
-            'In the Visual Grid, analyze monthly return heatmaps across 12M, 6M, and 3M windows with momentum streak counters.',
-            'Review top gainers, bottom laggards, and export custom daily/monthly return datasets directly to CSV.',
-            'Click any ETF card or table row to open the in-depth ETF details modal showing complete historical performance, risk statistics, and constituent holdings.'
+            'Search any ETF by ticker or fund name (e.g., STX40, SYG500, 10XWORLD), or filter by asset class and issuer.',
+            'Switch between Table View, Visual Grid (Performance Pulse heatmap), and DNA Deep Dive (10-factor radar).',
+            'Inspect the Monthly Value Traded Report with Year selector and inline treemap labels to evaluate real JSE ETF liquidity.',
+            'Add ETFs to the floating Active Comparison dock and click Jump to Chart anytime to view cumulative performance overlays.'
         ]
     },
     {
         id: 'guide-compare',
-        title: 'Compare ETFs',
+        title: 'Compare ETFs & Jump to Chart Dock',
         targetTab: 'compare',
         icon: 'arrow-left-right',
         videoSrc: 'assets/videos/help_compare.webp',
         audioSrc: 'assets/videos/help_compare.mp3',
-        videoDuration: '0:25 Demo',
-        videoTitle: 'Head-to-Head Comparative Return Analytics',
-        voice: 'Studio British Male (Ryan • Financial Analyst)',
-        summary: 'Compare up to 5 ETFs side-by-side on performance, volatility, expense ratios, and asset overlap.',
+        videoDuration: '0:31 Demo',
+        videoTitle: 'Compare ETFs, Floating Dock & Jump to Chart',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Compare up to 5 ETFs side-by-side on returns, TER, yield, and drawdown — plus launch interactive comparison charts from any tab via the Jump to Chart dock.',
         screens: [
-            { time: '0:00 - 0:07', startSec: 0, endSec: 7, screen: 'Fund Selection & Tickers', transcript: 'The ETF Compare tool lets you benchmark up to five funds side-by-side to understand what actually drives performance differences.' },
-            { time: '0:07 - 0:15', startSec: 7, endSec: 15, screen: 'Normalized Overlay Chart', transcript: 'Inspect normalized performance trajectories across custom date ranges to see how equity, bond, and commodity funds decoupled during market rallies and corrections.' },
-            { time: '0:15 - 0:24', startSec: 15, endSec: 24, screen: 'Fee Drag & Metric Scorecard', transcript: 'Review the comprehensive metric scorecard to evaluate fee drag, historical dividend yields, and maximum drawdowns before committing capital.' }
+            { time: '0:00 - 0:09', startSec: 0, endSec: 9, screen: 'Side-by-Side Fund Benchmarking', transcript: 'The ETF Compare workstation lets you evaluate up to five JSE ETFs side-by-side across cumulative returns, expense ratios, dividend yields, and maximum drawdowns.' },
+            { time: '0:09 - 0:21', startSec: 9, endSec: 21, screen: 'Floating Comparison Dock', transcript: 'Add funds from any tab into the floating Active Comparison dock at the bottom right. Click Jump to Chart or pick any of the five quick-chart modes to launch synchronized visual overlays instantly.' },
+            { time: '0:21 - 0:31', startSec: 21, endSec: 31, screen: 'Fee Drag & Metric Scorecard', transcript: 'Compare net compounding after TER fee drag, switch between Rand and US Dollar views, and hide or expand the comparison chart whenever you need full-width workspace clarity.' }
         ],
         steps: [
-            'Add 2 to 5 ETFs using the ticker selector or directly from the ETF Explorer.',
-            'Review side-by-side comparisons of 1M, 3M, 1Y, and 3Y cumulative returns.',
-            'Compare key metrics including Total Expense Ratio (TER), Dividend Yield, and Maximum Drawdown.',
-            'Analyze normalized overlay performance charts across custom date ranges.'
+            'Add 2 to 5 ETFs using the ticker selector or directly from any workspace tab into the floating Active Comparison dock.',
+            'Click Jump to Chart or select any of the 5 dock chart modes (Cumulative Return, Drawdown, Rolling Sharpe, Correlation, Frontier) to reveal the interactive chart.',
+            'Click Hide Chart whenever you want full-width workspace space back.',
+            'Compare Total Expense Ratio (TER), Dividend Yield, Maximum Drawdown, and ZAR vs USD currency impact.'
         ]
     },
     {
         id: 'guide-backtester',
-        title: 'Historical Backtesting',
+        title: 'Historical Backtesting & Frontier',
         targetTab: 'backtester',
         icon: 'history',
         videoSrc: 'assets/videos/help_backtester.webp',
         audioSrc: 'assets/videos/help_backtester.mp3',
-        videoDuration: '0:20 Demo',
-        videoTitle: 'Historical Portfolio Backtest & Growth Curve',
-        voice: 'Studio British Male (Ryan • Financial Analyst)',
-        summary: 'Simulate how any custom ETF combination would have performed over historical market cycles.',
+        videoDuration: '0:28 Demo',
+        videoTitle: 'Historical Backtester & Monte Carlo Frontier',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Simulate how any custom ETF combination would have compounded across historical JSE & global market cycles, then map optimal weights on the Efficient Frontier.',
         screens: [
-            { time: '0:00 - 0:06', startSec: 0, endSec: 6, screen: 'ETF Selection & Sliders', transcript: 'In the Backtesting Laboratory, configure your custom ETF basket and set target weights using interactive allocation sliders, automatically normalized to one hundred percent.' },
-            { time: '0:06 - 0:12', startSec: 6, endSec: 12, screen: 'Horizon Selection', transcript: 'Choose your simulation horizon, from one year to maximum history. Click any time horizon to immediately calculate compounded capital growth, annual distributions, and maximum drawdowns.' },
-            { time: '0:12 - 0:20', startSec: 12, endSec: 20, screen: 'Equity Growth & Drawdowns', transcript: 'The equity curve and drawdown chart reveal how your strategy weathered past market cycles, reporting your annualized CAGR, volatility, and risk-adjusted Sharpe ratio.' }
+            { time: '0:00 - 0:10', startSec: 0, endSec: 10, screen: 'Multi-Cycle Portfolio Simulation', transcript: 'In the Backtester, simulate how your ETF weights would have compounded across historical South African and global market cycles, with optional periodic rebalancing.' },
+            { time: '0:10 - 0:19', startSec: 10, endSec: 19, screen: 'CAGR, Sharpe & Max Drawdown', transcript: 'Inspect cumulative equity curves, annualized CAGR, volatility, Sharpe ratio, and peak-to-trough drawdowns anchored on official T-1 JSE closing prices.' },
+            { time: '0:19 - 0:28', startSec: 19, endSec: 28, screen: 'Monte Carlo Efficient Frontier', transcript: 'Open the Efficient Frontier to plot thousands of simulated portfolios and pinpoint the exact weights that maximize return for your chosen risk budget.' }
         ],
         steps: [
             'Configure your ETF basket and set allocation weights to equal 100%.',
-            'Select your backtest period: 1 Year, 3 Years, 5 Years, or Max Available History.',
-            'Optionally enable Annual Rebalancing to model real-world portfolio maintenance.',
-            'Examine the backtest results: Cumulative Growth, CAGR, Max Drawdown, Sharpe Ratio, and Drawdown chart.'
+            'Select your backtest period: 1 Year, 3 Years, 5 Years, or Max Available History anchored on T-1 EOD close.',
+            'Optionally enable Periodic Rebalancing to model real-world portfolio discipline.',
+            'Inspect Cumulative Growth, CAGR, Max Drawdown, Sharpe Ratio, and Efficient Frontier coordinates.'
         ]
     },
     {
         id: 'guide-builder',
-        title: 'Portfolio Builder',
+        title: 'Portfolio Builder & Encrypted Vault',
         targetTab: 'portfolios',
         icon: 'briefcase',
         videoSrc: 'assets/videos/help_builder.webp',
         audioSrc: 'assets/videos/help_builder.mp3',
-        videoDuration: '0:30 Demo',
-        videoTitle: 'Portfolio Builder & Dynamic Weight Sliders',
-        voice: 'Studio British Male (Ryan • Financial Analyst)',
-        summary: 'Create custom portfolios, explore pre-built institutional models, and adjust live allocation weights.',
+        videoDuration: '0:33 Demo',
+        videoTitle: 'Portfolio Builder, Optimizer & AES-256 Vault',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Create custom portfolios, optimize weights for Sharpe or Reg 28, and persist all holdings and allocations inside an AES-256-GCM encrypted vault.',
         screens: [
-            { time: '0:00 - 0:07', startSec: 0, endSec: 7, screen: 'Browser Sandbox & Sliders', transcript: 'In the Portfolio Builder, build and test custom multi-asset strategies in your local browser sandbox with zero account required.' },
-            { time: '0:07 - 0:16', startSec: 7, endSec: 16, screen: 'Institutional Presets & Math', transcript: 'Select institutional model presets like Aggressive Growth or Global Balanced, or adjust weight sliders to immediately see blended fee drag and projected annual distributions.' },
-            { time: '0:16 - 0:26', startSec: 16, endSec: 26, screen: 'Cloud Vault Migration', transcript: 'When you are ready, use the Cloud Vault sync to save your allocations and backtest results to your private account with zero data loss.' }
+            { time: '0:00 - 0:12', startSec: 0, endSec: 12, screen: 'Custom Allocations & Sliders', transcript: 'In the Portfolio Builder, assemble custom South African and offshore ETF allocations with interactive weight sliders or institutional presets, immediately calculating blended TER and projected yield.' },
+            { time: '0:12 - 0:22', startSec: 12, endSec: 22, screen: 'Mathematical Weight Optimization', transcript: 'Send your basket straight to the Portfolio Optimizer to solve for maximum Sharpe ratio, minimum volatility, or Regulation 28 retirement fund compliance.' },
+            { time: '0:22 - 0:33', startSec: 22, endSec: 33, screen: 'AES-256-GCM Encrypted Cloud Vault', transcript: 'Every portfolio name, ETF holding, and allocation weight is automatically protected with AES-256-GCM encryption in both your Supabase cloud vault and local browser storage.' }
         ],
         steps: [
-            'Choose from pre-built models (Aggressive Growth, Balanced Core, Global Income, Capital Preserver) or start from scratch.',
-            'Use interactive allocation sliders to adjust percentages in real-time with automatic 100% normalization.',
-            'Review instant portfolio risk statistics, blended TER, and estimated annual distribution yield.',
-            'Save your custom portfolio to your profile for continuous tracking.'
+            'Choose from institutional model presets (Aggressive Growth, Balanced Core, Global Income) or assemble from scratch.',
+            'Adjust percentages in real time with automatic 100% normalization and live TER / dividend yield math.',
+            'Send your basket to the Portfolio Optimizer for Max Sharpe, Min Volatility, or Regulation 28 compliance.',
+            'Save to your AES-256-GCM encrypted cloud and browser vault with zero plaintext exposure.'
+        ]
+    },
+    {
+        id: 'guide-pnl-dividends',
+        title: 'Portfolio P&L, Pie & Inline Dividends',
+        targetTab: 'portfolio-pnl',
+        icon: 'pie-chart',
+        videoSrc: 'assets/videos/help_pnl_dividends.webp',
+        audioSrc: 'assets/videos/help_pnl_dividends.mp3',
+        videoDuration: '0:32 Demo',
+        videoTitle: 'Portfolio P&L, Holdings Pie, Inline Dividends & TFSA',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Analyze unrealized gains, responsive holdings pie weights, exact payment-date dividends after 20% SA DWT, click-to-edit dividend rates (c/R), and SARS R46,000 TFSA limits.',
+        keywords: ['pnl', 'pie', 'dividends', 'inline edit', 'tfsa', 'dwt', 'r46000', 'sars', 'payment date', 'holdings'],
+        screens: [
+            { time: '0:00 - 0:10', startSec: 0, endSec: 10, screen: 'Standalone Portfolio P&L & Holdings Pie', transcript: 'The dedicated Portfolio P&L and Pie workspace gives you a clean breakdown of every holding\'s market value, cost basis, unrealized gain or loss, and portfolio weight.' },
+            { time: '0:10 - 0:23', startSec: 10, endSec: 23, screen: 'Payment-Date Dividends & Inline Editor', transcript: 'Track exact payment-date cash distributions after twenty percent South African dividend withholding tax. Click any declared rate to edit it inline in cents or Rand and recalculate payouts live.' },
+            { time: '0:23 - 0:32', startSec: 23, endSec: 32, screen: 'SARS TFSA Tax-Free Cap Tracker', transcript: 'Link TFSA-designated portfolios to audit your SARS R46,000 annual and R500,000 lifetime tax-free caps alongside tax-exempt dividend compounding.' }
+        ],
+        steps: [
+            'Open Portfolio P&L & Pie and choose any saved portfolio from the selector dropdown.',
+            'Inspect each holding\'s market value, book cost, unrealized gain/loss, and responsive non-overlapping pie legend.',
+            'Review settled payment-date dividends (after 20% SA DWT, or 0% for TFSA portfolios).',
+            'Click any declared dividend amount to edit it inline in cents (c) or Rand (R) — all portfolio payout totals recalculate and persist automatically.',
+            'Audit your SARS R46,000 annual and R500,000 lifetime TFSA headroom in the TFSA tab.'
+        ]
+    },
+    {
+        id: 'guide-ai-committee',
+        title: '20-Agent AI Research & Committee',
+        targetTab: 'research',
+        icon: 'brain',
+        videoSrc: 'assets/videos/help_ai_committee.webp',
+        audioSrc: 'assets/videos/help_ai_committee.mp3',
+        videoDuration: '0:31 Demo',
+        videoTitle: '20-Agent AI Investment Committee & 10-Factor Scanner',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Convene 8 or 20 specialist AI agents on any JSE ETF for consensus voting, non-concealed disagreements, interactive agent Q&A, PDF memos, and 10-factor scanning.',
+        keywords: ['ai', 'committee', '20 agents', 'research', 'scanner', 'memo', 'pdf', 'consensus', 'veto'],
+        screens: [
+            { time: '0:00 - 0:12', startSec: 0, endSec: 12, screen: '20-Agent AI Investment Committee', transcript: 'Convene the twenty-agent AI Investment Committee on any JSE ETF to generate a structured Buy, Accumulate, Hold, or Avoid verdict with consensus agreement scores and non-concealed agent disagreements.' },
+            { time: '0:12 - 0:22', startSec: 12, endSec: 22, screen: 'Bull vs Bear Debate & Agent Q&A', transcript: 'Inspect individual specialist reasoning ledgers across technicals, fees, macro regime, and risk veto rules, ask follow-up questions, or export an institutional PDF memo.' },
+            { time: '0:22 - 0:31', startSec: 22, endSec: 31, screen: '10-Factor Opportunity Scanner', transcript: 'Pair the AI Committee with the Opportunity Scanner to rank the entire JSE ETF universe using our unified ten-factor quantitative scoring engine.' }
+        ],
+        steps: [
+            'Open AI Research & Committee, select any JSE ETF ticker, and choose Quick Scan (8 agents) or Standard/Deep (all 20 agents).',
+            'Review the Committee Verdict, consensus agreement %, voting distribution bar, and highlighted inter-agent disagreements.',
+            'Switch across all 6 stages: Committee Votes, Executive Memo, Bull vs Bear Debate, Allocation Playbook, Risk Gatekeeper VETO, and Specialist Ledgers.',
+            'Ask follow-up questions to any specialist agent or click Export PDF Memo for a printable briefing.'
+        ]
+    },
+    {
+        id: 'guide-payfast-encryption',
+        title: 'PayFast SA Plans & AES-256 Vault',
+        targetTab: 'pricing',
+        icon: 'shield-check',
+        videoSrc: 'assets/videos/help_payfast_pricing.webp',
+        audioSrc: 'assets/videos/help_payfast_pricing.mp3',
+        videoDuration: '0:35 Demo',
+        videoTitle: 'PayFast South Africa (10 Rails) & AES-256-GCM Security',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Subscribe in ZAR via PayFast South Africa across 10 local payment rails (Cards, Instant EFT, Capitec Pay, SnapScan, Apple Pay, Mobicred, SCode) with AES-256-GCM vault encryption.',
+        keywords: ['payfast', 'pricing', 'plans', 'eft', 'snapscan', 'mobicred', 'scode', 'apple pay', 'encryption', 'aes-256', 'security', 'vault'],
+        screens: [
+            { time: '0:00 - 0:11', startSec: 0, endSec: 11, screen: '5 Commercial Tiers in ZAR', transcript: 'Explore transparent South African Rand pricing across Free Sandbox, Investor, Professional, Advisor, and Enterprise tiers, with sixteen percent annual savings and verified member promo codes.' },
+            { time: '0:11 - 0:25', startSec: 11, endSec: 25, screen: '10 PayFast South Africa Payment Rails', transcript: 'Subscribe seamlessly via PayFast South Africa using Credit or Debit Cards for auto-renewing plans, or choose once-off passes with Instant EFT, Capitec Pay, SnapScan, Scan to Pay, Apple Pay, Samsung Pay, Mobicred, or SCode.' },
+            { time: '0:25 - 0:35', startSec: 25, endSec: 35, screen: 'End-to-End AES-256-GCM Vault', transcript: 'All your portfolios, holdings, trade quantities, prices, and cash ledger balances are encrypted with AES-256-GCM before storage in Supabase and your browser\'s local vault.' }
+        ],
+        steps: [
+            'Open Pricing & Plans to compare Free Sandbox, Investor, Professional, Advisor, and Enterprise tiers in ZAR (Monthly or Annual with ~16% savings).',
+            'Apply verified promo codes (LAUNCH2026 for 20% off, FPI for 25% off, or STUDENT for 50% off).',
+            'Click any of the 10 PayFast South Africa payment options (Cards for auto-renew, or Instant EFT, Capitec Pay, SnapScan, Scan to Pay, Apple Pay, Samsung Pay, Mobicred, SCode for once-off passes).',
+            'All saved portfolios, holdings, trade amounts, and cash ledger entries are automatically protected with AES-256-GCM encryption.'
         ]
     },
     {
@@ -3847,44 +4021,43 @@ export const FEATURE_GUIDES = [
         icon: 'layers',
         videoSrc: 'assets/videos/help_overlap.webp',
         audioSrc: 'assets/videos/help_overlap.mp3',
-        videoDuration: '0:20 Demo',
-        videoTitle: 'Look-Through Overlap Matrix & Concentration Diagnostics',
-        voice: 'Studio British Male (Ryan • Financial Analyst)',
-        summary: 'Identify duplicated stocks and common holdings between 2 to 5 JSE ETFs to eliminate unnecessary management fee drag.',
+        videoDuration: '0:30 Demo',
+        videoTitle: 'Overlap Matrix & Look-Through X-Ray Diagnostics',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Identify duplicated stocks and common holdings between 2 to 5 JSE ETFs and audit look-through Naspers/Prosus & sector exposure.',
         screens: [
-            { time: '0:00 - 0:06', startSec: 0, endSec: 6, screen: 'Selecting Candidate ETFs', transcript: 'Many investors unknowingly hold overlapping funds. With the Overlap Matrix, select two or more ETFs to detect duplicated underlying company holdings.' },
-            { time: '0:06 - 0:13', startSec: 6, endSec: 13, screen: 'Overlap Matrix & Score', transcript: 'The engine computes the weighted constituent overlap percentage, warning you if you are paying multiple management fees for identical market exposure.' },
-            { time: '0:13 - 0:21', startSec: 13, endSec: 21, screen: 'Top Duplicated Shares', transcript: 'Drill into the common holdings breakdown to inspect aggregate company concentrations in blue-chip shares like Naspers, Prosus, and Anglo American.' }
+            { time: '0:00 - 0:11', startSec: 0, endSec: 11, screen: 'Constituent Overlap Detection', transcript: 'Many investors unknowingly hold overlapping funds. Select two or more ETFs in the Overlap Matrix to calculate exact weighted constituent duplication and avoid paying double fees.' },
+            { time: '0:11 - 0:21', startSec: 11, endSec: 21, screen: 'Portfolio Look-Through X-Ray', transcript: 'Switch to Portfolio X-Ray to peer inside every ETF wrapper and reveal your true aggregate exposure to Naspers, Prosus, Anglo American, global megacaps, and underlying sectors.' },
+            { time: '0:21 - 0:30', startSec: 21, endSec: 30, screen: 'Diversification Efficiency', transcript: 'Use these diagnostics to trim redundant funds, tighten blended management fees, and verify your true South African versus offshore geographic balance.' }
         ],
         steps: [
             'Select two or more candidate ETFs you are considering holding simultaneously (e.g. STX40 and STXSWX).',
             'Review the percentage overlap matrix and common constituent weightings.',
-            'Identify duplicate stock holdings to ensure you are not paying multiple expense ratios for identical market exposure.',
-            'Optimize your fund selection to maximize unique constituent coverage while minimizing redundancy.'
+            'Switch to Portfolio X-Ray to inspect aggregated single-stock and sector exposures across your portfolio.',
+            'Trim duplicate exposure to maximize unique constituent coverage while lowering blended TER.'
         ]
     },
     {
         id: 'guide-search-alerts',
-        title: 'Universal Search & Live Alerts',
-        targetTab: 'dashboard',
+        title: 'Universal Search, SENS & Alerts',
+        targetTab: 'sens-feed',
         icon: 'search',
         videoSrc: 'assets/videos/help_search_alerts.webp',
         audioSrc: 'assets/videos/help_search_alerts.mp3',
-        videoDuration: '0:25 Demo',
-        videoTitle: 'Universal Search & Real-Time Alerts in Action',
-        voice: 'Studio British Male (Ryan • Financial Analyst)',
-        summary: 'Find any ETF, calculation tool, or portfolio action instantly with Ctrl+K, and set real-time price and drift threshold alerts across all menu items.',
+        videoDuration: '0:27 Demo',
+        videoTitle: 'Universal Search, Live SENS Wire & Drift Alerts',
+        voice: 'Studio Male (Onyx · Financial Analyst)',
+        summary: 'Find any ETF or tool instantly with Ctrl+K, track live JSE SENS announcements and GraphRAG insights, and set real-time price & drift alerts.',
         screens: [
-            { time: '0:00 - 0:06', startSec: 0, endSec: 6, screen: 'Ctrl+K Command Palette', transcript: 'Press Control-K or click the search bar anywhere in the workstation to open the universal Command Palette.' },
-            { time: '0:06 - 0:13', startSec: 6, endSec: 13, screen: 'Instant Search & Navigation', transcript: 'Quickly search across all one hundred and forty-two JSE ETFs, quantitative calculators, and quick action shortcuts.' },
-            { time: '0:13 - 0:22', startSec: 13, endSec: 22, screen: 'Live Price & Drift Alerts', transcript: 'Click the bell icon to configure price breach alerts and portfolio allocation drift warnings, with real-time notification badges updated across the workstation.' }
+            { time: '0:00 - 0:09', startSec: 0, endSec: 9, screen: 'Ctrl+K Universal Command Palette', transcript: 'Press Control-K anywhere in the workstation to launch the Universal Command Palette and jump straight to any JSE ETF, quantitative tool, or portfolio view.' },
+            { time: '0:09 - 0:19', startSec: 9, endSec: 19, screen: 'Live JSE SENS Disclosures', transcript: 'Open SENS and Alerts to monitor live Johannesburg Stock Exchange announcements, distribution timetables, and AI-synthesized portfolio impact takeaways.' },
+            { time: '0:19 - 0:27', startSec: 19, endSec: 27, screen: 'Custom Price & Drift Alerts', transcript: 'Configure custom price breach alerts and allocation drift warnings from the bell menu so important market moves never slip past your radar.' }
         ],
         steps: [
-            'Press Ctrl+K (or ⌘K) or click the Search bar anywhere in the workstation header or sidebar.',
-            'Type any ETF ticker (e.g. STX40, 10XWORLD), preset strategy, or tool name to navigate instantly.',
-            'Click the Alerts bell icon in the top header or sidebar to open your active alerts console.',
-            'Create custom Price Alerts (e.g. alert when STX40 dips below R70) or Portfolio Drift warnings.',
-            'Monitor real-time alert badges synchronized across the header and sidebar.'
+            'Press Ctrl+K (or ⌘K) or click the Search bar anywhere in the sidebar to open the Universal Command Palette.',
+            'Type any ETF ticker (e.g. STX40, 10XWORLD), preset strategy, or tool name to jump directly there.',
+            'Open SENS & Alerts to inspect live JSE dividend declarations, TER notices, and GraphRAG impact takeaways.',
+            'Click the bell icon to create custom Price Breach or Portfolio Drift alerts synchronized across the workspace.'
         ]
     },
     {
@@ -3997,6 +4170,19 @@ export const LEARNING_PATHS = [
             { id: 'l18', title: 'Using Mathematical Optimizers & Model Limitations', refGuide: 'guide-optimizer' },
             { id: 'l19', title: 'Black-Litterman, HRP & In-Browser Solvers', refGuide: 'guide-quant' },
             { id: 'l20', title: 'Portfolio X-Ray: De-Masking Duplicated Holdings', refGuide: 'guide-xray' }
+        ]
+    },
+    {
+        id: 'path-pro-security',
+        title: 'Security, AI Desk & SA Billing',
+        subtitle: 'AES-256 vault, 20-agent AI committee, TFSA & PayFast SA',
+        icon: 'shield-check',
+        lessons: [
+            { id: 'ls1', title: 'AES-256-GCM Encrypted Portfolio & Holdings Vault', refTerm: 'aes-256-gcm-vault' },
+            { id: 'ls2', title: '20-Agent AI Investment Committee & Disagreements', refGuide: 'guide-ai-committee' },
+            { id: 'ls3', title: 'Portfolio P&L, Payment-Date Dividends & Inline Editor', refGuide: 'guide-pnl-dividends' },
+            { id: 'ls4', title: 'SARS TFSA R46,000 Annual & R500,000 Lifetime Caps', refTerm: 'tfsa-sars-cap' },
+            { id: 'ls5', title: 'PayFast South Africa Checkout (10 ZAR Payment Rails)', refGuide: 'guide-payfast-encryption' }
         ]
     }
 ];
@@ -4239,29 +4425,29 @@ export function renderHelpCenter(contextHint = null) {
             </div>
         </div>
 
-        <div style="padding: 20px; display:flex; flex-direction:column; gap:20px;">
+        <div class="help-body-stack" style="padding: 20px; display:flex; flex-direction:column; gap:20px;">
             ${contextHintBanner}
 
             <!-- START HERE: GUIDED TOUR CARD & SEARCH BAR -->
-            <div style="display:grid; grid-template-columns: 1.1fr 1fr; gap:16px;">
+            <div class="help-hero-split" style="display:grid; grid-template-columns: 1.1fr 1fr; gap:16px;">
                 <!-- Start Guided Tour Card -->
-                <div class="glass-box" style="padding: 20px; display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(135deg, rgba(0, 242, 254, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%); border:1px solid rgba(0, 242, 254, 0.2) !important;">
+                <div class="glass-box" style="padding: 20px; display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(135deg, rgba(212, 168, 75, 0.08) 0%, var(--bg-panel) 100%); border:1px solid var(--border-hover) !important;">
                     <div>
                         <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-                            <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.8px; background:rgba(0, 242, 254, 0.1); padding:2px 8px; border-radius:50px; border:1px solid rgba(0, 242, 254, 0.2);">Start Here</span>
-                            <span style="font-size:11px; color:var(--text-muted);">&bull; 2 min interactive tour</span>
+                            <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.8px; background:var(--accent-soft); padding:2px 8px; border-radius:50px; border:1px solid var(--border-hover);">Start Here</span>
+                            <span style="font-size:11px; color:var(--text-muted);">&bull; 2026 Platform Guide &amp; 9 Video Demos</span>
                         </div>
                         <h3 style="font-size:16px; font-weight:800; margin:0 0 6px 0; color:var(--text-primary);">New to JSE ETF Analyzer?</h3>
-                        <p style="font-size:12px; color:var(--text-secondary); line-height:1.5; margin:0 0 16px 0;">Take a quick interactive product tour or download the comprehensive 7-page institutional user manual to learn all features and calculation models.</p>
+                        <p style="font-size:12px; color:var(--text-secondary); line-height:1.5; margin:0 0 16px 0;">Watch 9 studio-narrated walkthroughs covering the 20-Agent AI Committee, Portfolio P&amp;L &amp; Inline Dividends, PayFast South Africa billing, and AES-256-GCM vault encryption.</p>
                     </div>
                     <div style="display:flex; justify-content:flex-start; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <button type="button" id="btn-start-tour-main" style="background:var(--accent-gradient); color:var(--bg-main); font-weight:800; font-size:12px; padding:9px 18px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 4px 14px rgba(0, 242, 254, 0.25); transition:var(--transition);">
+                        <button type="button" id="btn-start-tour-main" style="background:var(--accent); color:var(--accent-ink, #0b0d10); font-weight:800; font-size:12px; padding:9px 18px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; gap:6px; transition:background-color 160ms ease;">
                             <i data-lucide="play" style="width:13px; height:13px;"></i> Start Guided Tour &rarr;
                         </button>
-                        <a href="/JSE_ETF_Analyzer_User_Manual.pdf" target="_blank" download="JSE_ETF_Analyzer_User_Manual.pdf" style="text-decoration:none; background:rgba(0, 242, 254, 0.12); color:var(--accent); font-weight:700; font-size:11.5px; padding:9px 14px; border-radius:var(--radius-sm); border:1px solid rgba(0, 242, 254, 0.35); display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-family:inherit;">
-                            <i data-lucide="file-text" style="width:13px; height:13px;"></i> Download PDF Manual (7 Pages)
+                        <a href="/JSE_ETF_Analyzer_User_Manual.pdf" target="_blank" download="JSE_ETF_Analyzer_User_Manual.pdf" style="text-decoration:none; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:11.5px; padding:9px 14px; border-radius:var(--radius-sm); border:1px solid var(--border-hover); display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-family:inherit;">
+                            <i data-lucide="file-text" style="width:13px; height:13px;"></i> Download PDF Manual
                         </a>
-                        <button type="button" onclick="window.openHelpDrawer('cagr', 'calc')" style="background:rgba(255,255,255,0.04); color:var(--text-secondary); font-size:11.5px; padding:9px 14px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer; font-family:inherit;">
+                        <button type="button" onclick="window.openHelpDrawer('cagr', 'calc')" style="background:var(--bg-card); color:var(--text-secondary); font-size:11.5px; padding:9px 14px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer; font-family:inherit;">
                             View Formulas &rarr;
                         </button>
                     </div>
@@ -4275,40 +4461,41 @@ export function renderHelpCenter(contextHint = null) {
                         </label>
                         <div class="search-box" style="position:relative; width:100%; margin-bottom:12px;">
                             <i data-lucide="search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--text-muted);"></i>
-                            <input type="search" id="help-search-input" placeholder="e.g. What is TER? How does backtesting work? Sharpe ratio..." style="width:100%; padding:10px 14px 10px 36px; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); border-radius:var(--radius-sm); color:var(--text-primary); font-size:12px; font-family:inherit; outline:none; box-sizing:border-box;">
+                            <input type="search" id="help-search-input" placeholder="e.g. PayFast, AES-256, 20-Agent AI, TFSA, Dividends, TER..." style="width:100%; padding:10px 14px 10px 36px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-sm); color:var(--text-primary); font-size:12px; font-family:inherit; outline:none; box-sizing:border-box;">
                         </div>
                     </div>
                     <div>
                         <span style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:6px; text-align:center;">Popular Searches:</span>
                         <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap;">
-                            <button type="button" class="help-query-chip" data-query="guest" style="background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.3); color:var(--accent); font-size:10.5px; padding:3px 10px; border-radius:50px; cursor:pointer; font-family:inherit; font-weight:700;">★ Guest Sandbox</button>
-                            <button type="button" class="help-query-chip" data-query="TER" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">What is TER?</button>
-                            <button type="button" class="help-query-chip" data-query="Sharpe" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Sharpe Ratio</button>
-                            <button type="button" class="help-query-chip" data-query="correlation" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Correlation</button>
-                            <button type="button" class="help-query-chip" data-query="backtest" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Backtesting</button>
-                            <button type="button" class="help-query-chip" data-query="optimizer" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Optimizer</button>
+                            <button type="button" class="help-query-chip" data-query="AES-256" style="background:var(--accent-soft); border:1px solid var(--border-hover); color:var(--accent); font-size:10.5px; padding:3px 10px; border-radius:50px; cursor:pointer; font-family:inherit; font-weight:700;">AES-256 Vault</button>
+                            <button type="button" class="help-query-chip" data-query="PayFast" style="background:var(--accent-soft); border:1px solid var(--border-hover); color:var(--accent); font-size:10.5px; padding:3px 10px; border-radius:50px; cursor:pointer; font-family:inherit; font-weight:700;">PayFast SA</button>
+                            <button type="button" class="help-query-chip" data-query="committee" style="background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">20-Agent AI</button>
+                            <button type="button" class="help-query-chip" data-query="TFSA" style="background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">SARS TFSA</button>
+                            <button type="button" class="help-query-chip" data-query="dividends" style="background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Inline Dividends</button>
+                            <button type="button" class="help-query-chip" data-query="TER" style="background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">What is TER?</button>
+                            <button type="button" class="help-query-chip" data-query="Sharpe" style="background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-secondary); font-size:10.5px; padding:3px 9px; border-radius:50px; cursor:pointer; font-family:inherit;">Sharpe Ratio</button>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- FEATURED INTERACTIVE TUTORIAL: GUEST PORTFOLIO & CLOUD MIGRATION -->
-            <div class="glass-box" style="padding: 18px 22px; display:flex; justify-content:space-between; align-items:center; background: linear-gradient(135deg, rgba(0, 242, 254, 0.08) 0%, rgba(168, 85, 247, 0.1) 100%); border: 1px solid rgba(0, 242, 254, 0.3) !important; border-radius: var(--radius-md); gap: 16px; flex-wrap: wrap;">
-                <div style="display:flex; align-items:center; gap: 16px; min-width: 280px; flex: 1;">
-                    <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(0, 242, 254, 0.15); border: 1px solid rgba(0, 242, 254, 0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <div class="glass-box" style="padding: 18px 22px; display:flex; justify-content:space-between; align-items:center; background: linear-gradient(135deg, rgba(212, 168, 75, 0.09) 0%, rgba(46, 194, 130, 0.06) 100%); border: 1px solid rgba(212, 168, 75, 0.3) !important; border-radius: var(--radius-md); gap: 16px; flex-wrap: wrap;">
+                <div style="display:flex; align-items:center; gap: 14px; min-width: 0; flex: 1 1 260px;">
+                    <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(212, 168, 75, 0.14); border: 1px solid rgba(212, 168, 75, 0.36); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <i data-lucide="layers" style="width: 22px; height: 22px; color: var(--accent);"></i>
                     </div>
-                    <div>
-                        <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 4px;">
-                            <span style="font-size: 9px; font-weight: 800; color: #22c55e; text-transform: uppercase; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); padding: 2px 8px; border-radius: 50px;">Interactive Masterclass</span>
+                    <div style="min-width: 0;">
+                        <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                            <span style="font-size: 9px; font-weight: 800; color: var(--success); text-transform: uppercase; background: rgba(46, 194, 130, 0.14); border: 1px solid rgba(46, 194, 130, 0.32); padding: 2px 8px; border-radius: 50px;">Interactive Masterclass</span>
                             <span style="font-size: 11px; color: var(--text-muted);">&bull; 5 Interactive Stages</span>
                         </div>
                         <h3 style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 2px 0;">Guest Sandbox to Cloud Migration Simulator</h3>
                         <p style="font-size: 11.5px; color: var(--text-secondary); margin: 0; line-height: 1.4;">Master how to research 142+ JSE ETFs, build custom models with sliders, run local backtests, and migrate with zero data loss.</p>
                     </div>
                 </div>
-                <div style="display:flex; align-items:center; gap: 10px;">
-                    <button type="button" id="btn-launch-guest-tutorial-hero" onclick="if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="background: var(--accent-gradient); color: var(--bg-main); font-weight: 800; font-size: 12px; padding: 10px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0, 242, 254, 0.3); transition: var(--transition); white-space: nowrap;">
+                <div style="display:flex; align-items:center; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" id="btn-launch-guest-tutorial-hero" onclick="if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="background: var(--accent-gradient); color: #0c0e12; font-weight: 800; font-size: 12px; padding: 10px 18px; border-radius: var(--radius-sm); border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(212, 168, 75, 0.25); transition: var(--transition); white-space: nowrap;">
                         <i data-lucide="play-circle" style="width: 15px; height: 15px;"></i> Launch Interactive Tutorial &rarr;
                     </button>
                     <button type="button" onclick="window.openHelpDrawer('guide-guest-portfolio', 'feature');" style="background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); font-size: 11.5px; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer; white-space: nowrap;">
@@ -4323,38 +4510,38 @@ export function renderHelpCenter(contextHint = null) {
             <!-- SECTION: VIDEO MASTERCLASSES & QUICK WALKTHROUGHS -->
             <div id="help-videos-section">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid #f59e0b; padding-left:8px;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid var(--accent); padding-left:8px;">
                             Video Masterclasses &amp; Quick Walkthroughs
                         </h3>
-                        <span style="font-size:9.5px; font-weight:800; color:#f59e0b; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); padding:2px 8px; border-radius:50px;">INTERACTIVE DEMOS</span>
+                        <span style="font-size:9.5px; font-weight:800; color:var(--accent); background:var(--accent-soft); border:1px solid var(--border-hover); padding:2px 8px; border-radius:50px;">9 UPDATED 2026 DEMOS</span>
                     </div>
-                    <span style="font-size:11px; color:var(--text-muted);">Watch complete feature demonstrations in under 30 seconds</span>
+                    <span style="font-size:11px; color:var(--text-muted);">Re-recorded in the 2026 Sandton Obsidian UI with studio Onyx narration &amp; timed transcripts</span>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
+                <div class="help-videos-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
                     ${FEATURE_GUIDES.filter(g => g.videoSrc).map(guide => `
-                        <div class="glass-box help-video-card" style="padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px; border:1px solid rgba(255,255,255,0.08); transition:all 0.2s ease;">
+                        <div class="glass-box help-video-card" style="padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
                             <div class="help-video-card-top" onclick="window.openHelpVideoModal('${guide.id}')" style="cursor:pointer;">
-                                <div style="position:relative; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); background:#000; margin-bottom:10px; aspect-ratio:16/10;">
-                                    <img src="${guide.videoSrc}" alt="${guide.title}" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">
-                                    <div style="position:absolute; top:8px; right:8px; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); padding:2px 7px; border-radius:4px; font-size:9.5px; font-weight:700; color:#fff; border:1px solid rgba(255,255,255,0.15);">
+                                <div style="position:relative; border-radius:8px; overflow:hidden; border:1px solid var(--border-color); background:#0b0d10; margin-bottom:10px; aspect-ratio:16/10;">
+                                    <img src="${guide.videoSrc}?v=2026" alt="${guide.title}" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">
+                                    <div style="position:absolute; top:8px; right:8px; background:rgba(11,13,16,0.82); padding:2px 7px; border-radius:4px; font-size:9.5px; font-weight:700; color:var(--text-primary); border:1px solid var(--border-color);">
                                         ${guide.videoDuration}
                                     </div>
                                     <div style="position:absolute; bottom:8px; left:8px; display:flex; gap:4px; z-index:2;">
                                         ${guide.audioSrc ? `
-                                            <span style="background:rgba(14,165,233,0.85); backdrop-filter:blur(4px); padding:2px 6px; border-radius:4px; font-size:8.5px; font-weight:800; color:#fff; display:flex; align-items:center; gap:3px;">
-                                                <i data-lucide="mic" style="width:9px; height:9px;"></i> Male Voice
+                                            <span style="background:rgba(11,13,16,0.86); padding:2px 7px; border-radius:4px; font-size:8.5px; font-weight:800; color:var(--accent); border:1px solid var(--border-hover); display:flex; align-items:center; gap:3px;">
+                                                <i data-lucide="mic" style="width:9px; height:9px;"></i> Studio Audio
                                             </span>
                                         ` : ''}
                                         ${guide.screens && guide.screens.length ? `
-                                            <span style="background:rgba(34,197,94,0.85); backdrop-filter:blur(4px); padding:2px 6px; border-radius:4px; font-size:8.5px; font-weight:800; color:#fff; display:flex; align-items:center; gap:3px;">
-                                                <i data-lucide="layers" style="width:9px; height:9px;"></i> ${guide.screens.length} Screens
+                                            <span style="background:rgba(11,13,16,0.86); padding:2px 7px; border-radius:4px; font-size:8.5px; font-weight:800; color:var(--success); border:1px solid rgba(46,194,130,0.35); display:flex; align-items:center; gap:3px;">
+                                                <i data-lucide="layers" style="width:9px; height:9px;"></i> ${guide.screens.length} Chapters
                                             </span>
                                         ` : ''}
                                     </div>
-                                    <div style="position:absolute; inset:0; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; transition:background 0.2s;">
-                                        <div style="width:38px; height:38px; border-radius:50%; background:rgba(0,242,254,0.95); display:flex; align-items:center; justify-content:center; box-shadow:0 0 18px rgba(0,242,254,0.55); color:#000;">
-                                            <i data-lucide="play" style="width:16px; height:16px; fill:#000; margin-left:2px;"></i>
+                                    <div style="position:absolute; inset:0; background:rgba(11,13,16,0.28); display:flex; align-items:center; justify-content:center;">
+                                        <div class="help-play-orb">
+                                            <i data-lucide="play" style="width:16px; height:16px; fill:currentColor; margin-left:2px;"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -4382,7 +4569,7 @@ export function renderHelpCenter(contextHint = null) {
                     </h3>
                     <span style="font-size:11px; color:var(--text-muted);">Core investment &amp; risk principles</span>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
+                <div class="help-basics-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
                     ${CORE_BASICS.map(item => `
                         <div class="glass-box help-concept-card" onclick="window.openHelpDrawer('${item.id}', 'basic')" style="padding:16px; cursor:pointer; transition:var(--transition); display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
                             <div>
@@ -4411,7 +4598,7 @@ export function renderHelpCenter(contextHint = null) {
                     </h3>
                     <span style="font-size:11px; color:var(--text-muted);">Step-by-step masterclasses</span>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+                <div class="help-paths-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
                     ${LEARNING_PATHS.map(path => {
                         const totalLessons = path.lessons.length;
                         const completedCount = path.lessons.filter(l => progress[l.id]).length;
@@ -4461,13 +4648,13 @@ export function renderHelpCenter(contextHint = null) {
                     </h3>
                     <span style="font-size:11px; color:var(--text-muted);">How to use every tool in JSE ETF Analyzer</span>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
+                <div class="help-features-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
                     ${FEATURE_GUIDES.map(guide => `
                         <div class="glass-box help-feature-card" style="padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
                             <div>
                                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
                                     <div style="display:flex; align-items:center; gap:8px;">
-                                        <div style="width:26px; height:26px; border-radius:6px; background:rgba(0, 242, 254, 0.08); border:1px solid rgba(0, 242, 254, 0.2); display:flex; align-items:center; justify-content:center;">
+                                        <div style="width:26px; height:26px; border-radius:6px; background:rgba(212, 168, 75, 0.1); border:1px solid rgba(212, 168, 75, 0.28); display:flex; align-items:center; justify-content:center;">
                                             <i data-lucide="${guide.icon}" style="width:14px; height:14px; color:var(--accent);"></i>
                                         </div>
                                         <h4 style="font-size:13px; font-weight:700; color:var(--text-primary); margin:0;">${guide.title}</h4>
@@ -4501,19 +4688,19 @@ export function renderHelpCenter(contextHint = null) {
                         <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid var(--accent); padding-left:8px;">
                             Formula &amp; Quantitative Methodology Library
                         </h3>
-                        <span style="font-size:9.5px; font-weight:800; color:var(--accent); background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.25); padding:2px 8px; border-radius:50px;">
+                        <span style="font-size:9.5px; font-weight:800; color:var(--accent); background:rgba(212,168,75,0.12); border:1px solid rgba(212,168,75,0.3); padding:2px 8px; border-radius:50px;">
                             16 INSTITUTIONAL MODELS
                         </span>
                     </div>
                     <span style="font-size:11px; color:var(--text-muted);">SARB Repo benchmark (7.50% / 8.25%) &bull; 250 JSE Trading Days &bull; 20% DWT</span>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
+                <div class="help-calc-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
                     ${Object.entries(CALCULATION_METHODOLOGIES).map(([key, calc]) => `
                         <div class="glass-box help-calc-card" onclick="window.openHelpDrawer('${key}', 'calc')" style="padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:10px; cursor:pointer; border:1px solid rgba(255,255,255,0.08); transition:all 0.2s ease;">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
                                     <h4 style="font-size:13px; font-weight:800; color:var(--text-primary); margin:0;">${calc.title}</h4>
-                                    <span style="font-size:9px; font-weight:800; color:var(--accent); background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.2); padding:1px 6px; border-radius:4px; text-transform:uppercase;">MODEL</span>
+                                    <span style="font-size:9px; font-weight:800; color:var(--accent); background:rgba(212,168,75,0.1); border:1px solid rgba(212,168,75,0.28); padding:1px 6px; border-radius:4px; text-transform:uppercase;">MODEL</span>
                                 </div>
                                 <p style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin:0 0 10px 0;">${calc.summary}</p>
                                 <div style="background:rgba(0,0,0,0.35); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px 10px; font-family:monospace; font-size:11px; color:var(--accent); text-align:center; overflow-x:auto; white-space:nowrap;">
@@ -5032,19 +5219,19 @@ export function openHelpVideoModal(guideId) {
     const screens = guide.screens || [];
 
     modal.innerHTML = `
-        <div class="glass-box" style="width: 100%; max-width: 860px; max-height: 92vh; overflow-y: auto; background: var(--card-bg, #0d1527); border: 1px solid rgba(0, 242, 254, 0.4); border-radius: var(--radius-md); box-shadow: 0 25px 70px rgba(0,0,0,0.85); padding: 24px; position: relative; animation: modalFadeIn 0.2s ease;">
-            <button type="button" id="btn-close-video-modal" style="position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all 0.2s ease; z-index: 10;" title="Close Walkthrough">&times;</button>
+        <div class="glass-box" style="width: 100%; max-width: 860px; max-height: 92vh; overflow-y: auto; background: var(--bg-panel, #11141a); border: 1px solid var(--border-hover, rgba(212, 168, 75, 0.35)); border-radius: var(--radius-md); box-shadow: 0 25px 70px rgba(0,0,0,0.85); padding: 24px; position: relative;">
+            <button type="button" id="btn-close-video-modal" style="position: absolute; top: 16px; right: 16px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; z-index: 10;" title="Close Walkthrough">&times;</button>
             
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                <span style="font-size: 9.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); padding: 2px 8px; border-radius: 50px;">
-                    Video Walkthrough &bull; ${guide.videoDuration || 'Demo'}
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; padding-right: 36px;">
+                <span style="font-size: 9.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; background: var(--accent-soft); border: 1px solid var(--border-hover); padding: 2px 8px; border-radius: 50px;">
+                    2026 Walkthrough &bull; ${guide.videoDuration || 'Demo'}
                 </span>
                 ${hasAudio ? `
-                    <span style="font-size: 9.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); padding: 2px 8px; border-radius: 50px; display: inline-flex; align-items: center; gap: 4px;">
-                        <i data-lucide="mic" style="width: 11px; height: 11px;"></i> Natural Male Voiceover (Ryan)
+                    <span style="font-size: 9.5px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; background: var(--bg-card); border: 1px solid var(--border-color); padding: 2px 8px; border-radius: 50px; display: inline-flex; align-items: center; gap: 4px;">
+                        <i data-lucide="mic" style="width: 11px; height: 11px; color: var(--accent);"></i> Studio Voiceover (Onyx)
                     </span>
-                    <span style="font-size: 9.5px; font-weight: 800; color: #4ade80; text-transform: uppercase; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3); padding: 2px 8px; border-radius: 50px; display: inline-flex; align-items: center; gap: 4px;">
-                        <i data-lucide="subtitles" style="width: 11px; height: 11px;"></i> Screen Transcripts
+                    <span style="font-size: 9.5px; font-weight: 800; color: var(--success); text-transform: uppercase; background: var(--success-bg); border: 1px solid rgba(46,194,130,0.32); padding: 2px 8px; border-radius: 50px; display: inline-flex; align-items: center; gap: 4px;">
+                        <i data-lucide="subtitles" style="width: 11px; height: 11px;"></i> Synced Chapters
                     </span>
                 ` : ''}
             </div>
@@ -5053,20 +5240,20 @@ export function openHelpVideoModal(guideId) {
             <p style="font-size: 12px; color: var(--text-secondary); margin: 0 0 14px 0; line-height: 1.4;">${guide.summary}</p>
 
             <!-- VIDEO CONTAINER -->
-            <div style="position: relative; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,0.12); margin-bottom: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);">
-                <img id="help-modal-media-img" src="${guide.videoSrc || 'assets/videos/help_backtester.webp'}" alt="${guide.title} Walkthrough" style="width: 100%; height: auto; max-height: 440px; object-fit: contain; display: block; margin: 0 auto;">
+            <div style="position: relative; border-radius: 10px; overflow: hidden; background: #0b0d10; border: 1px solid var(--border-color); margin-bottom: 12px;">
+                <img id="help-modal-media-img" src="${guide.videoSrc || 'assets/videos/help_command.webp'}?v=2026" alt="${guide.title} Walkthrough" style="width: 100%; height: auto; max-height: 460px; object-fit: contain; display: block; margin: 0 auto;">
                 
                 ${hasAudio ? `
-                    <audio id="help-voice-audio" src="${guide.audioSrc}" preload="auto"></audio>
+                    <audio id="help-voice-audio" src="${guide.audioSrc}?v=2026" preload="auto"></audio>
                 ` : ''}
             </div>
 
             ${hasAudio ? `
                 <!-- AUDIO NARRATION CONSOLE & CONTROLS -->
-                <div style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(212, 168, 75, 0.28); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <button type="button" id="btn-audio-toggle" style="background: var(--accent-gradient); color: var(--bg-main); font-weight: 800; font-size: 11.5px; padding: 7px 15px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 12px rgba(0,242,254,0.3); font-family: inherit;">
+                            <button type="button" id="btn-audio-toggle" style="background: var(--accent-gradient); color: #0c0e12; font-weight: 800; font-size: 11.5px; padding: 7px 15px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 12px rgba(212,168,75,0.28); font-family: inherit;">
                                 <i data-lucide="play" id="audio-play-icon" style="width: 13px; height: 13px; fill: currentColor;"></i>
                                 <span id="audio-play-label">Play Voiceover</span>
                             </button>
@@ -5091,7 +5278,7 @@ export function openHelpVideoModal(guideId) {
                     </div>
 
                     <!-- Dynamic Live Closed Caption Subtitle -->
-                    <div id="audio-cc-banner" style="display: flex; align-items: flex-start; gap: 8px; background: rgba(0, 242, 254, 0.06); border: 1px solid rgba(0, 242, 254, 0.18); border-radius: 4px; padding: 7px 10px; font-size: 11.5px; line-height: 1.45; color: var(--text-primary);">
+                    <div id="audio-cc-banner" style="display: flex; align-items: flex-start; gap: 8px; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.24); border-radius: 4px; padding: 7px 10px; font-size: 11.5px; line-height: 1.45; color: var(--text-primary);">
                         <span style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 800; text-transform: uppercase; font-size: 10px; white-space: nowrap; margin-top: 1px;">
                             <span id="cc-pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #4ade80; display: inline-block;"></span>
                             <span id="cc-screen-label">Screen 1</span>:
@@ -5116,7 +5303,7 @@ export function openHelpVideoModal(guideId) {
                     <div style="display: flex; flex-direction: column; gap: 8px;">
                         ${screens.map((sc, idx) => `
                             <div class="screen-transcript-item" id="screen-transcript-${idx}" data-start="${sc.startSec}" style="display: flex; align-items: flex-start; gap: 10px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.2s ease;">
-                                <button type="button" class="btn-jump-screen" data-start="${sc.startSec}" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-family: inherit; display: flex; align-items: center; gap: 3px; margin-top: 1px;" title="Play this screen">
+                                <button type="button" class="btn-jump-screen" data-start="${sc.startSec}" style="background: rgba(212,168,75,0.12); border: 1px solid rgba(212,168,75,0.34); color: var(--accent); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-family: inherit; display: flex; align-items: center; gap: 3px; margin-top: 1px;" title="Play this screen">
                                     <i data-lucide="play" style="width: 9px; height: 9px; fill: currentColor;"></i> ${sc.time}
                                 </button>
                                 <div style="flex: 1;">
@@ -5146,7 +5333,7 @@ export function openHelpVideoModal(guideId) {
                 <button type="button" id="btn-video-modal-back" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 12px; font-weight: 600; padding: 9px 18px; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
                     Close Walkthrough
                 </button>
-                <button type="button" id="btn-video-modal-launch" style="background: var(--accent-gradient); color: var(--bg-main); font-size: 12px; font-weight: 800; padding: 9px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0,242,254,0.3); font-family: inherit;">
+                <button type="button" id="btn-video-modal-launch" style="background: var(--accent-gradient); color: #0c0e12; font-size: 12px; font-weight: 800; padding: 9px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(212,168,75,0.28); font-family: inherit;">
                     Launch ${guide.title} &rarr;
                 </button>
             </div>
@@ -5195,9 +5382,9 @@ export function openHelpVideoModal(guideId) {
             const el = modal.querySelector(`#screen-transcript-${idx}`);
             if (el) {
                 if (idx === activeIdx) {
-                    el.style.background = "rgba(0, 242, 254, 0.10)";
-                    el.style.borderColor = "rgba(0, 242, 254, 0.45)";
-                    el.style.boxShadow = "0 0 12px rgba(0, 242, 254, 0.15)";
+                    el.style.background = "rgba(212, 168, 75, 0.12)";
+                    el.style.borderColor = "rgba(212, 168, 75, 0.45)";
+                    el.style.boxShadow = "0 0 12px rgba(212, 168, 75, 0.16)";
                 } else {
                     el.style.background = "rgba(0,0,0,0.25)";
                     el.style.borderColor = "rgba(255,255,255,0.06)";

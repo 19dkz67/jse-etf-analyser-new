@@ -53,6 +53,18 @@ document.addEventListener("DOMContentLoaded", () => {
             console.log("[info] Could not load config API, using default database credentials.", e);
         }
 
+        // Prompt 08: Reconcile landing page counters with Central Data Repository Master Registry snapshot
+        try {
+            const snapRaw = localStorage.getItem("jse_master_registry_snapshot_v1");
+            if (snapRaw) {
+                const snap = JSON.parse(snapRaw);
+                if (snap?.counts?.tradable > 0) {
+                    const el = document.getElementById("landing-reconciled-etf-count") || document.getElementById("stat-etfs-count");
+                    if (el) el.textContent = String(snap.counts.tradable);
+                }
+            }
+        } catch (_) {}
+
         // Dynamic statistics are animated via data-target attributes
 
         try {
@@ -263,11 +275,11 @@ document.addEventListener("DOMContentLoaded", () => {
         trackerCore.setAttribute("cy", cy);
     };
 
-    // Run initially
-    updateSandbox();
-    
-    // Attach slider changes
-    riskSlider.addEventListener("input", updateSandbox);
+    // Run initially & attach slider changes only if sandbox elements exist on this page
+    if (riskSlider && riskPctReadout && strategyBadge && mptReturnEl && mptSharpeEl && mptVolEl && wCashEl && wBondsEl && wSaeqEl && wGleqEl && fillCash && fillBonds && fillSaeq && fillGleq && trackerDot && trackerCore) {
+        updateSandbox();
+        riskSlider.addEventListener("input", updateSandbox);
+    }
 
     // --- DYNAMIC HISTORICAL BACKTESTER ENGINE ---
     const initHistoricalBacktester = () => {

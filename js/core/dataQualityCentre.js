@@ -451,10 +451,15 @@ export function openDataQualityCentre() {
             </div>
 
             <!-- Action Bar -->
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 16px;">
-                <button type="button" id="btn-export-audit" onclick="window.downloadDataQualityAuditCsv()" class="action-btn" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                    <i data-lucide="download" style="width: 13px; height: 13px;"></i> Download Audit Report (CSV)
-                </button>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="btn-export-audit" onclick="window.downloadDataQualityAuditCsv()" class="action-btn" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="download" style="width: 13px; height: 13px;"></i> Download Audit Report (CSV)
+                    </button>
+                    <button type="button" id="btn-open-full-dqc" onclick="document.getElementById('modal-data-quality-centre')?.remove(); if(typeof window.activateTabAndPanel==='function'){window.activateTabAndPanel('data-quality');}else{window.location.href='data-quality.html';}" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; background: rgba(16,185,129,0.14); color: #10b981; border: 1px solid rgba(16,185,129,0.4); cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="database" style="width: 13px; height: 13px;"></i> Open Full Data Quality Centre
+                    </button>
+                </div>
                 <button type="button" id="btn-close-centre" onclick="document.getElementById('modal-data-quality-centre').remove()" style="padding: 8px 20px; font-size: 12px; font-weight: 800; border-radius: 6px; background: var(--accent); color: #000; border: none; cursor: pointer;">
                     Close Centre
                 </button>

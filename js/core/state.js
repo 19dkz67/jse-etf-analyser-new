@@ -129,7 +129,7 @@ try {
         if (savedWatchlists) state.userWatchlists = JSON.parse(savedWatchlists);
 
         const savedPortfolios = localStorage.getItem("jse_etf_user_portfolios");
-        if (savedPortfolios) {
+        if (savedPortfolios && !savedPortfolios.startsWith("enc:web:v1:")) {
             state.userPortfolios = JSON.parse(savedPortfolios);
             if (Array.isArray(state.userPortfolios) && state.userPortfolios.length > 0 && !state.activeUserPortfolio) {
                 state.activeUserPortfolio = state.userPortfolios[0];
@@ -155,6 +155,37 @@ try {
 }
 
 const subscribers = {};
+
+/**
+ * Re-hydrates encrypted localStorage portfolios & custom allocations into state
+ * after Web Crypto AES-256-GCM localVault finishes decrypting on startup.
+ */
+export function hydrateStateFromLocalVault() {
+    if (typeof localStorage === "undefined") return;
+    try {
+        const savedPortfolios = localStorage.getItem("jse_etf_user_portfolios");
+        if (savedPortfolios && !savedPortfolios.startsWith("enc:web:v1:")) {
+            const parsed = JSON.parse(savedPortfolios);
+            if (Array.isArray(parsed) && parsed.length > 0 && (!state.userPortfolios || state.userPortfolios.length === 0)) {
+                state.userPortfolios = parsed;
+                if (!state.activeUserPortfolio) {
+                    state.activeUserPortfolio = parsed[0];
+                    state.activePortfolioId = parsed[0].portfolio_id || parsed[0].id;
+                }
+            }
+        }
+        const savedAllocs = localStorage.getItem("jse_etf_custom_allocations");
+        if (savedAllocs && !savedAllocs.startsWith("enc:web:v1:")) {
+            const parsedAllocs = JSON.parse(savedAllocs);
+            if (parsedAllocs && typeof parsedAllocs === "object" && Object.keys(parsedAllocs).length > 0) {
+                state.customAllocations = parsedAllocs;
+                if (typeof window !== "undefined") window.customAllocations = parsedAllocs;
+            }
+        }
+    } catch (e) {
+        console.warn("[state] Vault hydrate notice:", e);
+    }
+}
 
 export function subscribe(key, callback) {
     if (!subscribers[key]) subscribers[key] = [];

@@ -21,7 +21,9 @@ const { handleAiRoutes } = require('./server/routes/ai');
 const { handleEtfProxyRoutes } = require('./server/routes/etfProxy');
 const { handleTrackerRoutes } = require('./server/routes/tracker');
 const { handleWorkspaceRoutes } = require('./server/routes/workspace');
+const { handlePayFastRoutes } = require('./server/routes/payfast');
 const { proxyToFastApi, serveStaticAsset } = require('./server/routes/static');
+const { mergeActiveJseCatalog, ensureFreshJseCatalog } = require('./server/lib/jseEtfCatalogSync');
 
 require('dotenv').config();
 
@@ -58,8 +60,9 @@ function getEtfsData() {
         sandbox.global = sandbox;
         sandbox.globalThis = sandbox;
         vm.runInNewContext(code, sandbox);
-        cachedEtfs = sandboxWindow.etfs || sandbox.module?.exports?.etfs || [];
-        console.log('[server] Successfully loaded ETF catalog from data.js.');
+        const baseEtfs = sandboxWindow.etfs || sandbox.module?.exports?.etfs || [];
+        cachedEtfs = mergeActiveJseCatalog(baseEtfs);
+        console.log(`[server] Loaded ${cachedEtfs.length} active JSE ETFs (data.js + live catalog sync).`);
         return cachedEtfs;
     } catch (e) {
         console.error('[server] Failed to load ETF universe from data.js:', e.message);
@@ -72,6 +75,7 @@ const routeCtx = {
     supabaseAdmin,
     rootDir: __dirname,
     getEtfsData,
+    invalidateEtfsCache: () => { cachedEtfs = null; },
     getQuantEngine: () => quantEngine,
     setQuantEngine: (eng) => { quantEngine = eng; }
 };
@@ -102,6 +106,7 @@ const server = http.createServer(async (req, res) => {
     if (await handleEtfProxyRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handleTrackerRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handleWorkspaceRoutes(req, res, safeUrl, routeCtx)) return;
+    if (await handlePayFastRoutes(req, res, safeUrl, routeCtx)) return;
 
     // FastAPI Gateway Proxy (/api/purchase*, /api/sens*)
     if (proxyToFastApi(req, res, safeUrl)) return;
@@ -156,9 +161,12 @@ server.listen(currentPort, () => {
         fastApiProcess.on('close', code => console.log(`[fastapi] exited with code ${code}`));
     }
 
-    // Auto-refresh Yahoo Finance ~15m delayed live ETF prices on startup and every 15 minutes during JSE trading hours
+    // Auto-refresh JSE ETF catalog listings & Yahoo Finance ~15m delayed live ETF prices
     setTimeout(() => {
-        refreshAllYahooData().catch(e => console.warn('[yahoo-market] Initial refresh notice:', e.message));
+        ensureFreshJseCatalog({ supabaseAdmin, existingEtfs: getEtfsData(), maxAgeHours: 24 })
+            .then(r => { if (r && r.success) cachedEtfs = null; })
+            .catch(e => console.warn('[jse-catalog] Startup sync notice:', e.message))
+            .finally(() => refreshAllYahooData().catch(e => console.warn('[yahoo-market] Initial refresh notice:', e.message)));
     }, 1500);
     setInterval(() => {
         const nowSast = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Johannesburg' }));

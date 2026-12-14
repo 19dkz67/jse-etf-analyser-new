@@ -1,0 +1,126 @@
+{
+  "subscriptions": {
+    "guest_sandbox": {
+      "id": "sub_90872e4f",
+      "user_id": "guest_sandbox",
+      "plan_code": "investor",
+      "plan_name": "Investor",
+      "billing_cycle": "monthly",
+      "status": "trialing",
+      "gateway": "payfast_za",
+      "trial_ends_at": "2026-12-23T06:59:27.570Z",
+      "current_period_start": "2026-12-09T06:59:27.570Z",
+      "current_period_end": "2026-12-23T06:59:27.570Z",
+      "cancel_at_period_end": false,
+      "cancelled_at": null,
+      "updated_at": "2026-12-09T06:59:27.570Z",
+      "promo_code": null
+    }
+  },
+  "invoices": {
+    "guest_sandbox": [
+      {
+        "id": "inv_789accb2",
+        "invoice_number": "JSE-ETF-20261209-047BF0",
+        "user_id": "guest_sandbox",
+        "user_email": "guest_sandbox@jse-etf.local",
+        "plan_code": "investor",
+        "plan_name": "Investor",
+        "billing_cycle": "monthly",
+        "base_price_zar": 99,
+        "discount_percent": 0,
+        "promo_code": null,
+        "amount_zar": 0,
+        "vat_zar": 0,
+        "currency": "ZAR",
+        "status": "trial",
+        "gateway": "payfast_za",
+        "issued_at": "2026-12-09T06:59:27.570Z",
+        "paid_at": null,
+        "external_payment_id": null
+      }
+    ]
+  },
+  "creditLedgers": {
+    "guest_sandbox": [
+      {
+        "id": "crd_1796799607365_383393",
+        "created_at": "2026-12-09T07:00:07.365Z",
+        "action": "etf_ask_ai",
+        "credits_delta": -1,
+        "balance_after": 149,
+        "estimated_cost_usd": 0.0008,
+        "ticker": "STX40",
+        "provider": "deterministic_etf_engine",
+        "plan_code": "investor",
+        "subscription_status": "trialing"
+      },
+      {
+        "id": "crd_1796799567570_2c9c9b",
+        "created_at": "2026-12-09T06:59:27.571Z",
+        "action": "plan_credit_allocation",
+        "credits_delta": 130,
+        "balance_after": 150,
+        "estimated_cost_usd": 0,
+        "ticker": null,
+        "provider": "system",
+        "plan_code": "investor"
+      },
+      {
+        "id": "crd_1796799487379_2b3840",
+        "created_at": "2026-12-09T06:58:07.379Z",
+        "action": "monthly_grant",
+        "credits_delta": 20,
+        "balance_after": 20,
+        "estimated_cost_usd": 0,
+        "ticker": null,
+        "provider": "system",
+        "plan_code": "free"
+      }
+    ]
+  },
+  "popiaConsents": {
+    "guest_sandbox": [
+      {
+        "id": "pop_73b27547",
+        "consent_type": "terms_and_research_disclaimer",
+        "granted": true,
+        "version": "2026.1",
+        "ip_address": "",
+        "recorded_at": "2026-12-09T07:02:06.647Z"
+      },
+      {
+        "id": "pop_1b12f54a",
+        "consent_type": "privacy_popia",
+        "granted": true,
+        "version": "2026.1",
+        "ip_address": "",
+        "recorded_at": "2026-12-09T07:02:06.636Z"
+      },
+      {
+        "id": "pop_ed4d3fc4",
+        "consent_type": "privacy_popia",
+        "granted": true,
+        "version": "2026.1",
+        "ip_address": "::1",
+        "recorded_at": "2026-12-09T07:01:07.732Z"
+      },
+      {
+        "id": "pop_cb79c5a4",
+        "consent_type": "terms_and_research_disclaimer",
+        "granted": true,
+        "version": "2026.1",
+        "ip_address": "::1",
+        "recorded_at": "2026-12-09T07:00:50.870Z"
+      }
+    ]
+  },
+  "onboarding": {
+    "guest_sandbox": {
+      "mandate": "global_diversification",
+      "experience": "investor",
+      "completed": true,
+      "updated_at": "2026-12-09T07:02:06.626Z"
+    }
+  }
+}

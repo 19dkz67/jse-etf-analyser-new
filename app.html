@@ -341,6 +341,14 @@
                             <span class="nav-tab-sub">JSE, global indices and FX rates</span>
                         </span>
                     </a>
+                    <a href="data-quality.html" class="nav-tab " data-tab="data-quality" id="nav-tab-data-quality" data-tooltip="Data Quality Centre — Central repository, master ETF registry, validation &amp; audit trail">
+                        <i data-lucide="database" style="color: var(--accent);"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Data Quality Centre</span>
+                            <span class="nav-tab-sub">Master registry, validation &amp; audit</span>
+                        </span>
+                        <span class="nav-badge" id="dq-issues-badge" style="display:none; margin-left:auto; background:#f59e0b; color:#000; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px;">0</span>
+                    </a>
 
                     <!-- SECTION 5: MY WORKSPACE -->
                     <div class="nav-section-header">Workspace</div>
@@ -356,6 +364,13 @@
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Pricing &amp; Plans</span>
                             <span class="nav-tab-sub">Pro &amp; Institutional Tiers</span>
+                        </span>
+                    </a>
+                    <a href="account.html" class="nav-tab nav-tab-secondary " data-tab="account" id="nav-tab-account" data-tooltip="Account, Invoices &amp; POPIA — Subscriptions, AI Credits &amp; Privacy">
+                        <i data-lucide="shield-check"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Account &amp; POPIA</span>
+                            <span class="nav-tab-sub">Invoices, AI Credits &amp; Privacy</span>
                         </span>
                     </a>
                     <a href="help.html" class="nav-tab nav-tab-secondary " data-tab="help" id="nav-tab-help" data-tooltip="Help &amp; Learn — Guides, tutorials, formulas and glossary">
@@ -589,6 +604,12 @@
                             <button type="button" class="ter-toggle-btn active" id="btn-ter-net" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:#a855f7; color:#fff; border-radius:4px; cursor:pointer; transition:all 0.2s ease;">Net TER</button>
                             <button type="button" class="ter-toggle-btn" id="btn-ter-gross" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:transparent; color:var(--text-muted); border-radius:4px; cursor:pointer; transition:all 0.2s ease;">Gross</button>
                         </div>
+                        <button type="button" class="help-trigger-btn" id="explorer-sync-jse-btn" onclick="window.syncLiveJseEtfCatalog && window.syncLiveJseEtfCatalog()" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Sync latest JSE-listed South African ETFs &amp; AMETFs (auto-runs daily at 07:30 &amp; 17:45 SAST)">
+                            <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> <span id="explorer-sync-jse-label">Sync JSE List</span>
+                        </button>
+                        <button type="button" class="help-trigger-btn" id="explorer-weights-btn" onclick="window.openQualityWeightCustomiserModal && window.openQualityWeightCustomiserModal()" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Customise 5-Pillar ETF Quality Score Weights">
+                            <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Score Weights
+                        </button>
                         <button type="button" class="help-trigger-btn" id="add-etf-trigger-btn" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Add Custom ETF to Registry">
                             <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add ETF
                         </button>
@@ -682,7 +703,9 @@
                         <div class="select-wrapper">
                             <label for="sort-select">Sort By</label>
                             <select id="sort-select">
-                                <option value="ticker-asc">Ticker (A-Z)</option>
+                                <option value="quality-desc">Quality Score (High-Low)</option>
+                                <option value="quality-asc">Quality Score (Low-High)</option>
+                                <option value="ticker-asc" selected>Ticker (A-Z)</option>
                                 <option value="ticker-desc">Ticker (Z-A)</option>
                                 <option value="volume-desc">Daily Volume (High-Low)</option>
                                 <option value="volume-asc">Daily Volume (Low-High)</option>
@@ -922,6 +945,9 @@
                         <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Portfolio Tracker &amp; Transaction Ledger</h2>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="action-btn" id="btn-tracker-doctor" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" title="Run 7-Dimension Intelligent Portfolio Doctor on your tracked holdings">
+                            <i data-lucide="stethoscope" style="width: 13px; height: 13px;"></i> Portfolio Doctor
+                        </button>
                         <div class="tracker-sync-status" id="tracker-sync-status">
                             <span class="status-indicator local" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
                                 <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; animation: pulse 1.5s infinite;"></span> Local Sandbox Mode
@@ -1214,6 +1240,9 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- COMPREHENSIVE DIVIDEND & INCOME INTELLIGENCE PLATFORM (7-Pillar Suite) -->
+                <div id="dividend-intelligence-suite-container" style="margin-bottom: 22px;"></div>
 
                 <!-- KPI Cards Row -->
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px;">
@@ -2290,6 +2319,12 @@
                             <button type="button" class="action-btn" id="btn-builder-send-optimizer" style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #d8b4fe; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send active custom basket to Portfolio Optimizer to determine mathematically optimal weights">
                                 <i data-lucide="sliders" style="width: 13px; height: 13px;"></i> Optimise Basket
                             </button>
+                            <button type="button" class="action-btn" id="btn-builder-doctor" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Run 7-Dimension Intelligent Portfolio Doctor &amp; non-destructive simulation on this portfolio">
+                                <i data-lucide="stethoscope" style="width: 13px; height: 13px;"></i> Portfolio Doctor
+                            </button>
+                            <button type="button" class="action-btn" id="btn-builder-stress-lab" style="background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Stress-test this portfolio across Rand FX, SARB rates, inflation, equity crashes, commodities &amp; historical crises">
+                                <i data-lucide="activity" style="width: 13px; height: 13px;"></i> Stress Lab
+                            </button>
                             <button type="button" class="action-btn" id="btn-builder-xray" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit look-through holdings &amp; Regulation 28 compliance in X-Ray">
                                 <i data-lucide="scan" style="width: 13px; height: 13px;"></i> X-Ray Audit
                             </button>
@@ -3214,6 +3249,12 @@
             <section class="panel institutional-panel hide" id="institutional-panel" style="min-height: 500px;"></section>
             <!-- PRICING & COMMERCIAL PANEL -->
             <section class="panel pricing-panel hide" id="pricing-panel" style="min-height: 500px;"></section>
+            <!-- PHASE 5 ACCOUNT, BILLING, AI CREDITS & POPIA PANEL -->
+            <section class="panel account-panel hide" id="account-panel" style="min-height: 500px; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; overflow-x: clip;"></section>
+            <!-- CENTRAL DATA INTELLIGENCE & QUALITY CENTRE PANEL (PROMPT 08) -->
+            <section class="panel data-quality-panel hide" id="data-quality-panel" style="min-height: 500px; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; background: transparent; border: none; box-shadow: none; padding: 0;">
+                <div id="data-quality-workspace-container"></div>
+            </section>
 
             <!-- --- FOOTER --- -->
             <footer class="app-footer">
