@@ -157,26 +157,41 @@ function initSensFeedModule() {
     const saveBtn = document.getElementById("sens-feed-gemini-key-save-btn");
     const refreshAiBtn = document.getElementById("btn-refresh-sens-ai");
 
+    // Prompt 15: Never store AI provider API keys in browser localStorage; persist strictly in server-side AES-256-GCM vault
     if (keyInput) {
-        const stored = localStorage.getItem("gemini_api_key");
-        if (stored) keyInput.value = stored;
+        keyInput.placeholder = "Stored securely in Server Vault (Account -> Security)";
     }
 
     if (saveBtn && keyInput) {
-        saveBtn.addEventListener("click", () => {
+        saveBtn.addEventListener("click", async () => {
             const key = keyInput.value.trim();
-            if (key) {
-                localStorage.setItem("gemini_api_key", key);
-                alert("Gemini API key saved successfully.");
-                if (typeof window.handleGeminiKeyChange === "function") {
-                    window.handleGeminiKeyChange(key);
+            const uid = window.currentUser?.id || "";
+            if (!uid) {
+                alert("Sign in and store your AI provider key inside Account -> Security & Access (server-side encrypted vault).");
+                return;
+            }
+            const fetchFn = typeof window.authFetch === "function" ? window.authFetch : fetch;
+            try {
+                if (key) {
+                    const res = await fetchFn("/api/security/ai-keys", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ user_id: uid, provider: "gemini", api_key: key })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Failed to store key");
+                    keyInput.value = "";
+                    alert(`Gemini key encrypted in server vault (${data.maskedKey}). Never stored in browser localStorage.`);
+                } else {
+                    await fetchFn("/api/security/ai-keys/revoke", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ user_id: uid, provider: "gemini" })
+                    });
+                    alert("Server-side Gemini key revoked.");
                 }
-            } else {
-                localStorage.removeItem("gemini_api_key");
-                alert("Gemini API key cleared.");
-                if (typeof window.handleGeminiKeyChange === "function") {
-                    window.handleGeminiKeyChange("");
-                }
+            } catch (err) {
+                alert(`Security vault notice: ${err.message}`);
             }
             renderSensFeedPanel();
         });
@@ -2455,7 +2470,7 @@ async function summarizeNotice(story) {
     const box = document.getElementById("sens-ai-summarizer-box");
     if (!box) return;
 
-    const apiKey = localStorage.getItem("gemini_api_key");
+    // Prompt 15: Keys are resolved exclusively on the server (never read from browser localStorage)
     const rawMoneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${encodeURIComponent(story.companyTicker)}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
     const moneywebUrl = safeHttpUrl(rawMoneywebUrl, "https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/");
 
@@ -2466,7 +2481,7 @@ async function summarizeNotice(story) {
         </a>
     `;
 
-    if (!apiKey && !(typeof window !== 'undefined' && window._serverHasGeminiKey)) {
+    if (!(typeof window !== 'undefined' && window._serverHasGeminiKey)) {
         // Fallback: render parsed details cleanly
         let divInfo = "";
         if (story.dividend) {
@@ -2511,12 +2526,11 @@ async function summarizeNotice(story) {
     try {
         const prompt = `You are an expert South African financial analyst. Please summarize the following JSE SENS announcement in 3-5 concise, high-impact bullet points focusing on the key takeaways (like distribution amount, schedule dates, type of announcement, and potential yield implications). SENS Title: ${story.title}. Content: ${story.content}. Return ONLY the clean markdown list of bullets without introductory or trailing conversational text.`;
 
-        const reqHeaders = { "Content-Type": "application/json" };
-        if (apiKey) reqHeaders["X-Gemini-Api-Key"] = apiKey;
-        const response = await fetch("/api/ai/gemini", {
+        const fetchFn = typeof window.authFetch === "function" ? window.authFetch : fetch;
+        const response = await fetchFn("/api/ai/gemini", {
             method: "POST",
-            headers: reqHeaders,
-            body: JSON.stringify({ prompt })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt, user_id: window.currentUser?.id || null })
         });
 
         if (!response.ok) throw new Error(`Gemini API Error: ${response.status}`);
@@ -2805,8 +2819,7 @@ async function generateAiPortfolioRationale(force = false) {
     const instantHtml = getInstantPortfolioAnalysisHtml(activeId, tickers, allocationsObj, portfolioName);
     setContent(instantHtml);
 
-    const apiKey = localStorage.getItem("gemini_api_key");
-    if (!apiKey) {
+    if (!(typeof window !== 'undefined' && window._serverHasGeminiKey)) {
         return;
     }
 
@@ -2833,12 +2846,11 @@ async function generateAiPortfolioRationale(force = false) {
     try {
         const prompt = `You are a premier wealth and investment portfolio manager. Write a highly professional, concise 2-paragraph strategic investment rationale for a portfolio named '${portfolioName}' with JSE ETF allocations: ${allocationsText}. Analyze the allocation mix, specific diversification benefits across asset classes (equities vs fixed income vs commodities/currency hedges), and why this is structurally sound for South African investors. Format with clean HTML paragraphs, highlight key metrics in bold, and return only the HTML body content.`;
 
-        const reqHeaders = { "Content-Type": "application/json" };
-        if (apiKey) reqHeaders["X-Gemini-Api-Key"] = apiKey;
-        const response = await fetch("/api/ai/gemini", {
+        const fetchFn = typeof window.authFetch === "function" ? window.authFetch : fetch;
+        const response = await fetchFn("/api/ai/gemini", {
             method: "POST",
-            headers: reqHeaders,
-            body: JSON.stringify({ prompt })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt, user_id: window.currentUser?.id || null })
         });
 
         if (!response.ok) throw new Error(`Gemini API Error: ${response.status}`);

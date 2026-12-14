@@ -46,12 +46,18 @@ function getVaultKeys() {
     const keys = [];
     const dedicated = process.env.PORTFOLIO_ENCRYPTION_KEY;
     const prev = process.env.PORTFOLIO_ENCRYPTION_KEY_PREV;
-    const fallbackSecret =
-        process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.SUPABASE_SERVICE_KEY ||
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTcxMzgxNiwiZXhwIjoyMDk1Mjg5ODE2fQ.S-k3f73DtC5rvGAA2T1bFCvb4WMIsDbh8SYBICTcxA8';
+    const envFallback = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '';
 
-    const kPrimary = deriveKeyFromMaterial(dedicated || fallbackSecret);
+    if (!dedicated && !envFallback && process.env.NODE_ENV === 'production') {
+        throw new Error('[vaultCrypto] FATAL: PORTFOLIO_ENCRYPTION_KEY must be configured in production environment variables.');
+    }
+
+    const devSeed = process.env.NODE_ENV !== 'production'
+        ? (process.env.LOCAL_DEV_VAULT_SEED || `jse-etf-local-dev-vault:${process.cwd()}`)
+        : '';
+    const primaryMaterial = dedicated || envFallback || devSeed;
+
+    const kPrimary = deriveKeyFromMaterial(primaryMaterial);
     if (kPrimary) keys.push(kPrimary);
 
     if (prev) {
@@ -59,9 +65,8 @@ function getVaultKeys() {
         if (kPrev && !keys.some(k => k.equals(kPrev))) keys.push(kPrev);
     }
 
-    // If a dedicated key was just introduced, keep the derived fallback key in decryption chain for seamless migration
-    if (dedicated) {
-        const kFallback = deriveKeyFromMaterial(fallbackSecret);
+    if (dedicated && envFallback) {
+        const kFallback = deriveKeyFromMaterial(envFallback);
         if (kFallback && !keys.some(k => k.equals(kFallback))) keys.push(kFallback);
     }
 

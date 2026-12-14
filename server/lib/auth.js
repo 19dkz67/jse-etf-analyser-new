@@ -6,10 +6,14 @@
 
 const crypto = require('crypto');
 
-const VALID_API_KEYS = new Set([
+const DEV_ONLY_API_KEYS = new Set([
     'jse_live_demo',
     'jse_live_9f8a2b3c4d5e6f7a8b9c0d1e2f3a4b5c',
-    'jse_test_institutional_key_2026',
+    'jse_test_institutional_key_2026'
+]);
+
+const VALID_API_KEYS = new Set([
+    ...(process.env.NODE_ENV !== 'production' ? [...DEV_ONLY_API_KEYS] : []),
     ...(process.env.INSTITUTIONAL_API_KEYS
         ? process.env.INSTITUTIONAL_API_KEYS.split(',').map(k => k.trim()).filter(Boolean)
         : [])
@@ -23,7 +27,7 @@ const JWT_CACHE_TTL_MS = 60 * 1000;
  * Generates a cryptographically strong institutional API key and registers it.
  */
 function generateApiKey() {
-    const randomHex = crypto.randomBytes(16).toString('hex');
+    const randomHex = crypto.randomBytes(24).toString('hex');
     const newKey = `jse_live_${randomHex}`;
     VALID_API_KEYS.add(newKey);
     return newKey;
@@ -31,11 +35,20 @@ function generateApiKey() {
 
 /**
  * Validates an Institutional API v1 key strictly against registered keys.
+ * Rejects dev/demo keys automatically in production unless explicitly allowlisted via env.
  */
 function isAuthorizedApiKey(req) {
     const key = req.headers['x-api-key'] || (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
     if (!key) return false;
-    return VALID_API_KEYS.has(key);
+    if (process.env.NODE_ENV === 'production' && DEV_ONLY_API_KEYS.has(key) && !(process.env.INSTITUTIONAL_API_KEYS || '').includes(key)) {
+        return false;
+    }
+    for (const candidate of VALID_API_KEYS) {
+        const a = Buffer.from(String(key));
+        const b = Buffer.from(String(candidate));
+        if (a.length === b.length && crypto.timingSafeEqual(a, b)) return true;
+    }
+    return false;
 }
 
 /**

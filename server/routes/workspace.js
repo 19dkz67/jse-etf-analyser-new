@@ -6,6 +6,7 @@
 
 const { sendJson, readJsonBody, parseQueryParams } = require('../lib/http');
 const { authenticateUserRequest, ensureDbUserExists } = require('../lib/auth');
+const { assertResourceOwnership, getUserRole, getClientIp } = require('../lib/enterpriseSecurity');
 const {
     isEncryptedValue,
     encryptPortfolioPayload,
@@ -28,7 +29,23 @@ const {
 async function resolveCommercialUser(req, supabaseAdmin, fallbackUserId) {
     const authHeader = (req && req.headers && req.headers['authorization']) || '';
     if (/^Bearer\s+/i.test(authHeader)) {
-        return authenticateUserRequest(req, supabaseAdmin, fallbackUserId);
+        const auth = await authenticateUserRequest(req, supabaseAdmin, fallbackUserId);
+        if (!auth.ok) return auth;
+        // Block cross-user IDOR attempts when caller specifies a different user_id alongside a verified JWT
+        if (fallbackUserId && String(fallbackUserId).trim() && String(fallbackUserId).trim() !== String(auth.userId)) {
+            const ownCheck = assertResourceOwnership({
+                authenticatedUserId: auth.userId,
+                actorRole: getUserRole(auth.userId),
+                resourceOwnerId: fallbackUserId,
+                resourceType: 'account_record',
+                ip: getClientIp(req)
+            });
+            if (!ownCheck.ok) return ownCheck;
+        }
+        return auth;
+    }
+    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_LOCAL_DEV_AUTH !== 'true') {
+        return { ok: false, status: 401, error: 'Authorization Bearer token required in production.' };
     }
     const uid = String(fallbackUserId || req.headers['x-user-id'] || 'guest_sandbox').trim() || 'guest_sandbox';
     return { ok: true, userId: uid, email: `${uid}@jse-etf.local`, source: 'commercial_sandbox' };

@@ -48,37 +48,19 @@ async function safeAuthCall(authPromise, timeoutMs = 2500) {
 
 // ─── INITIALIZATION & SESSION RESTORATION ──────────────────────────────────
 export async function initAuth() {
-    // 0. Support URL-driven instant login (e.g. ?login=testuser3)
-    let forcedAutoLoginEmail = null;
+    // Prompt 15 Security Hygiene: Purge any legacy plaintext AI API keys from browser localStorage
+    try {
+        if (typeof localStorage !== "undefined" && localStorage.getItem("gemini_api_key")) {
+            localStorage.removeItem("gemini_api_key");
+        }
+    } catch (_) {}
+
+    // Prompt 15 Security Hardening: URL-driven instant login (?login=/?user=) is permanently disabled
+    // to prevent session fixation and unauthorized account impersonation.
     if (typeof window !== "undefined" && window.location && window.location.search) {
         try {
             const params = new URLSearchParams(window.location.search);
-            const autoLoginUser = (params.get("login") || params.get("autologin") || params.get("user") || "").trim();
-            if (autoLoginUser) {
-                const cleanHandle = autoLoginUser.split("@")[0];
-                const email = autoLoginUser.includes("@") ? autoLoginUser : `${cleanHandle}@jse-analyzer.co.za`;
-                forcedAutoLoginEmail = email;
-                const hexSeed = cleanHandle.replace(/[^a-f0-9]/gi, "").toLowerCase().padEnd(12, "3").slice(0, 12);
-                const autoUserObj = {
-                    id: `local_${cleanHandle.toLowerCase()}_${hexSeed}`,
-                    email,
-                    first_name: cleanHandle,
-                    country: "South Africa",
-                    currency: "ZAR",
-                    experience: "Balanced",
-                    user_metadata: {
-                        first_name: cleanHandle,
-                        country: "South Africa",
-                        currency: "ZAR",
-                        investment_experience: "Balanced"
-                    }
-                };
-                localStorage.setItem("auth_current_user", JSON.stringify(autoUserObj));
-                const registry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-                if (!registry.some(u => u.email === email || u.first_name === cleanHandle)) {
-                    registry.push(autoUserObj);
-                    localStorage.setItem("auth_mock_registry", JSON.stringify(registry));
-                }
+            if (params.has("login") || params.has("autologin") || params.has("user")) {
                 params.delete("login");
                 params.delete("autologin");
                 params.delete("user");
@@ -86,9 +68,7 @@ export async function initAuth() {
                 const cleanUrl = window.location.pathname + (newQuery ? `?${newQuery}` : "") + (window.location.hash || "");
                 window.history.replaceState({}, document.title, cleanUrl);
             }
-        } catch (e) {
-            console.warn("[auth] URL autologin check warning:", e);
-        }
+        } catch (_) {}
     }
 
     // 1. Check local session cache for instant startup
@@ -109,25 +89,12 @@ export async function initAuth() {
         try {
             const supabaseClient = getSupabaseClient();
             if (supabaseClient) {
-                if (forcedAutoLoginEmail) {
-                    const { data: signInData } = await safeAuthCall(
-                        supabaseClient.auth.signInWithPassword({ email: forcedAutoLoginEmail, password: "DefaultPassword123!" }),
-                        2000
-                    );
-                    if (signInData && signInData.user) {
-                        window.currentUser = signInData.user;
-                        state.currentUser = window.currentUser;
-                        state.isGuest = false;
-                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                    }
-                } else {
-                    const { data } = await safeAuthCall(supabaseClient.auth.getSession(), 1500);
-                    if (data && data.session && data.session.user && (!window.currentUser || !String(window.currentUser.id || "").startsWith("local_"))) {
-                        window.currentUser = data.session.user;
-                        state.currentUser = window.currentUser;
-                        state.isGuest = false;
-                        localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
-                    }
+                const { data } = await safeAuthCall(supabaseClient.auth.getSession(), 1500);
+                if (data && data.session && data.session.user && (!window.currentUser || !String(window.currentUser.id || "").startsWith("local_"))) {
+                    window.currentUser = data.session.user;
+                    state.currentUser = window.currentUser;
+                    state.isGuest = false;
+                    localStorage.setItem("auth_current_user", JSON.stringify(window.currentUser));
                 }
             }
         } catch (e) {
@@ -1070,9 +1037,10 @@ function attachAuthEventListeners() {
     // SIGN IN HANDLER (supports #form-login, #l-form-login, and #form-claim-login)
     const executeUnifiedLogin = async (rawInput, passwordInput) => {
         const cleanRaw = (rawInput || "").trim();
-        const password = passwordInput || "DefaultPassword123!";
+        const password = String(passwordInput || "");
 
         if (!cleanRaw) return showAuthStatus("Please enter your username or email address.", "error");
+        if (!password) return showAuthStatus("Please enter your password.", "error");
         const email = cleanRaw.includes("@") ? cleanRaw : `${cleanRaw}@jse-analyzer.co.za`;
         const displayHandle = cleanRaw.split("@")[0];
 
@@ -1083,7 +1051,7 @@ function attachAuthEventListeners() {
             try {
                 const supabaseClient = getSupabaseClient();
                 if (supabaseClient) {
-                    const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 2000);
+                    const { data, error } = await safeAuthCall(supabaseClient.auth.signInWithPassword({ email, password }), 2500);
                     if (!error && data && data.user) {
                         window.currentUser = data.user;
                         state.currentUser = window.currentUser;
@@ -1105,59 +1073,71 @@ function attachAuthEventListeners() {
                     }
                 }
             } catch (err) {
-                console.warn("Supabase auth failed:", err);
+                console.warn("Supabase auth notice:", err);
             }
         }
 
-        // Local fallback vault
-        const localRegistry = JSON.parse(localStorage.getItem("auth_mock_registry") || "[]");
-        let found = localRegistry.find(u =>
-            (u.email && u.email.toLowerCase() === email.toLowerCase()) ||
-            (u.first_name && u.first_name.toLowerCase() === displayHandle.toLowerCase())
-        );
-        if (!found) {
-            const hexSeed = displayHandle.replace(/[^a-f0-9]/gi, "").toLowerCase().padEnd(12, "3").slice(0, 12);
-            found = {
-                id: `local_${displayHandle.toLowerCase()}_${hexSeed}`,
-                email,
-                password,
-                first_name: displayHandle,
-                country: "South Africa",
-                currency: "ZAR",
-                experience: "Balanced",
-                user_metadata: {
-                    first_name: displayHandle,
-                    country: "South Africa",
-                    currency: "ZAR",
-                    investment_experience: "Balanced"
+        // Enterprise server-side password + MFA verification (never stores plaintext passwords in localStorage)
+        try {
+            const secRes = await fetch("/api/security/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const secData = await secRes.json();
+            if (secRes.ok && secData.ok && secData.user) {
+                window.currentUser = secData.user;
+                state.currentUser = secData.user;
+                state.isGuest = false;
+                localStorage.setItem("auth_current_user", JSON.stringify(secData.user));
+                await loadUserWorkspaceData();
+                handlePostAuthResume(secData.user);
+                showAuthStatus("Signed in securely! Workspace loaded.", "success");
+                setTimeout(() => {
+                    document.getElementById("auth-modal")?.classList.add("hide");
+                    document.getElementById("landing-auth-card")?.classList.add("hide");
+                    document.getElementById("claim-portfolio-modal")?.classList.add("hide");
+                    showToast(`Signed in as ${secData.user.first_name || displayHandle}!`, "success");
+                }, 300);
+                return;
+            }
+            if (secData && secData.mfaRequired) {
+                const code = window.prompt("Enter your 6-digit authenticator code (or backup recovery code):");
+                if (!code) return showAuthStatus("MFA verification cancelled.", "error");
+                const mfaRes = await fetch("/api/security/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password, totp_code: code.trim() })
+                });
+                const mfaData = await mfaRes.json();
+                if (mfaRes.ok && mfaData.ok && mfaData.user) {
+                    window.currentUser = mfaData.user;
+                    state.currentUser = mfaData.user;
+                    state.isGuest = false;
+                    localStorage.setItem("auth_current_user", JSON.stringify(mfaData.user));
+                    await loadUserWorkspaceData();
+                    handlePostAuthResume(mfaData.user);
+                    showAuthStatus("MFA verified! Workspace loaded.", "success");
+                    setTimeout(() => {
+                        document.getElementById("auth-modal")?.classList.add("hide");
+                        document.getElementById("landing-auth-card")?.classList.add("hide");
+                        document.getElementById("claim-portfolio-modal")?.classList.add("hide");
+                    }, 300);
+                    return;
                 }
-            };
-            localRegistry.push(found);
-            localStorage.setItem("auth_mock_registry", JSON.stringify(localRegistry));
+                return showAuthStatus(mfaData.error || "Invalid MFA code.", "error");
+            }
+            return showAuthStatus(secData.error || "Invalid email address or password.", "error");
+        } catch (err) {
+            return showAuthStatus("Unable to verify credentials. Please check your connection and try again.", "error");
         }
-        window.currentUser = found;
-        state.currentUser = found;
-        state.isGuest = false;
-        localStorage.setItem("auth_current_user", JSON.stringify(found));
-        if (Object.keys(state.customAllocations || {}).length > 0) {
-            await promptGuestDataMigration(found.id, email);
-        }
-        await loadUserWorkspaceData();
-        handlePostAuthResume(found);
-        showAuthStatus("Login successful! Workspace loaded.", "success");
-        setTimeout(() => {
-            document.getElementById("auth-modal")?.classList.add("hide");
-            document.getElementById("landing-auth-card")?.classList.add("hide");
-            document.getElementById("claim-portfolio-modal")?.classList.add("hide");
-            showToast(`Signed in as ${found.first_name || displayHandle}!`, "success");
-        }, 300);
     };
 
     if (formLogin) {
         formLogin.onsubmit = async (e) => {
             e.preventDefault();
             const rawInput = document.getElementById("login-email")?.value.trim() || "";
-            const password = document.getElementById("login-password")?.value || "DefaultPassword123!";
+            const password = document.getElementById("login-password")?.value || "";
             await executeUnifiedLogin(rawInput, password);
         };
     }
@@ -1166,7 +1146,7 @@ function attachAuthEventListeners() {
         lFormLogin.onsubmit = async (e) => {
             e.preventDefault();
             const rawInput = document.getElementById("l-login-email")?.value.trim() || "";
-            const password = document.getElementById("l-login-password")?.value || "DefaultPassword123!";
+            const password = document.getElementById("l-login-password")?.value || "";
             await executeUnifiedLogin(rawInput, password);
         };
     }
@@ -1175,7 +1155,8 @@ function attachAuthEventListeners() {
         claimFormLogin.onsubmit = async (e) => {
             e.preventDefault();
             const rawInput = document.getElementById("claim-login-email")?.value.trim() || "";
-            await executeUnifiedLogin(rawInput, "DefaultPassword123!");
+            const password = document.getElementById("claim-login-password")?.value || "";
+            await executeUnifiedLogin(rawInput, password);
         };
     }
 
@@ -1186,8 +1167,8 @@ function attachAuthEventListeners() {
             const firstName = document.getElementById("register-first-name")?.value?.trim() || "";
             const lastName = document.getElementById("register-last-name")?.value?.trim() || "";
             const email = (document.getElementById("register-email")?.value || document.getElementById("l-register-email")?.value || "")?.trim();
-            const password = document.getElementById("register-password")?.value || "Investor2026!";
-            const confirmPass = document.getElementById("register-password-confirm")?.value || password;
+            const password = document.getElementById("register-password")?.value || "";
+            const confirmPass = document.getElementById("register-password-confirm")?.value || "";
             const country = document.getElementById("register-country")?.value || "South Africa";
             const experience = document.getElementById("register-experience")?.value || "Balanced";
             const termsCheckbox = document.getElementById("register-terms-agree");

@@ -31,6 +31,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { sendJson, readJsonBody } = require('../lib/http');
+const { authenticateUserRequest } = require('../lib/auth');
+const { resolveServerAiProviderKey } = require('../lib/enterpriseSecurity');
 const { buildScoredUniverse } = require('./etfScanner');
 const { getYahooMarketDataCache } = require('./marketData');
 
@@ -1024,7 +1026,8 @@ async function handleResearchDeskRoutes(req, res, safeUrl, ctx) {
     if (safeUrl === '/api/research/run' && req.method === 'POST') {
         try {
             const body = await readJsonBody(req);
-            const userApiKey = (req.headers['x-gemini-api-key'] || body?.api_key || '').trim();
+            const optAuth = await authenticateUserRequest(req, ctx?.supabaseAdmin, body?.user_id).catch(() => ({ ok: false }));
+            const userApiKey = resolveServerAiProviderKey(optAuth?.ok ? optAuth.userId : null, 'gemini');
             const report = await executeFullResearchRun({
                 ticker: body?.ticker || 'STX40',
                 mode: body?.research_mode || 'standard',
@@ -1099,7 +1102,8 @@ async function handleResearchDeskRoutes(req, res, safeUrl, ctx) {
                 sendJson(req, res, 404, { error: 'Research run or specialist agent not found' });
                 return true;
             }
-            const userApiKey = (req.headers['x-gemini-api-key'] || body?.api_key || '').trim();
+            const optAuth = await authenticateUserRequest(req, ctx?.supabaseAdmin, body?.user_id).catch(() => ({ ok: false }));
+            const userApiKey = resolveServerAiProviderKey(optAuth?.ok ? optAuth.userId : null, 'gemini');
             const llm = await tryGeminiSynthesis(
                 `Analyst follow-up question for Agent #${agent.index} ${agent.name} (${agent.role}) regarding JSE ETF ${run.ticker} (${run.name}):\n"${question}"\n\nAgent Vote: ${agent.vote} (${agent.score}/100, ${agent.confidence}% conf)\nSummary: ${agent.summary}\nFindings: ${(agent.findings || []).join(' | ')}\nRisks: ${(agent.risks || []).join(' | ')}\nCommittee Consensus: ${run.investment_committee?.consensus_agreement_pct ?? '—'}% (${run.recommendation}).\nAnswer concisely in 3-5 sentences using only verified data.`,
                 `You are Agent #${agent.index} (${agent.name} — ${agent.role}) on a 20-agent South African JSE ETF AI Investment Committee.`,

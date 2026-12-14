@@ -737,8 +737,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (formLogin) {
             formLogin.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const rawInput = (document.getElementById('l-login-email')?.value || '').trim(); const email = rawInput.includes('@') ? rawInput : (rawInput ? `${rawInput}@jse-analyzer.co.za` : '');
-                const password = document.getElementById('l-login-password')?.value || 'DefaultPassword123!';
+                const rawInput = (document.getElementById('l-login-email')?.value || '').trim();
+                const email = rawInput.includes('@') ? rawInput : (rawInput ? `${rawInput}@jse-analyzer.co.za` : '');
+                const password = document.getElementById('l-login-password')?.value || '';
                 if (!email) return showStatus('Please enter your email.', 'error');
                 if (!password) return showStatus('Please enter your password.', 'error');
 
@@ -755,13 +756,30 @@ document.addEventListener("DOMContentLoaded", () => {
                             setTimeout(goToDashboard, 700);
                             return;
                         }
-                        if (false && res.error && !res.error.message.includes('timeout')) {
-                            showStatus(res.error.message, 'error');
-                            return;
-                        }
                     } catch (err) {
                         console.debug('[landing-auth] Supabase sign-in error:', err);
                     }
+                }
+
+                // 2. Enterprise server-side authentication (/api/security/auth/login)
+                try {
+                    const secRes = await fetch('/api/security/auth/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                    const secData = await secRes.json();
+                    if (secRes.ok && secData.ok && secData.user) {
+                        localStorage.setItem('auth_current_user', JSON.stringify(secData.user));
+                        showStatus('Signed in securely! Redirecting...', 'success');
+                        setTimeout(goToDashboard, 500);
+                        return;
+                    }
+                    showStatus(secData.error || 'Invalid email address or password.', 'error');
+                    return;
+                } catch (_) {
+                    showStatus('Authentication service unavailable. Please try again.', 'error');
+                    return;
                 }
 
                 // 2. Mock / Local fallback

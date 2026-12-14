@@ -11,17 +11,20 @@ import {
 } from "../core/pricing.js";
 import { openOnboardingWizard } from "./onboardingWizard.js";
 
-let activeSubTab = "subscription"; // subscription | ai_usage | popia | profile
+let activeSubTab = "security"; // security | subscription | ai_usage | popia | profile
 let activeBillingCycle = "monthly";
 let promoInput = "";
 let hubBanner = null;
 let latestCheckout = null;
+let latestMfaEnrollment = null;
 let hubCache = {
     plansRes: null,
     subRes: null,
     invoices: [],
     aiUsage: null,
-    popiaRes: null
+    popiaRes: null,
+    securityRes: null,
+    rolesRes: null
 };
 
 const POPIA_ITEMS = [
@@ -69,19 +72,24 @@ function formatZar(amount) {
 
 async function fetchCommercialState() {
     const uid = encodeURIComponent(getActiveUserId());
-    const [plansRes, subRes, invRes, aiUsage, popiaRes] = await Promise.all([
-        fetch("/api/payfast/plans").then(r => r.json()),
-        fetch(`/api/payfast/subscription?user_id=${uid}`).then(r => r.json()),
-        fetch(`/api/payfast/invoices?user_id=${uid}`).then(r => r.json()),
-        fetch(`/api/user/ai-usage?user_id=${uid}`).then(r => r.json()),
-        fetch(`/api/user/popia/consents?user_id=${uid}`).then(r => r.json())
+    const fetchFn = (typeof window !== "undefined" && typeof window.authFetch === "function") ? window.authFetch : fetch;
+    const [plansRes, subRes, invRes, aiUsage, popiaRes, securityRes, rolesRes] = await Promise.all([
+        fetch("/api/payfast/plans").then(r => r.json()).catch(() => ({ plans: [] })),
+        fetch(`/api/payfast/subscription?user_id=${uid}`).then(r => r.json()).catch(() => ({})),
+        fetch(`/api/payfast/invoices?user_id=${uid}`).then(r => r.json()).catch(() => ({ invoices: [] })),
+        fetch(`/api/user/ai-usage?user_id=${uid}`).then(r => r.json()).catch(() => ({})),
+        fetch(`/api/user/popia/consents?user_id=${uid}`).then(r => r.json()).catch(() => ({})),
+        fetchFn(`/api/security/overview?user_id=${uid}`).then(r => r.json()).catch(() => ({})),
+        fetchFn(`/api/security/roles?user_id=${uid}`).then(r => r.json()).catch(() => ({}))
     ]);
     hubCache = {
         plansRes,
         subRes,
         invoices: invRes?.invoices || [],
         aiUsage,
-        popiaRes
+        popiaRes,
+        securityRes,
+        rolesRes
     };
     if (subRes?.subscription?.plan_code) {
         try {
@@ -127,6 +135,7 @@ function paintAccountHub(containerId) {
     const userObj = getAuthenticatedUser();
 
     const subTabs = [
+        { id: "security", label: "Security, MFA & Access", icon: "lock" },
         { id: "subscription", label: "Subscription & ZAR Invoices", icon: "credit-card" },
         { id: "ai_usage", label: "AI Credits & Cost", icon: "cpu" },
         { id: "popia", label: "POPIA & Privacy", icon: "shield-check" },
@@ -181,6 +190,7 @@ function paintAccountHub(containerId) {
                 </div>
             ` : ""}
 
+            ${activeSubTab === "security" ? renderSecurityTab(hubCache.securityRes, hubCache.rolesRes) : ""}
             ${activeSubTab === "subscription" ? renderSubscriptionTab(sub, credits, plans, invoices, plansRes) : ""}
             ${activeSubTab === "ai_usage" ? renderAiUsageTab(aiUsage) : ""}
             ${activeSubTab === "popia" ? renderPopiaTab(popiaRes, consentsMap) : ""}
@@ -685,6 +695,316 @@ function bindHubEvents(container, containerId) {
     container.querySelector("#btn-hub-goto-institutional")?.addEventListener("click", () => {
         if (window.switchTabTo) window.switchTabTo("institutional");
     });
+
+    // ─── PROMPT 15: ENTERPRISE SECURITY, MFA, SESSIONS & AI KEY VAULT HANDLERS ─
+    const secFetch = (typeof window !== "undefined" && typeof window.authFetch === "function") ? window.authFetch : fetch;
+
+    container.querySelector("#btn-sec-mfa-enroll")?.addEventListener("click", async () => {
+        try {
+            const res = await secFetch("/api/security/mfa/enroll", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: getActiveUserId(), email: getActiveUserEmail() })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "MFA enrollment failed");
+            latestMfaEnrollment = data;
+            hubBanner = { type: "success", text: "TOTP secret generated. Scan or enter the secret in your authenticator app, then verify with a 6-digit code." };
+            await renderAccountHubView(containerId, "security");
+        } catch (err) {
+            hubBanner = { type: "error", text: err.message };
+            paintAccountHub(containerId);
+        }
+    });
+
+    container.querySelector("#btn-sec-mfa-verify")?.addEventListener("click", async () => {
+        const code = (container.querySelector("#input-sec-mfa-code")?.value || "").trim();
+        try {
+            const res = await secFetch("/api/security/mfa/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: getActiveUserId(), code })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "MFA verification failed");
+            latestMfaEnrollment = null;
+            hubBanner = { type: "success", text: "Multi-Factor Authentication (TOTP) is now active on your account." };
+            await renderAccountHubView(containerId, "security");
+        } catch (err) {
+            hubBanner = { type: "error", text: err.message };
+            paintAccountHub(containerId);
+        }
+    });
+
+    container.querySelector("#btn-sec-mfa-disable")?.addEventListener("click", async () => {
+        try {
+            const res = await secFetch("/api/security/mfa/disable", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: getActiveUserId() })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to disable MFA");
+            latestMfaEnrollment = null;
+            hubBanner = { type: "success", text: "MFA has been disabled and logged to your security audit trail." };
+            await renderAccountHubView(containerId, "security");
+        } catch (err) {
+            hubBanner = { type: "error", text: err.message };
+            paintAccountHub(containerId);
+        }
+    });
+
+    container.querySelectorAll(".btn-sec-revoke-session").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            try {
+                const res = await secFetch("/api/security/sessions/revoke", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_id: getActiveUserId(), session_id: btn.dataset.sid })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Session revoke failed");
+                hubBanner = { type: "success", text: `Session ${btn.dataset.sid.slice(0, 14)}… revoked.` };
+                await renderAccountHubView(containerId, "security");
+            } catch (err) {
+                hubBanner = { type: "error", text: err.message };
+                paintAccountHub(containerId);
+            }
+        });
+    });
+
+    container.querySelector("#btn-sec-revoke-all-sessions")?.addEventListener("click", async () => {
+        try {
+            const res = await secFetch("/api/security/sessions/revoke-all", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: getActiveUserId() })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Sign out all devices failed");
+            hubBanner = { type: "success", text: `Signed out all active sessions (${data.revokedCount || 0} revoked).` };
+            await renderAccountHubView(containerId, "security");
+        } catch (err) {
+            hubBanner = { type: "error", text: err.message };
+            paintAccountHub(containerId);
+        }
+    });
+
+    container.querySelector("#btn-sec-save-ai-key")?.addEventListener("click", async () => {
+        const provider = container.querySelector("#select-sec-ai-provider")?.value || "gemini";
+        const apiKey = (container.querySelector("#input-sec-ai-key")?.value || "").trim();
+        try {
+            const res = await secFetch("/api/security/ai-keys", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: getActiveUserId(), provider, api_key: apiKey })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to encrypt AI key");
+            hubBanner = { type: "success", text: `${provider.toUpperCase()} key encrypted in server AES-256-GCM vault (${data.maskedKey}). Never stored in browser localStorage.` };
+            await renderAccountHubView(containerId, "security");
+        } catch (err) {
+            hubBanner = { type: "error", text: err.message };
+            paintAccountHub(containerId);
+        }
+    });
+
+    container.querySelectorAll(".btn-sec-revoke-ai-key").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            try {
+                const res = await secFetch("/api/security/ai-keys/revoke", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_id: getActiveUserId(), provider: btn.dataset.provider })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Revoke failed");
+                hubBanner = { type: "success", text: `${String(btn.dataset.provider).toUpperCase()} key permanently purged from server vault.` };
+                await renderAccountHubView(containerId, "security");
+            } catch (err) {
+                hubBanner = { type: "error", text: err.message };
+                paintAccountHub(containerId);
+            }
+        });
+    });
+
+    container.querySelector("#btn-sec-export-archive")?.addEventListener("click", async () => {
+        try {
+            const uid = encodeURIComponent(getActiveUserId());
+            const res = await secFetch(`/api/security/export-data?user_id=${uid}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Export failed");
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `jse-etf-security-archive-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            hubBanner = { type: "success", text: "Complete personal security & account archive exported (JSON)." };
+            await renderAccountHubView(containerId, "security");
+        } catch (err) {
+            hubBanner = { type: "error", text: err.message };
+            paintAccountHub(containerId);
+        }
+    });
+}
+
+function renderSecurityTab(sec = {}, rolesRes = {}) {
+    const roleLabel = sec?.roleLabel || rolesRes?.currentRoleLabel || "Guest";
+    const perms = Array.isArray(sec?.permissions) ? sec.permissions : (rolesRes?.permissions || []);
+    const allRoles = Array.isArray(rolesRes?.availableRoles) ? rolesRes.availableRoles : [];
+    const mfa = sec?.mfa || { enabled: false, pending: false, remainingBackupCodes: 0 };
+    const sessions = Array.isArray(sec?.sessions) ? sec.sessions : [];
+    const aiKeys = Array.isArray(sec?.aiKeys) ? sec.aiKeys : [];
+    const audit = sec?.auditLogs || { entries: [], total: 0, chainIntegrity: { valid: true } };
+    const dr = sec?.drObjectives || { rpoMinutes: 15, rtoMinutes: 30, encryptionStandard: "AES-256-GCM + SHA-256" };
+
+    return `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;margin-bottom:18px;">
+            <!-- RBAC Role & Isolation Card -->
+            <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                    <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;">Role-Based Access Control (RBAC)</span>
+                    <span style="padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(212,168,75,0.16);color:var(--accent);border:1px solid rgba(212,168,75,0.38);">${roleLabel}</span>
+                </div>
+                <p style="margin:0 0 10px 0;font-size:12px;color:var(--text-secondary);line-height:1.5;">
+                    Strict PostgreSQL Row-Level Security (<code>auth.uid() = user_id</code>) and AES-256-GCM envelope encryption isolate your portfolios, transactions, preferences, and reports from every other user.
+                </p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+                    ${allRoles.map(r => `
+                        <span style="font-size:10.5px;padding:3px 8px;border-radius:6px;border:1px solid ${r.id === sec?.role ? "var(--accent)" : "var(--border-color)"};background:${r.id === sec?.role ? "rgba(212,168,75,0.14)" : "var(--bg-card)"};color:${r.id === sec?.role ? "var(--text-primary)" : "var(--text-muted)"};font-weight:700;">
+                            ${r.label}
+                        </span>
+                    `).join("")}
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);">
+                    Active scopes (${perms.length}): <code style="font-size:10.5px;color:var(--text-secondary);">${perms.slice(0, 6).join(", ")}${perms.length > 6 ? ` +${perms.length - 6} more` : ""}</code>
+                </div>
+            </div>
+
+            <!-- Multi-Factor Authentication (RFC 6238 TOTP) -->
+            <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                    <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;">Multi-Factor Authentication (TOTP)</span>
+                    <span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:${mfa.enabled ? "rgba(16,185,129,0.16)" : "rgba(245,158,11,0.14)"};color:${mfa.enabled ? "#34d399" : "#f59e0b"};">
+                        ${mfa.enabled ? "Enabled" : (mfa.pending ? "Pending Verification" : "Not Enabled")}
+                    </span>
+                </div>
+                <p style="margin:0 0 12px 0;font-size:12px;color:var(--text-secondary);line-height:1.5;">
+                    Protect your account with RFC 6238 6-digit authenticator codes (Google Authenticator, Authy, 1Password) plus 8 single-use hashed recovery codes.
+                </p>
+                ${latestMfaEnrollment ? `
+                    <div style="padding:10px 12px;border-radius:8px;border:1px solid rgba(212,168,75,0.35);background:rgba(212,168,75,0.06);margin-bottom:12px;font-size:11.5px;">
+                        <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Setup Key (Base32): <code style="color:var(--accent);">${latestMfaEnrollment.secret}</code></div>
+                        <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:8px;">Backup Recovery Codes (save securely): <code>${(latestMfaEnrollment.backupCodes || []).join(" · ")}</code></div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="text" id="input-sec-mfa-code" placeholder="Enter 6-digit code" maxlength="10" style="padding:6px 10px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:12px;width:155px;">
+                            <button type="button" id="btn-sec-mfa-verify" style="padding:6px 12px;border-radius:6px;border:none;background:var(--accent);color:#0b0d10;font-size:12px;font-weight:700;cursor:pointer;">Verify &amp; Activate</button>
+                        </div>
+                    </div>
+                ` : ""}
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    ${!mfa.enabled ? `
+                        <button type="button" id="btn-sec-mfa-enroll" style="padding:8px 13px;border-radius:8px;border:1px solid var(--accent);background:rgba(212,168,75,0.14);color:var(--text-primary);font-size:12px;font-weight:700;cursor:pointer;">
+                            Enroll Authenticator (TOTP)
+                        </button>
+                    ` : `
+                        <span style="font-size:11.5px;color:var(--text-secondary);">Recovery codes left: <strong>${mfa.remainingBackupCodes}</strong></span>
+                        <button type="button" id="btn-sec-mfa-disable" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);color:#f87171;font-size:11.5px;font-weight:700;cursor:pointer;">
+                            Disable MFA
+                        </button>
+                    `}
+                </div>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;margin-bottom:18px;">
+            <!-- Server-Side Encrypted AI Provider Key Vault -->
+            <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
+                <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;margin-bottom:6px;">Server-Side Encrypted AI Provider Key Vault</div>
+                <p style="margin:0 0 12px 0;font-size:12px;color:var(--text-secondary);line-height:1.5;">
+                    API keys are encrypted server-side with <strong>AES-256-GCM</strong> and per-user AAD. Plaintext credentials are never stored in browser <code>localStorage</code> or returned to client JavaScript.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                    <select id="select-sec-ai-provider" style="padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:12px;">
+                        <option value="gemini">Google Gemini</option>
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic</option>
+                    </select>
+                    <input type="password" id="input-sec-ai-key" placeholder="Paste provider API key (min 16 chars)" autocomplete="off" style="flex:1;min-width:160px;padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:12px;">
+                    <button type="button" id="btn-sec-save-ai-key" style="padding:7px 12px;border-radius:7px;border:none;background:var(--accent);color:#0b0d10;font-size:12px;font-weight:700;cursor:pointer;">Encrypt &amp; Store</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    ${aiKeys.map(k => `
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:7px;background:var(--bg-card);border:1px solid var(--border-color);font-size:12px;">
+                            <span><strong>${String(k.provider).toUpperCase()}</strong> &middot; ${k.userKeyConfigured ? `Vault: <code>${k.maskedKey}</code>` : (k.serverEnvConfigured ? "Server Environment Key Active" : "Not configured")}</span>
+                            ${k.userKeyConfigured ? `<button type="button" class="btn-sec-revoke-ai-key" data-provider="${k.provider}" style="padding:3px 8px;border-radius:5px;border:1px solid rgba(239,68,68,0.4);background:transparent;color:#f87171;font-size:11px;cursor:pointer;">Revoke</button>` : ""}
+                        </div>
+                    `).join("")}
+                </div>
+            </div>
+
+            <!-- Active Sessions & DR Card -->
+            <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                    <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;">Active Sessions (${sessions.length})</span>
+                    <button type="button" id="btn-sec-revoke-all-sessions" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.08);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;">Sign Out All Devices</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-height:150px;overflow-y:auto;">
+                    ${sessions.length > 0 ? sessions.map(s => `
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:7px;background:var(--bg-card);border:1px solid var(--border-color);font-size:11.5px;">
+                            <div style="min-width:0;">
+                                <div style="font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.ip} &middot; ${s.mfaVerified ? "MFA Verified" : "Standard Session"}</div>
+                                <div style="font-size:10.5px;color:var(--text-muted);">Last active: ${new Date(s.lastActivityAt).toLocaleString("en-ZA")}</div>
+                            </div>
+                            <button type="button" class="btn-sec-revoke-session" data-sid="${s.sessionId}" style="padding:3px 8px;border-radius:5px;border:1px solid var(--border-color);background:transparent;color:var(--text-secondary);font-size:11px;cursor:pointer;">Revoke</button>
+                        </div>
+                    `).join("") : `<div style="font-size:12px;color:var(--text-muted);">Sign in to track and revoke active device sessions.</div>`}
+                </div>
+                <div style="padding-top:10px;border-top:1px solid var(--border-color);font-size:11.5px;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <span>DR Policy: <strong>RPO ${dr.rpoMinutes}m / RTO ${dr.rtoMinutes}m</strong> (${dr.encryptionStandard})</span>
+                    <button type="button" id="btn-sec-export-archive" style="padding:6px 11px;border-radius:7px;border:1px solid var(--accent);background:rgba(212,168,75,0.12);color:var(--text-primary);font-size:11.5px;font-weight:700;cursor:pointer;">Export Personal Archive (JSON)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Immutable Hash-Chained Security Audit Trail -->
+        <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;">Hash-Chained Security Audit Log (${audit.total || 0} events)</span>
+                <span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:${audit.chainIntegrity?.valid ? "rgba(16,185,129,0.16)" : "rgba(239,68,68,0.16)"};color:${audit.chainIntegrity?.valid ? "#34d399" : "#f87171"};">
+                    ${audit.chainIntegrity?.valid ? "SHA-256 Chain Integrity Verified" : "Integrity Alert"}
+                </span>
+            </div>
+            <div style="overflow-x:auto;max-height:220px;overflow-y:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border-color);color:var(--text-muted);text-align:left;">
+                            <th style="padding:6px 8px;">Timestamp</th>
+                            <th style="padding:6px 8px;">Action</th>
+                            <th style="padding:6px 8px;">Resource</th>
+                            <th style="padding:6px 8px;">Outcome</th>
+                            <th style="padding:6px 8px;">Severity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${(audit.entries || []).length > 0 ? audit.entries.slice(0, 15).map(e => `
+                            <tr style="border-bottom:1px solid var(--border-color);">
+                                <td style="padding:6px 8px;color:var(--text-muted);white-space:nowrap;">${new Date(e.timestamp).toLocaleString("en-ZA")}</td>
+                                <td style="padding:6px 8px;color:var(--text-primary);font-weight:600;">${e.action}</td>
+                                <td style="padding:6px 8px;color:var(--text-secondary);">${e.resource}</td>
+                                <td style="padding:6px 8px;color:${e.outcome === "denied" ? "#f87171" : "#34d399"};font-weight:700;">${e.outcome}</td>
+                                <td style="padding:6px 8px;color:var(--text-muted);text-transform:uppercase;font-size:10.5px;">${e.severity}</td>
+                            </tr>
+                        `).join("") : `<tr><td colspan="5" style="padding:12px 8px;color:var(--text-muted);">No security events recorded for this session yet.</td></tr>`}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
 }
 
 if (typeof window !== "undefined") {

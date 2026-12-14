@@ -7,7 +7,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { MIME_TYPES, sendJson } = require('../lib/http');
+const { MIME_TYPES, buildSecurityHeaders, sendJson } = require('../lib/http');
 
 const ALLOWED_ROOT_FILES = new Set([
     'data.js',
@@ -149,7 +149,7 @@ function serveStaticAsset(req, res, safeUrl, rootDir) {
                 res.end(`Server Error: ${error.code}\n`);
             }
         } else {
-            res.writeHead(200, { 'Content-Type': contentType, ...cacheHeader });
+            res.writeHead(200, { 'Content-Type': contentType, ...buildSecurityHeaders(req), ...cacheHeader });
             res.end(content);
         }
     });

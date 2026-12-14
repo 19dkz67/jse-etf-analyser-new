@@ -22,6 +22,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { sendJson, readJsonBody } = require('../lib/http');
 const { authenticateUserRequest } = require('../lib/auth');
+const { resolveServerAiProviderKey } = require('../lib/enterpriseSecurity');
 const { answerResearchQuery } = require('../lib/aiResearchAnalyst');
 const { getYahooMarketDataCache } = require('./marketData');
 
@@ -395,10 +396,11 @@ async function handleAiRoutes(req, res, safeUrl, routeCtx = {}) {
                 return true;
             }
 
-            const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+            const optAuth = await authenticateUserRequest(req, routeCtx?.supabaseAdmin, body?.user_id).catch(() => ({ ok: false }));
+            const apiKey = resolveServerAiProviderKey(optAuth?.ok ? optAuth.userId : null, 'gemini');
             if (!apiKey) {
                 sendJson(req, res, 503, {
-                    error: 'Server-side Gemini API key not configured. Set GEMINI_API_KEY in server environment variables.'
+                    error: 'Server-side Gemini API key not configured. Store your key in Account -> Security Vault or set GEMINI_API_KEY on the server.'
                 });
                 return true;
             }

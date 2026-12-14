@@ -7,6 +7,8 @@ node_modules/
 .env.development.local
 .env.test.local
 .env.production.local
+.enterprise_security_store.json
+.security_backups/
 
 # Logs
 npm-debug.log*

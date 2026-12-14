@@ -2386,29 +2386,10 @@ FORMATTING RULES:
         const content = document.getElementById("issuer-rating-content");
         const loading = document.getElementById("issuer-rating-loading");
 
-        // Sync stored key
-        const storedKey = localStorage.getItem("gemini_api_key");
-        if (storedKey && keyInput) {
-            keyInput.value = storedKey;
-        }
-
+        // Prompt 15: AI provider keys are stored exclusively in server-side AES-256-GCM vault (never localStorage)
         if (keyInput) {
-            keyInput.addEventListener("input", (e) => {
-                const value = e.target.value.trim();
-                if (typeof window.handleGeminiKeyChange === "function") {
-                    window.handleGeminiKeyChange(value);
-                } else {
-                    if (value) {
-                        localStorage.setItem("gemini_api_key", value);
-                        const pKey = document.getElementById("portfolio-gemini-key");
-                        const buildInput = document.getElementById("builder-gemini-key");
-                        if (pKey) pKey.value = value;
-                        if (buildInput) buildInput.value = value;
-                    } else {
-                        localStorage.removeItem("gemini_api_key");
-                    }
-                }
-            });
+            keyInput.value = "";
+            keyInput.placeholder = "Managed in Account -> Security Vault";
         }
 
         if (rateBtn) {
@@ -2811,14 +2792,8 @@ FORMATTING RULES:
             downloadBtn.classList.add("hide");
         }
 
-        const apiKey = keyInput ? keyInput.value.trim() : "";
-        if (apiKey) {
-            localStorage.setItem("gemini_api_key", apiKey);
-            ["portfolio", "builder", "sens", "registry", "sens-feed"].forEach(id => {
-                const inp = document.getElementById(`${id}-gemini-key`);
-                if (inp) inp.value = apiKey;
-            });
-        }
+        // Prompt 15: Server-side AI key resolution only; never write API keys to localStorage
+        const apiKey = "";
 
         let activeTickers = [];
         let allocations = {};
@@ -3652,19 +3627,8 @@ FORMATTING RULES:
         const sensPortfolioSelect = document.getElementById("sens-overlap-portfolio-select");
 
         if (sensKeyInput) {
-            const savedKey = localStorage.getItem("gemini_api_key");
-            if (savedKey) sensKeyInput.value = savedKey;
-            if (!sensKeyInput.dataset.bound) {
-                sensKeyInput.dataset.bound = "true";
-                sensKeyInput.addEventListener("input", (e) => {
-                    const val = e.target.value.trim();
-                    localStorage.setItem("gemini_api_key", val);
-                    ["portfolio", "builder", "sens-feed", "registry"].forEach(id => {
-                        const inp = document.getElementById(`${id}-gemini-key`);
-                        if (inp && inp !== sensKeyInput) inp.value = val;
-                    });
-                });
-            }
+            sensKeyInput.value = "";
+            sensKeyInput.placeholder = "Managed in Account -> Security Vault";
         }
 
         if (sensAiBtn && !sensAiBtn.dataset.bound) {

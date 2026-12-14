@@ -1625,15 +1625,8 @@ async function triggerMptAiHoldingsAnalysis(isSilent = false) {
         aiBtn.innerHTML = `<span class="sankey-spinner" style="width:12px;height:12px;display:inline-block;vertical-align:middle;margin-right:4px;"></span> Analyzing...`;
     }
 
-    const keyInput = document.getElementById("optimizer-gemini-key");
-    const apiKey = (keyInput ? keyInput.value.trim() : "") || localStorage.getItem("gemini_api_key") || "";
-
-    if (apiKey) {
-        localStorage.setItem("gemini_api_key", apiKey);
-        if (typeof window.handleGeminiKeyChange === "function") {
-            window.handleGeminiKeyChange(apiKey);
-        }
-    }
+    // Prompt 15: Never persist AI provider API keys in browser localStorage
+    const apiKey = "";
 
     try {
         const { universe, allocations } = solData;
@@ -2102,20 +2095,11 @@ function initMptOverlapEventListeners() {
         });
     }
 
-    // Key input sync
+    // Prompt 15: Direct key management to server-side encrypted Security Vault (zero localStorage key storage)
     const optKeyInput = document.getElementById("optimizer-gemini-key");
     if (optKeyInput) {
-        const storedKey = localStorage.getItem("gemini_api_key");
-        if (storedKey) optKeyInput.value = storedKey;
-
-        optKeyInput.addEventListener("input", (e) => {
-            const val = e.target.value.trim();
-            if (typeof window.handleGeminiKeyChange === "function") {
-                window.handleGeminiKeyChange(val);
-            } else {
-                localStorage.setItem("gemini_api_key", val);
-            }
-        });
+        optKeyInput.value = "";
+        optKeyInput.placeholder = "Manage AI keys in Account -> Security Vault";
     }
 }
 

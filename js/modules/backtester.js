@@ -351,15 +351,7 @@ Schema:
     }
 
     async function compileDynamicPredefinedPortfolios() {
-        const apiKey = localStorage.getItem("gemini_api_key");
-        if (apiKey) {
-            try {
-                await compilePredefinedPortfoliosWithGemini(apiKey);
-                return;
-            } catch (err) {
-                console.warn("[warning] Failed to compile predefined portfolios using Gemini, falling back to heuristics:", err);
-            }
-        }
+        // Prompt 15: Never read plaintext AI keys from browser localStorage; use deterministic heuristics client-side
         compilePredefinedPortfoliosHeuristics();
 
         // Proactively preload real price histories for all institutional portfolio constituents

@@ -22,6 +22,8 @@ const { handleEtfProxyRoutes } = require('./server/routes/etfProxy');
 const { handleTrackerRoutes } = require('./server/routes/tracker');
 const { handleWorkspaceRoutes } = require('./server/routes/workspace');
 const { handlePayFastRoutes } = require('./server/routes/payfast');
+const { handleSecurityRoutes } = require('./server/routes/security');
+const { checkRateLimit, classifyRouteRateLimit, getSecurityHeaders } = require('./server/lib/enterpriseSecurity');
 const { proxyToFastApi, serveStaticAsset } = require('./server/routes/static');
 const { mergeActiveJseCatalog, ensureFreshJseCatalog } = require('./server/lib/jseEtfCatalogSync');
 
@@ -84,18 +86,32 @@ const server = http.createServer(async (req, res) => {
     console.log(`[server] Incoming Request: ${req.method} ${req.url}`);
     const safeUrl = req.url.split('?')[0];
 
-    // Global CORS preflight handler
+    // Global CORS preflight handler (no browser AI key transit headers)
     if (req.method === 'OPTIONS') {
         res.writeHead(204, {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, X-Gemini-Api-Key'
+            ...getSecurityHeaders(req),
+            'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, X-CSRF-Token, X-Session-Id'
         });
         res.end();
         return;
     }
 
+    // Global API sliding-window rate limiter
+    const rateClass = classifyRouteRateLimit(safeUrl);
+    if (rateClass) {
+        const rl = checkRateLimit(req, rateClass);
+        res.setHeader('X-RateLimit-Limit', String(rl.limit));
+        res.setHeader('X-RateLimit-Remaining', String(rl.remaining));
+        if (!rl.allowed) {
+            res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': String(rl.retryAfterSec), ...getSecurityHeaders(req) });
+            res.end(JSON.stringify({ error: 'Too many requests. Please slow down.', retryAfterSec: rl.retryAfterSec }));
+            return;
+        }
+    }
+
     // Modular API Routers
+    if (await handleSecurityRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handleInstitutionalRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handleQuantRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handleJseAiMarketRoutes(req, res, safeUrl, routeCtx)) return;

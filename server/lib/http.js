@@ -6,6 +6,38 @@
 
 const zlib = require('zlib');
 
+function buildSecurityHeaders(req = null) {
+    const origin = req && req.headers && req.headers.origin;
+    const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+    let allowOrigin = '*';
+    if (process.env.NODE_ENV === 'production' && allowedOrigins.length > 0) {
+        allowOrigin = origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
+    } else if (origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+        allowOrigin = origin;
+    }
+    return {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+        'X-XSS-Protection': '0',
+        'Access-Control-Allow-Origin': allowOrigin,
+        'Vary': 'Origin'
+    };
+}
+
+function sanitizeParsedJson(val) {
+    if (Array.isArray(val)) return val.map(sanitizeParsedJson);
+    if (!val || typeof val !== 'object') return val;
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+        out[k] = sanitizeParsedJson(v);
+    }
+    return out;
+}
+
 const MIME_TYPES = {
     '.html':  'text/html',
     '.css':   'text/css',
@@ -30,24 +62,25 @@ const MIME_TYPES = {
 function sendJson(req, res, statusCode, data) {
     if (!res || res.headersSent || res.writableEnded) return;
     const body = JSON.stringify(data);
+    const secHeaders = buildSecurityHeaders(req);
     const acceptEncoding = (req && req.headers && req.headers['accept-encoding']) || '';
     if (acceptEncoding.includes('gzip')) {
         zlib.gzip(Buffer.from(body, 'utf8'), (err, compressed) => {
             if (res.headersSent || res.writableEnded) return;
             if (err) {
-                res.writeHead(statusCode, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+                res.writeHead(statusCode, { 'Content-Type': 'application/json', ...secHeaders });
                 res.end(body);
             } else {
                 res.writeHead(statusCode, {
                     'Content-Type': 'application/json',
                     'Content-Encoding': 'gzip',
-                    'Access-Control-Allow-Origin': '*'
+                    ...secHeaders
                 });
                 res.end(compressed);
             }
         });
     } else {
-        res.writeHead(statusCode, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(statusCode, { 'Content-Type': 'application/json', ...secHeaders });
         res.end(body);
     }
 }
@@ -68,7 +101,7 @@ function readJsonBody(req, maxBytes = 1024 * 1024) {
                 err.statusCode = 413;
                 return Promise.reject(err);
             }
-            return Promise.resolve(raw ? JSON.parse(raw) : {});
+            return Promise.resolve(raw ? sanitizeParsedJson(JSON.parse(raw)) : {});
         } catch (err) {
             err.statusCode = 400;
             return Promise.reject(err);
@@ -98,7 +131,7 @@ function readJsonBody(req, maxBytes = 1024 * 1024) {
             if (settled) return;
             settled = true;
             try {
-                resolve(body ? JSON.parse(body) : {});
+                resolve(body ? sanitizeParsedJson(JSON.parse(body)) : {});
             } catch (err) {
                 err.statusCode = 400;
                 reject(err);
@@ -134,6 +167,7 @@ function parseQueryParams(reqUrl) {
 
 module.exports = {
     MIME_TYPES,
+    buildSecurityHeaders,
     sendJson,
     readJsonBody,
     parseQueryParams
