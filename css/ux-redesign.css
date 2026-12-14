@@ -231,10 +231,89 @@
     background: rgba(21, 24, 29, 0.08);
 }
 
-/* ─── 2. BEGINNER MODE CLEAN HIDING ────────────────────────────────────────── */
+/* ─── 2. BEGINNER MODE CLEAN HIDING & QUICK-START STRIP ────────────────────── */
 
 body.beginner-mode [data-advanced-only="true"] {
     display: none !important;
+}
+
+.ux-beginner-strip {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 7px;
+    margin-top: 2px;
+    border-top: 1px dashed var(--border-color);
+    font-size: 11px;
+}
+
+.ux-beginner-badge {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(52, 211, 153, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+}
+
+[data-theme="light"] .ux-beginner-badge {
+    color: #166534;
+    background: rgba(22, 101, 52, 0.1);
+    border-color: rgba(22, 101, 52, 0.3);
+}
+
+.ux-beginner-copy {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.ux-beginner-step-btn {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 168, 75, 0.4);
+    background: rgba(212, 168, 75, 0.1);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ux-beginner-step-btn:hover {
+    background: rgba(212, 168, 75, 0.22);
+    border-color: var(--accent);
+}
+
+.ux-metric-tip-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background: rgba(212, 168, 75, 0.12);
+    color: var(--accent);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    vertical-align: middle;
+    padding: 0;
+    transition: all 0.15s ease;
+}
+
+.ux-metric-tip-btn:hover {
+    background: var(--accent);
+    color: #0b0d11;
+    border-color: var(--accent);
 }
 
 /* ─── 3. REFINED COLLAPSIBLE SIDEBAR & TOOLTIPS ────────────────────────────── */

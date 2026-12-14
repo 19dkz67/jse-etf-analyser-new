@@ -41,7 +41,7 @@ import "./modules/dividendIntelligence.js";
 import "./core/dataQualityCentre.js";
 import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
 import { centralDataRepository } from "./core/centralDataRepository.js";
-import { initUxSystem, renderUnifiedContextBar, enhanceAccessibleCharts } from "./core/uxSystem.js";
+import { initUxSystem, renderUnifiedContextBar, enhanceAccessibleCharts, enhanceMetricTooltips } from "./core/uxSystem.js";
 
 function syncCentralDataRepository(etfList, sourceMeta = {}) {
   try {
@@ -4085,9 +4085,12 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         window.checkPageEntitlement(cleanTab);
     }
 
-    // 6. Synchronize Unified Portfolio Context Bar, Related-Module Pills & Accessible Chart Tables
+    // 6. Synchronize Unified Portfolio Context Bar, Related-Module Pills, Metric Tooltips & Accessible Chart Tables
     try { renderUnifiedContextBar(cleanTab); } catch (_) {}
-    setTimeout(() => { try { enhanceAccessibleCharts(); } catch (_) {} }, 380);
+    setTimeout(() => {
+        try { enhanceAccessibleCharts(); } catch (_) {}
+        try { enhanceMetricTooltips(); } catch (_) {}
+    }, 380);
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     if (window.checkUserAlerts) window.checkUserAlerts();

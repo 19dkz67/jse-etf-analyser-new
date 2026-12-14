@@ -73,6 +73,20 @@ let optimizationSolutions = null;
 let activeSolutionTab = "targeted"; // "targeted" | "max-sharpe" | "min-vol"
 let optimizerToastMessage = null;
 
+// Prompt 13: Synchronise Optimizer candidate ETFs with Unified Active Portfolio context
+if (typeof window !== "undefined") {
+    window.addEventListener("jse-portfolio-context-changed", (e) => {
+        const allocs = e?.detail?.allocations;
+        if (allocs && typeof allocs === "object") {
+            const tickers = Object.keys(allocs).filter(k => Number(allocs[k]) > 0);
+            if (tickers.length >= 2) {
+                activeCandidateTickers = [...tickers];
+                optimizationSolutions = null;
+            }
+        }
+    });
+}
+
 function isOffshoreEtf(etf) {
     if (!etf) return false;
     const ac = (etf.assetClass || "").toLowerCase();

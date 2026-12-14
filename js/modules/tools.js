@@ -54,6 +54,22 @@ let activeQuantSubTool = "landing"; // "landing" | "workbench" | "compare" | "pc
 let activeWorkbenchModelId = "risk.cvar";
 let activeQuantCategory = "all"; // category tab filter
 
+// Prompt 13: Synchronise Backtester & Efficient Frontier with Unified Active Portfolio context
+if (typeof window !== "undefined") {
+    window.addEventListener("jse-portfolio-context-changed", (e) => {
+        const allocs = e?.detail?.allocations;
+        if (allocs && typeof allocs === "object" && Object.keys(allocs).length > 0) {
+            activeBacktestAllocations = { ...allocs };
+            activeBacktestSourceId = "custom";
+            const tickers = Object.keys(allocs).filter(k => Number(allocs[k]) > 0);
+            if (tickers.length >= 2) {
+                activeFrontierTickers = [...tickers];
+                frontierSelectedPoint = null;
+            }
+        }
+    });
+}
+
 
 // ─── Quantitative Model Catalog ─────────────────────────────────────────────
 // Single source of truth mirroring js/quant/index.js — kept in sync here so

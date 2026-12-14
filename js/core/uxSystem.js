@@ -6,6 +6,7 @@
  */
 
 import { state, saveCustomAllocations, setActiveUserPortfolio } from "./state.js";
+import { METRIC_KNOWLEDGE_BASE } from "../modules/explainMetric.js";
 
 // ─── 1. STANDARDISED FINANCIAL FORMATTING ────────────────────────────────────
 
@@ -238,6 +239,7 @@ export function setExperienceMode(mode) {
     }
     if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("jse-experience-mode-changed", { detail: { mode: clean } }));
+        renderUnifiedContextBar(getCurrentActiveTab());
     }
     return clean;
 }
@@ -595,6 +597,15 @@ export function renderUnifiedContextBar(activeTab = null) {
                 <kbd>?</kbd>
             </button>
         </div>
+        ${expMode === "beginner" ? `
+            <div class="ux-beginner-strip" role="region" aria-label="Beginner Quick Start">
+                <span class="ux-beginner-badge">Beginner Mode</span>
+                <span class="ux-beginner-copy">Advanced quant panels hidden so you can focus on core investing tasks:</span>
+                <button type="button" class="ux-beginner-step-btn" data-ux-nav-tab="wizard">1. Guided Portfolio Wizard</button>
+                <button type="button" class="ux-beginner-step-btn" data-ux-nav-tab="compare">2. Compare ETFs</button>
+                <button type="button" class="ux-beginner-step-btn" data-ux-nav-tab="help">3. ETF Academy</button>
+            </div>
+        ` : ""}
     `;
 
     const selectEl = document.getElementById("ux-unified-portfolio-select");
@@ -785,6 +796,64 @@ export function enhanceAccessibleCharts() {
     });
 }
 
+// ─── 7B. AUTOMATIC FINANCIAL METRIC TOOLTIPS & ASSUMPTION EXPLAINERS ─────────
+
+const METRIC_LABEL_MATCHERS = [
+    { pattern: /\bcagr\b/i, key: "cagr" },
+    { pattern: /\b(annuali[sz]ed )?volatility\b/i, key: "volatility" },
+    { pattern: /\bsharpe( ratio)?\b/i, key: "sharpe" },
+    { pattern: /\bsortino( ratio)?\b/i, key: "sortino" },
+    { pattern: /\bmax(imum)? drawdown\b/i, key: "maxDrawdown" },
+    { pattern: /\b(weighted avg )?ter\b/i, key: "ter" },
+    { pattern: /\bxirr\b/i, key: "xirr" },
+    { pattern: /\b(var 95|value at risk)\b/i, key: "var95" },
+    { pattern: /\bcvar\b/i, key: "cvar" },
+    { pattern: /\btracking error\b/i, key: "trackingError" },
+    { pattern: /\bcalmar\b/i, key: "calmar" },
+    { pattern: /\bbeta\b/i, key: "beta" }
+];
+
+export function matchMetricKeyFromLabel(labelText) {
+    const clean = String(labelText || "").trim();
+    if (!clean || clean.length > 48) return null;
+    for (const m of METRIC_LABEL_MATCHERS) {
+        if (m.pattern.test(clean)) return m.key;
+    }
+    return null;
+}
+
+export function enhanceMetricTooltips() {
+    if (typeof document === "undefined") return;
+    const candidates = document.querySelectorAll(".kpi-label, .exec-kpi-label, .stat-label, th, [data-metric-label]");
+    candidates.forEach(el => {
+        if (!el || el.dataset.uxMetricTipApplied === "true") return;
+        if (el.querySelector(".ux-metric-tip-btn, [data-explain-metric]")) return;
+        const metricKey = el.dataset.metricLabel || matchMetricKeyFromLabel(el.textContent);
+        if (!metricKey) return;
+        const info = METRIC_KNOWLEDGE_BASE[metricKey];
+        if (!info) return;
+
+        el.dataset.uxMetricTipApplied = "true";
+        const tooltipText = `${info.title} — ${info.formula}. ${info.description}`;
+        if (!el.getAttribute("title")) {
+            el.setAttribute("title", tooltipText);
+        }
+        const tipBtn = document.createElement("button");
+        tipBtn.type = "button";
+        tipBtn.className = "ux-metric-tip-btn";
+        tipBtn.textContent = "?";
+        tipBtn.title = tooltipText;
+        tipBtn.setAttribute("aria-label", `Explain ${info.title}`);
+        tipBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (typeof window !== "undefined" && typeof window.explainMetric === "function") {
+                window.explainMetric(metricKey);
+            }
+        });
+        el.appendChild(tipBtn);
+    });
+}
+
 // ─── 8. STANDARDIZED LOADING, EMPTY & ERROR STATES ───────────────────────────
 
 export function renderLoadingState(title = "Loading institutional data…", subtitle = "Calculating historical returns and risk metrics.") {
@@ -925,6 +994,7 @@ export function initUxSystem() {
         renderUnifiedContextBar,
         syncUnifiedPortfolioSelection,
         enhanceAccessibleCharts,
+        enhanceMetricTooltips,
         openShortcutsModal,
         closeShortcutsModal,
         memoizeComputation,
@@ -1033,8 +1103,11 @@ export function initUxSystem() {
         setTimeout(() => enhanceAccessibleCharts(), 450);
     });
 
-    // 7. Periodic light pass to enhance newly rendered Chart.js canvases with accessible data tables
-    setTimeout(() => enhanceAccessibleCharts(), 900);
+    // 7. Periodic light pass to enhance newly rendered Chart.js canvases & KPI metric tooltips
+    setTimeout(() => {
+        enhanceAccessibleCharts();
+        enhanceMetricTooltips();
+    }, 900);
 }
 
 // ─── INTERNAL UTILITIES ──────────────────────────────────────────────────────

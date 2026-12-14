@@ -27,6 +27,7 @@ import {
     renderLoadingState,
     renderEmptyState,
     renderErrorBanner,
+    matchMetricKeyFromLabel,
     KEYBOARD_SHORTCUTS
 } from "../js/core/uxSystem.js";
 import { state } from "../js/core/state.js";
@@ -191,7 +192,20 @@ test("Standardized UI state helpers produce accessible ARIA markup", () => {
     assert.ok(errHtml.includes("Feed Timeout"));
 });
 
-// 9. Keyboard Shortcuts Cheatsheet
+// 9. Automatic Financial Metric Tooltip Matching
+test("matchMetricKeyFromLabel matches common institutional KPI labels accurately", () => {
+    assert.equal(matchMetricKeyFromLabel("PORTFOLIO CAGR (1Y)"), "cagr");
+    assert.equal(matchMetricKeyFromLabel("Annualised Volatility"), "volatility");
+    assert.equal(matchMetricKeyFromLabel("Sharpe Ratio"), "sharpe");
+    assert.equal(matchMetricKeyFromLabel("Sortino Ratio"), "sortino");
+    assert.equal(matchMetricKeyFromLabel("MAX DRAWDOWN (1Y)"), "maxDrawdown");
+    assert.equal(matchMetricKeyFromLabel("Weighted Avg TER"), "ter");
+    assert.equal(matchMetricKeyFromLabel("Portfolio XIRR"), "xirr");
+    assert.equal(matchMetricKeyFromLabel("Tracking Error"), "trackingError");
+    assert.equal(matchMetricKeyFromLabel("Unrelated Label"), null);
+});
+
+// 10. Keyboard Shortcuts Cheatsheet
 test("KEYBOARD_SHORTCUTS includes global search, sidebar toggle, theme, beginner mode, and nav chords", () => {
     assert.ok(KEYBOARD_SHORTCUTS.length >= 12);
     assert.ok(KEYBOARD_SHORTCUTS.some(s => s.keys.includes("Ctrl + K")));
