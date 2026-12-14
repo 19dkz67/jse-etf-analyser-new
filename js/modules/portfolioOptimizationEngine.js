@@ -39,6 +39,7 @@ import {
 } from "../core/calcEngine.js";
 import { getCanonicalEtf, getAllCanonicalEtfs } from "../core/canonicalUniverse.js";
 import { state } from "../core/state.js";
+import { memoizeComputation } from "../core/uxSystem.js";
 
 export const OPTIMIZATION_DISCLAIMER =
     "Quantitative Model Notice: Optimal weights are solved from historical JSE EOD return series, sample/shrunk covariance matrices, and user-specified constraints. Mathematically optimal historical allocations are sensitive to estimation windows and do NOT guarantee future outperformance or constitute regulated FAIS financial advice.";
@@ -986,70 +987,90 @@ function computeConstrainedFrontierCurve(stats, constraints, points = 20) {
  * historical period, covariance matrix, and constraints.
  */
 export function runMultiModelOptimization(tickers, options = {}) {
-    const stats = buildAlignedHistoricalStats(tickers, options);
-    if (!stats.valid) {
-        return { valid: false, error: stats.error };
-    }
+    const useCache = !options.bypassCache && !Array.isArray(options.etfCatalog);
+    const cacheKey = useCache
+        ? `opt:v1:${JSON.stringify({
+            t: Array.isArray(tickers) ? tickers.map(x => String(x || "").toUpperCase()) : [],
+            h: options.horizon || "3Y",
+            rf: options.riskFreeRate ?? DEFAULT_SA_RISK_FREE_RATE,
+            ra: options.riskAversion ?? 3.0,
+            m: options.modelIds || "all",
+            reb: options.rebalanceFreq || "quarterly",
+            tx: Boolean(options.includeTransactionCosts),
+            bps: options.transactionCostBps ?? 25,
+            c: options.constraints || {},
+            v: options.views || null
+        })}`
+        : null;
 
-    const rf = Number.isFinite(Number(options.riskFreeRate)) ? Number(options.riskFreeRate) : DEFAULT_SA_RISK_FREE_RATE;
-    const constraints = options.constraints || {};
-    const requestedModelIds = Array.isArray(options.modelIds) && options.modelIds.length > 0
-        ? options.modelIds
-        : OPTIMIZATION_MODELS.map(m => m.id);
-
-    const results = [];
-
-    requestedModelIds.forEach(id => {
-        const meta = OPTIMIZATION_MODELS.find(m => m.id === id);
-        if (!meta) return;
-        let sol = null;
-        switch (id) {
-            case "mean_variance":       sol = solveMeanVariance(stats, constraints, Number(options.riskAversion) || 3.0); break;
-            case "black_litterman":     sol = solveBlackLitterman(stats, constraints, options); break;
-            case "risk_parity":         sol = solveRiskParity(stats, constraints); break;
-            case "hrp":                 sol = solveHrp(stats, constraints); break;
-            case "min_variance":        sol = solveMinVariance(stats, constraints); break;
-            case "max_sharpe":          sol = solveMaxSharpe(stats, constraints, rf); break;
-            case "max_diversification": sol = solveMaxDiversification(stats, constraints); break;
-            case "erc":                 sol = solveEqualRiskContribution(stats, constraints); break;
-            case "min_cvar":            sol = solveMinCvar(stats, constraints, 0.95); break;
-            case "min_correlation":     sol = solveMinCorrelation(stats, constraints); break;
-            case "robust_opt":          sol = solveRobustOptimization(stats, constraints, Number(options.riskAversion) || 3.5); break;
-            default: return;
+    const execute = () => {
+        const stats = buildAlignedHistoricalStats(tickers, options);
+        if (!stats.valid) {
+            return { valid: false, error: stats.error };
         }
-        results.push(evaluateSolutionPortfolio(meta, sol, stats, { ...options, riskFreeRate: rf }));
-    });
 
-    const frontierCurve = computeConstrainedFrontierCurve(stats, constraints, 20);
-    const assetPoints = stats.records.map((r, i) => ({
-        ticker: r.ticker,
-        name: r.etf.name,
-        assetClass: r.assetClass,
-        retPct: round(stats.expectedReturns[i] * 100, 2),
-        volPct: round(stats.vols[i] * 100, 2),
-        terPct: round(r.ter, 2)
-    }));
+        const rf = Number.isFinite(Number(options.riskFreeRate)) ? Number(options.riskFreeRate) : DEFAULT_SA_RISK_FREE_RATE;
+        const constraints = options.constraints || {};
+        const requestedModelIds = Array.isArray(options.modelIds) && options.modelIds.length > 0
+            ? options.modelIds
+            : OPTIMIZATION_MODELS.map(m => m.id);
 
-    return {
-        valid: true,
-        meta: {
-            tickers: stats.tickers,
-            etfCount: stats.n,
-            alignedTradingDays: stats.alignedDays,
-            horizon: stats.horizon,
-            riskFreeRatePct: round(rf * 100, 2),
-            rebalanceFreq: options.rebalanceFreq || "quarterly",
-            includeTransactionCosts: Boolean(options.includeTransactionCosts),
-            transactionCostBps: Boolean(options.includeTransactionCosts) ? Number(options.transactionCostBps ?? 25) : 0,
-            covarianceConditionNumber: stats.conditionNumber,
-            longOnly: true,
-            generatedAt: new Date().toISOString(),
-            disclaimer: OPTIMIZATION_DISCLAIMER
-        },
-        models: results,
-        frontierCurve,
-        assetPoints,
-        covarianceMatrix: stats.covMatrix,
-        correlationMatrix: stats.corrMatrix
+        const results = [];
+
+        requestedModelIds.forEach(id => {
+            const meta = OPTIMIZATION_MODELS.find(m => m.id === id);
+            if (!meta) return;
+            let sol = null;
+            switch (id) {
+                case "mean_variance":       sol = solveMeanVariance(stats, constraints, Number(options.riskAversion) || 3.0); break;
+                case "black_litterman":     sol = solveBlackLitterman(stats, constraints, options); break;
+                case "risk_parity":         sol = solveRiskParity(stats, constraints); break;
+                case "hrp":                 sol = solveHrp(stats, constraints); break;
+                case "min_variance":        sol = solveMinVariance(stats, constraints); break;
+                case "max_sharpe":          sol = solveMaxSharpe(stats, constraints, rf); break;
+                case "max_diversification": sol = solveMaxDiversification(stats, constraints); break;
+                case "erc":                 sol = solveEqualRiskContribution(stats, constraints); break;
+                case "min_cvar":            sol = solveMinCvar(stats, constraints, 0.95); break;
+                case "min_correlation":     sol = solveMinCorrelation(stats, constraints); break;
+                case "robust_opt":          sol = solveRobustOptimization(stats, constraints, Number(options.riskAversion) || 3.5); break;
+                default: return;
+            }
+            results.push(evaluateSolutionPortfolio(meta, sol, stats, { ...options, riskFreeRate: rf }));
+        });
+
+        const frontierCurve = computeConstrainedFrontierCurve(stats, constraints, 20);
+        const assetPoints = stats.records.map((r, i) => ({
+            ticker: r.ticker,
+            name: r.etf.name,
+            assetClass: r.assetClass,
+            retPct: round(stats.expectedReturns[i] * 100, 2),
+            volPct: round(stats.vols[i] * 100, 2),
+            terPct: round(r.ter, 2)
+        }));
+
+        return {
+            valid: true,
+            meta: {
+                tickers: stats.tickers,
+                etfCount: stats.n,
+                alignedTradingDays: stats.alignedDays,
+                horizon: stats.horizon,
+                riskFreeRatePct: round(rf * 100, 2),
+                rebalanceFreq: options.rebalanceFreq || "quarterly",
+                includeTransactionCosts: Boolean(options.includeTransactionCosts),
+                transactionCostBps: Boolean(options.includeTransactionCosts) ? Number(options.transactionCostBps ?? 25) : 0,
+                covarianceConditionNumber: stats.conditionNumber,
+                longOnly: true,
+                generatedAt: new Date().toISOString(),
+                disclaimer: OPTIMIZATION_DISCLAIMER
+            },
+            models: results,
+            frontierCurve,
+            assetPoints,
+            covarianceMatrix: stats.covMatrix,
+            correlationMatrix: stats.corrMatrix
+        };
     };
+
+    return useCache ? memoizeComputation(cacheKey, execute, 180000) : execute();
 }

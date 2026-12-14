@@ -41,6 +41,7 @@ import "./modules/dividendIntelligence.js";
 import "./core/dataQualityCentre.js";
 import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
 import { centralDataRepository } from "./core/centralDataRepository.js";
+import { initUxSystem, renderUnifiedContextBar, enhanceAccessibleCharts } from "./core/uxSystem.js";
 
 function syncCentralDataRepository(etfList, sourceMeta = {}) {
   try {
@@ -613,6 +614,7 @@ if (typeof window !== "undefined") {
 
         // Attach interaction listeners and core UI
         try { setupEventListeners(); } catch (e) { console.warn("[init] setupEventListeners:", e); }
+        try { initUxSystem(); } catch (e) { console.warn("[init] initUxSystem:", e); }
         try { if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(); } catch(e) {}
         try { if (window.initTickerTape) window.initTickerTape(); } catch(e) {}
         try { updateJseMarketStatus(); setInterval(updateJseMarketStatus, 30000); } catch(e) {}
@@ -4082,6 +4084,10 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     if (typeof window !== "undefined" && window.checkPageEntitlement) {
         window.checkPageEntitlement(cleanTab);
     }
+
+    // 6. Synchronize Unified Portfolio Context Bar, Related-Module Pills & Accessible Chart Tables
+    try { renderUnifiedContextBar(cleanTab); } catch (_) {}
+    setTimeout(() => { try { enhanceAccessibleCharts(); } catch (_) {} }, 380);
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     if (window.checkUserAlerts) window.checkUserAlerts();

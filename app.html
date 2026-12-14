@@ -205,7 +205,7 @@
                             <span class="nav-tab-sub">Filter ETFs by cost, return, risk and more</span>
                         </span>
                     </a>
-                    <a href="scanner.html" class="nav-tab " data-tab="scanner" data-tooltip="ETF Opportunity Scanner 2.0 — 10-factor opportunity &amp; risk radar tailored for JSE ETFs">
+                    <a href="scanner.html" class="nav-tab " data-tab="scanner" data-advanced-only="true" data-tooltip="ETF Opportunity Scanner 2.0 — 10-factor opportunity &amp; risk radar tailored for JSE ETFs">
                         <i data-lucide="radar"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Opportunity Scanner</span>
@@ -239,7 +239,7 @@
 
                     <!-- SECTION 3: ANALYSE -->
                     <div class="nav-section-header">Analyse</div>
-                    <a href="research.html" class="nav-tab " data-tab="research" data-tooltip="AI Research Desk &amp; Investment Committee — 20-agent Pro 3.0 ETF committee, debate &amp; PDF memo">
+                    <a href="research.html" class="nav-tab " data-tab="research" data-advanced-only="true" data-tooltip="AI Research Desk &amp; Investment Committee — 20-agent Pro 3.0 ETF committee, debate &amp; PDF memo">
                         <i data-lucide="brain"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">AI Research &amp; Committee</span>
@@ -260,7 +260,7 @@
                             <span class="nav-tab-sub">See what you actually own</span>
                         </span>
                     </a>
-                    <a href="overlap.html" class="nav-tab " data-tab="overlap" data-tooltip="Overlap &amp; Exposure — Find hidden concentration and duplicated holdings">
+                    <a href="overlap.html" class="nav-tab " data-tab="overlap" data-advanced-only="true" data-tooltip="Overlap &amp; Exposure — Find hidden concentration and duplicated holdings">
                         <i data-lucide="layers"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Overlap &amp; Exposure</span>
@@ -274,21 +274,21 @@
                             <span class="nav-tab-sub">Test historical portfolio performance</span>
                         </span>
                     </a>
-                    <a href="frontier.html" class="nav-tab nav-tab-secondary " data-tab="frontier" data-tooltip="Efficient Frontier — Explore risk and return trade-offs">
+                    <a href="frontier.html" class="nav-tab nav-tab-secondary " data-tab="frontier" data-advanced-only="true" data-tooltip="Efficient Frontier — Explore risk and return trade-offs">
                         <i data-lucide="activity"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Efficient Frontier</span>
                             <span class="nav-tab-sub">Explore risk and return trade-offs</span>
                         </span>
                     </a>
-                    <a href="quant.html" class="nav-tab nav-tab-secondary " data-tab="quant" data-tooltip="Quant Lab — MPT, Black-Litterman and quantitative models">
+                    <a href="quant.html" class="nav-tab nav-tab-secondary " data-tab="quant" data-advanced-only="true" data-tooltip="Quant Lab — MPT, Black-Litterman and quantitative models">
                         <i data-lucide="cpu"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Quant Lab</span>
                             <span class="nav-tab-sub">Advanced quantitative analysis &amp; models</span>
                         </span>
                     </a>
-                    <button type="button" class="nav-tab nav-tab-secondary" onclick="if(window.renderScenarioBuilderModal) window.renderScenarioBuilderModal(); else if(window.openWhatIfLabModal) window.openWhatIfLabModal();" data-tooltip="Scenario Lab — Macro shocks and stress-test simulations" style="background: none; border: none; width: 100%; text-align: left; cursor: pointer;">
+                    <button type="button" class="nav-tab nav-tab-secondary" data-advanced-only="true" onclick="if(window.renderScenarioBuilderModal) window.renderScenarioBuilderModal(); else if(window.openWhatIfLabModal) window.openWhatIfLabModal();" data-tooltip="Scenario Lab — Macro shocks and stress-test simulations" style="background: none; border: none; width: 100%; text-align: left; cursor: pointer;">
                         <i data-lucide="zap"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Scenario Lab</span>
@@ -366,7 +366,7 @@
 
                     <!-- SECTION 5: MY WORKSPACE -->
                     <div class="nav-section-header">Workspace</div>
-                    <a href="institutional.html" class="nav-tab nav-tab-secondary " data-tab="institutional" id="nav-tab-institutional" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
+                    <a href="institutional.html" class="nav-tab nav-tab-secondary " data-tab="institutional" id="nav-tab-institutional" data-advanced-only="true" data-tooltip="Institutional &amp; API — Versioning, Workspaces, Lineage &amp; API">
                         <i data-lucide="building-2"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Institutional &amp; API</span>
@@ -466,6 +466,9 @@
                 <div class="ticker-wrap">
                     <div class="ticker-content" id="etf-ticker-content"></div>
                 </div>
+
+                <!-- --- UNIFIED ACTIVE PORTFOLIO & CONTEXTUAL NAVIGATION BAR --- -->
+                <div id="unified-workspace-context-bar" class="ux-context-bar" aria-label="Active Portfolio and Contextual Navigation"></div>
 
         <!-- --- MAIN DASHBOARD CONTAINER --- -->
         <div class="dashboard-main-container chart-expanded">

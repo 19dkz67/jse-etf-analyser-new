@@ -1,0 +1,613 @@
+/**
+ * css/ux-redesign.css
+ * Prompt 13 — Institutional UX & Interface Redesign
+ * Unified Active Portfolio Context Bar, Contextual Module Navigation,
+ * Beginner/Pro Mode, Accessible Chart Data Tables, Keyboard Shortcuts Modal,
+ * Light/Dark Theme Consistency, and Desktop/Tablet/Mobile Responsiveness.
+ */
+
+/* ─── 1. UNIFIED WORKSPACE CONTEXT BAR ─────────────────────────────────────── */
+
+.ux-context-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    margin: 8px 0 10px 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md, 10px);
+    flex-wrap: wrap;
+    position: sticky;
+    top: 4px;
+    z-index: 45;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+[data-theme="light"] .ux-context-bar {
+    background: #ffffff;
+    border-color: rgba(21, 24, 29, 0.12);
+    box-shadow: 0 2px 10px rgba(21, 24, 29, 0.06);
+}
+
+.ux-context-left,
+.ux-context-center,
+.ux-context-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ux-context-center {
+    flex: 1 1 220px;
+    min-width: 0;
+    flex-wrap: nowrap;
+}
+
+.ux-portfolio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(212, 168, 75, 0.09);
+    border: 1px solid rgba(212, 168, 75, 0.28);
+}
+
+[data-theme="light"] .ux-portfolio-pill {
+    background: rgba(154, 108, 20, 0.07);
+    border-color: rgba(154, 108, 20, 0.26);
+}
+
+.ux-portfolio-pill-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+.ux-portfolio-select {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    max-width: 215px;
+    cursor: pointer;
+    outline: none;
+    padding: 1px 4px;
+}
+
+.ux-portfolio-select option,
+.ux-portfolio-select optgroup {
+    background: var(--bg-panel);
+    color: var(--text-primary);
+}
+
+.ux-portfolio-meta-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-theme="light"] .ux-portfolio-meta-badge {
+    background: rgba(21, 24, 29, 0.06);
+}
+
+.ux-related-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.ux-related-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ux-related-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.ux-related-pill:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+    background: rgba(212, 168, 75, 0.12);
+    transform: translateY(-1px);
+}
+
+[data-theme="light"] .ux-related-pill {
+    background: #f8f7f4;
+    border-color: rgba(21, 24, 29, 0.12);
+    color: #374151;
+}
+
+[data-theme="light"] .ux-related-pill:hover {
+    background: rgba(154, 108, 20, 0.1);
+    border-color: #9a6c14;
+    color: #15181d;
+}
+
+/* Beginner / Pro Mode Toggle Pill */
+.ux-mode-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.ux-mode-toggle-btn .ux-mode-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+}
+
+.ux-mode-toggle-btn.active-beginner {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #34d399;
+}
+
+[data-theme="light"] .ux-mode-toggle-btn.active-beginner {
+    background: rgba(22, 101, 52, 0.1);
+    border-color: rgba(22, 101, 52, 0.35);
+    color: #166534;
+}
+
+.ux-mode-toggle-btn.active-beginner .ux-mode-dot {
+    background: #10b981;
+}
+
+.ux-icon-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.ux-icon-pill-btn:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+}
+
+.ux-icon-pill-btn kbd {
+    font-family: inherit;
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="light"] .ux-icon-pill-btn kbd {
+    background: rgba(21, 24, 29, 0.08);
+}
+
+/* ─── 2. BEGINNER MODE CLEAN HIDING ────────────────────────────────────────── */
+
+body.beginner-mode [data-advanced-only="true"] {
+    display: none !important;
+}
+
+/* ─── 3. REFINED COLLAPSIBLE SIDEBAR & TOOLTIPS ────────────────────────────── */
+
+.app-sidebar-panel.collapsed .nav-tab {
+    position: relative;
+}
+
+.app-sidebar-panel.collapsed .nav-tab:hover::after {
+    content: attr(data-tooltip);
+    position: fixed;
+    left: 84px;
+    background: var(--bg-panel);
+    color: var(--text-primary);
+    border: 1px solid var(--accent);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 1200;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+}
+
+/* ─── 4. ACCESSIBLE CHART EXPLANATION & DATA TABLE DRAWER ──────────────────── */
+
+.ux-chart-a11y-bar {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-color);
+    font-size: 11px;
+}
+
+[data-theme="light"] .ux-chart-a11y-bar {
+    background: #f9f8f5;
+    border-color: rgba(21, 24, 29, 0.1);
+}
+
+.ux-chart-a11y-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ux-chart-a11y-desc {
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    flex: 1 1 220px;
+}
+
+.ux-chart-table-toggle-btn {
+    padding: 3px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.ux-chart-table-toggle-btn:hover {
+    background: rgba(212, 168, 75, 0.12);
+    border-color: var(--accent);
+}
+
+.ux-chart-a11y-table-wrap {
+    margin-top: 8px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 8px;
+}
+
+.ux-chart-table-scroll {
+    overflow-x: auto;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.ux-accessible-chart-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ux-accessible-chart-table th,
+.ux-accessible-chart-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+    color: var(--text-secondary);
+}
+
+.ux-accessible-chart-table th {
+    color: var(--text-primary);
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    background: var(--bg-panel);
+}
+
+.ux-chart-tbl-num {
+    text-align: right !important;
+    font-weight: 600;
+    color: var(--text-primary) !important;
+}
+
+.ux-chart-tbl-note {
+    margin-top: 5px;
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+/* ─── 5. STANDARDIZED LOADING, EMPTY & ERROR STATES ────────────────────────── */
+
+.ux-state-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-panel);
+    gap: 8px;
+}
+
+.ux-state-error {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.06);
+}
+
+.ux-state-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ux-state-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    max-width: 460px;
+    line-height: 1.5;
+}
+
+.ux-state-cta {
+    margin-top: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: rgba(212, 168, 75, 0.14);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ux-spinner {
+    width: 26px;
+    height: 26px;
+    border: 2.5px solid var(--border-color);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: uxSpin 0.8s linear infinite;
+}
+
+@keyframes uxSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* ─── 6. KEYBOARD SHORTCUTS CHEATSHEET MODAL ───────────────────────────────── */
+
+.ux-shortcuts-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.72);
+    backdrop-filter: blur(5px);
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.ux-shortcuts-overlay.hide {
+    display: none !important;
+}
+
+.ux-shortcuts-modal {
+    width: 100%;
+    max-width: 580px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+.ux-shortcuts-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.ux-shortcuts-header h3 {
+    margin: 0 0 4px 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ux-shortcuts-header p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.ux-shortcuts-close {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ux-shortcuts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+}
+
+.ux-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-color);
+}
+
+[data-theme="light"] .ux-shortcut-row {
+    background: #f8f7f4;
+}
+
+.ux-shortcut-desc {
+    font-size: 12px;
+    color: var(--text-primary);
+}
+
+.ux-shortcut-key {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(212, 168, 75, 0.12);
+    border: 1px solid rgba(212, 168, 75, 0.3);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+/* ─── 7. LIGHT THEME VISUAL CONSISTENCY ACROSS NEW MODULES ─────────────────── */
+
+[data-theme="light"] #wizard-workspace-container,
+[data-theme="light"] #reports-workspace-container,
+[data-theme="light"] #data-quality-workspace-container,
+[data-theme="light"] #advanced-tracker-workspace-root,
+[data-theme="light"] #help-panel,
+[data-theme="light"] #dividend-explorer-panel {
+    color: var(--text-primary);
+}
+
+[data-theme="light"] .glass-box {
+    background: #ffffff;
+    border-color: rgba(21, 24, 29, 0.11);
+    box-shadow: 0 2px 10px rgba(21, 24, 29, 0.05);
+}
+
+[data-theme="light"] #wizard-workspace-container input,
+[data-theme="light"] #wizard-workspace-container select,
+[data-theme="light"] #reports-workspace-container input,
+[data-theme="light"] #reports-workspace-container select,
+[data-theme="light"] #advanced-tracker-workspace-root input,
+[data-theme="light"] #advanced-tracker-workspace-root select,
+[data-theme="light"] #help-panel input,
+[data-theme="light"] #help-panel select {
+    background: #ffffff !important;
+    color: #15181d !important;
+    border-color: rgba(21, 24, 29, 0.2) !important;
+}
+
+/* ─── 8. TABLET & MOBILE RESPONSIVENESS ────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+    .ux-context-bar {
+        position: static;
+        padding: 10px 12px;
+    }
+
+    .ux-portfolio-select {
+        max-width: 170px;
+    }
+}
+
+@media (max-width: 768px) {
+    .ux-context-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .ux-context-left,
+    .ux-context-center,
+    .ux-context-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .ux-portfolio-pill {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .ux-portfolio-select {
+        flex: 1;
+        max-width: none;
+    }
+
+    .ux-related-pills {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .app-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 10px !important;
+    }
+
+    .header-auth-container {
+        flex-wrap: wrap;
+        gap: 6px !important;
+    }
+
+    table {
+        font-size: 11.5px;
+    }
+}

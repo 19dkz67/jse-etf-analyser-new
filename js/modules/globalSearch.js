@@ -15,31 +15,43 @@ let currentItems = [];
 
 const WORKSTATION_TOOLS = [
   { id: "dashboard", name: "Command Centre", subtitle: "Executive Portfolio & Market Dashboard", category: "COMMAND", href: "dashboard.html", tab: "dashboard", icon: "layout-dashboard" },
+  { id: "wizard", name: "Guided Investment Wizard", subtitle: "9-step portfolio builder, risk profile & historical backtest", category: "BUILD", href: "wizard.html", tab: "wizard", icon: "compass" },
   { id: "explorer", name: "ETF Explorer", subtitle: "Full JSE ETF Registry & Discovery", category: "DISCOVER", href: "explorer.html", tab: "registry", icon: "compass" },
   { id: "screener", name: "ETF Screener", subtitle: "Multi-factor filtering, cost & performance rank", category: "DISCOVER", href: "screener.html", tab: "screener", icon: "filter" },
+  { id: "scanner", name: "Opportunity Scanner", subtitle: "10-factor ETF opportunity & risk radar", category: "DISCOVER", href: "scanner.html", tab: "scanner", icon: "radar" },
   { id: "compare", name: "ETF Battlecards", subtitle: "Head-to-head comparison & What Actually Matters", category: "DISCOVER", href: "compare.html", tab: "compare", icon: "columns-2" },
   { id: "portfolios", name: "Portfolio Builder", subtitle: "Custom basket allocation & factor weighting", category: "BUILD", href: "portfolios.html", tab: "portfolios", icon: "briefcase" },
-  { id: "optimizer", name: "Portfolio Optimizer", subtitle: "Modern Portfolio Theory & Sharpe maximization", category: "BUILD", href: "optimizer.html", tab: "optimizer", icon: "pie-chart" },
+  { id: "optimizer", name: "Portfolio Optimizer", subtitle: "11-model MPT, HRP, Black-Litterman & Sharpe maximization", category: "BUILD", href: "optimizer.html", tab: "optimizer", icon: "pie-chart" },
+  { id: "research", name: "AI Research & Committee", subtitle: "20-agent institutional ETF research desk & debate", category: "ANALYSE", href: "research.html", tab: "research", icon: "brain" },
   { id: "analytics", name: "ETF Analytics", subtitle: "Deep-dive fund metrics, risk & history", category: "ANALYSE", href: "analytics.html", tab: "analytics", icon: "activity" },
   { id: "xray", name: "Portfolio Look-Through X-Ray", subtitle: "Aggregate underlying company ownership", category: "ANALYSE", href: "xray.html", tab: "xray", icon: "scan-search" },
   { id: "overlap", name: "Overlap Matrix", subtitle: "Constituent overlap & concentration diagnostics", category: "ANALYSE", href: "overlap.html", tab: "overlap", icon: "layers" },
   { id: "backtester", name: "Backtesting Laboratory", subtitle: "Historical compounding & drawdown simulation", category: "BACKTEST", href: "backtester.html", tab: "backtester", icon: "history" },
   { id: "frontier", name: "Efficient Frontier", subtitle: "Risk-return trade-off curve", category: "BACKTEST", href: "frontier.html", tab: "frontier", icon: "trending-up" },
-  { id: "tracker", name: "Portfolio Tracker", subtitle: "Live ledger, cost basis & P&L", category: "MONITOR", href: "tracker.html", tab: "tracker", icon: "wallet" },
-  { id: "dividends", name: "Dividends & Income", subtitle: "12-month forward income & distribution calendar", category: "MONITOR", href: "dividends.html", tab: "dividends", icon: "calendar" },
+  { id: "tracker", name: "Portfolio Tracker", subtitle: "Multi-portfolio ledger, XIRR, TWR, CSV import & simulator", category: "MONITOR", href: "tracker.html", tab: "tracker", icon: "wallet" },
+  { id: "tfsa", name: "TFSA Tracker", subtitle: "Tax-Free Savings & R46k annual / R500k lifetime SARS audit", category: "MONITOR", href: "tfsa.html", tab: "tfsa", icon: "shield-check" },
+  { id: "pnl", name: "Portfolio P&L & Holdings Pie", subtitle: "Gains, losses, holdings pie & payment-date dividends", category: "MONITOR", href: "pnl.html", tab: "pnl-report", icon: "pie-chart" },
+  { id: "dividends", name: "Dividends & Income", subtitle: "12-month yield, tax analysis & 1–20Y income forecaster", category: "MONITOR", href: "dividends.html", tab: "dividends", icon: "calendar" },
   { id: "sens", name: "Portfolio SENS Feed", subtitle: "Company news & regulatory filings", category: "MONITOR", href: "sens.html", tab: "sens", icon: "bell" },
+  { id: "data-quality", name: "Data Quality Centre", subtitle: "Master ETF registry, validation checks, freshness & audit trail", category: "MONITOR", href: "data-quality.html", tab: "data-quality", icon: "database" },
+  { id: "reports", name: "Investment Reports Studio", subtitle: "Generate institutional PDF & Excel reports (6 report types)", category: "MONITOR", href: "reports.html", tab: "reports", icon: "file-bar-chart-2" },
   { id: "quant", name: "Advanced Quant", subtitle: "Factor analysis, correlations & risk parity", category: "QUANT", href: "quant.html", tab: "quant", icon: "cpu" },
   { id: "currencies", name: "Currencies & Macro", subtitle: "USD/ZAR rate & benchmark comparisons", category: "MARKET", href: "currencies.html", tab: "currencies", icon: "banknote" },
-  { id: "help", name: "Knowledge Hub", subtitle: "Methodology guides, formulas & documentation", category: "LEARN", href: "help.html", tab: "help", icon: "book-open" }
+  { id: "institutional", name: "Institutional & API", subtitle: "Versioning, team workspaces, RBAC & API lineage", category: "WORKSPACE", href: "institutional.html", tab: "institutional", icon: "building-2" },
+  { id: "help", name: "Education & Help Centre", subtitle: "Structured JSE ETF Academy, interactive labs, quiz & glossary", category: "LEARN", href: "help.html", tab: "help", icon: "book-open" }
 ];
 
 const QUICK_ACTIONS = [
+  { id: "action-wizard", name: "Launch Guided Investment Wizard", subtitle: "9-step portfolio constructor for beginners & intermediates", category: "ACTION", handler: () => window.openGuidedWizard ? window.openGuidedWizard() : (window.switchTabTo && window.switchTabTo("wizard")) },
+  { id: "action-report-monthly", name: "Generate Executive Monthly Report (PDF/Excel)", subtitle: "Open Reporting Studio with automated monthly executive summary", category: "ACTION", handler: () => window.openReportStudio ? window.openReportStudio("executive_monthly") : (window.switchTabTo && window.switchTabTo("reports")) },
+  { id: "action-beginner-mode", name: "Toggle Beginner Mode / Pro Mode", subtitle: "Simplify navigation by hiding advanced quant labs until needed", category: "ACTION", handler: () => window.toggleExperienceMode && window.toggleExperienceMode() },
+  { id: "action-shortcuts", name: "Show Keyboard Shortcuts (?)", subtitle: "View all navigation chords (g+d, g+b, g+t, [, /)", category: "ACTION", handler: () => window.openShortcutsModal && window.openShortcutsModal() },
   { id: "action-health", name: "Inspect Portfolio Health", subtitle: "View 9-factor institutional audit and explanations", category: "ACTION", handler: () => window.openHealthScoreModal && window.openHealthScoreModal() },
-  { id: "action-data", name: "Data Quality & Provenance", subtitle: "Check LIVE, DELAYED, and SIMULATED data feeds", category: "ACTION", handler: () => window.openDataQualityModal && window.openDataQualityModal() },
+  { id: "action-data", name: "Data Quality & Provenance", subtitle: "Open Central Data Quality Centre & validation checks", category: "ACTION", handler: () => window.switchTabTo ? window.switchTabTo("data-quality") : (window.openDataQualityCentre && window.openDataQualityCentre()) },
   { id: "action-stress", name: "Run Portfolio Stress Test", subtitle: "Simulate COVID-19 and 2008 financial shocks", category: "ACTION", handler: () => window.openStressTestModal && window.openStressTestModal() },
   { id: "action-monte-carlo", name: "Run Monte Carlo Simulation", subtitle: "1,000 statistical return trials across 10 years", category: "ACTION", handler: () => window.openMonteCarloModal && window.openMonteCarloModal() },
   { id: "action-factor", name: "Multi-Factor Institutional Exposure Model", subtitle: "6-factor Z-scores (Value, Momentum, Quality, Size, Growth, Low Vol)", category: "ACTION", handler: () => window.openFactorAnalysisModal ? window.openFactorAnalysisModal() : (window.location.href = "quant.html") },
-  { id: "action-theme-toggle", name: "Toggle Visual Theme (Light/Dark)", subtitle: "Switch between Dark and Light mode", category: "ACTION", handler: () => {
+  { id: "action-theme-toggle", name: "Toggle Visual Theme (Light/Dark)", subtitle: "Switch between Obsidian Dark and Ivory Light mode", category: "ACTION", handler: () => {
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
     if (typeof window.setTheme === "function") {
       window.setTheme(isLight ? "dark" : "light");
@@ -53,7 +65,10 @@ const QUICK_ACTIONS = [
 export function initGlobalSearch() {
   injectPaletteDOM();
   bindKeyboardShortcuts();
-  console.log("[GlobalSearch] Initialized universal Command Palette (Ctrl+K).");
+  if (typeof window !== "undefined") {
+    window.openGlobalSearchPalette = openPalette;
+  }
+  console.log("[GlobalSearch] Initialized universal Command Palette (Ctrl+K / /).");
 }
 
 function injectPaletteDOM() {

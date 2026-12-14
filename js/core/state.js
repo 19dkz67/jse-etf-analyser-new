@@ -112,7 +112,7 @@ try {
     if (!savedAllocations && typeof localStorage !== "undefined") {
         savedAllocations = localStorage.getItem("jse_etf_custom_allocations");
     }
-    if (savedAllocations) {
+    if (savedAllocations && !savedAllocations.startsWith("enc:web:v1:")) {
         state.customAllocations = JSON.parse(savedAllocations);
         if (typeof window !== "undefined") {
             window.customAllocations = state.customAllocations;
@@ -123,10 +123,10 @@ try {
 
     if (typeof localStorage !== "undefined") {
         const savedAlerts = localStorage.getItem("jse_etf_user_alerts");
-        if (savedAlerts) state.userAlerts = JSON.parse(savedAlerts);
+        if (savedAlerts && !savedAlerts.startsWith("enc:web:v1:")) state.userAlerts = JSON.parse(savedAlerts);
 
         const savedWatchlists = localStorage.getItem("jse_etf_user_watchlists");
-        if (savedWatchlists) state.userWatchlists = JSON.parse(savedWatchlists);
+        if (savedWatchlists && !savedWatchlists.startsWith("enc:web:v1:")) state.userWatchlists = JSON.parse(savedWatchlists);
 
         const savedPortfolios = localStorage.getItem("jse_etf_user_portfolios");
         if (savedPortfolios && !savedPortfolios.startsWith("enc:web:v1:")) {
@@ -138,7 +138,7 @@ try {
         }
 
         const savedCompare = localStorage.getItem("jse_etf_compare_list");
-        if (savedCompare) {
+        if (savedCompare && !savedCompare.startsWith("enc:web:v1:")) {
             try {
                 const parsed = JSON.parse(savedCompare);
                 if (Array.isArray(parsed) && parsed.length > 0) {
