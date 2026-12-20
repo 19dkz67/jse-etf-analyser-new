@@ -1,0 +1,720 @@
+/**
+ * js/core/clientBookEngine.js
+ * Institutional Multi-Client Portfolio Book & Client-Level SARS TFSA Compliance Engine.
+ *
+ * Implements the Hybrid Two-Entry Pattern for Unlimited Portfolios & Client TFSAs:
+ *   Layer 1: Client / Household (Taxpayer) -> owns 1..N Portfolios across Wrappers
+ *   Layer 2: Account Wrapper (tfsa | standard | ra_reg28 | endowment | trust | model)
+ *   Layer 3: Portfolio (allocations, holdings, AUM, transactions)
+ *
+ * SARS TFSA Rule:
+ *   Annual cap (R46,000 / SA tax year 1 Mar - 28/29 Feb) and Lifetime cap (R500,000)
+ *   are enforced per natural-person CLIENT across ALL TFSA portfolios + external TFSA contributions.
+ */
+
+import { state } from "./state.js";
+import {
+    TFSA_ANNUAL_CAP_ZAR,
+    TFSA_LIFETIME_CAP_ZAR,
+    isTfsaPortfolioObj,
+    getSaTaxYearInfo
+} from "../modules/tracker/tfsa.js";
+
+export const ACCOUNT_WRAPPERS = Object.freeze({
+    tfsa: { id: "tfsa", label: "TFSA", short: "TFSA", badgeColor: "#34d399" },
+    standard: { id: "standard", label: "Discretionary", short: "STD", badgeColor: "#38bdf8" },
+    ra_reg28: { id: "ra_reg28", label: "RA / Reg 28", short: "REG28", badgeColor: "#a78bfa" },
+    endowment: { id: "endowment", label: "Endowment", short: "ENDOW", badgeColor: "#f59e0b" },
+    trust: { id: "trust", label: "Trust / Entity", short: "TRUST", badgeColor: "#ec4899" },
+    model: { id: "model", label: "Master Model", short: "MODEL", badgeColor: "#d4a84b" }
+});
+
+const CLIENTS_STORAGE_KEY = "jse_client_book_clients_v1";
+const PORTFOLIOS_STORAGE_KEY = "jse_client_book_portfolios_v1";
+const PINNED_STORAGE_KEY = "jse_client_book_pinned_v1";
+const RECENT_STORAGE_KEY = "jse_client_book_recent_v1";
+
+export const DEFAULT_SELF_CLIENT_ID = "client_self_household";
+
+function safeStorageGet(key) {
+    try {
+        if (typeof localStorage !== "undefined") return localStorage.getItem(key);
+    } catch (_) {}
+    return null;
+}
+
+function safeStorageSet(key, val) {
+    try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(key, val);
+    } catch (_) {}
+}
+
+function getDefaultClients() {
+    return [
+        {
+            clientId: DEFAULT_SELF_CLIENT_ID,
+            refCode: "SELF-001",
+            name: "My Household (Personal)",
+            riskProfile: "Balanced",
+            taxResidency: "South Africa",
+            externalTfsaFyZar: 0,
+            externalTfsaLifetimeZar: 0,
+            isSelf: true,
+            createdAt: "2026-01-01T00:00:00.000Z"
+        },
+        {
+            clientId: "client_vdm_101",
+            refCode: "CL-101",
+            name: "J. van der Merwe",
+            riskProfile: "Growth",
+            taxResidency: "South Africa",
+            externalTfsaFyZar: 12000,
+            externalTfsaLifetimeZar: 148000,
+            isSelf: false,
+            createdAt: "2026-02-10T00:00:00.000Z"
+        },
+        {
+            clientId: "client_naidoo_102",
+            refCode: "CL-102",
+            name: "A. Naidoo",
+            riskProfile: "Balanced",
+            taxResidency: "South Africa",
+            externalTfsaFyZar: 0,
+            externalTfsaLifetimeZar: 92000,
+            isSelf: false,
+            createdAt: "2026-02-15T00:00:00.000Z"
+        },
+        {
+            clientId: "client_mokoena_103",
+            refCode: "CL-103",
+            name: "T. Mokoena",
+            riskProfile: "Conservative",
+            taxResidency: "South Africa",
+            externalTfsaFyZar: 20000,
+            externalTfsaLifetimeZar: 410000,
+            isSelf: false,
+            createdAt: "2026-03-02T00:00:00.000Z"
+        }
+    ];
+}
+
+function getDefaultClientPortfolios() {
+    const fy = getSaTaxYearInfo(new Date());
+    const fyStartYear = fy.startYear;
+    return [
+        {
+            portfolioId: "cb_vdm_tfsa_global",
+            clientId: "client_vdm_101",
+            name: "Global Equity TFSA",
+            wrapper: "tfsa",
+            allocations: { SYGWD: 55, SYG500: 35, STXEMG: 10 },
+            aumZar: 242500,
+            fyTfsaContributedZar: 31500,
+            lifetimeTfsaContributedZar: 184000,
+            ytdReturnPct: 14.8,
+            driftPct: 2.1,
+            lastRebalanced: `${fyStartYear}-06-15`
+        },
+        {
+            portfolioId: "cb_vdm_tfsa_div",
+            clientId: "client_vdm_101",
+            name: "SA Dividend TFSA",
+            wrapper: "tfsa",
+            allocations: { STXDIV: 60, STXPRO: 40 },
+            aumZar: 86400,
+            fyTfsaContributedZar: 5500, // Combined with 31500 + 12000 external = R49,000 => Breach Risk!
+            lifetimeTfsaContributedZar: 72000,
+            ytdReturnPct: 9.4,
+            driftPct: 4.8,
+            lastRebalanced: `${fyStartYear}-04-01`
+        },
+        {
+            portfolioId: "cb_vdm_discretionary",
+            clientId: "client_vdm_101",
+            name: "Core Discretionary Growth",
+            wrapper: "standard",
+            allocations: { STX40: 40, SYG500: 40, STXGVI: 10, GLD: 10 },
+            aumZar: 1480000,
+            fyTfsaContributedZar: 0,
+            lifetimeTfsaContributedZar: 0,
+            ytdReturnPct: 12.6,
+            driftPct: 1.4,
+            lastRebalanced: `${fyStartYear}-09-01`
+        },
+        {
+            portfolioId: "cb_naidoo_tfsa_core",
+            clientId: "client_naidoo_102",
+            name: "Core Index TFSA",
+            wrapper: "tfsa",
+            allocations: { STXWDM: 65, STX40: 35 },
+            aumZar: 196000,
+            fyTfsaContributedZar: 42500, // R3,500 left => Near Cap!
+            lifetimeTfsaContributedZar: 164000,
+            ytdReturnPct: 13.2,
+            driftPct: 1.8,
+            lastRebalanced: `${fyStartYear}-08-20`
+        },
+        {
+            portfolioId: "cb_naidoo_ra",
+            clientId: "client_naidoo_102",
+            name: "Regulation 28 Retirement",
+            wrapper: "ra_reg28",
+            allocations: { STX40: 35, SYGWD: 40, STXGVI: 20, GLD: 5 },
+            aumZar: 2150000,
+            fyTfsaContributedZar: 0,
+            lifetimeTfsaContributedZar: 0,
+            ytdReturnPct: 10.9,
+            driftPct: 5.7,
+            lastRebalanced: `${fyStartYear}-03-15`
+        },
+        {
+            portfolioId: "cb_mokoena_tfsa_income",
+            clientId: "client_mokoena_103",
+            name: "Tax-Free Income & Bonds",
+            wrapper: "tfsa",
+            allocations: { STXGVI: 50, STXILB: 30, STXDIV: 20 },
+            aumZar: 312000,
+            fyTfsaContributedZar: 0, // External R20k only -> R26k FY headroom left
+            lifetimeTfsaContributedZar: 68000, // Combined with R410k external = R478k lifetime (R22k lifetime headroom)
+            ytdReturnPct: 8.8,
+            driftPct: 0.9,
+            lastRebalanced: `${fyStartYear}-07-05`
+        }
+    ];
+}
+
+// ─── CLIENT & PORTFOLIO BOOK STORAGE ─────────────────────────────────────────
+
+let _clientsCache = null;
+let _bookPortfoliosCache = null;
+
+export function listClients() {
+    if (_clientsCache) return _clientsCache;
+    const raw = safeStorageGet(CLIENTS_STORAGE_KEY);
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                _clientsCache = parsed;
+                return _clientsCache;
+            }
+        } catch (_) {}
+    }
+    _clientsCache = getDefaultClients();
+    safeStorageSet(CLIENTS_STORAGE_KEY, JSON.stringify(_clientsCache));
+    return _clientsCache;
+}
+
+function saveClients(clients) {
+    _clientsCache = clients;
+    safeStorageSet(CLIENTS_STORAGE_KEY, JSON.stringify(clients));
+}
+
+export function createClient({ name, refCode = "", riskProfile = "Balanced", externalTfsaFyZar = 0, externalTfsaLifetimeZar = 0 }) {
+    const cleanName = String(name || "").trim();
+    if (!cleanName) throw new Error("Client name is required.");
+    const clients = [...listClients()];
+    const nextNum = 100 + clients.length + 1;
+    const client = {
+        clientId: `client_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        refCode: String(refCode || `CL-${nextNum}`).trim().toUpperCase(),
+        name: cleanName,
+        riskProfile: String(riskProfile || "Balanced"),
+        taxResidency: "South Africa",
+        externalTfsaFyZar: Math.max(0, Number(externalTfsaFyZar) || 0),
+        externalTfsaLifetimeZar: Math.max(0, Number(externalTfsaLifetimeZar) || 0),
+        isSelf: false,
+        createdAt: new Date().toISOString()
+    };
+    clients.push(client);
+    saveClients(clients);
+    return client;
+}
+
+export function updateClientExternalTfsa(clientId, { externalTfsaFyZar, externalTfsaLifetimeZar }) {
+    const clients = listClients().map(c => {
+        if (c.clientId !== clientId) return c;
+        return {
+            ...c,
+            externalTfsaFyZar: Math.max(0, Number(externalTfsaFyZar ?? c.externalTfsaFyZar) || 0),
+            externalTfsaLifetimeZar: Math.max(0, Number(externalTfsaLifetimeZar ?? c.externalTfsaLifetimeZar) || 0)
+        };
+    });
+    saveClients(clients);
+    return clients.find(c => c.clientId === clientId) || null;
+}
+
+export function listBookPortfoliosRaw() {
+    if (_bookPortfoliosCache) return _bookPortfoliosCache;
+    const raw = safeStorageGet(PORTFOLIOS_STORAGE_KEY);
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                _bookPortfoliosCache = parsed;
+                return _bookPortfoliosCache;
+            }
+        } catch (_) {}
+    }
+    _bookPortfoliosCache = getDefaultClientPortfolios();
+    safeStorageSet(PORTFOLIOS_STORAGE_KEY, JSON.stringify(_bookPortfoliosCache));
+    return _bookPortfoliosCache;
+}
+
+function saveBookPortfolios(list) {
+    _bookPortfoliosCache = list;
+    safeStorageSet(PORTFOLIOS_STORAGE_KEY, JSON.stringify(list));
+}
+
+export function createClientPortfolio({
+    clientId = DEFAULT_SELF_CLIENT_ID,
+    name,
+    wrapper = "standard",
+    allocations = { STX40: 50, SYG500: 50 },
+    aumZar = 0,
+    fyTfsaContributedZar = 0,
+    lifetimeTfsaContributedZar = 0
+}) {
+    const cleanName = String(name || "").trim();
+    if (!cleanName) throw new Error("Portfolio name is required.");
+    const cleanWrapper = ACCOUNT_WRAPPERS[wrapper] ? wrapper : "standard";
+    const list = [...listBookPortfoliosRaw()];
+    const record = {
+        portfolioId: `cb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        clientId,
+        name: cleanName,
+        wrapper: cleanWrapper,
+        allocations: allocations && Object.keys(allocations).length > 0 ? { ...allocations } : { STX40: 50, SYG500: 50 },
+        aumZar: Math.max(0, Number(aumZar) || 0),
+        fyTfsaContributedZar: cleanWrapper === "tfsa" ? Math.max(0, Number(fyTfsaContributedZar) || 0) : 0,
+        lifetimeTfsaContributedZar: cleanWrapper === "tfsa"
+            ? Math.max(Number(fyTfsaContributedZar) || 0, Number(lifetimeTfsaContributedZar) || 0)
+            : 0,
+        ytdReturnPct: 0,
+        driftPct: 0,
+        lastRebalanced: new Date().toISOString().slice(0, 10)
+    };
+    list.unshift(record);
+    saveBookPortfolios(list);
+    return record;
+}
+
+export function resetClientBookForTesting() {
+    _clientsCache = null;
+    _bookPortfoliosCache = null;
+    try {
+        if (typeof localStorage !== "undefined") {
+            localStorage.removeItem(CLIENTS_STORAGE_KEY);
+            localStorage.removeItem(PORTFOLIOS_STORAGE_KEY);
+            localStorage.removeItem(PINNED_STORAGE_KEY);
+            localStorage.removeItem(RECENT_STORAGE_KEY);
+        }
+    } catch (_) {}
+}
+
+// ─── PINNED & RECENT TRACKING ────────────────────────────────────────────────
+
+export function getPinnedPortfolioKeys() {
+    const raw = safeStorageGet(PINNED_STORAGE_KEY);
+    if (!raw) return [];
+    try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+export function togglePinPortfolioKey(key) {
+    const cur = getPinnedPortfolioKeys();
+    const exists = cur.includes(key);
+    const next = exists ? cur.filter(k => k !== key) : [key, ...cur].slice(0, 25);
+    safeStorageSet(PINNED_STORAGE_KEY, JSON.stringify(next));
+    return { pinned: !exists, pinnedKeys: next };
+}
+
+export function getRecentPortfolioKeys() {
+    const raw = safeStorageGet(RECENT_STORAGE_KEY);
+    if (!raw) return [];
+    try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+export function recordRecentPortfolioKey(key) {
+    if (!key) return [];
+    const cur = getRecentPortfolioKeys().filter(k => k !== key);
+    const next = [key, ...cur].slice(0, 6);
+    safeStorageSet(RECENT_STORAGE_KEY, JSON.stringify(next));
+    return next;
+}
+
+// ─── UNIFIED PORTFOLIO RECORD AGGREGATOR ─────────────────────────────────────
+
+function inferWrapper(p) {
+    if (p.wrapper && ACCOUNT_WRAPPERS[p.wrapper]) return p.wrapper;
+    if (isTfsaPortfolioObj(p)) return "tfsa";
+    const name = String(p.portfolio_name || p.name || "").toLowerCase();
+    if (name.includes("reg 28") || name.includes("reg28") || name.includes("retirement") || name.includes("pension")) return "ra_reg28";
+    if (name.includes("trust")) return "trust";
+    if (name.includes("endowment")) return "endowment";
+    return "standard";
+}
+
+/**
+ * Merges:
+ *  - Client Book managed portfolios (multi-client + multi-TFSA)
+ *  - Saved User Portfolios (`state.userPortfolios`) under "My Household"
+ *  - Model / Core Benchmark Portfolios (`state.portfolios`)
+ */
+export function buildUnifiedPortfolioBook({ extraClients = null, extraPortfolios = null } = {}) {
+    const clients = Array.isArray(extraClients) ? extraClients : listClients();
+    const clientMap = new Map(clients.map(c => [c.clientId, c]));
+    const selfClient = clientMap.get(DEFAULT_SELF_CLIENT_ID) || clients[0];
+    const pinnedSet = new Set(getPinnedPortfolioKeys());
+    const recentList = getRecentPortfolioKeys();
+    const records = [];
+    const seenKeys = new Set();
+
+    // 1. User's personal saved portfolios (`state.userPortfolios`) -> My Household
+    // Deduplicate against Client Book managed portfolios so mirrored records never appear twice
+    const managed = Array.isArray(extraPortfolios) ? extraPortfolios : listBookPortfoliosRaw();
+    const managedIds = new Set(managed.map(p => String(p.portfolioId || "")));
+    const userPortfolios = Array.isArray(state.userPortfolios) ? state.userPortfolios : [];
+    userPortfolios.forEach(p => {
+        const id = String(p.portfolio_id || p.id || "");
+        if (!id || p.source === "clientbook" || managedIds.has(id) || seenKeys.has(`user:${id}`)) return;
+        seenKeys.add(`user:${id}`);
+        const allocs = (p.allocations && typeof p.allocations === "object") ? { ...p.allocations } : {};
+        const wrapper = inferWrapper(p);
+        const owner = clientMap.get(p.clientId) || selfClient;
+        records.push({
+            key: `user:${id}`,
+            id,
+            source: "user",
+            clientId: owner.clientId,
+            clientName: owner.name,
+            clientRef: owner.refCode,
+            name: p.portfolio_name || p.name || "Personal Portfolio",
+            wrapper,
+            wrapperMeta: ACCOUNT_WRAPPERS[wrapper] || ACCOUNT_WRAPPERS.standard,
+            allocations: allocs,
+            tickers: Object.keys(allocs).filter(t => Number(allocs[t]) > 0),
+            tickerCount: Object.keys(allocs).filter(t => Number(allocs[t]) > 0).length,
+            aumZar: Number(p.aumZar || p.marketValue || 0),
+            fyTfsaContributedZar: Number(p.fyTfsaContributedZar || 0),
+            lifetimeTfsaContributedZar: Number(p.lifetimeTfsaContributedZar || 0),
+            ytdReturnPct: Number(p.ytdReturnPct || 0),
+            driftPct: Number(p.driftPct || 0),
+            lastRebalanced: p.lastRebalanced || new Date().toISOString().slice(0, 10),
+            pinned: pinnedSet.has(`user:${id}`),
+            recentRank: recentList.indexOf(`user:${id}`)
+        });
+    });
+
+    // 2. Client Book managed portfolios (multi-client + multi-TFSA)
+    managed.forEach(p => {
+        const key = `clientbook:${p.portfolioId}`;
+        if (seenKeys.has(key)) return;
+        seenKeys.add(key);
+        const owner = clientMap.get(p.clientId) || selfClient;
+        const allocs = (p.allocations && typeof p.allocations === "object") ? { ...p.allocations } : {};
+        const wrapper = ACCOUNT_WRAPPERS[p.wrapper] ? p.wrapper : inferWrapper(p);
+        records.push({
+            key,
+            id: p.portfolioId,
+            source: "clientbook",
+            clientId: owner.clientId,
+            clientName: owner.name,
+            clientRef: owner.refCode,
+            name: p.name,
+            wrapper,
+            wrapperMeta: ACCOUNT_WRAPPERS[wrapper],
+            allocations: allocs,
+            tickers: Object.keys(allocs).filter(t => Number(allocs[t]) > 0),
+            tickerCount: Object.keys(allocs).filter(t => Number(allocs[t]) > 0).length,
+            aumZar: Number(p.aumZar || 0),
+            fyTfsaContributedZar: Number(p.fyTfsaContributedZar || 0),
+            lifetimeTfsaContributedZar: Number(p.lifetimeTfsaContributedZar || 0),
+            ytdReturnPct: Number(p.ytdReturnPct || 0),
+            driftPct: Number(p.driftPct || 0),
+            lastRebalanced: p.lastRebalanced || new Date().toISOString().slice(0, 10),
+            pinned: pinnedSet.has(key),
+            recentRank: recentList.indexOf(key)
+        });
+    });
+
+    // 3. Model / Benchmark Portfolios
+    const models = Array.isArray(state.portfolios) && state.portfolios.length > 0
+        ? state.portfolios
+        : (typeof window !== "undefined" && Array.isArray(window.portfolios) ? window.portfolios : []);
+    models.forEach((m, idx) => {
+        const id = String(m.id || m.name || `model-${idx}`);
+        const key = `model:${id}`;
+        if (seenKeys.has(key)) return;
+        seenKeys.add(key);
+        let allocs = {};
+        if (m.allocations && typeof m.allocations === "object" && !Array.isArray(m.allocations)) {
+            allocs = { ...m.allocations };
+        } else if (Array.isArray(m.etfs)) {
+            m.etfs.forEach(item => {
+                if (item && item.ticker && Number(item.weight) > 0) allocs[item.ticker] = Number(item.weight);
+            });
+        }
+        records.push({
+            key,
+            id,
+            source: "model",
+            clientId: "model_house",
+            clientName: "Master Models",
+            clientRef: "MODEL",
+            name: m.name || `Model Portfolio ${idx + 1}`,
+            wrapper: "model",
+            wrapperMeta: ACCOUNT_WRAPPERS.model,
+            allocations: allocs,
+            tickers: Object.keys(allocs).filter(t => Number(allocs[t]) > 0),
+            tickerCount: Object.keys(allocs).filter(t => Number(allocs[t]) > 0).length,
+            aumZar: 0,
+            fyTfsaContributedZar: 0,
+            lifetimeTfsaContributedZar: 0,
+            ytdReturnPct: Number(m.r250 || m.expectedReturn || 0),
+            driftPct: 0,
+            lastRebalanced: "Model Benchmark",
+            pinned: pinnedSet.has(key),
+            recentRank: recentList.indexOf(key)
+        });
+    });
+
+    return { clients, records };
+}
+
+// ─── CLIENT-LEVEL SARS TFSA COMPLIANCE ENGINE ────────────────────────────────
+
+/**
+ * Rolls up ALL TFSA accounts belonging to each natural-person Client into ONE SARS cap calculation.
+ */
+export function computeClientTfsaCompliance({ clients = null, records = null, dateInput = new Date() } = {}) {
+    const fy = getSaTaxYearInfo(dateInput);
+    const built = (!clients || !records) ? buildUnifiedPortfolioBook() : { clients, records };
+    const clientList = clients || built.clients;
+    const allRecords = records || built.records;
+
+    const rows = clientList.map(client => {
+        const clientPortfolios = allRecords.filter(r => r.clientId === client.clientId);
+        const tfsaPortfolios = clientPortfolios.filter(r => r.wrapper === "tfsa");
+        const fyInternalZar = tfsaPortfolios.reduce((s, p) => s + (Number(p.fyTfsaContributedZar) || 0), 0);
+        const lifetimeInternalZar = tfsaPortfolios.reduce((s, p) => s + (Number(p.lifetimeTfsaContributedZar) || 0), 0);
+        const fyExternalZar = Math.max(0, Number(client.externalTfsaFyZar) || 0);
+        const lifetimeExternalZar = Math.max(0, Number(client.externalTfsaLifetimeZar) || 0);
+
+        const fyTotalZar = fyInternalZar + fyExternalZar;
+        const fyRemainingZar = Math.max(0, TFSA_ANNUAL_CAP_ZAR - fyTotalZar);
+        const fyExcessZar = Math.max(0, fyTotalZar - TFSA_ANNUAL_CAP_ZAR);
+        const fyPct = Math.min(100, (fyTotalZar / TFSA_ANNUAL_CAP_ZAR) * 100);
+
+        const lifetimeTotalZar = lifetimeInternalZar + lifetimeExternalZar;
+        const lifetimeRemainingZar = Math.max(0, TFSA_LIFETIME_CAP_ZAR - lifetimeTotalZar);
+        const lifetimeExcessZar = Math.max(0, lifetimeTotalZar - TFSA_LIFETIME_CAP_ZAR);
+        const lifetimePct = Math.min(100, (lifetimeTotalZar / TFSA_LIFETIME_CAP_ZAR) * 100);
+
+        const totalTfsaAumZar = tfsaPortfolios.reduce((s, p) => s + (Number(p.aumZar) || 0), 0);
+        const sarsPenaltyExposureZar = Math.round((fyExcessZar + lifetimeExcessZar) * 0.40);
+
+        let status = "compliant";
+        let statusLabel = "Compliant";
+        if (fyExcessZar > 0 || lifetimeExcessZar > 0) {
+            status = "breach";
+            statusLabel = "Breach Risk (40% SARS Penalty)";
+        } else if (fyRemainingZar <= 5000 || lifetimeRemainingZar <= 15000) {
+            status = "near_cap";
+            statusLabel = "Near Cap (< R5k Left)";
+        } else if (fyTotalZar === 0) {
+            status = "unused_fy";
+            statusLabel = "Unused FY Allowance";
+        }
+
+        return {
+            clientId: client.clientId,
+            refCode: client.refCode,
+            clientName: client.name,
+            riskProfile: client.riskProfile || "Balanced",
+            isSelf: Boolean(client.isSelf),
+            tfsaPortfolioCount: tfsaPortfolios.length,
+            tfsaPortfolios,
+            totalPortfolioCount: clientPortfolios.length,
+            totalTfsaAumZar,
+            fyInternalZar,
+            fyExternalZar,
+            fyTotalZar,
+            fyRemainingZar,
+            fyExcessZar,
+            fyPct: Math.round(fyPct * 10) / 10,
+            lifetimeInternalZar,
+            lifetimeExternalZar,
+            lifetimeTotalZar,
+            lifetimeRemainingZar,
+            lifetimeExcessZar,
+            lifetimePct: Math.round(lifetimePct * 10) / 10,
+            sarsPenaltyExposureZar,
+            status,
+            statusLabel
+        };
+    });
+
+    return {
+        fy,
+        annualCapZar: TFSA_ANNUAL_CAP_ZAR,
+        lifetimeCapZar: TFSA_LIFETIME_CAP_ZAR,
+        clients: rows,
+        summary: {
+            totalClients: rows.length,
+            totalTfsaAccounts: rows.reduce((s, r) => s + r.tfsaPortfolioCount, 0),
+            breachCount: rows.filter(r => r.status === "breach").length,
+            nearCapCount: rows.filter(r => r.status === "near_cap").length,
+            unusedFyCount: rows.filter(r => r.status === "unused_fy").length,
+            compliantCount: rows.filter(r => r.status === "compliant").length,
+            totalUnusedFyOpportunityZar: rows.reduce((s, r) => s + r.fyRemainingZar, 0),
+            totalPenaltyExposureZar: rows.reduce((s, r) => s + r.sarsPenaltyExposureZar, 0)
+        }
+    };
+}
+
+/**
+ * Validates whether a proposed TFSA contribution into ANY of a client's TFSA accounts
+ * complies with that client's aggregated SARS annual (R46k) & lifetime (R500k) caps.
+ */
+export function validateClientTfsaContribution(clientId, proposedAmountZar, complianceSnapshot = null) {
+    const amount = Number(proposedAmountZar);
+    if (!Number.isFinite(amount) || amount <= 0) {
+        return { allowed: false, reason: "Enter a positive ZAR contribution amount." };
+    }
+    const snap = complianceSnapshot || computeClientTfsaCompliance();
+    const row = snap.clients.find(c => c.clientId === clientId);
+    if (!row) {
+        return { allowed: false, reason: "Client not found." };
+    }
+    const projectedFy = row.fyTotalZar + amount;
+    if (projectedFy > TFSA_ANNUAL_CAP_ZAR + 0.01) {
+        const excess = projectedFy - TFSA_ANNUAL_CAP_ZAR;
+        return {
+            allowed: false,
+            clientName: row.clientName,
+            excessZar: excess,
+            estimatedSarsPenaltyZar: Math.round(excess * 0.40),
+            maxSafeAmountZar: row.fyRemainingZar,
+            reason: `Exceeds ${row.clientName}'s combined R46,000 SARS annual TFSA cap across ${row.tfsaPortfolioCount} TFSA account(s) by R${excess.toLocaleString("en-ZA")} (40% penalty = R${Math.round(excess * 0.40).toLocaleString("en-ZA")}). Max safe top-up: R${row.fyRemainingZar.toLocaleString("en-ZA")}.`
+        };
+    }
+    const projectedLife = row.lifetimeTotalZar + amount;
+    if (projectedLife > TFSA_LIFETIME_CAP_ZAR + 0.01) {
+        const excess = projectedLife - TFSA_LIFETIME_CAP_ZAR;
+        return {
+            allowed: false,
+            clientName: row.clientName,
+            excessZar: excess,
+            estimatedSarsPenaltyZar: Math.round(excess * 0.40),
+            maxSafeAmountZar: row.lifetimeRemainingZar,
+            reason: `Exceeds ${row.clientName}'s R500,000 SARS lifetime TFSA cap by R${excess.toLocaleString("en-ZA")}. Max safe top-up: R${row.lifetimeRemainingZar.toLocaleString("en-ZA")}.`
+        };
+    }
+    return {
+        allowed: true,
+        clientName: row.clientName,
+        projectedFyZar: projectedFy,
+        remainingAfterFyZar: Math.max(0, TFSA_ANNUAL_CAP_ZAR - projectedFy),
+        projectedLifetimeZar: projectedLife,
+        remainingAfterLifetimeZar: Math.max(0, TFSA_LIFETIME_CAP_ZAR - projectedLife),
+        reason: `Compliant — ${row.clientName} will retain R${Math.max(0, TFSA_ANNUAL_CAP_ZAR - projectedFy).toLocaleString("en-ZA")} of FY ${snap.fy.fyKey} allowance.`
+    };
+}
+
+// ─── UNLIMITED-SCALE PORTFOLIO BOOK QUERY, FILTER, SORT & PAGINATION ─────────
+
+export function queryPortfolioBook({
+    search = "",
+    wrapper = "all",
+    clientId = "all",
+    pinnedOnly = false,
+    recentOnly = false,
+    statusFilter = "all", // all | drift | breach | near_cap | unused_fy
+    sortBy = "client",    // client | name | aum | drift | fyHeadroom
+    sortDir = "asc",
+    page = 1,
+    pageSize = 25,
+    extraClients = null,
+    extraPortfolios = null
+} = {}) {
+    const built = buildUnifiedPortfolioBook({ extraClients, extraPortfolios });
+    const compliance = computeClientTfsaCompliance({ clients: built.clients, records: built.records });
+    const compByClient = new Map(compliance.clients.map(c => [c.clientId, c]));
+
+    // Attach client-level TFSA compliance status to every portfolio record
+    const enriched = built.records.map(r => {
+        const cComp = compByClient.get(r.clientId) || null;
+        return {
+            ...r,
+            clientTfsaStatus: cComp ? cComp.status : null,
+            clientTfsaFyRemainingZar: cComp ? cComp.fyRemainingZar : null,
+            clientTfsaFyTotalZar: cComp ? cComp.fyTotalZar : null
+        };
+    });
+
+    const q = String(search || "").trim().toLowerCase();
+    let filtered = enriched.filter(r => {
+        if (wrapper && wrapper !== "all" && r.wrapper !== wrapper) return false;
+        if (clientId && clientId !== "all" && r.clientId !== clientId) return false;
+        if (pinnedOnly && !r.pinned) return false;
+        if (recentOnly && r.recentRank < 0) return false;
+        if (statusFilter === "drift" && (Number(r.driftPct) || 0) < 4.0) return false;
+        if (["breach", "near_cap", "unused_fy"].includes(statusFilter)) {
+            if (r.wrapper !== "tfsa" || r.clientTfsaStatus !== statusFilter) return false;
+        }
+        if (q) {
+            const hay = `${r.clientName} ${r.clientRef} ${r.name} ${r.wrapperMeta.label} ${r.tickers.join(" ")}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+
+    const dir = sortDir === "desc" ? -1 : 1;
+    filtered.sort((a, b) => {
+        if (recentOnly) return a.recentRank - b.recentRank;
+        // Pinned items bubble to top when sorting by default client order
+        if (sortBy === "client" && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        if (sortBy === "aum") return (a.aumZar - b.aumZar) * dir;
+        if (sortBy === "drift") return (a.driftPct - b.driftPct) * dir;
+        if (sortBy === "fyHeadroom") return ((a.clientTfsaFyRemainingZar ?? 999999) - (b.clientTfsaFyRemainingZar ?? 999999)) * dir;
+        if (sortBy === "name") return a.name.localeCompare(b.name) * dir;
+        const cmpClient = a.clientName.localeCompare(b.clientName) * dir;
+        return cmpClient !== 0 ? cmpClient : a.name.localeCompare(b.name);
+    });
+
+    const cleanPageSize = Math.max(5, Math.min(100, Number(pageSize) || 25));
+    const totalCount = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / cleanPageSize));
+    const cleanPage = Math.max(1, Math.min(totalPages, Number(page) || 1));
+    const start = (cleanPage - 1) * cleanPageSize;
+    const items = filtered.slice(start, start + cleanPageSize);
+
+    return {
+        items,
+        totalCount,
+        totalPages,
+        page: cleanPage,
+        pageSize: cleanPageSize,
+        clients: built.clients,
+        complianceSummary: compliance.summary,
+        summary: {
+            totalClients: built.clients.length,
+            totalPortfolios: enriched.length,
+            totalTfsaPortfolios: enriched.filter(r => r.wrapper === "tfsa").length,
+            totalAumZar: enriched.reduce((s, r) => s + (Number(r.aumZar) || 0), 0),
+            driftAlertCount: enriched.filter(r => (Number(r.driftPct) || 0) >= 4.0).length,
+            breachCount: compliance.summary.breachCount,
+            nearCapCount: compliance.summary.nearCapCount
+        }
+    };
+}

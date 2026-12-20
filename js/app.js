@@ -42,6 +42,8 @@ import "./core/dataQualityCentre.js";
 import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
 import { centralDataRepository } from "./core/centralDataRepository.js";
 import { initUxSystem, renderUnifiedContextBar, enhanceAccessibleCharts, enhanceMetricTooltips } from "./core/uxSystem.js";
+import { renderClientBookDirectory, renderMultiClientTfsaDashboard } from "./modules/clientBookWorkspaceUi.js";
+import "./modules/portfolioCaptureStudio.js";
 
 function syncCentralDataRepository(etfList, sourceMeta = {}) {
   try {
@@ -1274,6 +1276,7 @@ if (typeof window !== "undefined") {
         if (window.populateBuilderSelectOptions) window.populateBuilderSelectOptions();
         if (window.renderCustomSliders) window.renderCustomSliders();
         if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
+        try { renderClientBookDirectory("client-book-directory-root"); } catch (_) {}
         if (window.renderPortfolioPanel) {
             try { await window.renderPortfolioPanel("aggressive"); } catch(e) {}
         }
@@ -1432,6 +1435,8 @@ if (typeof window !== "undefined") {
                 if (blackLittermanPanel) blackLittermanPanel.classList.add("hide");
                 if (optimizerPanel) optimizerPanel.classList.add("hide");
                 if (trackerPanel) trackerPanel.classList.add("hide");
+        const _tfsaRootHide = document.getElementById("multi-client-tfsa-root");
+        if (_tfsaRootHide) _tfsaRootHide.classList.add("hide");
                 if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
                 if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                 if (sensFeedPanel) sensFeedPanel.classList.add("hide");
@@ -3457,6 +3462,8 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (portfoliosPanel) portfoliosPanel.classList.add("hide");
         if (optimizerPanel) optimizerPanel.classList.add("hide");
         if (trackerPanel) trackerPanel.classList.add("hide");
+        const _tfsaRootHide = document.getElementById("multi-client-tfsa-root");
+        if (_tfsaRootHide) _tfsaRootHide.classList.add("hide");
         if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
@@ -3728,6 +3735,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (portfoliosPanel) portfoliosPanel.classList.add("hide");
         if (optimizerPanel) optimizerPanel.classList.add("hide");
         if (trackerPanel) trackerPanel.classList.add("hide");
+        const _tfsaRootHide = document.getElementById("multi-client-tfsa-root");
+        if (_tfsaRootHide) _tfsaRootHide.classList.add("hide");
         if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
@@ -3870,6 +3879,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (window.populateBuilderSelectOptions) window.populateBuilderSelectOptions();
         if (window.renderCustomSliders) window.renderCustomSliders();
         if (window.recalculateCustomPortfolio) window.recalculateCustomPortfolio();
+        try { renderClientBookDirectory("client-book-directory-root"); } catch (_) {}
     } else if (cleanTab === 'optimizer') {
         if (chartAside) chartAside.classList.add("hide");
         if (optimizerPanel) optimizerPanel.classList.remove("hide");
@@ -3892,6 +3902,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             dashContainer.classList.remove("chart-expanded");
             dashContainer.classList.add("full-width-mode");
         }
+        const tfsaBookRoot = document.getElementById("multi-client-tfsa-root");
+        if (tfsaBookRoot) tfsaBookRoot.classList.add("hide");
         if (window.setTrackerViewMode) window.setTrackerViewMode('standard', false);
         if (window.renderPortfolioTrackerView) window.renderPortfolioTrackerView();
     } else if (cleanTab === 'tfsa') {
@@ -3900,6 +3912,11 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (dashContainer) {
             dashContainer.classList.remove("chart-expanded");
             dashContainer.classList.add("full-width-mode");
+        }
+        const tfsaBookRoot = document.getElementById("multi-client-tfsa-root");
+        if (tfsaBookRoot) {
+            tfsaBookRoot.classList.remove("hide");
+            try { renderMultiClientTfsaDashboard("multi-client-tfsa-root"); } catch (_) {}
         }
         if (window.setTrackerViewMode) window.setTrackerViewMode('tfsa', false);
         if (window.renderPortfolioTrackerView) window.renderPortfolioTrackerView();

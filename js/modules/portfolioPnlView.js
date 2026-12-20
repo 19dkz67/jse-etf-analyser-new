@@ -13,6 +13,9 @@
 import { state, setActiveUserPortfolio, subscribe } from "../core/state.js";
 import { escapeHtml } from "../core/utils.js";
 import { isTfsaPortfolioObj } from "./tracker/tfsa.js";
+import { listBookPortfoliosRaw, listClients } from "../core/clientBookEngine.js";
+import { buildPortfolioQuickStripHtml, bindPortfolioQuickStripEvents } from "./portfolioCaptureStudio.js";
+import { renderUnifiedContextBar } from "../core/uxSystem.js";
 
 const PIE_PALETTE = [
     "#D4A853", "#2EA977", "#5B9A94", "#6B8EAE", "#C98A3A",
@@ -75,6 +78,28 @@ function getAllSavedPortfolios() {
                 if (Array.isArray(parsedU)) parsedU.forEach(pushIfNew);
             }
         }
+    } catch (_) {}
+    try {
+        const clientsById = new Map((listClients() || []).map(c => [c.clientId, c]));
+        (listBookPortfoliosRaw() || []).forEach(bp => {
+            const client = clientsById.get(bp.clientId);
+            const isTfsa = bp.wrapper === "tfsa";
+            pushIfNew({
+                portfolio_id: bp.portfolioId,
+                id: bp.portfolioId,
+                portfolio_name: client && !client.isSelf ? `${bp.name} — ${client.name}` : bp.name,
+                name: client && !client.isSelf ? `${bp.name} — ${client.name}` : bp.name,
+                clientId: bp.clientId,
+                clientName: client?.name || "Client",
+                wrapper: bp.wrapper || "standard",
+                is_tfsa: isTfsa,
+                account_type: isTfsa ? "TFSA" : String(bp.wrapper || "STANDARD").toUpperCase(),
+                allocations: bp.allocations ? { ...bp.allocations } : {},
+                initial_capital: Number(bp.aumZar || 0),
+                aumZar: Number(bp.aumZar || 0),
+                source: "clientbook"
+            });
+        });
     } catch (_) {}
     return list;
 }
@@ -666,8 +691,15 @@ export function setPortfolioPnlSelection(pid, syncGlobal = true) {
         if (match) {
             _syncingGlobalFromPnl = true;
             try {
+                if (!Array.isArray(state.userPortfolios) || !state.userPortfolios.some(p => String(p.portfolio_id || p.id) === String(match.portfolio_id || match.id))) {
+                    state.userPortfolios = [...(state.userPortfolios || []), match];
+                }
                 setActiveUserPortfolio(match.portfolio_id || match.id);
+                state._selectedUnifiedPortfolioKey = match.source === "clientbook"
+                    ? `clientbook:${match.portfolio_id || match.id}`
+                    : `user:${match.portfolio_id || match.id}`;
                 if (typeof window.updatePortfolioSwitcherUI === "function") window.updatePortfolioSwitcherUI();
+                try { renderUnifiedContextBar(); } catch (_) {}
             } finally {
                 _syncingGlobalFromPnl = false;
             }
@@ -802,6 +834,13 @@ export function renderPortfolioPnlView() {
                     </button>
                 </div>
             </div>
+
+            <!-- Instant 1-Click Portfolio Quick-Select Ribbon -->
+            ${buildPortfolioQuickStripHtml({
+                wrapperFilter: "all",
+                activePortfolioId: snap.pid,
+                stripId: "pnl-quick-portfolio-strip"
+            })}
 
             <!-- 6-Card Executive Gains, Losses & Dividends KPI Strip -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
@@ -1111,6 +1150,12 @@ export function renderPortfolioPnlView() {
     if (selectEl) {
         selectEl.addEventListener("change", (e) => {
             setPortfolioPnlSelection(e.target.value, true);
+        });
+    }
+    const pnlQuickStrip = container.querySelector("#pnl-quick-portfolio-strip");
+    if (pnlQuickStrip) {
+        bindPortfolioQuickStripEvents(pnlQuickStrip, {
+            onSelectId: (pid) => setPortfolioPnlSelection(pid, false)
         });
     }
 

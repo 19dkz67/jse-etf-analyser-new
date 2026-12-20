@@ -11,6 +11,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
 import { TFSA_ANNUAL_CAP_ZAR, TFSA_LIFETIME_CAP_ZAR, isTfsaPortfolioObj, getSaTaxYearInfo, computeTfsaFyPurchaseSummary, validateTfsaAllowance } from "./tracker/tfsa.js";
 import { calculateJseTradeCosts, solveMaxUnitsForNetBudget, calculateBasketJseCosts, renderJseCostReceiptHtml, formatReceiptZar } from "./tracker/executionCosts.js";
 import { renderAdvancedTrackerWorkspace } from "./tracker/advancedTrackerWorkspaceUi.js";
+import { listBookPortfoliosRaw, listClients } from "../core/clientBookEngine.js";
+import { buildPortfolioQuickStripHtml, bindPortfolioQuickStripEvents, openPortfolioCaptureStudio } from "./portfolioCaptureStudio.js";
+import { renderUnifiedContextBar } from "../core/uxSystem.js";
 
 
 // Helper to guarantee a valid UUID format for PostgreSQL/Supabase database tables,
@@ -4007,6 +4010,32 @@ function getSavedUserPortfoliosForTracker() {
     if (state && Array.isArray(state.userPortfolios)) {
         state.userPortfolios.forEach(pushIfNew);
     }
+    try {
+        const clientsById = new Map((listClients() || []).map(c => [c.clientId, c]));
+        (listBookPortfoliosRaw() || []).forEach(bp => {
+            const client = clientsById.get(bp.clientId);
+            const isTfsa = bp.wrapper === "tfsa";
+            pushIfNew({
+                portfolio_id: bp.portfolioId,
+                id: bp.portfolioId,
+                portfolio_name: client && !client.isSelf ? `${bp.name} — ${client.name}` : bp.name,
+                name: client && !client.isSelf ? `${bp.name} — ${client.name}` : bp.name,
+                raw_name: bp.name,
+                clientId: bp.clientId,
+                clientName: client?.name || "Client",
+                clientRef: client?.refCode || "",
+                wrapper: bp.wrapper || "standard",
+                is_tfsa: isTfsa,
+                account_type: isTfsa ? "TFSA" : String(bp.wrapper || "STANDARD").toUpperCase(),
+                allocations: bp.allocations ? { ...bp.allocations } : {},
+                initial_capital: Number(bp.aumZar || 0),
+                aumZar: Number(bp.aumZar || 0),
+                fyTfsaContributedZar: Number(bp.fyTfsaContributedZar || 0),
+                lifetimeTfsaContributedZar: Number(bp.lifetimeTfsaContributedZar || 0),
+                source: "clientbook"
+            });
+        });
+    } catch (_) {}
     if (state && Array.isArray(state.savedPortfolios)) {
         state.savedPortfolios.forEach(pushIfNew);
     }
@@ -4058,6 +4087,7 @@ function syncGlobalActivePortfolioFromTracker(pid, savedPortfolios = null) {
                 state.userPortfolios = [...(state.userPortfolios || []), matchedSaved];
             }
             setActiveUserPortfolio(matchedSaved.portfolio_id || matchedSaved.id);
+            state._selectedUnifiedPortfolioKey = matchedSaved.source === "clientbook" ? `clientbook:${cleanPid}` : `user:${cleanPid}`;
         } else if (cleanPid.toLowerCase() === "tfsa") {
             state.activePortfolioId = "tfsa";
             state.activeUserPortfolio = {
@@ -4074,6 +4104,12 @@ function syncGlobalActivePortfolioFromTracker(pid, savedPortfolios = null) {
         }
     } finally {
         _syncingGlobalPortfolioFromTracker = false;
+        if (!matchedSaved && cleanPid.toLowerCase() !== "tfsa") {
+            state.activePortfolioId = cleanPid;
+            const modelMatch = (window.JSE_DATA?.portfolios || []).find(p => String(p.id).toLowerCase() === cleanPid.toLowerCase());
+            if (modelMatch) state._selectedUnifiedPortfolioKey = `model:${modelMatch.id}`;
+        }
+        try { renderUnifiedContextBar(); } catch (_) {}
     }
 }
 
@@ -4593,6 +4629,7 @@ function renderPortfolioTrackerView() {
         const hasAllocations = Object.values(alloc).some(w => (parseFloat(w) || 0) > 0);
         const isTargetTfsa = isTfsaPortfolioObj(matchedUserPortfolio) || isTfsaPortfolioId(activeTrackerPortfolioId);
         const savedCapital = parseFloat(
+            matchedUserPortfolio?.aumZar ??
             matchedUserPortfolio?.initial_capital ??
             matchedUserPortfolio?.investment_amount ??
             matchedUserPortfolio?.starting_capital ??
@@ -5471,6 +5508,13 @@ function renderPortfolioTrackerView() {
                 </button>
             </div>
         </div>
+
+        <!-- 0. Instant 1-Click Portfolio & TFSA Quick-Select Ribbon + Capture Studio Trigger -->
+        ${buildPortfolioQuickStripHtml({
+            wrapperFilter: isTfsaMode ? "tfsa" : "all",
+            activePortfolioId: activeTrackerPortfolioId,
+            stripId: "pt-quick-portfolio-strip"
+        })}
 
         <!-- 1. KPI Metrics Summary Bar: 1-Line Responsive Grid -->
         <div class="tracker-kpi-banner-single-line" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: 100%; box-sizing: border-box; margin-bottom: 16px;">
@@ -7528,6 +7572,13 @@ function attachTrackerEventListeners() {
     if (portSelect) {
         portSelect.addEventListener("change", (e) => {
             setTrackerActivePortfolio(e.target.value);
+        });
+    }
+
+    const ptQuickStrip = document.getElementById("pt-quick-portfolio-strip");
+    if (ptQuickStrip) {
+        bindPortfolioQuickStripEvents(ptQuickStrip, {
+            onSelectId: (pid) => setTrackerActivePortfolio(pid, { syncGlobal: false })
         });
     }
 

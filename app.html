@@ -954,6 +954,9 @@
 
             </section>
 
+            <!-- Multi-Client SARS TFSA Compliance Dashboard (outside tracker-panel so innerHTML re-renders never wipe it) -->
+            <div id="multi-client-tfsa-root" class="hide" style="width:100%;margin-bottom:14px;"></div>
+
             <!-- --- LIVE TRANSACTION TRACKER PANEL --- -->
             <section class="panel tracker-panel hide" id="tracker-panel">
                 <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
@@ -1736,6 +1739,9 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- Client Book & Unlimited Portfolio Directory Grid -->
+                <div id="client-book-directory-root"></div>
 
                 <!-- Context Help Card -->
                 <div class="glass-box help-context-card hide" id="backtester-help-card" style="background: rgba(16, 185, 129, 0.03); border: 1px solid rgba(16, 185, 129, 0.15) !important;">

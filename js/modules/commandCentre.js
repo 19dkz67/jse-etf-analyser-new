@@ -24,6 +24,8 @@ import { calculateYtdReturn } from "../core/utils.js";
 import { renderTop10ReportHtml, initTop10Report, renderTop10Report } from "./top10Report.js";
 import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport, renderMonthlyValueTradedReport } from "./monthlyValueTradedReport.js";
 import { renderPortfolioDoctorModalHtml } from "./portfolioDoctor.js";
+import { listBookPortfoliosRaw, listClients } from "../core/clientBookEngine.js";
+import { syncUnifiedPortfolioSelection, renderUnifiedContextBar } from "../core/uxSystem.js";
 import {
     REPORTING_PERIODS,
     PROVENANCE,
@@ -707,6 +709,30 @@ export function computeAllPortfoliosCommandSummary() {
         list.push(p);
     });
 
+    try {
+        const clientsById = new Map((listClients() || []).map(c => [c.clientId, c]));
+        (listBookPortfoliosRaw() || []).forEach(bp => {
+            const pid = String(bp.portfolioId || "");
+            if (!pid || seenIds.has(pid)) return;
+            seenIds.add(pid);
+            const client = clientsById.get(bp.clientId);
+            const isTfsa = bp.wrapper === "tfsa";
+            list.push({
+                id: pid,
+                portfolio_id: pid,
+                portfolio_name: client && !client.isSelf ? `${bp.name} — ${client.name}` : bp.name,
+                name: client && !client.isSelf ? `${bp.name} — ${client.name}` : bp.name,
+                is_tfsa: isTfsa,
+                account_type: isTfsa ? "TFSA" : String(bp.wrapper || "STANDARD").toUpperCase(),
+                wrapper: bp.wrapper || "standard",
+                initial_capital: Number(bp.aumZar || 0),
+                aumZar: Number(bp.aumZar || 0),
+                allocations: bp.allocations ? { ...bp.allocations } : {},
+                source: "clientbook"
+            });
+        });
+    } catch (_) {}
+
     const hasUnlinkedLedger = txs.some(t => !t.portfolio_id || t.portfolio_id === "ledger") ||
                               cashLedger.some(c => !c.portfolio_id || c.portfolio_id === "ledger");
     if (hasUnlinkedLedger && !seenIds.has("ledger")) {
@@ -857,7 +883,7 @@ function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
                 </div>
                 <div class="exec-hero-title-row">
                     <h2 class="exec-hero-greeting">${escapeHtml(getExecutiveGreeting())}</h2>
-                    <div class="exec-portfolio-picker-wrap">
+                    <div class="exec-portfolio-picker-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                         <label for="exec-active-portfolio-select" class="sr-only">Active Portfolio</label>
                         <select id="exec-active-portfolio-select" onchange="window.selectCommandPortfolio && window.selectCommandPortfolio(this.value)" class="exec-portfolio-select" title="Switch active portfolio">
                             ${portfolios.map(p => `
@@ -866,6 +892,9 @@ function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
                                 </option>
                             `).join("")}
                         </select>
+                        <button type="button" class="pcs-qs-capture-btn" onclick="window.openPortfolioCaptureStudio && window.openPortfolioCaptureStudio({ defaultWrapper: 'tfsa' })" title="Capture a new Standard, TFSA, or Reg 28 portfolio via Smart Paste, CSV, or Blueprints">
+                            ⚡ + Capture Portfolio
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2729,7 +2758,14 @@ if (typeof window !== "undefined") {
             renderCommandCentreView();
             return;
         }
+        const bookMatch = (listBookPortfoliosRaw() || []).find(bp => String(bp.portfolioId) === String(portfolioId));
+        if (bookMatch) {
+            syncUnifiedPortfolioSelection(`clientbook:${bookMatch.portfolioId}`, "dashboard");
+            return;
+        }
         setActiveUserPortfolio(portfolioId);
+        state._selectedUnifiedPortfolioKey = `user:${portfolioId}`;
+        try { renderUnifiedContextBar("dashboard"); } catch (_) {}
         renderCommandCentreView();
     };
 
