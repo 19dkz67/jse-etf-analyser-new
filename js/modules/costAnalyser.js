@@ -288,7 +288,7 @@ export function openCostAnalyserModal(initialCapital = 100000) {
                     ${analysis.projections.map(p => `
                         <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px; text-align:center;">
                             <div style="font-size:11px; font-weight:700; color:var(--text-muted);">${p.years} YEAR${p.years > 1 ? 'S' : ''}</div>
-                            <div style="font-size:16px; font-weight:800; color:#ef4444; margin:4px 0;">-R ${p.totalCostZar.toLocaleString()}</div>
+                            <div style="font-size:16px; font-weight:800; color:#e55661; margin:4px 0;">-R ${p.totalCostZar.toLocaleString()}</div>
                             <div style="font-size:10px; color:var(--text-secondary);">${p.costAsPctOfGross}% drag</div>
                             <div style="font-size:9px; color:var(--text-muted); margin-top:4px;">Net: R ${p.netValue.toLocaleString()}</div>
                         </div>

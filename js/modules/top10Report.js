@@ -45,8 +45,8 @@ export function renderTop10ReportHtml() {
                         <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;">
                             Top 10 Performing ETFs
                             <span class="badge" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; font-size: 10px;">YTD • 1Y • 3Y • 5Y Rankings</span>
-                            <span class="badge" id="top10-live-status-badge" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span> Live JSE Verified
+                            <span class="badge" id="top10-live-status-badge" style="background: rgba(46, 194, 130, 0.15); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2ec282;"></span> Live JSE Verified
                             </span>
                         </h3>
                         <span style="font-size: 11px; color: var(--text-secondary);">Sequential performance leaderboards adjusted for TER management fees and ZAR/USD currency fluctuations</span>
@@ -64,13 +64,13 @@ export function renderTop10ReportHtml() {
                     </div>
 
                     <!-- TER Fee Toggle -->
-                    <div class="ter-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(168,85,247,0.3); border-radius: 6px; padding: 2px;" id="top10-ter-group">
-                        <button type="button" class="top10-ter-btn ${top10State.terMode === 'NET' ? 'active' : ''}" data-ter="NET" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.terMode === 'NET' ? '#a855f7' : 'transparent'}; color: ${top10State.terMode === 'NET' ? '#fff' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Net TER</button>
-                        <button type="button" class="top10-ter-btn ${top10State.terMode === 'GROSS' ? 'active' : ''}" data-ter="GROSS" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.terMode === 'GROSS' ? '#a855f7' : 'transparent'}; color: ${top10State.terMode === 'GROSS' ? '#fff' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Gross</button>
+                    <div class="ter-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(212, 168, 75,0.3); border-radius: 6px; padding: 2px;" id="top10-ter-group">
+                        <button type="button" class="top10-ter-btn ${top10State.terMode === 'NET' ? 'active' : ''}" data-ter="NET" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.terMode === 'NET' ? '#d4a84b' : 'transparent'}; color: ${top10State.terMode === 'NET' ? '#fff' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Net TER</button>
+                        <button type="button" class="top10-ter-btn ${top10State.terMode === 'GROSS' ? 'active' : ''}" data-ter="GROSS" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.terMode === 'GROSS' ? '#d4a84b' : 'transparent'}; color: ${top10State.terMode === 'GROSS' ? '#fff' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">Gross</button>
                     </div>
 
                     <!-- Currency Base Toggle -->
-                    <div class="currency-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(0,242,254,0.3); border-radius: 6px; padding: 2px;" id="top10-currency-group">
+                    <div class="currency-toggle-group" style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid rgba(212, 168, 75,0.3); border-radius: 6px; padding: 2px;" id="top10-currency-group">
                         <button type="button" class="top10-curr-btn ${top10State.currency === 'ZAR' ? 'active' : ''}" data-curr="ZAR" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.currency === 'ZAR' ? 'var(--accent)' : 'transparent'}; color: ${top10State.currency === 'ZAR' ? '#000' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">ZAR (R)</button>
                         <button type="button" class="top10-curr-btn ${top10State.currency === 'USD' ? 'active' : ''}" data-curr="USD" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: ${top10State.currency === 'USD' ? 'var(--accent)' : 'transparent'}; color: ${top10State.currency === 'USD' ? '#000' : 'var(--text-muted)'}; border-radius: 4px; cursor: pointer; transition: all 0.2s ease;">USD ($)</button>
                     </div>
@@ -86,7 +86,7 @@ export function renderTop10ReportHtml() {
                     </select>
 
                     <!-- CSV Export Button -->
-                    <button type="button" id="top10-export-btn" class="register-trigger-btn download-btn-integrated" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #34d399; font-size: 10.5px; padding: 4px 10px;" title="Export Top 10 Report to CSV">
+                    <button type="button" id="top10-export-btn" class="register-trigger-btn download-btn-integrated" style="background: rgba(46, 194, 130, 0.1); border-color: rgba(46, 194, 130, 0.3); color: #2ec282; font-size: 10.5px; padding: 4px 10px;" title="Export Top 10 Report to CSV">
                         <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Report
                     </button>
                 </div>
@@ -100,7 +100,7 @@ export function renderTop10ReportHtml() {
                 </div>
                 <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                     <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top 10 Average Return</span>
-                    <div id="top10-kpi-avg" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
+                    <div id="top10-kpi-avg" style="font-size: 12px; font-weight: 700; color: #2ec282; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                 </div>
                 <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                     <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">ZAR/USD FX Impact</span>
@@ -108,7 +108,7 @@ export function renderTop10ReportHtml() {
                 </div>
                 <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                     <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Average TER Fee</span>
-                    <div id="top10-kpi-ter" style="font-size: 12px; font-weight: 700; color: #a855f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
+                    <div id="top10-kpi-ter" style="font-size: 12px; font-weight: 700; color: #d4a84b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">--</div>
                 </div>
             </div>
 
@@ -217,7 +217,7 @@ export function initTop10Report() {
                 b.style.color = "var(--text-muted)";
             });
             btn.classList.add("active");
-            btn.style.background = "#a855f7";
+            btn.style.background = "#d4a84b";
             btn.style.color = "#fff";
             top10State.terMode = btn.dataset.ter;
             renderTop10Report();
@@ -485,7 +485,7 @@ export function renderTop10Report() {
                     }
                 }
                 th.style.color = "var(--accent)";
-                th.style.background = "rgba(0, 242, 254, 0.08)";
+                th.style.background = "rgba(212, 168, 75, 0.08)";
                 if (dirSpan) {
                     dirSpan.textContent = sortDir === "asc" ? "▲" : "▼";
                     dirSpan.style.opacity = "1";
@@ -537,7 +537,7 @@ export function renderTop10Report() {
         const liveBadge = document.getElementById("top10-live-status-badge");
         if (liveBadge) {
             const dateStr = (state && (state.latestDataDate || state.chartAnchorDate)) || new Date().toISOString().slice(0, 10);
-            liveBadge.innerHTML = `<span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span> Live Verified (${dateStr})`;
+            liveBadge.innerHTML = `<span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2ec282;"></span> Live Verified (${dateStr})`;
         }
     }
 
@@ -553,8 +553,8 @@ export function renderTop10Report() {
 
         const isTerSorted = effectiveSortCol === "ter";
         const isYieldSorted = effectiveSortCol === "yield";
-        const terHighlight = isTerSorted ? "background: rgba(0, 242, 254, 0.08); font-weight: 800;" : "";
-        const yieldHighlight = isYieldSorted ? "background: rgba(0, 242, 254, 0.08); font-weight: 800;" : "";
+        const terHighlight = isTerSorted ? "background: rgba(212, 168, 75, 0.08); font-weight: 800;" : "";
+        const yieldHighlight = isYieldSorted ? "background: rgba(212, 168, 75, 0.08); font-weight: 800;" : "";
 
         const fmtRet = (val, isSelectedPeriod) => {
             if (val === null || val === -9999 || isNaN(val)) return `<td style="padding:10px; text-align:right; color:var(--text-muted);">-</td>`;
@@ -563,7 +563,7 @@ export function renderTop10Report() {
             const sign = pos ? "+" : "";
             const colorClass = pos ? "pos-change" : (neg ? "neg-change" : "");
             const dirSymbol = pos ? "▲" : (neg ? "▼" : "―");
-            const highlightStyle = isSelectedPeriod ? "background: rgba(0, 242, 254, 0.08); font-weight: 800;" : "";
+            const highlightStyle = isSelectedPeriod ? "background: rgba(212, 168, 75, 0.08); font-weight: 800;" : "";
             return `<td style="padding:10px; text-align:right; ${highlightStyle}" class="${colorClass}"><span style="font-size: 8px; margin-right: 3px; opacity: 0.85;">${dirSymbol}</span>${currPrefix}${sign}${val.toFixed(1)}%</td>`;
         };
 
@@ -575,7 +575,7 @@ export function renderTop10Report() {
         const statusBadge = rank === 1
             ? `<span class="badge" style="background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.4); font-size:9px;">#1 Leader</span>`
             : (etf.assetClass === "Global Equity" || etf.asset_class === "Global Equity"
-                ? `<span class="badge" style="background:rgba(0,242,254,0.1); color:#00f2fe; border:1px solid rgba(0,242,254,0.3); font-size:9px;">Offshore</span>`
+                ? `<span class="badge" style="background:rgba(212, 168, 75,0.1); color:#d4a84b; border:1px solid rgba(212, 168, 75,0.3); font-size:9px;">Offshore</span>`
                 : `<span class="badge" style="background:rgba(255,255,255,0.04); color:var(--text-secondary); border:1px solid var(--border-color); font-size:9px;">Top 10</span>`);
 
         return `
@@ -591,7 +591,7 @@ export function renderTop10Report() {
                 <td style="padding:10px; text-align:left;">
                     <span class="badge" style="font-size:9px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color);">${etf.assetClass || etf.asset_class || 'SA Equity'}</span>
                 </td>
-                <td style="padding:10px; text-align:right; color:#a855f7; font-weight:600; ${terHighlight}">${terVal}</td>
+                <td style="padding:10px; text-align:right; color:#d4a84b; font-weight:600; ${terHighlight}">${terVal}</td>
                 <td style="padding:10px; text-align:right; color:var(--text-secondary); ${yieldHighlight}">${yieldVal}</td>
                 ${rYtdHtml}
                 ${r1Html}

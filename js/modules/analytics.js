@@ -154,22 +154,22 @@ export function renderAnalyticsView() {
             </div>
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <label style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Select ETF:</label>
-                <select id="analytics-ticker-select" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 6px; color: var(--text-primary); padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; max-width: 280px;">
+                <select id="analytics-ticker-select" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(212, 168, 75, 0.3); border-radius: 6px; color: var(--text-primary); padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; max-width: 280px;">
                     ${tickerOptions}
                 </select>
-                <button type="button" onclick="if(window.openEtfResearchReportModal)window.openEtfResearchReportModal('${etf.ticker}');" style="padding: 6px 14px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); font-weight: 700; border-radius: 6px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s ease;">
+                <button type="button" onclick="if(window.openEtfResearchReportModal)window.openEtfResearchReportModal('${etf.ticker}');" style="padding: 6px 14px; background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: var(--accent); font-weight: 700; border-radius: 6px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s ease;">
                     <i data-lucide="file-text" style="width: 12px; height: 12px;"></i> Research Tear Sheet
                 </button>
             </div>
         </div>
 
         <!-- 1. ETF Identity Header Card with Canonical Quality Score -->
-        <div class="glass-box" style="padding: 20px; border-radius: 12px; margin-bottom: 16px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.04) 0%, rgba(168, 85, 247, 0.03) 100%); border: 1px solid rgba(0, 242, 254, 0.2);">
+        <div class="glass-box" style="padding: 20px; border-radius: 12px; margin-bottom: 16px; background: linear-gradient(135deg, rgba(212, 168, 75, 0.04) 0%, rgba(212, 168, 75, 0.03) 100%); border: 1px solid rgba(212, 168, 75, 0.2);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
                 <div>
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
-                        <span style="font-size: 24px; font-weight: 900; color: #00f2fe; letter-spacing: 0.5px;">${etf.ticker}</span>
-                        <span class="badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-size: 11px; font-weight: 700;">${etf.assetClass || 'Equity'}</span>
+                        <span style="font-size: 24px; font-weight: 900; color: #d4a84b; letter-spacing: 0.5px;">${etf.ticker}</span>
+                        <span class="badge" style="background: rgba(212, 168, 75, 0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-size: 11px; font-weight: 700;">${etf.assetClass || 'Equity'}</span>
                         <span class="badge" style="background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); border: 1px solid var(--border-color); font-size: 11px;">${etf.issuer || 'JSE'}</span>
                         
                         <!-- Canonical ETF Quality Score Badge -->
@@ -190,7 +190,7 @@ export function renderAnalyticsView() {
                 <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;">
                     <div>
                         <div style="font-size: 22px; font-weight: 900; color: #fff;">R ${price.toFixed(2)}</div>
-                        <div style="font-size: 11px; font-weight: 700; color: ${r1m >= 0 ? '#34d399' : '#ef4444'};">
+                        <div style="font-size: 11px; font-weight: 700; color: ${r1m >= 0 ? '#2ec282' : '#e55661'};">
                             ${r1m >= 0 ? '+' : ''}${r1m.toFixed(2)}% (1-Mo Trailing)
                         </div>
                     </div>
@@ -198,16 +198,16 @@ export function renderAnalyticsView() {
                         <button type="button" id="btn-analytics-toggle-watchlist" style="padding: 6px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="star" style="width: 12px; height: 12px; ${typeof window.isTickerInWatchlist === 'function' && window.isTickerInWatchlist(etf.ticker) ? 'fill: #f59e0b;' : ''}"></i> ${typeof window.isTickerInWatchlist === 'function' && window.isTickerInWatchlist(etf.ticker) ? 'In Watchlist' : 'Add to Watchlist'}
                         </button>
-                        <button type="button" id="btn-analytics-add-builder" style="padding: 6px 12px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Add ETF to Custom Portfolio Builder">
+                        <button type="button" id="btn-analytics-add-builder" style="padding: 6px 12px; background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Add ETF to Custom Portfolio Builder">
                             <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> + To Portfolio
                         </button>
-                        <button type="button" id="btn-analytics-add-compare" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Compare ETF side-by-side with peers">
+                        <button type="button" id="btn-analytics-add-compare" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Compare ETF side-by-side with peers">
                             <i data-lucide="arrow-left-right" style="width: 12px; height: 12px;"></i> Compare
                         </button>
                         <button type="button" id="btn-analytics-goto-optimizer" style="padding: 6px 12px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); color: #38bdf8; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send ETF to Portfolio Optimizer">
                             <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Optimize
                         </button>
-                        <button type="button" id="btn-analytics-goto-overlap" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Inspect holdings overlap with core market ETFs">
+                        <button type="button" id="btn-analytics-goto-overlap" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Inspect holdings overlap with core market ETFs">
                             <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Overlap
                         </button>
                         <button type="button" id="btn-analytics-open-tearsheet" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Generate Print / PDF Institutional Tear Sheet">
@@ -225,14 +225,14 @@ export function renderAnalyticsView() {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px;">
             <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('ter', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view full TER fee calculation & peer breakdown">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Expense Ratio (TER)</span>
-                <div style="font-size: 18px; font-weight: 800; color: ${ter <= 0.35 ? '#10b981' : '#f59e0b'}; margin-top: 4px;">${ter.toFixed(2)}%</div>
+                <div style="font-size: 18px; font-weight: 800; color: ${ter <= 0.35 ? '#2ec282' : '#f59e0b'}; margin-top: 4px;">${ter.toFixed(2)}%</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">${isCheap ? 'Below Peer Avg' : 'Above Peer Avg'}</span>
                 <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
 
             <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('return', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view 1-Year return compounding formula">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">1-Yr Total Return</span>
-                <div style="font-size: 18px; font-weight: 800; color: ${r1y >= 0 ? '#34d399' : '#ef4444'}; margin-top: 4px;">${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%</div>
+                <div style="font-size: 18px; font-weight: 800; color: ${r1y >= 0 ? '#2ec282' : '#e55661'}; margin-top: 4px;">${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Trailing 250 Days</span>
                 <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
@@ -246,14 +246,14 @@ export function renderAnalyticsView() {
 
             <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('volatility', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view annualised volatility calculation">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annualised Volatility</span>
-                <div style="font-size: 18px; font-weight: 800; color: #00f2fe; margin-top: 4px;">${vol.toFixed(1)}%</div>
+                <div style="font-size: 18px; font-weight: 800; color: #d4a84b; margin-top: 4px;">${vol.toFixed(1)}%</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Risk Level: ${etf.risk || 'Medium'}</span>
                 <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
 
             <div class="glass-box clickable" onclick="window.openMetricWhyDrawer('sharpe', '${etf.ticker}')" style="padding: 14px; text-align: center; border-radius: 8px; cursor: pointer;" title="Click to view Sharpe ratio & South African risk-free rate assumption">
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
-                <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;">${sharpe.toFixed(2)}</div>
+                <div style="font-size: 18px; font-weight: 800; color: #2ec282; margin-top: 4px;">${sharpe.toFixed(2)}</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Risk-Adjusted Efficiency</span>
                 <span style="font-size: 9px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Why?</span>
             </div>
@@ -262,7 +262,7 @@ export function renderAnalyticsView() {
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Daily Volume</span>
                 <div style="font-size: 18px; font-weight: 800; color: #38bdf8; margin-top: 4px;">${(typeof window.formatVolume === 'function') ? window.formatVolume(etf.volume || etf.dailyVolume) : (etf.volume || 0).toLocaleString()}</div>
                 <span style="font-size: 9.5px; color: var(--text-secondary);">Turnover: ${(typeof window.formatVolumeZar === 'function') ? window.formatVolumeZar(etf.dailyVolumeZar || etf.adtvZar) : 'R ' + (etf.dailyVolumeZar || 0).toLocaleString()}</span>
-                <span style="font-size: 9px; color: #34d399; display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="activity" style="width: 10px; height: 10px;"></i> JSE Depth</span>
+                <span style="font-size: 9px; color: #2ec282; display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px;"><i data-lucide="activity" style="width: 10px; height: 10px;"></i> JSE Depth</span>
             </div>
         </div>
 
@@ -283,10 +283,10 @@ export function renderAnalyticsView() {
                         <div style="display: flex; flex-direction: column; gap: 3px;">
                             <div style="display: flex; justify-content: space-between; font-size: 11px;">
                                 <span style="font-weight: 600; color: var(--text-primary);">${h.name}</span>
-                                <span style="font-weight: 700; color: #00f2fe;">${parseFloat(h.weight).toFixed(1)}%</span>
+                                <span style="font-weight: 700; color: #d4a84b;">${parseFloat(h.weight).toFixed(1)}%</span>
                             </div>
                             <div style="width: 100%; height: 5px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;">
-                                <div style="width: ${Math.min(100, parseFloat(h.weight) * 6)}%; height: 100%; background: linear-gradient(90deg, #00f2fe, #4facfe); border-radius: 3px;"></div>
+                                <div style="width: ${Math.min(100, parseFloat(h.weight) * 6)}%; height: 100%; background: linear-gradient(90deg, #d4a84b, #b88b31); border-radius: 3px;"></div>
                             </div>
                         </div>
                     `).join("")}
@@ -309,7 +309,7 @@ export function renderAnalyticsView() {
                                     <span style="font-weight: 700; color: #fff;">${pct}%</span>
                                 </div>
                                 <div style="width: 100%; height: 5px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;">
-                                    <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #a855f7, #ec4899); border-radius: 3px;"></div>
+                                    <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #d4a84b, #ec4899); border-radius: 3px;"></div>
                                 </div>
                             </div>
                         `).join("")}
@@ -326,10 +326,10 @@ export function renderAnalyticsView() {
                             <div style="display: flex; flex-direction: column; gap: 3px;">
                                 <div style="display: flex; justify-content: space-between; font-size: 11px;">
                                     <span style="font-weight: 600; color: var(--text-secondary);">${geo}</span>
-                                    <span style="font-weight: 700; color: #34d399;">${pct}%</span>
+                                    <span style="font-weight: 700; color: #2ec282;">${pct}%</span>
                                 </div>
                                 <div style="width: 100%; height: 5px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;">
-                                    <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 3px;"></div>
+                                    <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #2ec282, #2ec282); border-radius: 3px;"></div>
                                 </div>
                             </div>
                         `).join("")}
@@ -350,15 +350,15 @@ export function renderAnalyticsView() {
             });
             const tcoProjections = tcoResult?.projections || [];
             return `
-                <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 16px; border-left: 3px solid #10b981; background: linear-gradient(135deg, rgba(16,185,129,0.04), rgba(0,242,254,0.02));">
+                <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 16px; border-left: 3px solid #2ec282; background: linear-gradient(135deg, rgba(46, 194, 130,0.04), rgba(212, 168, 75,0.02));">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
                         <div>
-                            <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: #10b981; display: flex; align-items: center; gap: 6px;">
+                            <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: #2ec282; display: flex; align-items: center; gap: 6px;">
                                 <i data-lucide="calculator" style="width: 14px; height: 14px;"></i> True Cost of Ownership & Compounding Drag
                             </h4>
                             <span style="font-size: 11px; color: var(--text-secondary);">R100,000 lump sum + R2,500/month compounding at 10.0% nominal return net of TER (${ter.toFixed(2)}%)</span>
                         </div>
-                        <span class="badge" style="background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3); font-size: 10px; font-weight: 700;">
+                        <span class="badge" style="background: rgba(46, 194, 130,0.12); color: #2ec282; border: 1px solid rgba(46, 194, 130,0.3); font-size: 10px; font-weight: 700;">
                             TIC: ~${(ter + 0.08).toFixed(2)}% p.a.
                         </span>
                     </div>
@@ -375,7 +375,7 @@ export function renderAnalyticsView() {
                         </div>
                         <div style="background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
                             <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Total Investment Cost (TIC)</div>
-                            <div style="font-size: 14px; font-weight: 800; color: #34d399; margin-top: 2px;">${(ter + 0.08).toFixed(2)}%</div>
+                            <div style="font-size: 14px; font-weight: 800; color: #2ec282; margin-top: 2px;">${(ter + 0.08).toFixed(2)}%</div>
                         </div>
                         <div style="background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
                             <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Tracking Difference Drag</div>
@@ -392,7 +392,7 @@ export function renderAnalyticsView() {
                                     <th style="padding: 6px 8px; text-align: right;">Total Invested</th>
                                     <th style="padding: 6px 8px; text-align: right;">Gross Value (0% Fee)</th>
                                     <th style="padding: 6px 8px; text-align: right;">Net Value After Fees</th>
-                                    <th style="padding: 6px 8px; text-align: right; color: #f87171;">Fees Surrendered</th>
+                                    <th style="padding: 6px 8px; text-align: right; color: #e55661;">Fees Surrendered</th>
                                     <th style="padding: 6px 8px; text-align: right;">Drag %</th>
                                 </tr>
                             </thead>
@@ -402,8 +402,8 @@ export function renderAnalyticsView() {
                                         <td style="padding: 8px; font-weight: 700; color: var(--text-primary);">${p.years} Year${p.years > 1 ? 's' : ''}</td>
                                         <td style="padding: 8px; text-align: right; color: var(--text-secondary);">R ${Math.round(p.totalDeposited || (100000 + p.years * 30000)).toLocaleString()}</td>
                                         <td style="padding: 8px; text-align: right; color: var(--text-muted);">R ${Math.round(p.grossCapital || 0).toLocaleString()}</td>
-                                        <td style="padding: 8px; text-align: right; font-weight: 800; color: #10b981;">R ${Math.round(p.netCapital || 0).toLocaleString()}</td>
-                                        <td style="padding: 8px; text-align: right; font-weight: 700; color: #ef4444;">- R ${Math.round(p.feeDragZar || (p.grossCapital - p.netCapital)).toLocaleString()}</td>
+                                        <td style="padding: 8px; text-align: right; font-weight: 800; color: #2ec282;">R ${Math.round(p.netCapital || 0).toLocaleString()}</td>
+                                        <td style="padding: 8px; text-align: right; font-weight: 700; color: #e55661;">- R ${Math.round(p.feeDragZar || (p.grossCapital - p.netCapital)).toLocaleString()}</td>
                                         <td style="padding: 8px; text-align: right; color: #f59e0b; font-weight: 700;">${(p.dragPct || (((p.grossCapital - p.netCapital) / p.grossCapital) * 100)).toFixed(1)}%</td>
                                     </tr>
                                 `).join("")}
@@ -422,7 +422,7 @@ export function renderAnalyticsView() {
             const isCommodity = etf.assetClass === "Commodities";
             
             let reg28Classification = "Domestic Equity (Subject to 75.0% Overall Equity Cap)";
-            let reg28StatusBadge = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:10px; font-weight:700;">Reg 28 Eligible</span>`;
+            let reg28StatusBadge = `<span class="badge" style="background:rgba(46, 194, 130,0.12); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3); font-size:10px; font-weight:700;">Reg 28 Eligible</span>`;
             let reg28Detail = "Permitted in South African pension and retirement annuity portfolios within statutory 75% equity limits.";
             if (isOffshore) {
                 reg28Classification = "Offshore Asset (Subject to 45.0% Foreign Cap)";
@@ -430,7 +430,7 @@ export function renderAnalyticsView() {
                 reg28Detail = "Classified as foreign exposure under SARB circulars; limited to 45.0% aggregate weighting in retirement funds.";
             } else if (isProperty) {
                 reg28Classification = "Property Asset (Subject to 25.0% Real Estate Cap)";
-                reg28StatusBadge = `<span class="badge" style="background:rgba(168,85,247,0.12); color:#c084fc; border:1px solid rgba(168,85,247,0.3); font-size:10px; font-weight:700;">Reg 28 Property (25% Cap)</span>`;
+                reg28StatusBadge = `<span class="badge" style="background:rgba(212, 168, 75,0.12); color:#e2bc69; border:1px solid rgba(212, 168, 75,0.3); font-size:10px; font-weight:700;">Reg 28 Property (25% Cap)</span>`;
                 reg28Detail = "Classified under Section 2(c) Real Estate; maximum permissible aggregate allocation is 25.0%.";
             } else if (isCommodity) {
                 reg28Classification = "Commodity (Subject to 10.0% Ceiling)";
@@ -438,7 +438,7 @@ export function renderAnalyticsView() {
                 reg28Detail = "Physical custody commodities (e.g. GLD Krugerrand custodian); maximum permissible allocation is 10.0%.";
             } else if (isFixedIncome) {
                 reg28Classification = "Fixed Interest & Government Debt (Eligible)";
-                reg28StatusBadge = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:10px; font-weight:700;">Reg 28 Core Defensive</span>`;
+                reg28StatusBadge = `<span class="badge" style="background:rgba(46, 194, 130,0.12); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3); font-size:10px; font-weight:700;">Reg 28 Core Defensive</span>`;
                 reg28Detail = "RSA Sovereign Bonds and high-grade corporate debt; optimal capital-preservation anchor for pension compliance.";
             }
 
@@ -464,11 +464,11 @@ export function renderAnalyticsView() {
                             </div>
                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
                                 <span style="color: var(--text-muted);">Daily Traded Turnover</span>
-                                <strong style="color: #34d399;">${(typeof window.formatVolumeZar === 'function') ? window.formatVolumeZar(etf.dailyVolumeZar || etf.adtvZar) : 'R ' + (etf.dailyVolumeZar || 0).toLocaleString()}</strong>
+                                <strong style="color: #2ec282;">${(typeof window.formatVolumeZar === 'function') ? window.formatVolumeZar(etf.dailyVolumeZar || etf.adtvZar) : 'R ' + (etf.dailyVolumeZar || 0).toLocaleString()}</strong>
                             </div>
                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
                                 <span style="color: var(--text-muted);">Replication Method</span>
-                                <strong style="color: #34d399;">Physical Full Replication</strong>
+                                <strong style="color: #2ec282;">Physical Full Replication</strong>
                             </div>
                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 4px;">
                                 <span style="color: var(--text-muted);">Dividend Schedule</span>
@@ -482,9 +482,9 @@ export function renderAnalyticsView() {
                     </div>
 
                     <!-- Regulation 28 Statutory Suitability -->
-                    <div class="glass-box" style="padding: 16px; border-radius: 10px; border-left: 3px solid ${isOffshore ? '#f59e0b' : '#10b981'};">
+                    <div class="glass-box" style="padding: 16px; border-radius: 10px; border-left: 3px solid ${isOffshore ? '#f59e0b' : '#2ec282'};">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-                            <h4 style="margin: 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; color: ${isOffshore ? '#f59e0b' : '#10b981'}; display: flex; align-items: center; gap: 6px;">
+                            <h4 style="margin: 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; color: ${isOffshore ? '#f59e0b' : '#2ec282'}; display: flex; align-items: center; gap: 6px;">
                                 <i data-lucide="shield-check" style="width: 13px; height: 13px;"></i> Regulation 28 Classification
                             </h4>
                             ${reg28StatusBadge}
@@ -527,27 +527,27 @@ export function renderAnalyticsView() {
                     <tbody>
                         <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
                             <td style="padding: 8px 0; font-weight: 600;">1-Month</td>
-                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${r1m >= 0 ? '#34d399' : '#ef4444'};">${r1m >= 0 ? '+' : ''}${r1m.toFixed(1)}%</td>
+                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${r1m >= 0 ? '#2ec282' : '#e55661'};">${r1m >= 0 ? '+' : ''}${r1m.toFixed(1)}%</td>
                             <td style="padding: 8px 0; text-align: right; color: var(--text-muted);">+1.2%</td>
                         </tr>
                         <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
                             <td style="padding: 8px 0; font-weight: 600;">3-Month</td>
-                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${r3m >= 0 ? '#34d399' : '#ef4444'};">${r3m >= 0 ? '+' : ''}${r3m.toFixed(1)}%</td>
+                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${r3m >= 0 ? '#2ec282' : '#e55661'};">${r3m >= 0 ? '+' : ''}${r3m.toFixed(1)}%</td>
                             <td style="padding: 8px 0; text-align: right; color: var(--text-muted);">+3.5%</td>
                         </tr>
                         <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
                             <td style="padding: 8px 0; font-weight: 600;">6-Month</td>
-                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${r6m >= 0 ? '#34d399' : '#ef4444'};">${r6m >= 0 ? '+' : ''}${r6m.toFixed(1)}%</td>
+                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${r6m >= 0 ? '#2ec282' : '#e55661'};">${r6m >= 0 ? '+' : ''}${r6m.toFixed(1)}%</td>
                             <td style="padding: 8px 0; text-align: right; color: var(--text-muted);">+7.8%</td>
                         </tr>
                         <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
                             <td style="padding: 8px 0; font-weight: 600;">YTD</td>
-                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${rYtd >= 0 ? '#34d399' : '#ef4444'};">${rYtd >= 0 ? '+' : ''}${rYtd.toFixed(1)}%</td>
+                            <td style="padding: 8px 0; text-align: right; font-weight: 700; color: ${rYtd >= 0 ? '#2ec282' : '#e55661'};">${rYtd >= 0 ? '+' : ''}${rYtd.toFixed(1)}%</td>
                             <td style="padding: 8px 0; text-align: right; color: var(--text-muted);">+9.4%</td>
                         </tr>
                         <tr>
                             <td style="padding: 8px 0; font-weight: 800; color: var(--accent);">1-Year</td>
-                            <td style="padding: 8px 0; text-align: right; font-weight: 800; color: ${r1y >= 0 ? '#34d399' : '#ef4444'}; font-size: 12.5px;">${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%</td>
+                            <td style="padding: 8px 0; text-align: right; font-weight: 800; color: ${r1y >= 0 ? '#2ec282' : '#e55661'}; font-size: 12.5px;">${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%</td>
                             <td style="padding: 8px 0; text-align: right; color: var(--text-muted); font-weight: 700;">+12.1%</td>
                         </tr>
                     </tbody>
@@ -562,15 +562,15 @@ export function renderAnalyticsView() {
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                     <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
                         <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;" title="Annualized volatility measures historical standard deviation of daily price changes.">Volatility (1Y) ⓘ</div>
-                        <div style="font-size: 15px; font-weight: 800; color: #00f2fe; margin-top: 2px;">${vol.toFixed(1)}%</div>
+                        <div style="font-size: 15px; font-weight: 800; color: #d4a84b; margin-top: 2px;">${vol.toFixed(1)}%</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
                         <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;" title="Maximum historical decline from a prior peak to trough.">Max Drawdown ⓘ</div>
-                        <div style="font-size: 15px; font-weight: 800; color: #ef4444; margin-top: 2px;">${maxDd.toFixed(1)}%</div>
+                        <div style="font-size: 15px; font-weight: 800; color: #e55661; margin-top: 2px;">${maxDd.toFixed(1)}%</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
                         <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;" title="Excess return earned above the risk-free rate per unit of total risk.">Sharpe Ratio ⓘ</div>
-                        <div style="font-size: 15px; font-weight: 800; color: #10b981; margin-top: 2px;">${sharpe.toFixed(2)}</div>
+                        <div style="font-size: 15px; font-weight: 800; color: #2ec282; margin-top: 2px;">${sharpe.toFixed(2)}</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
                         <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;" title="Market sensitivity relative to the JSE Top 40 Index.">Beta (vs Top 40) ⓘ</div>
@@ -581,7 +581,7 @@ export function renderAnalyticsView() {
         </div>
 
         <!-- 8. Structured Analytical Summary Card -->
-        <div class="glass-box" style="padding: 18px; border-radius: 10px; border-left: 3px solid #00f2fe; background: rgba(0, 242, 254, 0.02); margin-bottom: 16px;">
+        <div class="glass-box" style="padding: 18px; border-radius: 10px; border-left: 3px solid #d4a84b; background: rgba(212, 168, 75, 0.02); margin-bottom: 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <h4 style="margin: 0; font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="cpu" style="width: 13px; height: 13px;"></i> Structured Investment Insights
@@ -591,7 +591,7 @@ export function renderAnalyticsView() {
             
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; font-size: 11.5px; line-height: 1.5;">
                 <div>
-                    <strong style="color: #34d399; display: block; margin-bottom: 4px;">✓ Key Strengths</strong>
+                    <strong style="color: #2ec282; display: block; margin-bottom: 4px;">✓ Key Strengths</strong>
                     <ul style="margin: 0; padding-left: 16px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 4px;">
                         <li>Competitive Total Expense Ratio of <strong>${ter.toFixed(2)}%</strong> (${isCheap ? 'cost-advantaged vs peers' : 'industry benchmark'}).</li>
                         <li>High constituent liquidity and established issuer backing by <strong>${etf.issuer || 'JSE'}</strong>.</li>
@@ -606,7 +606,7 @@ export function renderAnalyticsView() {
                     </ul>
                 </div>
                 <div>
-                    <strong style="color: #00f2fe; display: block; margin-bottom: 4px;">🎯 Best Suited For</strong>
+                    <strong style="color: #d4a84b; display: block; margin-bottom: 4px;">🎯 Best Suited For</strong>
                     <p style="margin: 0; color: var(--text-secondary);">
                         Investors seeking core long-term capital compounding in <strong>${etf.assetClass}</strong> with an investment horizon of 3+ years.
                     </p>
@@ -821,7 +821,7 @@ window.openMetricWhyDrawer = function(metricKey, ticker) {
         title = `${etf.ticker} &mdash; Expense Ratio (TER: ${ter.toFixed(2)}%)`;
         content = `
             <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
-                <div style="padding:10px; background:rgba(0,242,254,0.06); border-radius:6px; border:1px solid rgba(0,242,254,0.2);">
+                <div style="padding:10px; background:rgba(212, 168, 75,0.06); border-radius:6px; border:1px solid rgba(212, 168, 75,0.2);">
                     <strong style="color:var(--accent);">What is TER?</strong>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary);">The Total Expense Ratio (TER) measures the annual percentage of fund assets deducted by the manager (e.g., Satrix, Sygnia, 1nvest) to cover portfolio management, index licensing, audit, and custody fees.</p>
                 </div>
@@ -840,8 +840,8 @@ window.openMetricWhyDrawer = function(metricKey, ticker) {
         title = `${etf.ticker} &mdash; Sharpe Ratio (${sharpe.toFixed(2)})`;
         content = `
             <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
-                <div style="padding:10px; background:rgba(16,185,129,0.06); border-radius:6px; border:1px solid rgba(16,185,129,0.2);">
-                    <strong style="color:#10b981;">What is the Sharpe Ratio?</strong>
+                <div style="padding:10px; background:rgba(46, 194, 130,0.06); border-radius:6px; border:1px solid rgba(46, 194, 130,0.2);">
+                    <strong style="color:#2ec282;">What is the Sharpe Ratio?</strong>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary);">The Sharpe Ratio measures the excess return generated per unit of total risk (volatility) endured, relative to the risk-free South African Treasury benchmark.</p>
                 </div>
                 <div>
@@ -859,7 +859,7 @@ window.openMetricWhyDrawer = function(metricKey, ticker) {
         title = `${etf.ticker} &mdash; Volatility (${vol.toFixed(1)}% p.a.)`;
         content = `
             <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
-                <div style="padding:10px; background:rgba(0,242,254,0.06); border-radius:6px; border:1px solid rgba(0,242,254,0.2);">
+                <div style="padding:10px; background:rgba(212, 168, 75,0.06); border-radius:6px; border:1px solid rgba(212, 168, 75,0.2);">
                     <strong style="color:var(--accent);">What is Annualised Volatility?</strong>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary);">The statistical dispersion of daily log returns over the trailing 250 JSE trading days, scaled to an annual basis using the square root of time (&radic;250).</p>
                 </div>
@@ -874,8 +874,8 @@ window.openMetricWhyDrawer = function(metricKey, ticker) {
         title = `${etf.ticker} &mdash; Dividend Yield (${yld.toFixed(1)}% TTM)`;
         content = `
             <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
-                <div style="padding:10px; background:rgba(168,85,247,0.06); border-radius:6px; border:1px solid rgba(168,85,247,0.2);">
-                    <strong style="color:#c084fc;">What is Trailing Distribution Yield?</strong>
+                <div style="padding:10px; background:rgba(212, 168, 75,0.06); border-radius:6px; border:1px solid rgba(212, 168, 75,0.2);">
+                    <strong style="color:#e2bc69;">What is Trailing Distribution Yield?</strong>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary);">The total gross distributions paid per ETF unit over the preceding 12 months, divided by the fund's current market price on the JSE.</p>
                 </div>
                 <div>
@@ -889,7 +889,7 @@ window.openMetricWhyDrawer = function(metricKey, ticker) {
         title = `${etf.ticker} &mdash; 1-Year Total Return (${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%)`;
         content = `
             <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; line-height:1.5;">
-                <div style="padding:10px; background:rgba(0,242,254,0.06); border-radius:6px; border:1px solid rgba(0,242,254,0.2);">
+                <div style="padding:10px; background:rgba(212, 168, 75,0.06); border-radius:6px; border:1px solid rgba(212, 168, 75,0.2);">
                     <strong style="color:var(--accent);">How 1-Year Return is Computed</strong>
                     <p style="margin:4px 0 0 0; color:var(--text-secondary);">Measures price change over the trailing 250 JSE trading sessions (approximately 365 calendar days), net of TER expense deductions.</p>
                 </div>

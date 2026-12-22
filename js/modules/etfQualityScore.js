@@ -55,14 +55,14 @@ export const PILLAR_META = {
         key: "performance",
         name: "Performance",
         shortName: "Perf",
-        color: "#10b981",
+        color: "#2ec282",
         formula: "Weighted blend of 1Y/3Y/5Y CAGR (30%), Risk-Adjusted Return (20%), Monthly Consistency (15%), Benchmark-Relative Alpha (20%), and Rolling 12M Performance (15%)."
     },
     cost: {
         key: "cost",
         name: "Cost Efficiency",
         shortName: "Cost",
-        color: "#00f2fe",
+        color: "#d4a84b",
         formula: "Weighted blend of Total Expense Ratio vs peers (45%), Tracking Difference (25%), Tracking Error (15%), and Estimated Transaction/Spread Cost (15%)."
     },
     risk: {
@@ -83,7 +83,7 @@ export const PILLAR_META = {
         key: "diversification",
         name: "Diversification",
         shortName: "Divers.",
-        color: "#a855f7",
+        color: "#d4a84b",
         formula: "Weighted blend of Constituent Count (20%), Top 10 Concentration (25%), Sector Concentration (15%), Country Exposure (15%), Currency Exposure (10%), and JSE Peer Overlap Uniqueness (15%)."
     }
 };
@@ -379,10 +379,10 @@ function selectBenchmarkForEtf(etf, allEtfs) {
 
 function mapScoreToTierMeta(scoreNum) {
     const s = Number.isFinite(scoreNum) ? scoreNum : 50;
-    if (s >= 75) return { rating: "ELITE",    grade: "A+", tier: "Elite Quality",    qualityTier: "Elite Quality",    tierClass: "tier-elite",    ratingColor: "#10b981", ratingBadge: "🟢" };
-    if (s >= 65) return { rating: "STRONG",   grade: "A",  tier: "Strong Quality",   qualityTier: "Strong Quality",   tierClass: "tier-strong",   ratingColor: "#00f2fe", ratingBadge: "🔵" };
+    if (s >= 75) return { rating: "ELITE",    grade: "A+", tier: "Elite Quality",    qualityTier: "Elite Quality",    tierClass: "tier-elite",    ratingColor: "#2ec282", ratingBadge: "🟢" };
+    if (s >= 65) return { rating: "STRONG",   grade: "A",  tier: "Strong Quality",   qualityTier: "Strong Quality",   tierClass: "tier-strong",   ratingColor: "#d4a84b", ratingBadge: "🔵" };
     if (s >= 55) return { rating: "MODERATE", grade: "B",  tier: "Moderate Quality", qualityTier: "Moderate Quality", tierClass: "tier-moderate", ratingColor: "#f59e0b", ratingBadge: "🟡" };
-    return           { rating: "CAUTION",  grade: s >= 45 ? "C+" : "C", tier: "Below Average", qualityTier: "Below Average", tierClass: "tier-caution", ratingColor: "#ef4444", ratingBadge: "🔴" };
+    return           { rating: "CAUTION",  grade: s >= 45 ? "C+" : "C", tier: "Below Average", qualityTier: "Below Average", tierClass: "tier-caution", ratingColor: "#e55661", ratingBadge: "🔴" };
 }
 
 // Known inception years & replication metadata for major JSE ETFs when absent on record
@@ -1425,7 +1425,7 @@ export function showEtfIntelligenceModal(ticker) {
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:6px;">
                     ${(p.subMetrics || []).map(m => {
-                        const basisCol = m.basis === "Observed" ? "#10b981" : (m.basis === "Estimated" ? "#f59e0b" : "#94a3b8");
+                        const basisCol = m.basis === "Observed" ? "#2ec282" : (m.basis === "Estimated" ? "#f59e0b" : "#94a3b8");
                         return `
                             <div style="padding:7px 9px; border-radius:6px; background:rgba(0,0,0,0.22); border:1px solid rgba(255,255,255,0.05); font-size:10.5px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -1447,9 +1447,9 @@ export function showEtfIntelligenceModal(ticker) {
 
     modal.innerHTML = `
         <div style="background:var(--bg-panel, #0f172a); border:1px solid var(--border-color, rgba(255,255,255,0.14)); border-radius:16px; max-width:860px; width:100%; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.75); color:var(--text-primary, #f8fafc);">
-            <div style="padding:18px 22px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; background:rgba(0,242,254,0.03);">
+            <div style="padding:18px 22px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; background:rgba(212, 168, 75,0.03);">
                 <div>
-                    <div style="font-size:10px; font-weight:800; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.6px;">
+                    <div style="font-size:10px; font-weight:800; color:var(--accent, #d4a84b); text-transform:uppercase; letter-spacing:0.6px;">
                         Transparent 5-Pillar Quantitative Evaluation · Zero Opaque AI
                     </div>
                     <h3 style="margin:3px 0 0 0; font-size:20px; font-weight:800; font-family:'Outfit',sans-serif;">
@@ -1533,7 +1533,7 @@ function renderWeightCustomiserBodyHtml(draft) {
 
             <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border-color); flex-wrap:wrap; gap:8px;">
                 <div style="font-size:11px; color:var(--text-secondary);">
-                    Raw Total: <strong id="qw-raw-sum" style="color:${sum === 100 ? "#10b981" : "#f59e0b"};">${sum}%</strong> (normalised to 100% on save)
+                    Raw Total: <strong id="qw-raw-sum" style="color:${sum === 100 ? "#2ec282" : "#f59e0b"};">${sum}%</strong> (normalised to 100% on save)
                 </div>
                 <div style="display:flex; gap:8px;">
                     <button type="button" class="exec-mini-btn danger" onclick="window.resetQualityWeightsFromModal && window.resetQualityWeightsFromModal()">Reset Default</button>
@@ -1585,7 +1585,7 @@ export function renderEtfResearchRankingsHtml(activeCategoryId = null) {
     const w = ranking.weightsUsed;
 
     return `
-        <div class="etf-research-rankings-hub glass-box" style="padding:18px 20px; border-radius:var(--radius-md); border:1px solid rgba(0,242,254,0.22); display:flex; flex-direction:column; gap:14px;">
+        <div class="etf-research-rankings-hub glass-box" style="padding:18px 20px; border-radius:var(--radius-md); border:1px solid rgba(212, 168, 75,0.22); display:flex; flex-direction:column; gap:14px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
                 <div>
                     <div style="font-size:10px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.6px;">
@@ -1656,10 +1656,10 @@ export function renderEtfResearchRankingsHtml(activeCategoryId = null) {
                                         ${pScores.join(" / ")}
                                     </td>
                                     <td style="font-size:10.5px; font-weight:700; color:var(--text-primary);">${esc(item.highlight)}</td>
-                                    <td style="text-align:right; font-weight:700; color:${(ter ?? 1) <= 0.30 ? "#10b981" : "#f59e0b"};">${ter != null ? `${ter.toFixed(2)}%` : "—"}</td>
-                                    <td style="text-align:right; font-weight:700; color:${(r1y ?? 0) >= 0 ? "#10b981" : "#ef4444"};">${r1y != null ? `${r1y >= 0 ? "+" : ""}${r1y.toFixed(1)}%` : "—"}</td>
+                                    <td style="text-align:right; font-weight:700; color:${(ter ?? 1) <= 0.30 ? "#2ec282" : "#f59e0b"};">${ter != null ? `${ter.toFixed(2)}%` : "—"}</td>
+                                    <td style="text-align:right; font-weight:700; color:${(r1y ?? 0) >= 0 ? "#2ec282" : "#e55661"};">${r1y != null ? `${r1y >= 0 ? "+" : ""}${r1y.toFixed(1)}%` : "—"}</td>
                                     <td style="text-align:right; font-weight:700;">${sh != null ? sh.toFixed(2) : "—"}</td>
-                                    <td style="text-align:right; color:#ef4444;">${dd != null ? `${dd.toFixed(1)}%` : "—"}</td>
+                                    <td style="text-align:right; color:#e55661;">${dd != null ? `${dd.toFixed(1)}%` : "—"}</td>
                                     <td style="text-align:right; white-space:nowrap;">
                                         <button type="button" class="exec-mini-btn accent" onclick="event.stopPropagation(); window.showEtfIntelligenceModal && window.showEtfIntelligenceModal('${esc(item.ticker)}')">Audit</button>
                                         <button type="button" class="exec-mini-btn" onclick="event.stopPropagation(); window.addTickerToCompareAndOpen && window.addTickerToCompareAndOpen('${esc(item.ticker)}')">Compare</button>
@@ -1715,7 +1715,7 @@ if (typeof window !== "undefined") {
         const rawEl = document.getElementById("qw-raw-sum");
         if (rawEl) {
             rawEl.textContent = `${sum}%`;
-            rawEl.style.color = sum === 100 ? "#10b981" : "#f59e0b";
+            rawEl.style.color = sum === 100 ? "#2ec282" : "#f59e0b";
         }
         PILLAR_KEYS.forEach(k => {
             const valEl = document.getElementById(`qw-val-${k}`);

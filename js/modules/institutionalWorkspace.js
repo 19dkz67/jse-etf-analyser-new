@@ -110,11 +110,11 @@ export function renderInstitutionalWorkspace(containerId = "institutional-panel"
                     <div style="font-size:9.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Snapshots</div>
                 </div>
                 <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:8px; padding:6px 14px; text-align:center;">
-                    <div style="font-size:15px; font-weight:800; color:#a78bfa;" id="kpi-team-count">${activeWs?.members?.length || 3}</div>
+                    <div style="font-size:15px; font-weight:800; color:#e2bc69;" id="kpi-team-count">${activeWs?.members?.length || 3}</div>
                     <div style="font-size:9.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Team Members</div>
                 </div>
                 <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:8px; padding:6px 14px; text-align:center;">
-                    <div style="font-size:15px; font-weight:800; color:#10b981;" id="kpi-audit-count">${auditLogs.length}</div>
+                    <div style="font-size:15px; font-weight:800; color:#2ec282;" id="kpi-audit-count">${auditLogs.length}</div>
                     <div style="font-size:9.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Audit Events</div>
                 </div>
                 <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:8px; padding:6px 14px; text-align:center;">
@@ -126,22 +126,22 @@ export function renderInstitutionalWorkspace(containerId = "institutional-panel"
 
         <!-- Sub-Navigation Segmented Control -->
         <div style="padding:14px 24px; background:rgba(0,0,0,0.2); border-bottom:1px solid var(--border-color); display:flex; gap:8px; overflow-x:auto;">
-            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'versioning' ? 'active' : ''}" data-tab="versioning" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'versioning' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'versioning' ? 'rgba(0,242,254,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'versioning' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'versioning' ? 'active' : ''}" data-tab="versioning" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'versioning' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'versioning' ? 'rgba(212, 168, 75,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'versioning' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
                 <i data-lucide="git-branch" style="width:13px; height:13px;"></i> Portfolio Versioning
             </button>
-            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'workspaces' ? 'active' : ''}" data-tab="workspaces" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'workspaces' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'workspaces' ? 'rgba(0,242,254,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'workspaces' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'workspaces' ? 'active' : ''}" data-tab="workspaces" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'workspaces' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'workspaces' ? 'rgba(212, 168, 75,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'workspaces' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
                 <i data-lucide="users" style="width:13px; height:13px;"></i> Team Workspaces &amp; RBAC
             </button>
-            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'audit' ? 'active' : ''}" data-tab="audit" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'audit' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'audit' ? 'rgba(0,242,254,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'audit' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'audit' ? 'active' : ''}" data-tab="audit" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'audit' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'audit' ? 'rgba(212, 168, 75,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'audit' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
                 <i data-lucide="file-check-2" style="width:13px; height:13px;"></i> Data Lineage &amp; Audit Log
             </button>
-            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'sharing' ? 'active' : ''}" data-tab="sharing" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'sharing' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'sharing' ? 'rgba(0,242,254,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'sharing' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'sharing' ? 'active' : ''}" data-tab="sharing" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'sharing' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'sharing' ? 'rgba(212, 168, 75,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'sharing' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
                 <i data-lucide="share-2" style="width:13px; height:13px;"></i> Peer Sharing &amp; Battlecards
             </button>
-            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'api' ? 'active' : ''}" data-tab="api" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'api' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'api' ? 'rgba(0,242,254,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'api' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'api' ? 'active' : ''}" data-tab="api" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'api' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'api' ? 'rgba(212, 168, 75,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'api' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
                 <i data-lucide="terminal" style="width:13px; height:13px;"></i> REST API Gateway
             </button>
-            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'research' ? 'active' : ''}" data-tab="research" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'research' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'research' ? 'rgba(0,242,254,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'research' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
+            <button type="button" class="inst-subtab-btn ${activeInstitutionalTab === 'research' ? 'active' : ''}" data-tab="research" style="padding:7px 16px; border-radius:50px; font-size:11.5px; font-weight:700; border:1px solid ${activeInstitutionalTab === 'research' ? 'var(--accent)' : 'var(--border-color)'}; background:${activeInstitutionalTab === 'research' ? 'rgba(212, 168, 75,0.12)' : 'rgba(255,255,255,0.02)'}; color:${activeInstitutionalTab === 'research' ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;">
                 <i data-lucide="notebook-pen" style="width:13px; height:13px;"></i> Research Notes
             </button>
         </div>
@@ -162,7 +162,7 @@ export function renderInstitutionalWorkspace(containerId = "institutional-panel"
                 const isActive = b.dataset.tab === activeInstitutionalTab;
                 b.classList.toggle("active", isActive);
                 b.style.borderColor = isActive ? "var(--accent)" : "var(--border-color)";
-                b.style.background = isActive ? "rgba(0,242,254,0.12)" : "rgba(255,255,255,0.02)";
+                b.style.background = isActive ? "rgba(212, 168, 75,0.12)" : "rgba(255,255,255,0.02)";
                 b.style.color = isActive ? "var(--accent)" : "var(--text-secondary)";
             });
             renderSubtabContent();
@@ -209,8 +209,8 @@ function renderVersioningSubtab(content) {
                 <div style="flex:1;">
                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                         <strong style="font-size:13.5px; color:var(--text-primary); font-family:monospace;">${v.versionTag}</strong>
-                        ${i === 0 ? `<span style="font-size:9px; font-weight:800; background:rgba(0,242,254,0.15); color:var(--accent); border:1px solid rgba(0,242,254,0.3); padding:1px 6px; border-radius:4px;">LATEST HEAD</span>` : ''}
-                        <span style="font-size:9px; font-weight:800; background:${isReg28 ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'}; color:${isReg28 ? '#10b981' : '#ef4444'}; border:1px solid ${isReg28 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}; padding:1px 6px; border-radius:4px;">
+                        ${i === 0 ? `<span style="font-size:9px; font-weight:800; background:rgba(212, 168, 75,0.15); color:var(--accent); border:1px solid rgba(212, 168, 75,0.3); padding:1px 6px; border-radius:4px;">LATEST HEAD</span>` : ''}
+                        <span style="font-size:9px; font-weight:800; background:${isReg28 ? 'rgba(46, 194, 130,0.15)' : 'rgba(229, 86, 97,0.15)'}; color:${isReg28 ? '#2ec282' : '#e55661'}; border:1px solid ${isReg28 ? 'rgba(46, 194, 130,0.3)' : 'rgba(229, 86, 97,0.3)'}; padding:1px 6px; border-radius:4px;">
                             ${isReg28 ? '✓ Reg 28 Passed' : '✗ Reg 28 Exceeded'}
                         </span>
                     </div>
@@ -230,7 +230,7 @@ function renderVersioningSubtab(content) {
                         </button>
                     ` : ''}
                     ${versions.length >= 2 ? `
-                        <button type="button" class="btn-diff-version-inst action-btn" data-index="${i}" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.3); cursor:pointer;">
+                        <button type="button" class="btn-diff-version-inst action-btn" data-index="${i}" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.1); color:var(--accent); border:1px solid rgba(212, 168, 75,0.3); cursor:pointer;">
                             Diff &Delta;
                         </button>
                     ` : ''}
@@ -329,7 +329,7 @@ function renderVersioningSubtab(content) {
                 const sumEl = document.getElementById("inst-alloc-sum");
                 if (sumEl) {
                     sumEl.textContent = `${sum}%`;
-                    sumEl.style.color = sum === 100 ? "var(--accent)" : "#ef4444";
+                    sumEl.style.color = sum === 100 ? "var(--accent)" : "#e55661";
                 }
             });
         });
@@ -380,7 +380,7 @@ function renderVersioningSubtab(content) {
 
             diffBox.style.display = "block";
             diffBox.innerHTML = `
-                <div class="glass-box" style="padding:18px; border:1px solid rgba(0,242,254,0.3);">
+                <div class="glass-box" style="padding:18px; border:1px solid rgba(212, 168, 75,0.3);">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
                         <h4 style="font-size:14px; font-weight:800; margin:0; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
                             <i data-lucide="git-compare" style="width:16px; height:16px; color:var(--accent);"></i>
@@ -393,7 +393,7 @@ function renderVersioningSubtab(content) {
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:16px;">
                         <div style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:6px; padding:10px; text-align:center;">
                             <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">TER Delta</div>
-                            <div style="font-size:15px; font-weight:800; color:${diff.metricDeltas.terDelta <= 0 ? '#10b981' : '#ef4444'};">
+                            <div style="font-size:15px; font-weight:800; color:${diff.metricDeltas.terDelta <= 0 ? '#2ec282' : '#e55661'};">
                                 ${diff.metricDeltas.terDelta > 0 ? '+' : ''}${diff.metricDeltas.terDelta.toFixed(3)}%
                             </div>
                         </div>
@@ -405,13 +405,13 @@ function renderVersioningSubtab(content) {
                         </div>
                         <div style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:6px; padding:10px; text-align:center;">
                             <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Yield Delta</div>
-                            <div style="font-size:15px; font-weight:800; color:${diff.metricDeltas.yieldDelta >= 0 ? '#10b981' : '#ef4444'};">
+                            <div style="font-size:15px; font-weight:800; color:${diff.metricDeltas.yieldDelta >= 0 ? '#2ec282' : '#e55661'};">
                                 ${diff.metricDeltas.yieldDelta > 0 ? '+' : ''}${diff.metricDeltas.yieldDelta.toFixed(2)}%
                             </div>
                         </div>
                         <div style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:6px; padding:10px; text-align:center;">
                             <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Regulation 28</div>
-                            <div style="font-size:14px; font-weight:800; color:${diff.metricDeltas.reg28StatusAfter ? '#10b981' : '#ef4444'};">
+                            <div style="font-size:14px; font-weight:800; color:${diff.metricDeltas.reg28StatusAfter ? '#2ec282' : '#e55661'};">
                                 ${diff.metricDeltas.reg28StatusAfter ? 'PASS' : 'FAIL'}
                             </div>
                         </div>
@@ -434,11 +434,11 @@ function renderVersioningSubtab(content) {
                                     <td style="padding:8px 6px; font-family:monospace; font-weight:700; color:var(--text-primary);">${c.ticker}</td>
                                     <td style="padding:8px 6px;">${c.oldWeight.toFixed(2)}%</td>
                                     <td style="padding:8px 6px;">${c.newWeight.toFixed(2)}%</td>
-                                    <td style="padding:8px 6px; font-weight:700; color:${c.delta > 0 ? '#10b981' : c.delta < 0 ? '#ef4444' : 'var(--text-muted)'};">
+                                    <td style="padding:8px 6px; font-weight:700; color:${c.delta > 0 ? '#2ec282' : c.delta < 0 ? '#e55661' : 'var(--text-muted)'};">
                                         ${c.delta > 0 ? '+' : ''}${c.delta.toFixed(2)}%
                                     </td>
                                     <td style="padding:8px 6px;">
-                                        <span style="font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:4px; ${c.status === 'INCREASED' ? 'background:rgba(16,185,129,0.15); color:#10b981;' : c.status === 'DECREASED' ? 'background:rgba(239,68,68,0.15); color:#ef4444;' : 'background:rgba(255,255,255,0.05); color:var(--text-muted);'}">
+                                        <span style="font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:4px; ${c.status === 'INCREASED' ? 'background:rgba(46, 194, 130,0.15); color:#2ec282;' : c.status === 'DECREASED' ? 'background:rgba(229, 86, 97,0.15); color:#e55661;' : 'background:rgba(255,255,255,0.05); color:var(--text-muted);'}">
                                             ${c.status}
                                         </span>
                                     </td>
@@ -484,21 +484,21 @@ function renderWorkspacesSubtab(content) {
     const membersHtml = (activeWs?.members || []).map((m, i) => `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
             <td style="padding:10px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
-                <div style="width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg, #5b8af0, #a78bfa); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:800;">
+                <div style="width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg, #5b8af0, #e2bc69); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:800;">
                     ${m.name.charAt(0).toUpperCase()}
                 </div>
                 ${m.name}
             </td>
             <td style="padding:10px; font-family:monospace; font-size:11px; color:var(--text-secondary);">${m.email}</td>
             <td style="padding:10px;">
-                <span style="font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:50px; ${m.role === 'ADMIN' ? 'background:rgba(167,139,250,0.15); color:#a78bfa; border:1px solid rgba(167,139,250,0.3);' : m.role === 'ANALYST' ? 'background:rgba(91,138,240,0.15); color:#5b8af0; border:1px solid rgba(91,138,240,0.3);' : 'background:rgba(255,255,255,0.05); color:var(--text-muted); border:1px solid var(--border-color);'}">
+                <span style="font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:50px; ${m.role === 'ADMIN' ? 'background:rgba(167,139,250,0.15); color:#e2bc69; border:1px solid rgba(167,139,250,0.3);' : m.role === 'ANALYST' ? 'background:rgba(91,138,240,0.15); color:#5b8af0; border:1px solid rgba(91,138,240,0.3);' : 'background:rgba(255,255,255,0.05); color:var(--text-muted); border:1px solid var(--border-color);'}">
                     ${m.role}
                 </span>
             </td>
             <td style="padding:10px; font-size:10.5px; color:var(--text-muted);">${formatTs(m.joinedAt)}</td>
             <td style="padding:10px; text-align:right;">
                 ${m.role !== 'ADMIN' ? `
-                    <button type="button" class="btn-remove-mem-inst" data-id="${m.id}" style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#ef4444; font-size:10.5px; padding:3px 8px; border-radius:4px; cursor:pointer;">
+                    <button type="button" class="btn-remove-mem-inst" data-id="${m.id}" style="background:rgba(229, 86, 97,0.1); border:1px solid rgba(229, 86, 97,0.3); color:#e55661; font-size:10.5px; padding:3px 8px; border-radius:4px; cursor:pointer;">
                         Remove
                     </button>
                 ` : `<span style="font-size:10px; color:var(--text-muted);">Owner</span>`}
@@ -512,7 +512,7 @@ function renderWorkspacesSubtab(content) {
             <div class="glass-box" style="padding:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:10px; flex-wrap:wrap; gap:10px;">
                     <div>
-                        <span style="font-size:10px; font-weight:800; color:#a78bfa; text-transform:uppercase;">Active Pod</span>
+                        <span style="font-size:10px; font-weight:800; color:#e2bc69; text-transform:uppercase;">Active Pod</span>
                         <h3 style="font-size:16px; font-weight:800; margin:2px 0 0 0; color:var(--text-primary);">${activeWs?.name || 'Primary Investment Office'}</h3>
                     </div>
                     <!-- Workspace Selector -->
@@ -554,7 +554,7 @@ function renderWorkspacesSubtab(content) {
             <!-- Right: RBAC Permission Matrix Card -->
             <div class="glass-box" style="padding:20px;">
                 <h3 style="font-size:14px; font-weight:800; margin:0 0 12px 0; text-transform:uppercase; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
-                    <i data-lucide="shield-alert" style="width:16px; height:16px; color:#10b981;"></i> Three-Tier RBAC Matrix
+                    <i data-lucide="shield-alert" style="width:16px; height:16px; color:#2ec282;"></i> Three-Tier RBAC Matrix
                 </h3>
                 <p style="font-size:11px; color:var(--text-secondary); line-height:1.4; margin-bottom:14px;">
                     Strict role separation prevents unauthorized production commits while enabling analysts to test aggressive quantitative models in sandbox isolation.
@@ -580,13 +580,13 @@ function renderWorkspacesSubtab(content) {
                         ].map(([label, act]) => `
                             <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
                                 <td style="padding:7px 6px; color:var(--text-primary);">${label}</td>
-                                <td style="padding:7px 6px; text-align:center; color:${canUserPerformAction('VIEWER', act) ? '#10b981' : 'rgba(255,255,255,0.15)'}; font-weight:800;">
+                                <td style="padding:7px 6px; text-align:center; color:${canUserPerformAction('VIEWER', act) ? '#2ec282' : 'rgba(255,255,255,0.15)'}; font-weight:800;">
                                     ${canUserPerformAction('VIEWER', act) ? '✓' : '—'}
                                 </td>
-                                <td style="padding:7px 6px; text-align:center; color:${canUserPerformAction('ANALYST', act) ? '#10b981' : 'rgba(255,255,255,0.15)'}; font-weight:800;">
+                                <td style="padding:7px 6px; text-align:center; color:${canUserPerformAction('ANALYST', act) ? '#2ec282' : 'rgba(255,255,255,0.15)'}; font-weight:800;">
                                     ${canUserPerformAction('ANALYST', act) ? '✓' : '—'}
                                 </td>
-                                <td style="padding:7px 6px; text-align:center; color:${canUserPerformAction('ADMIN', act) ? '#10b981' : 'rgba(255,255,255,0.15)'}; font-weight:800;">
+                                <td style="padding:7px 6px; text-align:center; color:${canUserPerformAction('ADMIN', act) ? '#2ec282' : 'rgba(255,255,255,0.15)'}; font-weight:800;">
                                     ${canUserPerformAction('ADMIN', act) ? '✓' : '—'}
                                 </td>
                             </tr>
@@ -650,7 +650,7 @@ function renderAuditSubtab(content) {
         <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
             <td style="padding:10px; font-family:monospace; font-size:10.5px; color:var(--text-muted);">${formatTs(l.timestamp)}</td>
             <td style="padding:10px;">
-                <span style="font-size:9.5px; font-weight:800; font-family:monospace; padding:2px 8px; border-radius:4px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.25);">
+                <span style="font-size:9.5px; font-weight:800; font-family:monospace; padding:2px 8px; border-radius:4px; background:rgba(212, 168, 75,0.1); color:var(--accent); border:1px solid rgba(212, 168, 75,0.25);">
                     ${l.action}
                 </span>
             </td>
@@ -670,7 +670,7 @@ function renderAuditSubtab(content) {
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--border-color); padding-bottom:12px; flex-wrap:wrap; gap:10px;">
                 <div>
                     <h3 style="font-size:15px; font-weight:800; margin:0; text-transform:uppercase; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
-                        <i data-lucide="file-check-2" style="width:16px; height:16px; color:#10b981;"></i> Compliance Audit Log &amp; Event Stream
+                        <i data-lucide="file-check-2" style="width:16px; height:16px; color:#2ec282;"></i> Compliance Audit Log &amp; Event Stream
                     </h3>
                     <span style="font-size:11px; color:var(--text-muted);">Immutable chronological lineage of all allocation changes, releases, and key operations</span>
                 </div>
@@ -682,7 +682,7 @@ function renderAuditSubtab(content) {
             <!-- Action Filters -->
             <div style="display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;">
                 ${["ALL", "PORTFOLIO_VERSION_CREATED", "PORTFOLIO_ROLLBACK", "API_KEY_GENERATED", "MEMBER_INVITED"].map(f => `
-                    <button type="button" class="inst-audit-filter-btn" data-filter="${f}" style="font-size:10px; font-weight:700; padding:4px 10px; border-radius:50px; border:1px solid ${activeAuditFilter === f ? 'var(--accent)' : 'var(--border-color)'}; background:${activeAuditFilter === f ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${activeAuditFilter === f ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer;">
+                    <button type="button" class="inst-audit-filter-btn" data-filter="${f}" style="font-size:10px; font-weight:700; padding:4px 10px; border-radius:50px; border:1px solid ${activeAuditFilter === f ? 'var(--accent)' : 'var(--border-color)'}; background:${activeAuditFilter === f ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.02)'}; color:${activeAuditFilter === f ? 'var(--accent)' : 'var(--text-secondary)'}; cursor:pointer;">
                         ${f}
                     </button>
                 `).join("")}
@@ -770,7 +770,7 @@ function renderSharingSubtab(content) {
                         </button>
                     </div>
 
-                    <div style="padding:10px 12px; border-radius:6px; background:rgba(0,242,254,0.04); border:1px solid rgba(0,242,254,0.2); font-size:11px; color:var(--text-secondary);">
+                    <div style="padding:10px 12px; border-radius:6px; background:rgba(212, 168, 75,0.04); border:1px solid rgba(212, 168, 75,0.2); font-size:11px; color:var(--text-secondary);">
                         🔒 <strong>Zero-Master Tampering:</strong> Shared tokens import into the recipient's isolated guest sandbox. Your master institutional strategy remains completely unmodified.
                     </div>
                 </div>
@@ -779,7 +779,7 @@ function renderSharingSubtab(content) {
             <!-- Right: Live Strategy Battlecard -->
             <div class="glass-box" style="padding:20px;">
                 <h3 style="font-size:14px; font-weight:800; margin:0 0 12px 0; text-transform:uppercase; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
-                    <i data-lucide="shield-check" style="width:16px; height:16px; color:#a78bfa;"></i> Strategy Battlecard Preview
+                    <i data-lucide="shield-check" style="width:16px; height:16px; color:#e2bc69;"></i> Strategy Battlecard Preview
                 </h3>
 
                 <div style="background:rgba(0,0,0,0.25); border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:12px;">
@@ -799,7 +799,7 @@ function renderSharingSubtab(content) {
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; font-size:11px;">
                     <div style="background:rgba(255,255,255,0.02); padding:8px 10px; border-radius:6px; border:1px solid var(--border-color);">
                         <span style="color:var(--text-muted); display:block; font-size:10px;">Regulation 28</span>
-                        <strong style="color:#10b981;">COMPLIANT (30% Foreign &le; 45%)</strong>
+                        <strong style="color:#2ec282;">COMPLIANT (30% Foreign &le; 45%)</strong>
                     </div>
                     <div style="background:rgba(255,255,255,0.02); padding:8px 10px; border-radius:6px; border:1px solid var(--border-color);">
                         <span style="color:var(--text-muted); display:block; font-size:10px;">Weighted TER</span>
@@ -830,14 +830,14 @@ function renderApiSubtab(content) {
             <td style="padding:10px; font-weight:700; color:var(--text-primary);">${k.name}</td>
             <td style="padding:10px; font-family:monospace; color:var(--accent);">${k.prefix}</td>
             <td style="padding:10px;">
-                <span style="font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:50px; ${k.status === 'ACTIVE' ? 'background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3);' : 'background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3);'}">
+                <span style="font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:50px; ${k.status === 'ACTIVE' ? 'background:rgba(46, 194, 130,0.15); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3);' : 'background:rgba(229, 86, 97,0.15); color:#e55661; border:1px solid rgba(229, 86, 97,0.3);'}">
                     ${k.status}
                 </span>
             </td>
             <td style="padding:10px; font-size:11px; color:var(--text-muted);">${k.rateLimitPerMin} req/min</td>
             <td style="padding:10px; text-align:right;">
                 ${k.status === 'ACTIVE' ? `
-                    <button type="button" class="btn-revoke-key-inst" data-id="${k.id}" style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#ef4444; font-size:10.5px; padding:3px 8px; border-radius:4px; cursor:pointer;">
+                    <button type="button" class="btn-revoke-key-inst" data-id="${k.id}" style="background:rgba(229, 86, 97,0.1); border:1px solid rgba(229, 86, 97,0.3); color:#e55661; font-size:10.5px; padding:3px 8px; border-radius:4px; cursor:pointer;">
                         Revoke
                     </button>
                 ` : `<span style="font-size:10px; color:var(--text-muted);">Revoked</span>`}
@@ -978,7 +978,7 @@ function renderResearchSubtab(content) {
             <!-- Right: Saved Due Diligence Notes -->
             <div class="glass-box" style="padding:20px;">
                 <h3 style="font-size:14px; font-weight:800; margin:0 0 12px 0; text-transform:uppercase; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
-                    <i data-lucide="book-marked" style="width:16px; height:16px; color:#10b981;"></i> Saved Research Notes (${Object.keys(notes).length})
+                    <i data-lucide="book-marked" style="width:16px; height:16px; color:#2ec282;"></i> Saved Research Notes (${Object.keys(notes).length})
                 </h3>
                 <div style="max-height:360px; overflow-y:auto;">
                     ${notesListHtml || '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:30px;">No research notes recorded yet.</div>'}

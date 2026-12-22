@@ -184,7 +184,7 @@ function paintAccountHub(containerId) {
             </div>
 
             ${hubBanner ? `
-                <div style="margin-bottom:18px;padding:12px 15px;border-radius:10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px;background:${hubBanner.type === "error" ? "rgba(239,68,68,0.12)" : "rgba(16,185,129,0.12)"};border:1px solid ${hubBanner.type === "error" ? "rgba(239,68,68,0.4)" : "rgba(16,185,129,0.4)"};color:${hubBanner.type === "error" ? "#f87171" : "#34d399"};">
+                <div style="margin-bottom:18px;padding:12px 15px;border-radius:10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px;background:${hubBanner.type === "error" ? "rgba(229, 86, 97,0.12)" : "rgba(46, 194, 130,0.12)"};border:1px solid ${hubBanner.type === "error" ? "rgba(229, 86, 97,0.4)" : "rgba(46, 194, 130,0.4)"};color:${hubBanner.type === "error" ? "#e55661" : "#2ec282"};">
                     <span>${hubBanner.text}</span>
                     <button type="button" id="btn-dismiss-hub-banner" style="background:transparent;border:none;color:inherit;font-size:16px;cursor:pointer;">&times;</button>
                 </div>
@@ -210,7 +210,7 @@ function renderSubscriptionTab(sub, credits, plans, invoices, plansRes) {
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.6px;">Active Subscription</span>
                     <span style="padding:2px 8px;border-radius:50px;font-size:10.5px;font-weight:800;text-transform:uppercase;background:var(--accent-soft);color:var(--accent);">${sub.status || "active"}</span>
-                    ${sub.cancel_at_period_end ? `<span style="padding:2px 8px;border-radius:50px;font-size:10.5px;font-weight:800;background:rgba(239,68,68,0.16);color:#f87171;">Cancels at period end</span>` : ""}
+                    ${sub.cancel_at_period_end ? `<span style="padding:2px 8px;border-radius:50px;font-size:10.5px;font-weight:800;background:rgba(229, 86, 97,0.16);color:#e55661;">Cancels at period end</span>` : ""}
                 </div>
                 <div style="font-size:20px;font-weight:800;color:var(--text-primary);margin-top:4px;">
                     ${sub.plan_name || "Free Sandbox"} (${sub.billing_cycle || "monthly"})
@@ -229,7 +229,7 @@ function renderSubscriptionTab(sub, credits, plans, invoices, plansRes) {
                     </div>
                 </div>
                 ${sub.plan_code && sub.plan_code !== "free" && !sub.cancel_at_period_end ? `
-                    <button type="button" id="btn-hub-cancel-sub" style="padding:9px 14px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);color:#f87171;font-size:12px;font-weight:700;cursor:pointer;">
+                    <button type="button" id="btn-hub-cancel-sub" style="padding:9px 14px;border-radius:8px;border:1px solid rgba(229, 86, 97,0.45);background:rgba(229, 86, 97,0.08);color:#e55661;font-size:12px;font-weight:700;cursor:pointer;">
                         Cancel at Period End
                     </button>
                 ` : ""}
@@ -261,7 +261,7 @@ function renderSubscriptionTab(sub, credits, plans, invoices, plansRes) {
                         <div>
                             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                                 <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--text-primary);">${p.name}</h3>
-                                ${isPopular ? `<span style="padding:2px 7px;border-radius:50px;font-size:10px;font-weight:800;background:var(--accent);color:#0b0d10;">Popular</span>` : isCurrent ? `<span style="padding:2px 7px;border-radius:50px;font-size:10px;font-weight:800;background:rgba(16,185,129,0.2);color:#34d399;">Active</span>` : ""}
+                                ${isPopular ? `<span style="padding:2px 7px;border-radius:50px;font-size:10px;font-weight:800;background:var(--accent);color:#0b0d10;">Popular</span>` : isCurrent ? `<span style="padding:2px 7px;border-radius:50px;font-size:10px;font-weight:800;background:rgba(46, 194, 130,0.2);color:#2ec282;">Active</span>` : ""}
                             </div>
                             <p style="margin:6px 0 12px 0;font-size:12px;color:var(--text-muted);line-height:1.45;min-height:36px;">${p.tagline}</p>
                             <div style="padding-bottom:10px;border-bottom:1px solid var(--border-color);">
@@ -335,7 +335,7 @@ function renderSubscriptionTab(sub, credits, plans, invoices, plansRes) {
                                     <td style="padding:9px 10px;color:var(--text-secondary);text-transform:capitalize;">${inv.billing_cycle}</td>
                                     <td style="padding:9px 10px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">${formatZar(inv.amount_zar)}</td>
                                     <td style="padding:9px 10px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums;">${formatZar(inv.vat_zar)}</td>
-                                    <td style="padding:9px 10px;"><span style="padding:2px 7px;border-radius:50px;font-size:10.5px;font-weight:800;text-transform:uppercase;background:rgba(16,185,129,0.16);color:#34d399;">${inv.status}</span></td>
+                                    <td style="padding:9px 10px;"><span style="padding:2px 7px;border-radius:50px;font-size:10.5px;font-weight:800;text-transform:uppercase;background:rgba(46, 194, 130,0.16);color:#2ec282;">${inv.status}</span></td>
                                     <td style="padding:9px 0 9px 10px;text-align:right;">
                                         <a href="/api/payfast/invoices/${encodeURIComponent(inv.id)}/download?user_id=${encodeURIComponent(getActiveUserId())}" download="${inv.invoice_number}.md" style="color:var(--accent);font-weight:700;text-decoration:none;">Tax Invoice (.md)</a>
                                     </td>
@@ -377,7 +377,7 @@ function renderAiUsageTab(aiUsage) {
             </div>
             <div class="glass-box" style="padding:16px;border-radius:10px;border:1px solid var(--border-color);">
                 <div style="font-size:11.5px;color:var(--text-muted);">Avg Cost / Call</div>
-                <div style="font-size:24px;font-weight:800;color:#34d399;margin-top:4px;font-variant-numeric:tabular-nums;">$${Number(analytics.avg_cost_per_call_usd || 0).toFixed(5)}</div>
+                <div style="font-size:24px;font-weight:800;color:#2ec282;margin-top:4px;font-variant-numeric:tabular-nums;">$${Number(analytics.avg_cost_per_call_usd || 0).toFixed(5)}</div>
                 <div style="font-size:11.5px;color:var(--text-muted);">Deterministic math first</div>
             </div>
         </div>
@@ -423,7 +423,7 @@ function renderAiUsageTab(aiUsage) {
                             <tr style="border-bottom:1px solid var(--border-color);">
                                 <td style="padding:8px 10px 8px 0;font-family:monospace;color:var(--text-primary);">${row.action}</td>
                                 <td style="padding:8px 10px;color:var(--text-secondary);">${row.ticker || "—"}</td>
-                                <td style="padding:8px 10px;text-align:right;font-weight:800;color:${row.credits_delta >= 0 ? "#34d399" : "#f87171"};">${row.credits_delta >= 0 ? `+${row.credits_delta}` : row.credits_delta}</td>
+                                <td style="padding:8px 10px;text-align:right;font-weight:800;color:${row.credits_delta >= 0 ? "#2ec282" : "#e55661"};">${row.credits_delta >= 0 ? `+${row.credits_delta}` : row.credits_delta}</td>
                                 <td style="padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums;">${row.balance_after}</td>
                                 <td style="padding:8px 0 8px 10px;color:var(--text-muted);">${row.created_at ? new Date(row.created_at).toLocaleString("en-ZA") : "—"}</td>
                             </tr>
@@ -463,7 +463,7 @@ function renderPopiaTab(popiaRes, consentsMap) {
                                 <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${item.desc}</div>
                                 ${rec?.recorded_at ? `<div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Recorded: ${new Date(rec.recorded_at).toLocaleString("en-ZA")} (v${rec.version})</div>` : ""}
                             </div>
-                            <button type="button" class="btn-hub-popia-toggle" data-consent="${item.key}" data-next="${!granted}" style="padding:7px 13px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ${granted ? "rgba(16,185,129,0.45)" : "var(--border-color)"};background:${granted ? "rgba(16,185,129,0.14)" : "var(--bg-card)"};color:${granted ? "#34d399" : "var(--text-secondary)"};">
+                            <button type="button" class="btn-hub-popia-toggle" data-consent="${item.key}" data-next="${!granted}" style="padding:7px 13px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ${granted ? "rgba(46, 194, 130,0.45)" : "var(--border-color)"};background:${granted ? "rgba(46, 194, 130,0.14)" : "var(--bg-card)"};color:${granted ? "#2ec282" : "var(--text-secondary)"};">
                                 ${granted ? "Granted &bull; Revoke" : "Not Granted &bull; Grant"}
                             </button>
                         </div>
@@ -487,7 +487,7 @@ function renderProfileTab(sub, credits, authed, userObj) {
                 <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;">
                     <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border-color);">
                         <span style="color:var(--text-muted);">Session Status</span>
-                        <strong style="color:${authed ? "#34d399" : "var(--accent)"};">${authed ? "Authenticated Account" : "Guest Sandbox"}</strong>
+                        <strong style="color:${authed ? "#2ec282" : "var(--accent)"};">${authed ? "Authenticated Account" : "Guest Sandbox"}</strong>
                     </div>
                     <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border-color);">
                         <span style="color:var(--text-muted);">User Identifier</span>
@@ -889,7 +889,7 @@ function renderSecurityTab(sec = {}, rolesRes = {}) {
             <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
                     <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;">Multi-Factor Authentication (TOTP)</span>
-                    <span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:${mfa.enabled ? "rgba(16,185,129,0.16)" : "rgba(245,158,11,0.14)"};color:${mfa.enabled ? "#34d399" : "#f59e0b"};">
+                    <span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:${mfa.enabled ? "rgba(46, 194, 130,0.16)" : "rgba(245,158,11,0.14)"};color:${mfa.enabled ? "#2ec282" : "#f59e0b"};">
                         ${mfa.enabled ? "Enabled" : (mfa.pending ? "Pending Verification" : "Not Enabled")}
                     </span>
                 </div>
@@ -913,7 +913,7 @@ function renderSecurityTab(sec = {}, rolesRes = {}) {
                         </button>
                     ` : `
                         <span style="font-size:11.5px;color:var(--text-secondary);">Recovery codes left: <strong>${mfa.remainingBackupCodes}</strong></span>
-                        <button type="button" id="btn-sec-mfa-disable" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);color:#f87171;font-size:11.5px;font-weight:700;cursor:pointer;">
+                        <button type="button" id="btn-sec-mfa-disable" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(229, 86, 97,0.45);background:rgba(229, 86, 97,0.08);color:#e55661;font-size:11.5px;font-weight:700;cursor:pointer;">
                             Disable MFA
                         </button>
                     `}
@@ -941,7 +941,7 @@ function renderSecurityTab(sec = {}, rolesRes = {}) {
                     ${aiKeys.map(k => `
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:7px;background:var(--bg-card);border:1px solid var(--border-color);font-size:12px;">
                             <span><strong>${String(k.provider).toUpperCase()}</strong> &middot; ${k.userKeyConfigured ? `Vault: <code>${k.maskedKey}</code>` : (k.serverEnvConfigured ? "Server Environment Key Active" : "Not configured")}</span>
-                            ${k.userKeyConfigured ? `<button type="button" class="btn-sec-revoke-ai-key" data-provider="${k.provider}" style="padding:3px 8px;border-radius:5px;border:1px solid rgba(239,68,68,0.4);background:transparent;color:#f87171;font-size:11px;cursor:pointer;">Revoke</button>` : ""}
+                            ${k.userKeyConfigured ? `<button type="button" class="btn-sec-revoke-ai-key" data-provider="${k.provider}" style="padding:3px 8px;border-radius:5px;border:1px solid rgba(229, 86, 97,0.4);background:transparent;color:#e55661;font-size:11px;cursor:pointer;">Revoke</button>` : ""}
                         </div>
                     `).join("")}
                 </div>
@@ -951,7 +951,7 @@ function renderSecurityTab(sec = {}, rolesRes = {}) {
             <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
                     <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;">Active Sessions (${sessions.length})</span>
-                    <button type="button" id="btn-sec-revoke-all-sessions" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.08);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;">Sign Out All Devices</button>
+                    <button type="button" id="btn-sec-revoke-all-sessions" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(229, 86, 97,0.4);background:rgba(229, 86, 97,0.08);color:#e55661;font-size:11px;font-weight:700;cursor:pointer;">Sign Out All Devices</button>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-height:150px;overflow-y:auto;">
                     ${sessions.length > 0 ? sessions.map(s => `
@@ -975,7 +975,7 @@ function renderSecurityTab(sec = {}, rolesRes = {}) {
         <div class="glass-box" style="padding:18px;border-radius:12px;border:1px solid var(--border-color);">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                 <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;">Hash-Chained Security Audit Log (${audit.total || 0} events)</span>
-                <span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:${audit.chainIntegrity?.valid ? "rgba(16,185,129,0.16)" : "rgba(239,68,68,0.16)"};color:${audit.chainIntegrity?.valid ? "#34d399" : "#f87171"};">
+                <span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:${audit.chainIntegrity?.valid ? "rgba(46, 194, 130,0.16)" : "rgba(229, 86, 97,0.16)"};color:${audit.chainIntegrity?.valid ? "#2ec282" : "#e55661"};">
                     ${audit.chainIntegrity?.valid ? "SHA-256 Chain Integrity Verified" : "Integrity Alert"}
                 </span>
             </div>
@@ -996,7 +996,7 @@ function renderSecurityTab(sec = {}, rolesRes = {}) {
                                 <td style="padding:6px 8px;color:var(--text-muted);white-space:nowrap;">${new Date(e.timestamp).toLocaleString("en-ZA")}</td>
                                 <td style="padding:6px 8px;color:var(--text-primary);font-weight:600;">${e.action}</td>
                                 <td style="padding:6px 8px;color:var(--text-secondary);">${e.resource}</td>
-                                <td style="padding:6px 8px;color:${e.outcome === "denied" ? "#f87171" : "#34d399"};font-weight:700;">${e.outcome}</td>
+                                <td style="padding:6px 8px;color:${e.outcome === "denied" ? "#e55661" : "#2ec282"};font-weight:700;">${e.outcome}</td>
                                 <td style="padding:6px 8px;color:var(--text-muted);text-transform:uppercase;font-size:10.5px;">${e.severity}</td>
                             </tr>
                         `).join("") : `<tr><td colspan="5" style="padding:12px 8px;color:var(--text-muted);">No security events recorded for this session yet.</td></tr>`}

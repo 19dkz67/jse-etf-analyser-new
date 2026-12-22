@@ -532,7 +532,7 @@ export function renderOptimizerView() {
 
     // Objective Presets HTML
     const presetsHtml = Object.entries(OBJECTIVE_PRESETS).map(([key, obj]) => `
-        <button type="button" class="opt-preset-card ${activeObjectiveKey === key ? 'active' : ''}" data-key="${key}" style="padding: 12px 14px; border-radius: 8px; text-align: left; cursor: pointer; background: ${activeObjectiveKey === key ? 'rgba(0, 242, 254, 0.12)' : 'rgba(255, 255, 255, 0.03)'}; border: 1px solid ${activeObjectiveKey === key ? 'var(--accent)' : 'var(--border-color)'}; transition: all 0.2s ease;">
+        <button type="button" class="opt-preset-card ${activeObjectiveKey === key ? 'active' : ''}" data-key="${key}" style="padding: 12px 14px; border-radius: 8px; text-align: left; cursor: pointer; background: ${activeObjectiveKey === key ? 'rgba(212, 168, 75, 0.12)' : 'rgba(255, 255, 255, 0.03)'}; border: 1px solid ${activeObjectiveKey === key ? 'var(--accent)' : 'var(--border-color)'}; transition: all 0.2s ease;">
             <div style="font-size: 12px; font-weight: 800; color: ${activeObjectiveKey === key ? 'var(--accent)' : '#fff'};">${obj.name}</div>
             <div style="font-size: 10px; color: var(--text-secondary); margin-top: 4px; line-height: 1.4;">${obj.desc}</div>
         </button>
@@ -542,8 +542,8 @@ export function renderOptimizerView() {
     const candidatePillsHtml = activeCandidateTickers.map(t => {
         const etf = allEtfs.find(e => e.ticker === t);
         return `
-            <span class="badge" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: #fff; font-size: 11px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px;">
-                <strong style="color: #00f2fe;">${t}</strong>
+            <span class="badge" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: #fff; font-size: 11px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px;">
+                <strong style="color: #d4a84b;">${t}</strong>
                 <span style="color: var(--text-muted); font-size: 10px;">${etf ? etf.name.substring(0, 18) + '...' : ''}</span>
                 <button type="button" class="btn-opt-remove-candidate" data-ticker="${t}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0;" title="Remove from candidates">
                     <i data-lucide="x" style="width: 11px; height: 11px;"></i>
@@ -566,16 +566,16 @@ export function renderOptimizerView() {
         const isOffshore = isOffshoreEtf(etf);
         const regBucketBadge = isOffshore
             ? `<span class="badge" style="background: rgba(14, 165, 233, 0.12); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.3); font-size: 10px; font-weight: 700;">Offshore (45% Cap)</span>`
-            : `<span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 10px; font-weight: 700;">Domestic Core</span>`;
+            : `<span class="badge" style="background: rgba(46, 194, 130, 0.12); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.3); font-size: 10px; font-weight: 700;">Domestic Core</span>`;
 
         return `
             <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
-                <td style="padding: 10px; font-weight: 800; color: #00f2fe;">${ticker}</td>
+                <td style="padding: 10px; font-weight: 800; color: #d4a84b;">${ticker}</td>
                 <td style="padding: 10px; font-weight: 600; color: #fff;">${etf.name}</td>
                 <td style="padding: 10px; color: var(--text-secondary);">${etf.assetClass || 'Equity'}</td>
                 <td style="padding: 10px;">${regBucketBadge}</td>
-                <td style="padding: 10px; text-align: right; font-weight: 800; color: #34d399; font-size: 13px;">${weight}%</td>
-                <td style="padding: 10px; text-align: right; color: ${etf.r250 >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">
+                <td style="padding: 10px; text-align: right; font-weight: 800; color: #2ec282; font-size: 13px;">${weight}%</td>
+                <td style="padding: 10px; text-align: right; color: ${etf.r250 >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700;">
                     ${etf.r250 !== undefined ? (etf.r250 >= 0 ? '+' : '') + etf.r250.toFixed(1) + '%' : '--'}
                 </td>
                 <td style="padding: 10px; text-align: right; color: var(--text-muted);">${etf.ter ? etf.ter.toFixed(2) + '%' : '0.30%'}</td>
@@ -584,7 +584,7 @@ export function renderOptimizerView() {
     }).join("");
 
     // Multi-color allocation bar segments HTML
-    const colors = ["#00f2fe", "#a855f7", "#34d399", "#f59e0b", "#ec4899", "#3b82f6"];
+    const colors = ["#d4a84b", "#d4a84b", "#2ec282", "#f59e0b", "#ec4899", "#3b82f6"];
     const barSegmentsHtml = allocationEntries.map(([ticker, w], idx) => `
         <div style="width: ${w}%; height: 100%; background: ${colors[idx % colors.length]};" title="${ticker}: ${w}%"></div>
     `).join("");
@@ -600,31 +600,31 @@ export function renderOptimizerView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <button type="button" id="btn-opt-apply-builder" style="padding: 8px 14px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0,242,254,0.3);" title="Apply optimal solution to custom portfolio builder">
+                <button type="button" id="btn-opt-apply-builder" style="padding: 8px 14px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; border: none; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(212, 168, 75,0.3);" title="Apply optimal solution to custom portfolio builder">
                     <i data-lucide="briefcase" style="width: 14px; height: 14px;"></i> Apply to Builder
                 </button>
-                <button type="button" id="btn-opt-run-backtest" style="padding: 8px 14px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Run historical multi-year backtest on these optimal weights">
+                <button type="button" id="btn-opt-run-backtest" style="padding: 8px 14px; background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: var(--accent); border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Run historical multi-year backtest on these optimal weights">
                     <i data-lucide="line-chart" style="width: 14px; height: 14px;"></i> Run Backtest
                 </button>
-                <button type="button" id="btn-opt-audit-xray" style="padding: 8px 14px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #d8b4fe; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit look-through underlying stock holdings &amp; Regulation 28 compliance in X-Ray">
+                <button type="button" id="btn-opt-audit-xray" style="padding: 8px 14px; background: rgba(212, 168, 75, 0.15); border: 1px solid rgba(212, 168, 75, 0.4); color: #d8b4fe; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit look-through underlying stock holdings &amp; Regulation 28 compliance in X-Ray">
                     <i data-lucide="scan" style="width: 14px; height: 14px;"></i> X-Ray Audit
                 </button>
                 <button type="button" id="btn-opt-inspect-overlap" style="padding: 8px 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Inspect holding overlap and duplicated constituents">
                     <i data-lucide="layers" style="width: 14px; height: 14px;"></i> Inspect Overlap
                 </button>
-                <button type="button" id="btn-opt-export-csv" style="padding: 8px 14px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export optimal weights and fund metrics as RFC 4180 CSV">
+                <button type="button" id="btn-opt-export-csv" style="padding: 8px 14px; background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export optimal weights and fund metrics as RFC 4180 CSV">
                     <i data-lucide="download" style="width: 14px; height: 14px;"></i> Export CSV
                 </button>
             </div>
         </div>
 
         ${optimizerToastMessage ? `
-        <div id="optimizer-feedback-banner" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; animation: fadeIn 0.3s ease;">
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #34d399; font-weight: 700;">
-                <i data-lucide="check-circle" style="width: 16px; height: 16px; color: #34d399;"></i>
+        <div id="optimizer-feedback-banner" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.4); border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; animation: fadeIn 0.3s ease;">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #2ec282; font-weight: 700;">
+                <i data-lucide="check-circle" style="width: 16px; height: 16px; color: #2ec282;"></i>
                 <span>${optimizerToastMessage}</span>
             </div>
-            <a href="portfolios.html?tab=custom" style="padding: 5px 12px; background: rgba(52, 211, 153, 0.2); border: 1px solid rgba(52, 211, 153, 0.5); border-radius: 5px; color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+            <a href="portfolios.html?tab=custom" style="padding: 5px 12px; background: rgba(46, 194, 130, 0.2); border: 1px solid rgba(46, 194, 130, 0.5); border-radius: 5px; color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
                 Open in Portfolio Builder →
             </a>
         </div>
@@ -639,7 +639,7 @@ export function renderOptimizerView() {
                 <!-- Step 1: Investment Goals Presets -->
                 <div class="glass-box" style="padding: 16px; border-radius: 10px;">
                     <h4 style="margin: 0 0 10px 0; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 6px;">
-                        <span style="width: 18px; height: 18px; border-radius: 50%; background: rgba(0,242,254,0.15); color: #00f2fe; display: flex; align-items: center; justify-content: center; font-size: 10px;">1</span>
+                        <span style="width: 18px; height: 18px; border-radius: 50%; background: rgba(212, 168, 75,0.15); color: #d4a84b; display: flex; align-items: center; justify-content: center; font-size: 10px;">1</span>
                         Select Investment Objective
                     </h4>
                     <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
@@ -650,7 +650,7 @@ export function renderOptimizerView() {
                 <!-- Step 2: Risk, Horizon, and Preference Sliders -->
                 <div class="glass-box" style="padding: 16px; border-radius: 10px;">
                     <h4 style="margin: 0 0 12px 0; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 6px;">
-                        <span style="width: 18px; height: 18px; border-radius: 50%; background: rgba(0,242,254,0.15); color: #00f2fe; display: flex; align-items: center; justify-content: center; font-size: 10px;">2</span>
+                        <span style="width: 18px; height: 18px; border-radius: 50%; background: rgba(212, 168, 75,0.15); color: #d4a84b; display: flex; align-items: center; justify-content: center; font-size: 10px;">2</span>
                         Configure Investment Constraints
                     </h4>
 
@@ -660,7 +660,7 @@ export function renderOptimizerView() {
                             <label style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 6px;">Risk Profile</label>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 ${["conservative", "moderate", "balanced", "growth", "aggressive"].map(r => `
-                                    <button type="button" class="opt-risk-btn ${activeRiskTolerance === r ? 'active' : ''}" data-risk="${r}" style="padding: 4px 10px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; text-transform: capitalize; background: ${activeRiskTolerance === r ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.04)'}; border: 1px solid ${activeRiskTolerance === r ? '#00f2fe' : 'var(--border-color)'}; color: ${activeRiskTolerance === r ? '#00f2fe' : 'var(--text-secondary)'};">
+                                    <button type="button" class="opt-risk-btn ${activeRiskTolerance === r ? 'active' : ''}" data-risk="${r}" style="padding: 4px 10px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; text-transform: capitalize; background: ${activeRiskTolerance === r ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.04)'}; border: 1px solid ${activeRiskTolerance === r ? '#d4a84b' : 'var(--border-color)'}; color: ${activeRiskTolerance === r ? '#d4a84b' : 'var(--text-secondary)'};">
                                         ${r}
                                     </button>
                                 `).join("")}
@@ -672,7 +672,7 @@ export function renderOptimizerView() {
                             <label style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 6px;">Investment Horizon</label>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 ${["1-3", "3-5", "5-10", "10+"].map(h => `
-                                    <button type="button" class="opt-horizon-btn ${activeHorizon === h ? 'active' : ''}" data-horizon="${h}" style="padding: 4px 10px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; background: ${activeHorizon === h ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.04)'}; border: 1px solid ${activeHorizon === h ? '#00f2fe' : 'var(--border-color)'}; color: ${activeHorizon === h ? '#00f2fe' : 'var(--text-secondary)'};">
+                                    <button type="button" class="opt-horizon-btn ${activeHorizon === h ? 'active' : ''}" data-horizon="${h}" style="padding: 4px 10px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; background: ${activeHorizon === h ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.04)'}; border: 1px solid ${activeHorizon === h ? '#d4a84b' : 'var(--border-color)'}; color: ${activeHorizon === h ? '#d4a84b' : 'var(--text-secondary)'};">
                                         ${h} Years
                                     </button>
                                 `).join("")}
@@ -683,7 +683,7 @@ export function renderOptimizerView() {
                         <div>
                             <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; margin-bottom: 4px;">
                                 <span style="color: var(--text-muted); text-transform: uppercase;">Income vs Growth Tilt</span>
-                                <span style="color: #00f2fe;">${100 - activeIncomeGrowth}% Income · ${activeIncomeGrowth}% Growth</span>
+                                <span style="color: #d4a84b;">${100 - activeIncomeGrowth}% Income · ${activeIncomeGrowth}% Growth</span>
                             </div>
                             <input type="range" id="opt-income-growth-slider" min="0" max="100" step="5" value="${activeIncomeGrowth}" style="width: 100%; accent-color: var(--accent);">
                         </div>
@@ -699,7 +699,7 @@ export function renderOptimizerView() {
                         </div>
 
                         <!-- Regulation 28 Statutory Constraint Toggle -->
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border: 1px solid ${activeEnforceReg28 ? 'rgba(0,242,254,0.4)' : 'var(--border-color)'};">
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border: 1px solid ${activeEnforceReg28 ? 'rgba(212, 168, 75,0.4)' : 'var(--border-color)'};">
                             <div>
                                 <span style="font-size: 11px; font-weight: 700; color: ${activeEnforceReg28 ? 'var(--accent)' : '#fff'}; display: flex; align-items: center; gap: 6px;">
                                     <i data-lucide="shield-check" style="width: 13px; height: 13px; color: ${activeEnforceReg28 ? 'var(--accent)' : 'var(--text-muted)'};"></i>
@@ -733,34 +733,34 @@ export function renderOptimizerView() {
                 <div class="glass-box" style="padding: 16px; border-radius: 10px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                         <h4 style="margin: 0; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 6px;">
-                            <span style="width: 18px; height: 18px; border-radius: 50%; background: rgba(0,242,254,0.15); color: #00f2fe; display: flex; align-items: center; justify-content: center; font-size: 10px;">3</span>
+                            <span style="width: 18px; height: 18px; border-radius: 50%; background: rgba(212, 168, 75,0.15); color: #d4a84b; display: flex; align-items: center; justify-content: center; font-size: 10px;">3</span>
                             Candidate ETF Universe (${activeCandidateTickers.length})
                         </h4>
-                        <button type="button" id="btn-opt-load-builder" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Load constituent tickers currently in your Custom Portfolio Builder">
+                        <button type="button" id="btn-opt-load-builder" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Load constituent tickers currently in your Custom Portfolio Builder">
                             <i data-lucide="folder-input" style="width: 11px; height: 11px;"></i> Load Builder Basket
                         </button>
                     </div>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
                         ${candidatePillsHtml}
                     </div>
-                    <select id="opt-add-candidate-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(0,242,254,0.25); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;">
+                    <select id="opt-add-candidate-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(212, 168, 75,0.25); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;">
                         <option value="">+ Add ETF to Candidate Universe...</option>
                         ${candidateOptionsHtml}
                     </select>
                 </div>
 
                 <!-- Run Optimization Action Button -->
-                <button type="button" id="btn-run-optimizer-action" style="padding: 12px; background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(124,58,237,0.35);">
+                <button type="button" id="btn-run-optimizer-action" style="padding: 12px; background: linear-gradient(135deg, #b88b31 0%, #d4a84b 100%); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(212, 168, 75,0.35);">
                     <i data-lucide="zap" style="width: 16px; height: 16px;"></i> Optimize Portfolio Allocation
                 </button>
 
                 ${optimizerToastMessage ? `
-                <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #34d399; line-height: 1.5;">
+                <div style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.4); border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #2ec282; line-height: 1.5;">
                     <div style="font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
                         <i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Active Portfolio Weights Updated!
                     </div>
                     <div style="color: #fff; font-weight: 600;">
-                        ${allocationEntries.map(([t, w]) => `${t}: <span style="color:#00f2fe;">${w}%</span>`).join(" &middot; ")}
+                        ${allocationEntries.map(([t, w]) => `${t}: <span style="color:#d4a84b;">${w}%</span>`).join(" &middot; ")}
                     </div>
                 </div>
                 ` : ''}
@@ -772,25 +772,25 @@ export function renderOptimizerView() {
                 
                 <!-- Solution Selector Tabs -->
                 <div style="display: flex; gap: 8px; background: rgba(0,0,0,0.25); padding: 6px; border-radius: 8px; border: 1px solid var(--border-color);">
-                    <button type="button" class="opt-sol-tab ${activeSolutionTab === 'targeted' ? 'active' : ''}" data-sol="targeted" style="flex: 1; padding: 8px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; background: ${activeSolutionTab === 'targeted' ? 'rgba(0, 242, 254, 0.15)' : 'transparent'}; border: 1px solid ${activeSolutionTab === 'targeted' ? '#00f2fe' : 'transparent'}; color: ${activeSolutionTab === 'targeted' ? '#00f2fe' : 'var(--text-secondary)'};">
+                    <button type="button" class="opt-sol-tab ${activeSolutionTab === 'targeted' ? 'active' : ''}" data-sol="targeted" style="flex: 1; padding: 8px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; background: ${activeSolutionTab === 'targeted' ? 'rgba(212, 168, 75, 0.15)' : 'transparent'}; border: 1px solid ${activeSolutionTab === 'targeted' ? '#d4a84b' : 'transparent'}; color: ${activeSolutionTab === 'targeted' ? '#d4a84b' : 'var(--text-secondary)'};">
                         🎯 Targeted Solution
                     </button>
-                    <button type="button" class="opt-sol-tab ${activeSolutionTab === 'max-sharpe' ? 'active' : ''}" data-sol="max-sharpe" style="flex: 1; padding: 8px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; background: ${activeSolutionTab === 'max-sharpe' ? 'rgba(0, 242, 254, 0.15)' : 'transparent'}; border: 1px solid ${activeSolutionTab === 'max-sharpe' ? '#00f2fe' : 'transparent'}; color: ${activeSolutionTab === 'max-sharpe' ? '#00f2fe' : 'var(--text-secondary)'};">
+                    <button type="button" class="opt-sol-tab ${activeSolutionTab === 'max-sharpe' ? 'active' : ''}" data-sol="max-sharpe" style="flex: 1; padding: 8px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; background: ${activeSolutionTab === 'max-sharpe' ? 'rgba(212, 168, 75, 0.15)' : 'transparent'}; border: 1px solid ${activeSolutionTab === 'max-sharpe' ? '#d4a84b' : 'transparent'}; color: ${activeSolutionTab === 'max-sharpe' ? '#d4a84b' : 'var(--text-secondary)'};">
                         ⚡ Max Sharpe (MPT)
                     </button>
-                    <button type="button" class="opt-sol-tab ${activeSolutionTab === 'min-vol' ? 'active' : ''}" data-sol="min-vol" style="flex: 1; padding: 8px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; background: ${activeSolutionTab === 'min-vol' ? 'rgba(0, 242, 254, 0.15)' : 'transparent'}; border: 1px solid ${activeSolutionTab === 'min-vol' ? '#00f2fe' : 'transparent'}; color: ${activeSolutionTab === 'min-vol' ? '#00f2fe' : 'var(--text-secondary)'};">
+                    <button type="button" class="opt-sol-tab ${activeSolutionTab === 'min-vol' ? 'active' : ''}" data-sol="min-vol" style="flex: 1; padding: 8px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; background: ${activeSolutionTab === 'min-vol' ? 'rgba(212, 168, 75, 0.15)' : 'transparent'}; border: 1px solid ${activeSolutionTab === 'min-vol' ? '#d4a84b' : 'transparent'}; color: ${activeSolutionTab === 'min-vol' ? '#d4a84b' : 'var(--text-secondary)'};">
                         🛡️ Minimum Volatility
                     </button>
                 </div>
 
                 <!-- Solution Overview Card -->
-                <div class="glass-box" style="padding: 16px; border-radius: 10px; border-left: 3px solid var(--accent); background: rgba(0, 242, 254, 0.02);">
+                <div class="glass-box" style="padding: 16px; border-radius: 10px; border-left: 3px solid var(--accent); background: rgba(212, 168, 75, 0.02);">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
                         <div>
                             <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #fff;">${currentSol.name}</h3>
                             <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-top: 2px;">${currentSol.tagline}</div>
                         </div>
-                        <span class="badge" style="background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 800; font-size: 11px;">
+                        <span class="badge" style="background: rgba(46, 194, 130, 0.1); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.3); font-weight: 800; font-size: 11px;">
                             Total: 100% Allocated
                         </span>
                     </div>
@@ -814,7 +814,7 @@ export function renderOptimizerView() {
                     <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;">
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Expected Return</span>
-                            <div style="font-size: 13.5px; font-weight: 800; color: #00f2fe; margin-top: 2px;">+${currentSol.expectedReturn.toFixed(1)}%</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: #d4a84b; margin-top: 2px;">+${currentSol.expectedReturn.toFixed(1)}%</div>
                         </div>
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Expected Vol</span>
@@ -822,7 +822,7 @@ export function renderOptimizerView() {
                         </div>
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio</span>
-                            <div style="font-size: 13.5px; font-weight: 800; color: #34d399; margin-top: 2px;">${currentSol.sharpe.toFixed(2)}</div>
+                            <div style="font-size: 13.5px; font-weight: 800; color: #2ec282; margin-top: 2px;">${currentSol.sharpe.toFixed(2)}</div>
                         </div>
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Diversification</span>
@@ -830,7 +830,7 @@ export function renderOptimizerView() {
                         </div>
                         <div style="padding: 8px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color); text-align: center;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Reg 28 Status</span>
-                            <div style="font-size: 11.5px; font-weight: 800; color: ${currentSol.reg28?.isCompliant ? '#10b981' : '#f59e0b'}; margin-top: 3px; display:flex; align-items:center; justify-content:center; gap:3px;">
+                            <div style="font-size: 11.5px; font-weight: 800; color: ${currentSol.reg28?.isCompliant ? '#2ec282' : '#f59e0b'}; margin-top: 3px; display:flex; align-items:center; justify-content:center; gap:3px;">
                                 <i data-lucide="${currentSol.reg28?.isCompliant ? 'shield-check' : 'shield-alert'}" style="width:12px; height:12px;"></i>
                                 <span>${currentSol.reg28?.isCompliant ? 'Compliant' : 'Breach'} (${currentSol.reg28?.offshoreTotal || 0}%)</span>
                             </div>
@@ -839,7 +839,7 @@ export function renderOptimizerView() {
                 </div>
 
                 <!-- "Why This Allocation?" Quantitative Rationale Box -->
-                <div class="glass-box" style="padding: 14px 16px; border-radius: 10px; background: rgba(168, 85, 247, 0.03); border: 1px solid rgba(168, 85, 247, 0.2);">
+                <div class="glass-box" style="padding: 14px 16px; border-radius: 10px; background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.2);">
                     <h4 style="margin: 0 0 6px 0; font-size: 11px; font-weight: 800; text-transform: uppercase; color: #d8b4fe; display: flex; align-items: center; gap: 6px;">
                         <i data-lucide="sparkles" style="width: 12px; height: 12px;"></i> Why Did the Optimizer Recommend This Allocation?
                     </h4>

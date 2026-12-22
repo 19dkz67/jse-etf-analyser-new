@@ -132,7 +132,7 @@ export function renderPricingView(containerId = "pricing-panel") {
             <!-- Active User Plan Status Banner -->
             <div class="pricing-status-banner" style="background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; width: 100%; box-sizing: border-box;">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.25); display: flex; align-items: center; justify-content: center; color: var(--accent);">
+                    <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.25); display: flex; align-items: center; justify-content: center; color: var(--accent);">
                         <i data-lucide="shield-check" style="width: 16px; height: 16px;"></i>
                     </div>
                     <div>
@@ -145,7 +145,7 @@ export function renderPricingView(containerId = "pricing-panel") {
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     ${isUserAuthenticated() ? `
-                        <div style="font-size: 11.5px; color: #10b981; font-weight: 700; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 50px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px;">
+                        <div style="font-size: 11.5px; color: #2ec282; font-weight: 700; background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); border-radius: 50px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px;">
                             <i data-lucide="user-check" style="width: 13px; height: 13px;"></i>
                             <span>Account: <strong>${getAuthenticatedUser()?.email || getAuthenticatedUser()?.id}</strong></span>
                         </div>
@@ -300,7 +300,7 @@ export function renderPricingView(containerId = "pricing-panel") {
                                 <th style="text-align: left; padding: 14px 12px; font-weight: 800; color: var(--text-primary); width: 34%;">Capability / Metric</th>
                                 <th style="text-align: center; padding: 14px 10px; font-weight: 800; color: var(--text-secondary); width: 13%;">Free Sandbox</th>
                                 <th style="text-align: center; padding: 14px 10px; font-weight: 800; color: var(--text-secondary); width: 13%;">Investor</th>
-                                <th style="text-align: center; padding: 14px 10px; font-weight: 800; color: var(--accent); width: 14%; background: rgba(0, 242, 254, 0.04); border-left: 1px solid rgba(0, 242, 254, 0.15); border-right: 1px solid rgba(0, 242, 254, 0.15);">Professional</th>
+                                <th style="text-align: center; padding: 14px 10px; font-weight: 800; color: var(--accent); width: 14%; background: rgba(212, 168, 75, 0.04); border-left: 1px solid rgba(212, 168, 75, 0.15); border-right: 1px solid rgba(212, 168, 75, 0.15);">Professional</th>
                                 <th style="text-align: center; padding: 14px 10px; font-weight: 800; color: var(--text-secondary); width: 13%;">Advisor</th>
                                 <th style="text-align: center; padding: 14px 10px; font-weight: 800; color: var(--text-secondary); width: 13%;">Enterprise</th>
                             </tr>
@@ -444,7 +444,7 @@ function renderTierCard(planId, currentPlan, isFeatured = false) {
                     </span>
                 </div>
                 ${activeBillingCycle === 'annual' ? `
-                    <span style="font-size: 10.5px; color: #10b981; font-weight: 700; display: block; margin-top: 2px;">
+                    <span style="font-size: 10.5px; color: #2ec282; font-weight: 700; display: block; margin-top: 2px;">
                         ~R${priceInfo.effectiveMonthly}/mo &bull; Save 16%
                     </span>
                 ` : `
@@ -457,13 +457,13 @@ function renderTierCard(planId, currentPlan, isFeatured = false) {
     }
 
     const borderStyle = isFeatured
-        ? "border: 2px solid var(--accent); box-shadow: 0 0 25px rgba(0, 242, 254, 0.2); background: linear-gradient(180deg, rgba(0, 242, 254, 0.08) 0%, rgba(15, 23, 42, 0.8) 100%);"
+        ? "border: 2px solid var(--accent); box-shadow: 0 0 25px rgba(212, 168, 75, 0.2); background: linear-gradient(180deg, rgba(212, 168, 75, 0.08) 0%, rgba(15, 23, 42, 0.8) 100%);"
         : "border: 1px solid var(--border-color); background: rgba(15, 23, 42, 0.5);";
 
     return `
         <div class="pricing-card glass-box" style="padding: 24px; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative; ${borderStyle}">
             ${isFeatured ? `
-                <div style="position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--accent-gradient, #00f2fe); color: #000; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 3px 12px; border-radius: 50px; box-shadow: 0 2px 10px rgba(0, 242, 254, 0.4); white-space: nowrap;">
+                <div style="position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--accent-gradient, #d4a84b); color: #000; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 3px 12px; border-radius: 50px; box-shadow: 0 2px 10px rgba(212, 168, 75, 0.4); white-space: nowrap;">
                     Most Popular &bull; Quant Specialist
                 </div>
             ` : ''}
@@ -474,7 +474,7 @@ function renderTierCard(planId, currentPlan, isFeatured = false) {
                         ${plan.badge}
                     </span>
                     ${isCurrent ? `
-                        <span style="font-size: 9px; font-weight: 800; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 8px; border-radius: 50px; text-transform: uppercase;">
+                        <span style="font-size: 9px; font-weight: 800; background: rgba(46, 194, 130, 0.2); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.4); padding: 2px 8px; border-radius: 50px; text-transform: uppercase;">
                             Active Plan
                         </span>
                     ` : ''}
@@ -496,7 +496,7 @@ function renderTierCard(planId, currentPlan, isFeatured = false) {
                     <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px;">
                         ${plan.features.slice(0, 6).map(feat => `
                             <li style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.4;">
-                                <i data-lucide="check" style="width: 14px; height: 14px; color: #10b981; flex-shrink: 0; margin-top: 2px;"></i>
+                                <i data-lucide="check" style="width: 14px; height: 14px; color: #2ec282; flex-shrink: 0; margin-top: 2px;"></i>
                                 <span>${feat}</span>
                             </li>
                         `).join("")}
@@ -514,7 +514,7 @@ function renderTierCard(planId, currentPlan, isFeatured = false) {
                         Contact Institutional Desk
                     </button>
                 ` : `
-                    <button type="button" class="btn-select-plan" data-plan="${planId}" style="width: 100%; padding: 11px; border-radius: 8px; background: ${isFeatured ? 'var(--accent-gradient, #00f2fe)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${isFeatured ? 'transparent' : 'var(--border-color)'}; color: ${isFeatured ? '#000' : 'var(--text-primary)'}; font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.2s; box-shadow: ${isFeatured ? '0 4px 15px rgba(0,242,254,0.3)' : 'none'};">
+                    <button type="button" class="btn-select-plan" data-plan="${planId}" style="width: 100%; padding: 11px; border-radius: 8px; background: ${isFeatured ? 'var(--accent-gradient, #d4a84b)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${isFeatured ? 'transparent' : 'var(--border-color)'}; color: ${isFeatured ? '#000' : 'var(--text-primary)'}; font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.2s; box-shadow: ${isFeatured ? '0 4px 15px rgba(212, 168, 75,0.3)' : 'none'};">
                         ${planId === 'free' ? 'Switch to Free Sandbox' : `Upgrade to ${plan.name}`}
                     </button>
                 `}
@@ -550,14 +550,14 @@ function renderMatrixRows() {
                     ${feat.values.map((val, vIdx) => {
                         const isProf = vIdx === 2;
                         const cellStyle = isProf
-                            ? "text-align: center; padding: 10px; background: rgba(0, 242, 254, 0.03); border-left: 1px solid rgba(0, 242, 254, 0.1); border-right: 1px solid rgba(0, 242, 254, 0.1);"
+                            ? "text-align: center; padding: 10px; background: rgba(212, 168, 75, 0.03); border-left: 1px solid rgba(212, 168, 75, 0.1); border-right: 1px solid rgba(212, 168, 75, 0.1);"
                             : "text-align: center; padding: 10px;";
 
                         if (typeof val === "boolean") {
                             return `
                                 <td style="${cellStyle}">
                                     ${val ? `
-                                        <i data-lucide="check" style="width: 15px; height: 15px; color: #10b981; margin: 0 auto; display: block;"></i>
+                                        <i data-lucide="check" style="width: 15px; height: 15px; color: #2ec282; margin: 0 auto; display: block;"></i>
                                     ` : `
                                         <span style="color: var(--text-muted);">&mdash;</span>
                                     `}
@@ -728,13 +728,13 @@ function showToast(message) {
     const toast = document.createElement("div");
     toast.id = "pricing-toast";
     toast.style.cssText = `
-        position: fixed; bottom: 24px; right: 24px; background: #0f172a; border: 1px solid #10b981;
+        position: fixed; bottom: 24px; right: 24px; background: #0f172a; border: 1px solid #2ec282;
         box-shadow: 0 10px 30px rgba(0,0,0,0.6); border-radius: 8px; padding: 12px 18px;
         color: #fff; font-size: 13px; font-weight: 700; z-index: 10001; display: flex; align-items: center; gap: 8px;
         animation: fadeIn 0.3s ease;
     `;
     toast.innerHTML = `
-        <i data-lucide="check-circle" style="width: 16px; height: 16px; color: #10b981;"></i>
+        <i data-lucide="check-circle" style="width: 16px; height: 16px; color: #2ec282;"></i>
         <span>${message}</span>
     `;
     document.body.appendChild(toast);

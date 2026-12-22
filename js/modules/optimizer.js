@@ -336,7 +336,7 @@ import {
                     <span style="font-weight:700; color:var(--text-primary);">${item.pct}%</span>
                 </div>
                 <div style="height:4px; background:rgba(255,255,255,0.04); border-radius:2px; overflow:hidden;">
-                    <div style="width:${item.pct}%; height:100%; background:linear-gradient(90deg, #00f2fe 0%, #7c3aed 100%); border-radius:2px;"></div>
+                    <div style="width:${item.pct}%; height:100%; background:linear-gradient(90deg, #d4a84b 0%, #b88b31 100%); border-radius:2px;"></div>
                 </div>
             </div>
         `).join("");
@@ -354,7 +354,7 @@ import {
 
         if (optRunBtn) {
             optRunBtn.disabled = true;
-            optRunBtn.innerHTML = '<span class="pulse-dot" style="display:inline-block; width:8px; height:8px; background:#00f2fe; margin-right:6px; box-shadow:0 0 6px #00f2fe;"></span> Solving...';
+            optRunBtn.innerHTML = '<span class="pulse-dot" style="display:inline-block; width:8px; height:8px; background:#d4a84b; margin-right:6px; box-shadow:0 0 6px #d4a84b;"></span> Solving...';
         }
 
         const projectionSec = document.getElementById("optimizer-projection-section");
@@ -509,9 +509,9 @@ import {
             if (msRegBadge) {
                 if (msReg28Compliant !== false) {
                     msRegBadge.textContent = "Reg 28 Pass";
-                    msRegBadge.style.color = "#10b981";
-                    msRegBadge.style.background = "rgba(16,185,129,0.1)";
-                    msRegBadge.style.borderColor = "rgba(16,185,129,0.3)";
+                    msRegBadge.style.color = "#2ec282";
+                    msRegBadge.style.background = "rgba(46, 194, 130,0.1)";
+                    msRegBadge.style.borderColor = "rgba(46, 194, 130,0.3)";
                 } else {
                     msRegBadge.textContent = "Reg 28 Warning";
                     msRegBadge.style.color = "#f59e0b";
@@ -540,9 +540,9 @@ import {
             if (mvRegBadge) {
                 if (mvReg28Compliant !== false) {
                     mvRegBadge.textContent = "Reg 28 Pass";
-                    mvRegBadge.style.color = "#10b981";
-                    mvRegBadge.style.background = "rgba(16,185,129,0.1)";
-                    mvRegBadge.style.borderColor = "rgba(16,185,129,0.3)";
+                    mvRegBadge.style.color = "#2ec282";
+                    mvRegBadge.style.background = "rgba(46, 194, 130,0.1)";
+                    mvRegBadge.style.borderColor = "rgba(46, 194, 130,0.3)";
                 } else {
                     mvRegBadge.textContent = "Reg 28 Warning";
                     mvRegBadge.style.color = "#f59e0b";
@@ -905,7 +905,7 @@ import {
                     const sbOverlapKpi = document.getElementById("opt-sb-overlap-kpi");
                     if (sbOverlapKpi) {
                         sbOverlapKpi.textContent = `${sbOverlapData.totalOverlapPct.toFixed(2)}%`;
-                        sbOverlapKpi.style.color = sbOverlapData.totalOverlapPct > 40 ? '#f87171' : (sbOverlapData.totalOverlapPct > 15 ? '#00f2fe' : '#34d399');
+                        sbOverlapKpi.style.color = sbOverlapData.totalOverlapPct > 40 ? '#e55661' : (sbOverlapData.totalOverlapPct > 15 ? '#d4a84b' : '#2ec282');
                     }
                     if (activeMptSolution === "sb") {
                         renderMptSimplifiedOverlap("sb");
@@ -1244,8 +1244,8 @@ import {
                     {
                         label: "Optimistic Pathway (90th Percentile)",
                         data: p90,
-                        borderColor: "#10b981",
-                        backgroundColor: "rgba(16, 185, 129, 0.03)",
+                        borderColor: "#2ec282",
+                        backgroundColor: "rgba(46, 194, 130, 0.03)",
                         borderWidth: 2,
                         pointRadius: 0,
                         tension: 0.2,
@@ -1254,8 +1254,8 @@ import {
                     {
                         label: "Median Pathway (50th Percentile)",
                         data: p50,
-                        borderColor: "#00f2fe",
-                        backgroundColor: "rgba(0, 242, 254, 0.03)",
+                        borderColor: "#d4a84b",
+                        backgroundColor: "rgba(212, 168, 75, 0.03)",
                         borderWidth: 2.5,
                         pointRadius: 0,
                         tension: 0.2,
@@ -1264,8 +1264,8 @@ import {
                     {
                         label: "Conservative Pathway (10th Percentile)",
                         data: p10,
-                        borderColor: "#ef4444",
-                        backgroundColor: "rgba(239, 68, 68, 0.03)",
+                        borderColor: "#e55661",
+                        backgroundColor: "rgba(229, 86, 97, 0.03)",
                         borderWidth: 2,
                         pointRadius: 0,
                         tension: 0.2,
@@ -1451,7 +1451,7 @@ function renderMptSimplifiedOverlap(solType = activeMptSolution) {
         if (btn) {
             if (s === solType) {
                 btn.classList.add("active");
-                btn.style.background = "rgba(0,242,254,0.15)";
+                btn.style.background = "rgba(212, 168, 75,0.15)";
                 btn.style.color = "var(--accent)";
             } else {
                 btn.classList.remove("active");
@@ -1476,14 +1476,14 @@ function renderMptSimplifiedOverlap(solType = activeMptSolution) {
     const sbOverlapKpi = document.getElementById("opt-sb-overlap-kpi");
     if (sbOverlapKpi) {
         sbOverlapKpi.textContent = `${totalOverlapPct.toFixed(2)}%`;
-        sbOverlapKpi.style.color = totalOverlapPct > 40 ? '#f87171' : (totalOverlapPct > 15 ? '#00f2fe' : '#34d399');
+        sbOverlapKpi.style.color = totalOverlapPct > 40 ? '#e55661' : (totalOverlapPct > 15 ? '#d4a84b' : '#2ec282');
     }
 
     // Verdict parameters
     let verdictClass = "highlight-ok";
     let verdictText = "High Diversification Benefit";
-    let verdictBadgeBg = "rgba(16, 185, 129, 0.15)";
-    let verdictBadgeColor = "#34d399";
+    let verdictBadgeBg = "rgba(46, 194, 130, 0.15)";
+    let verdictBadgeColor = "#2ec282";
     let verdictDesc = "The selected Markowitz portfolio exhibits minimal direct constituent overlap across distinct asset classes, providing excellent risk reduction.";
 
     if (totalOverlapPct > 40) {
@@ -1495,8 +1495,8 @@ function renderMptSimplifiedOverlap(solType = activeMptSolution) {
     } else if (totalOverlapPct > 15) {
         verdictClass = "highlight-info";
         verdictText = "Moderate Diversification Balance";
-        verdictBadgeBg = "rgba(0, 242, 254, 0.12)";
-        verdictBadgeColor = "#00f2fe";
+        verdictBadgeBg = "rgba(212, 168, 75, 0.12)";
+        verdictBadgeColor = "#d4a84b";
         verdictDesc = "There is standard overlap typical for core equity indexing. The portfolio is structurally balanced.";
     }
 
@@ -1508,11 +1508,11 @@ function renderMptSimplifiedOverlap(solType = activeMptSolution) {
         <!-- Top Active Solution & Verdict Status Strip -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06);">
             <div style="font-size: 11px; color: var(--accent); font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                <i data-lucide="check-circle-2" style="width:13px; height:13px; color:#34d399;"></i> ${name} — Overlap Audit
+                <i data-lucide="check-circle-2" style="width:13px; height:13px; color:#2ec282;"></i> ${name} — Overlap Audit
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; background:rgba(0,0,0,0.3); padding:2px 8px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
-                    Exp. Ret: <strong style="color:#00f2fe;">${metrics.ret}</strong> | Vol: <strong style="color:var(--text-primary);">${metrics.vol}</strong> | Sharpe: <strong style="color:#f59e0b;">${metrics.sharpe}</strong>
+                    Exp. Ret: <strong style="color:#d4a84b;">${metrics.ret}</strong> | Vol: <strong style="color:var(--text-primary);">${metrics.vol}</strong> | Sharpe: <strong style="color:#f59e0b;">${metrics.sharpe}</strong>
                 </span>
                 <span style="font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: ${verdictBadgeBg}; color: ${verdictBadgeColor};">
                     ${verdictText}
@@ -1684,7 +1684,7 @@ function downloadMptSimplifiedReport() {
         const etf = etfs.find(e => e.ticker === ticker);
         if (!etf) return;
         const r250 = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
-        const retColor = r250 >= 0 ? '#10b981' : '#ef4444';
+        const retColor = r250 >= 0 ? '#2ec282' : '#e55661';
         const retText = `${r250 >= 0 ? '+' : ''}${r250.toFixed(1)}%`;
 
         constituentsRows += `
@@ -1692,7 +1692,7 @@ function downloadMptSimplifiedReport() {
                 <td><span style="font-weight:bold; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:10px; background:#f8fafc; color:#334155;">${etf.ticker}</span></td>
                 <td><strong>${etf.name}</strong></td>
                 <td>${etf.assetClass}</td>
-                <td style="color:#7c3aed; font-weight:bold;">${weight}%</td>
+                <td style="color:#b88b31; font-weight:bold;">${weight}%</td>
                 <td style="color:${retColor}; font-weight:bold;">${retText}</td>
                 <td><strong>${etf.ter.toFixed(2)}%</strong></td>
             </tr>
@@ -1706,13 +1706,13 @@ function downloadMptSimplifiedReport() {
             overlapsRows += `
                 <tr>
                     <td><strong>${o.name}</strong></td>
-                    <td style="color:#ef4444; font-weight:bold;">${o.totalPortfolioWeight.toFixed(2)}%</td>
+                    <td style="color:#e55661; font-weight:bold;">${o.totalPortfolioWeight.toFixed(2)}%</td>
                     <td style="color:#64748b; font-size:10px;">${contributing}</td>
                 </tr>
             `;
         });
     } else {
-        overlapsRows = `<tr><td colspan="3" style="text-align:center; color:#10b981; font-weight:bold;">Zero direct underlying stock overlap detected across selected funds.</td></tr>`;
+        overlapsRows = `<tr><td colspan="3" style="text-align:center; color:#2ec282; font-weight:bold;">Zero direct underlying stock overlap detected across selected funds.</td></tr>`;
     }
 
     const dateStr = new Date().toLocaleDateString("en-ZA", { day: 'numeric', month: 'short', year: 'numeric' });
@@ -1742,12 +1742,12 @@ function downloadMptSimplifiedReport() {
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
-                    border-bottom: 2px solid #7c3aed;
+                    border-bottom: 2px solid #b88b31;
                     padding-bottom: 20px;
                     margin-bottom: 24px;
                 }
                 .logo-text h1 { font-size: 22px; font-weight: 800; margin: 0; color: #0f172a; }
-                .logo-text h1 span { color: #7c3aed; }
+                .logo-text h1 span { color: #b88b31; }
                 .logo-sub { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
                 .report-meta { text-align: right; font-size: 11px; color: #64748b; }
                 .section-card {
@@ -1916,7 +1916,7 @@ function downloadMptDetailedReport() {
         const etf = etfs.find(e => e.ticker === ticker);
         if (!etf) return;
         const r250 = (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) ? etf.r250 : 0;
-        const retColor = r250 >= 0 ? '#10b981' : '#ef4444';
+        const retColor = r250 >= 0 ? '#2ec282' : '#e55661';
         const retText = `${r250 >= 0 ? '+' : ''}${r250.toFixed(1)}%`;
 
         constituentsRows += `
@@ -1924,7 +1924,7 @@ function downloadMptDetailedReport() {
                 <td><span style="font-weight:bold; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:10px; background:#f8fafc; color:#334155;">${etf.ticker}</span></td>
                 <td><strong>${etf.name}</strong></td>
                 <td>${etf.assetClass}</td>
-                <td style="color:#7c3aed; font-weight:bold;">${weight}%</td>
+                <td style="color:#b88b31; font-weight:bold;">${weight}%</td>
                 <td style="color:${retColor}; font-weight:bold;">${retText}</td>
                 <td><strong>${etf.ter.toFixed(2)}%</strong></td>
             </tr>
@@ -1958,12 +1958,12 @@ function downloadMptDetailedReport() {
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
-                    border-bottom: 2px solid #7c3aed;
+                    border-bottom: 2px solid #b88b31;
                     padding-bottom: 20px;
                     margin-bottom: 24px;
                 }
                 .logo-text h1 { font-size: 22px; font-weight: 800; margin: 0; color: #0f172a; }
-                .logo-text h1 span { color: #7c3aed; }
+                .logo-text h1 span { color: #b88b31; }
                 .logo-sub { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
                 .report-meta { text-align: right; font-size: 11px; color: #64748b; }
                 .section-card {
@@ -1992,7 +1992,7 @@ function downloadMptDetailedReport() {
                 .highlight-ok { color: #16a34a !important; font-weight: bold; }
                 .highlight-info { color: #0284c7 !important; font-weight: bold; }
                 .ai-verdict-box {
-                    border: 2px solid #7c3aed;
+                    border: 2px solid #b88b31;
                     background: #faf5ff;
                     border-radius: 8px;
                     padding: 16px;

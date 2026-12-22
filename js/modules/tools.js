@@ -140,38 +140,38 @@ const QUANT_MODEL_CATALOG = [
 ];
 
 const QUANT_CATEGORY_META = {
-    all:          { label: "All Models",   icon: "layout-grid",   color: "#00f2fe",  count: () => QUANT_MODEL_CATALOG.length },
+    all:          { label: "All Models",   icon: "layout-grid",   color: "#d4a84b",  count: () => QUANT_MODEL_CATALOG.length },
     factors:      { label: "Factors",      icon: "activity",      color: "#ec4899" },
-    regimes:      { label: "Regimes",      icon: "cloud-sun",     color: "#8b5cf6" },
+    regimes:      { label: "Regimes",      icon: "cloud-sun",     color: "#d4a84b" },
     attribution:  { label: "Attribution",  icon: "layers",        color: "#14b8a6" },
-    performance:  { label: "Performance",  icon: "trending-up",   color: "#00f2fe" },
-    risk:         { label: "Risk",         icon: "shield-alert",  color: "#ef4444" },
+    performance:  { label: "Performance",  icon: "trending-up",   color: "#d4a84b" },
+    risk:         { label: "Risk",         icon: "shield-alert",  color: "#e55661" },
     ratios:       { label: "Ratios",       icon: "bar-chart-2",   color: "#f59e0b" },
-    portfolio:    { label: "Portfolio",    icon: "pie-chart",     color: "#a855f7" },
+    portfolio:    { label: "Portfolio",    icon: "pie-chart",     color: "#d4a84b" },
     optimization: { label: "Optimization", icon: "sliders",       color: "#3b82f6" },
-    simulation:   { label: "Simulation",   icon: "sparkles",      color: "#8b5cf6" },
+    simulation:   { label: "Simulation",   icon: "sparkles",      color: "#d4a84b" },
     stress:       { label: "Stress Tests", icon: "zap",           color: "#f43f5e" },
     rebalancing:  { label: "Rebalancing",  icon: "repeat",        color: "#06b6d4" },
     costs:        { label: "Fee Drag",     icon: "wallet",        color: "#eab308" },
-    meta:         { label: "Meta Models",  icon: "compass",       color: "#a855f7" },
+    meta:         { label: "Meta Models",  icon: "compass",       color: "#d4a84b" },
     research:     { label: "R&D / Exp.",   icon: "flask-conical", color: "#64748b" },
 };
 
 function _quantCategoryColor(cat) {
     const m = QUANT_CATEGORY_META[cat];
-    return m ? m.color : "#00f2fe";
+    return m ? m.color : "#d4a84b";
 }
 
 function _quantTierBadgeStyle(tier) {
-    if (tier === "MVP") return "background:rgba(0,242,254,0.12);color:#00f2fe;border:1px solid rgba(0,242,254,0.3);";
+    if (tier === "MVP") return "background:rgba(212, 168, 75,0.12);color:#d4a84b;border:1px solid rgba(212, 168, 75,0.3);";
     if (tier === "PHASE 2") return "background:rgba(245,158,11,0.12);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);";
-    if (tier === "PHASE 3") return "background:rgba(168,85,247,0.12);color:#c084fc;border:1px solid rgba(168,85,247,0.3);";
-    if (tier === "ADVANCED") return "background:rgba(168,85,247,0.12);color:#c084fc;border:1px solid rgba(168,85,247,0.3);";
+    if (tier === "PHASE 3") return "background:rgba(212, 168, 75,0.12);color:#e2bc69;border:1px solid rgba(212, 168, 75,0.3);";
+    if (tier === "ADVANCED") return "background:rgba(212, 168, 75,0.12);color:#e2bc69;border:1px solid rgba(212, 168, 75,0.3);";
     return "background:rgba(100,116,139,0.12);color:#94a3b8;border:1px solid rgba(100,116,139,0.3);";
 }
 
 function _quantStatusStyle(status) {
-    if (status === "PRODUCTION")  return "background:rgba(16,185,129,0.12);color:#34d399;border:1px solid rgba(16,185,129,0.3);";
+    if (status === "PRODUCTION")  return "background:rgba(46, 194, 130,0.12);color:#2ec282;border:1px solid rgba(46, 194, 130,0.3);";
     if (status === "EXPERIMENTAL") return "background:rgba(245,158,11,0.12);color:#f59e0b;border:1px solid rgba(245,158,11,0.3);";
     return "background:rgba(100,116,139,0.12);color:#94a3b8;border:1px solid rgba(100,116,139,0.3);";
 }
@@ -409,20 +409,20 @@ export function renderBacktesterView() {
         const sim = computeBacktestSimulation(currentAlloc, activeBacktestInitial, activeBacktestMonthly, activeBacktestPeriod, freq);
         const isActive = (activeBacktestRebalance === freq);
         return `
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: ${isActive ? 'rgba(0,242,254,0.08)' : 'transparent'}; font-weight: ${isActive ? '700' : '500'};">
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: ${isActive ? 'rgba(212, 168, 75,0.08)' : 'transparent'}; font-weight: ${isActive ? '700' : '500'};">
                 <td style="padding: 8px 8px; display: flex; align-items: center; gap: 6px;">
-                    ${isActive ? '<span style="width: 6px; height: 6px; border-radius: 50%; background: #00f2fe;"></span>' : '<span style="width: 6px; height: 6px;"></span>'}
-                    <span style="color: ${isActive ? '#00f2fe' : 'var(--text-primary)'};">${rebalanceLabels[freq]}</span>
+                    ${isActive ? '<span style="width: 6px; height: 6px; border-radius: 50%; background: #d4a84b;"></span>' : '<span style="width: 6px; height: 6px;"></span>'}
+                    <span style="color: ${isActive ? '#d4a84b' : 'var(--text-primary)'};">${rebalanceLabels[freq]}</span>
                 </td>
-                <td style="padding: 8px 8px; text-align: right; color: ${isActive ? '#00f2fe' : '#fff'}; font-weight: 700;">R ${sim.finalValue.toLocaleString()}</td>
-                <td style="padding: 8px 8px; text-align: right; color: ${sim.totalReturn >= 0 ? '#10b981' : '#ef4444'};">${sim.totalReturn >= 0 ? '+' : ''}${sim.totalReturn.toFixed(1)}%</td>
+                <td style="padding: 8px 8px; text-align: right; color: ${isActive ? '#d4a84b' : '#fff'}; font-weight: 700;">R ${sim.finalValue.toLocaleString()}</td>
+                <td style="padding: 8px 8px; text-align: right; color: ${sim.totalReturn >= 0 ? '#2ec282' : '#e55661'};">${sim.totalReturn >= 0 ? '+' : ''}${sim.totalReturn.toFixed(1)}%</td>
                 <td style="padding: 8px 8px; text-align: right; color: #fff;">${sim.cagr.toFixed(1)}%</td>
                 <td style="padding: 8px 8px; text-align: right; color: var(--text-secondary);">${sim.volatility.toFixed(1)}%</td>
-                <td style="padding: 8px 8px; text-align: right; color: #ef4444;">-${sim.maxDrawdown.toFixed(1)}%</td>
+                <td style="padding: 8px 8px; text-align: right; color: #e55661;">-${sim.maxDrawdown.toFixed(1)}%</td>
                 <td style="padding: 8px 8px; text-align: right; color: #d8b4fe;">${sim.sharpe.toFixed(2)}</td>
                 <td style="padding: 8px 8px; text-align: center;">
                     ${isActive 
-                        ? '<span class="badge" style="background: rgba(0,242,254,0.2); color: #00f2fe; border: 1px solid #00f2fe; font-size: 10px; padding: 2px 6px;">Active</span>' 
+                        ? '<span class="badge" style="background: rgba(212, 168, 75,0.2); color: #d4a84b; border: 1px solid #d4a84b; font-size: 10px; padding: 2px 6px;">Active</span>' 
                         : `<button type="button" class="btn-switch-rebalance" data-freq="${freq}" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;">Apply</button>`
                     }
                 </td>
@@ -483,7 +483,7 @@ export function renderBacktesterView() {
         return `
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color);">
                 <div style="flex: 1;">
-                    <div style="font-size: 11.5px; font-weight: 800; color: #00f2fe;">${ticker}</div>
+                    <div style="font-size: 11.5px; font-weight: 800; color: #d4a84b;">${ticker}</div>
                     <div style="font-size: 10px; color: var(--text-muted);">${etf.name.substring(0, 22)}...</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px;">
@@ -522,14 +522,14 @@ export function renderBacktesterView() {
                 <div class="sens-exposure-pill ${isSelected ? 'active' : ''}" data-ticker="${exp.companyTicker}" style="padding: 10px 12px; background: ${isSelected ? 'rgba(245, 158, 11, 0.16)' : 'rgba(0,0,0,0.3)'}; border: 1px solid ${isSelected ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                         <span style="font-weight: 800; font-size: 12px; color: ${isSelected ? '#f59e0b' : '#fff'};">${exp.companyTicker}</span>
-                        <span style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: rgba(0,242,254,0.1); color: var(--accent); font-weight: 700;">${exp.category}</span>
+                        <span style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: rgba(212, 168, 75,0.1); color: var(--accent); font-weight: 700;">${exp.category}</span>
                     </div>
                     <div style="font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${exp.companyName}">
                         ${exp.companyName}
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 4px;">
                         <span style="font-size: 9.5px; color: var(--text-muted);" title="${contributingNames}">via ${exp.contributingEtfs.length} ETF${exp.contributingEtfs.length > 1 ? 's' : ''}</span>
-                        <span style="font-size: 12px; font-weight: 800; color: #10b981;">${exp.effectiveWeightPct}%</span>
+                        <span style="font-size: 12px; font-weight: 800; color: #2ec282;">${exp.effectiveWeightPct}%</span>
                     </div>
                 </div>
             `;
@@ -552,8 +552,8 @@ export function renderBacktesterView() {
                     <td style="padding: 6px 8px; font-weight: 700; color: var(--accent);">${c.etfTicker}</td>
                     <td style="padding: 6px 8px; text-align: right; color: #fff;">${c.etfAllocationPct}%</td>
                     <td style="padding: 6px 8px; text-align: right; color: #f59e0b; font-weight: 700;">${c.holdingWeightPct}%</td>
-                    <td style="padding: 6px 8px; text-align: right; color: #10b981; font-weight: 800;">${c.netContributionPct}%</td>
-                    <td style="padding: 6px 8px; text-align: right; color: ${etfShock >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">${etfShock >= 0 ? '+' : ''}${etfShock.toFixed(2)}%</td>
+                    <td style="padding: 6px 8px; text-align: right; color: #2ec282; font-weight: 800;">${c.netContributionPct}%</td>
+                    <td style="padding: 6px 8px; text-align: right; color: ${etfShock >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700;">${etfShock >= 0 ? '+' : ''}${etfShock.toFixed(2)}%</td>
                 </tr>
             `;
         }).join("");
@@ -569,22 +569,22 @@ export function renderBacktesterView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <button type="button" id="btn-bt-load-builder" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-bt-load-builder" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Load from Builder
                 </button>
-                <button type="button" id="btn-bt-send-builder" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-bt-send-builder" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="wrench" style="width: 12px; height: 12px;"></i> Send to Builder
                 </button>
-                <button type="button" id="btn-bt-goto-optimizer" style="padding: 6px 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-bt-goto-optimizer" style="padding: 6px 12px; background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> Optimize Basket
                 </button>
-                <button type="button" id="btn-bt-goto-scenarios" style="padding: 6px 12px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-bt-goto-scenarios" style="padding: 6px 12px; background: rgba(229, 86, 97, 0.1); border: 1px solid rgba(229, 86, 97, 0.3); color: #e55661; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="shield-alert" style="width: 12px; height: 12px;"></i> Stress Test
                 </button>
                 <button type="button" id="btn-bt-sens-lab" style="padding: 6px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="zap" style="width: 12px; height: 12px;"></i> SENS Event Shocks
                 </button>
-                <button type="button" id="btn-bt-export-csv" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-bt-export-csv" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Backtest CSV
                 </button>
             </div>
@@ -602,7 +602,7 @@ export function renderBacktesterView() {
                         <h4 style="margin: 0; font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--accent);">
                             Backtest Portfolio
                         </h4>
-                        <span class="badge" style="background: ${totalAlloc === 100 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)'}; color: ${totalAlloc === 100 ? '#10b981' : '#ef4444'}; border: 1px solid ${totalAlloc === 100 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}; font-size: 10.5px; font-weight: 800;">
+                        <span class="badge" style="background: ${totalAlloc === 100 ? 'rgba(46, 194, 130,0.1)' : 'rgba(229, 86, 97,0.1)'}; color: ${totalAlloc === 100 ? '#2ec282' : '#e55661'}; border: 1px solid ${totalAlloc === 100 ? 'rgba(46, 194, 130,0.3)' : 'rgba(229, 86, 97,0.3)'}; font-size: 10.5px; font-weight: 800;">
                             Total: ${totalAlloc}%
                         </span>
                     </div>
@@ -612,7 +612,7 @@ export function renderBacktesterView() {
                         <label style="display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">
                             Select Portfolio to Load:
                         </label>
-                        <select id="bt-portfolio-preset-select" style="width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(0, 242, 254, 0.35); color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                        <select id="bt-portfolio-preset-select" style="width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(212, 168, 75, 0.35); color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
                             ${portfolioSelectOptionsHtml}
                         </select>
                     </div>
@@ -627,7 +627,7 @@ export function renderBacktesterView() {
                     </select>
 
                     <div style="display: flex; gap: 6px;">
-                        <button type="button" id="btn-bt-autobalance" style="flex: 1; padding: 6px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;" title="Scale active weights to equal 100%">
+                        <button type="button" id="btn-bt-autobalance" style="flex: 1; padding: 6px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;" title="Scale active weights to equal 100%">
                             Auto-Balance (100%)
                         </button>
                         <button type="button" id="btn-bt-equalweight" style="flex: 1; padding: 6px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;" title="Equal weight all active assets (100% / N)">
@@ -657,7 +657,7 @@ export function renderBacktesterView() {
                             <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 6px;">Historical Period</label>
                             <div style="display: flex; gap: 6px;">
                                 ${["1Y", "3Y", "5Y", "MAX"].map(p => `
-                                    <button type="button" class="bt-period-btn ${activeBacktestPeriod === p ? 'active' : ''}" data-period="${p}" style="flex: 1; padding: 5px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; background: ${activeBacktestPeriod === p ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.04)'}; border: 1px solid ${activeBacktestPeriod === p ? '#00f2fe' : 'var(--border-color)'}; color: ${activeBacktestPeriod === p ? '#00f2fe' : 'var(--text-secondary)'};">
+                                    <button type="button" class="bt-period-btn ${activeBacktestPeriod === p ? 'active' : ''}" data-period="${p}" style="flex: 1; padding: 5px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; background: ${activeBacktestPeriod === p ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.04)'}; border: 1px solid ${activeBacktestPeriod === p ? '#d4a84b' : 'var(--border-color)'}; color: ${activeBacktestPeriod === p ? '#d4a84b' : 'var(--text-secondary)'};">
                                         ${p}
                                     </button>
                                 `).join("")}
@@ -676,7 +676,7 @@ export function renderBacktesterView() {
                     </div>
                 </div>
 
-                <button type="button" id="btn-run-backtest-action" style="padding: 12px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(0,242,254,0.35); transition: all 0.2s ease;">
+                <button type="button" id="btn-run-backtest-action" style="padding: 12px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(212, 168, 75,0.35); transition: all 0.2s ease;">
                     <i data-lucide="play" style="width: 14px; height: 14px;"></i> Run Historical Backtest
                 </button>
 
@@ -687,13 +687,13 @@ export function renderBacktesterView() {
                 
                 <!-- Primary Results KPI Grid -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
-                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #00f2fe;">
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #d4a84b;">
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Final Portfolio Value</span>
-                        <div style="font-size: 16px; font-weight: 800; color: #00f2fe; margin-top: 3px;">R ${results.finalValue.toLocaleString()}</div>
+                        <div style="font-size: 16px; font-weight: 800; color: #d4a84b; margin-top: 3px;">R ${results.finalValue.toLocaleString()}</div>
                     </div>
-                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #10b981;">
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #2ec282;">
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Return</span>
-                        <div style="font-size: 16px; font-weight: 800; color: #10b981; margin-top: 3px;">${results.totalReturn >= 0 ? '+' : ''}${results.totalReturn.toFixed(1)}%</div>
+                        <div style="font-size: 16px; font-weight: 800; color: #2ec282; margin-top: 3px;">${results.totalReturn >= 0 ? '+' : ''}${results.totalReturn.toFixed(1)}%</div>
                     </div>
                     <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #38bdf8;">
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annualised Return (CAGR)</span>
@@ -703,17 +703,17 @@ export function renderBacktesterView() {
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Volatility</span>
                         <div style="font-size: 16px; font-weight: 800; color: #fff; margin-top: 3px;">${results.volatility.toFixed(1)}%</div>
                     </div>
-                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #ef4444;">
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #e55661;">
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Max Drawdown</span>
-                        <div style="font-size: 16px; font-weight: 800; color: #ef4444; margin-top: 3px;">-${results.maxDrawdown.toFixed(1)}%</div>
+                        <div style="font-size: 16px; font-weight: 800; color: #e55661; margin-top: 3px;">-${results.maxDrawdown.toFixed(1)}%</div>
                     </div>
-                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #a855f7;">
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #d4a84b;">
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe (SARB)</span>
                         <div style="font-size: 16px; font-weight: 800; color: #d8b4fe; margin-top: 3px;">${results.sharpe.toFixed(2)}</div>
                     </div>
-                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #10b981;">
+                    <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #2ec282;">
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sortino Ratio</span>
-                        <div style="font-size: 16px; font-weight: 800; color: #10b981; margin-top: 3px;">${(results.sortino || 0).toFixed(2)}</div>
+                        <div style="font-size: 16px; font-weight: 800; color: #2ec282; margin-top: 3px;">${(results.sortino || 0).toFixed(2)}</div>
                     </div>
                     <div class="glass-box" style="padding: 12px 14px; border-radius: 8px; text-align: center; border-left: 3px solid #f59e0b;">
                         <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Calmar Ratio</span>
@@ -733,7 +733,7 @@ export function renderBacktesterView() {
                                 <i data-lucide="trending-up" style="width: 13px; height: 13px;"></i> Historical Portfolio Growth vs JSE Top 40 Benchmark
                             </h4>
                             <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">
-                                Strategy: <strong style="color: #00f2fe;">${rebalanceLabels[activeBacktestRebalance] || activeBacktestRebalance}</strong> &bull; Total Capital Invested: R ${results.totalInvested.toLocaleString()}
+                                Strategy: <strong style="color: #d4a84b;">${rebalanceLabels[activeBacktestRebalance] || activeBacktestRebalance}</strong> &bull; Total Capital Invested: R ${results.totalInvested.toLocaleString()}
                             </div>
                         </div>
                         <div style="display: flex; gap: 14px; font-size: 11px; align-items: center; flex-wrap: wrap;">
@@ -741,8 +741,8 @@ export function renderBacktesterView() {
                                 <input type="checkbox" id="chk-bt-sens-timeline-markers" ${activeBacktestShowSensMarkers ? 'checked' : ''} style="cursor: pointer; accent-color: #f59e0b;">
                                 <span style="font-weight: 700; font-size: 10px; color: #f59e0b;">SENS Event Overlays</span>
                             </label>
-                            <span style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #00f2fe;">
-                                <span style="width: 12px; height: 3px; background: #00f2fe; border-radius: 2px;"></span>
+                            <span style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #d4a84b;">
+                                <span style="width: 12px; height: 3px; background: #d4a84b; border-radius: 2px;"></span>
                                 Portfolio (R ${results.finalValue.toLocaleString()})
                             </span>
                             <span style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #94a3b8;">
@@ -817,7 +817,7 @@ export function renderBacktesterView() {
                                     <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
                                         Assumed Security Price Shock:
                                     </label>
-                                    <span style="font-size: 12.5px; font-weight: 800; color: ${activeBacktestSensShock >= 0 ? '#10b981' : '#ef4444'};">
+                                    <span style="font-size: 12.5px; font-weight: 800; color: ${activeBacktestSensShock >= 0 ? '#2ec282' : '#e55661'};">
                                         ${activeBacktestSensShock >= 0 ? '+' : ''}${activeBacktestSensShock.toFixed(1)}%
                                     </span>
                                 </div>
@@ -828,38 +828,38 @@ export function renderBacktesterView() {
                         <!-- 1-Click Predefined Scenario Presets -->
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                             <span style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; align-self: center; margin-right: 4px;">Presets:</span>
-                            <button type="button" class="btn-sens-preset-scenario" data-ticker="NPN" data-shock="12.5" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); cursor: pointer;">
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="NPN" data-shock="12.5" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); cursor: pointer;">
                                 ⚡ Naspers Tech Rally (+12.5%)
                             </button>
-                            <button type="button" class="btn-sens-preset-scenario" data-ticker="GFI" data-shock="-12.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171; cursor: pointer;">
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="GFI" data-shock="-12.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(229, 86, 97,0.08); border: 1px solid rgba(229, 86, 97,0.25); color: #e55661; cursor: pointer;">
                                 ⚠️ Gold Fields Squeeze (-12.0%)
                             </button>
-                            <button type="button" class="btn-sens-preset-scenario" data-ticker="FSR" data-shock="7.5" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: #34d399; cursor: pointer;">
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="FSR" data-shock="7.5" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(46, 194, 130,0.08); border: 1px solid rgba(46, 194, 130,0.25); color: #2ec282; cursor: pointer;">
                                 💰 FirstRand Dividend (+7.5%)
                             </button>
                             <button type="button" class="btn-sens-preset-scenario" data-ticker="SOL" data-shock="-18.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); color: #f59e0b; cursor: pointer;">
                                 📉 Sasol Impairment (-18.0%)
                             </button>
-                            <button type="button" class="btn-sens-preset-scenario" data-ticker="SHP" data-shock="9.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.25); color: #d8b4fe; cursor: pointer;">
+                            <button type="button" class="btn-sens-preset-scenario" data-ticker="SHP" data-shock="9.0" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: #d8b4fe; cursor: pointer;">
                                 🛒 Shoprite Beat (+9.0%)
                             </button>
                         </div>
 
                         <!-- Real-time Shock Output KPI Strip -->
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
-                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid #00f2fe;">
+                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid #d4a84b;">
                                 <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Portfolio Look-Through Weight</div>
-                                <div style="font-size: 14px; font-weight: 800; color: #00f2fe; margin-top: 2px;">${currentSensShockImpact.effectiveWeightPct}%</div>
+                                <div style="font-size: 14px; font-weight: 800; color: #d4a84b; margin-top: 2px;">${currentSensShockImpact.effectiveWeightPct}%</div>
                             </div>
-                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid ${currentSensShockImpact.portfolioImpactPct >= 0 ? '#10b981' : '#ef4444'};">
+                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid ${currentSensShockImpact.portfolioImpactPct >= 0 ? '#2ec282' : '#e55661'};">
                                 <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Net Return Shock</div>
-                                <div style="font-size: 14px; font-weight: 800; color: ${currentSensShockImpact.portfolioImpactPct >= 0 ? '#10b981' : '#ef4444'}; margin-top: 2px;">
+                                <div style="font-size: 14px; font-weight: 800; color: ${currentSensShockImpact.portfolioImpactPct >= 0 ? '#2ec282' : '#e55661'}; margin-top: 2px;">
                                     ${currentSensShockImpact.portfolioImpactPct >= 0 ? '+' : ''}${currentSensShockImpact.portfolioImpactPct}% (${currentSensShockImpact.impactBps >= 0 ? '+' : ''}${currentSensShockImpact.impactBps} bps)
                                 </div>
                             </div>
-                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid ${currentSensShockImpact.impactZar >= 0 ? '#10b981' : '#ef4444'};">
+                            <div style="padding: 8px 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border-left: 3px solid ${currentSensShockImpact.impactZar >= 0 ? '#2ec282' : '#e55661'};">
                                 <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Capital Impact (Base R ${activeBacktestInitial.toLocaleString()})</div>
-                                <div style="font-size: 14px; font-weight: 800; color: ${currentSensShockImpact.impactZar >= 0 ? '#10b981' : '#ef4444'}; margin-top: 2px;">
+                                <div style="font-size: 14px; font-weight: 800; color: ${currentSensShockImpact.impactZar >= 0 ? '#2ec282' : '#e55661'}; margin-top: 2px;">
                                     ${currentSensShockImpact.impactZar >= 0 ? '+R ' : '-R '}${Math.abs(currentSensShockImpact.impactZar).toLocaleString()}
                                 </div>
                             </div>
@@ -893,7 +893,7 @@ export function renderBacktesterView() {
                                 <button type="button" id="btn-sens-apply-initial-shock" style="padding: 6px 12px; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.4); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                                     <i data-lucide="play-circle" style="width: 12px; height: 12px;"></i> Apply Shock to Initial Capital (R ${currentSensShockImpact.projectedValue.toLocaleString()})
                                 </button>
-                                <button type="button" id="btn-sens-open-studio" style="padding: 6px 12px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                <button type="button" id="btn-sens-open-studio" style="padding: 6px 12px; background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                                     <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Open in Scenario Studio
                                 </button>
                             </div>
@@ -907,7 +907,7 @@ export function renderBacktesterView() {
                 <!-- Rebalancing Strategy Impact Matrix -->
                 <div class="glass-box" style="padding: 16px; border-radius: 10px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                        <h4 style="margin: 0; font-size: 12px; font-weight: 800; text-transform: uppercase; color: #00f2fe; display: flex; align-items: center; gap: 6px;">
+                        <h4 style="margin: 0; font-size: 12px; font-weight: 800; text-transform: uppercase; color: #d4a84b; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="scale" style="width: 13px; height: 13px;"></i> Rebalancing Frequency Impact Matrix
                         </h4>
                         <span style="font-size: 10px; color: var(--text-muted);">Comparing 4 rebalancing disciplines over ${activeBacktestPeriod}</span>
@@ -942,11 +942,11 @@ export function renderBacktesterView() {
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;">
                         <div style="padding: 8px 12px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color);">
                             <span style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Best Year</span>
-                            <div style="font-size: 13px; font-weight: 800; color: #10b981; margin-top: 2px;">${results.bestYear >= 0 ? '+' : ''}${results.bestYear.toFixed(1)}%</div>
+                            <div style="font-size: 13px; font-weight: 800; color: #2ec282; margin-top: 2px;">${results.bestYear >= 0 ? '+' : ''}${results.bestYear.toFixed(1)}%</div>
                         </div>
                         <div style="padding: 8px 12px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color);">
                             <span style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Worst Year</span>
-                            <div style="font-size: 13px; font-weight: 800; color: #ef4444; margin-top: 2px;">${results.worstYear.toFixed(1)}%</div>
+                            <div style="font-size: 13px; font-weight: 800; color: #e55661; margin-top: 2px;">${results.worstYear.toFixed(1)}%</div>
                         </div>
                         <div style="padding: 8px 12px; background: rgba(0,0,0,0.25); border-radius: 6px; border: 1px solid var(--border-color);">
                             <span style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Positive Periods</span>
@@ -1319,8 +1319,8 @@ function renderHistoricalGrowthSvg(results, currentAlloc = {}, allEtfs = []) {
         <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: 100%; overflow: visible;">
             <defs>
                 <linearGradient id="btPortGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#00f2fe" stop-opacity="0.25" />
-                    <stop offset="100%" stop-color="#00f2fe" stop-opacity="0.0" />
+                    <stop offset="0%" stop-color="#d4a84b" stop-opacity="0.25" />
+                    <stop offset="100%" stop-color="#d4a84b" stop-opacity="0.0" />
                 </linearGradient>
             </defs>
 
@@ -1330,13 +1330,13 @@ function renderHistoricalGrowthSvg(results, currentAlloc = {}, allEtfs = []) {
 
             <!-- Portfolio Area & Line -->
             <path d="${pAreaD}" fill="url(#btPortGrad)" />
-            <path d="${pPathD}" fill="none" stroke="#00f2fe" stroke-width="2.5" stroke-linecap="round" />
+            <path d="${pPathD}" fill="none" stroke="#d4a84b" stroke-width="2.5" stroke-linecap="round" />
 
             <!-- Benchmark Line (JSE Top 40) -->
             <path d="${bPathD}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,4" stroke-linecap="round" />
 
             <!-- End Markers -->
-            <circle cx="${getX(count - 1)}" cy="${getY(pLast.val)}" r="5" fill="#00f2fe" stroke="#fff" stroke-width="1.5" />
+            <circle cx="${getX(count - 1)}" cy="${getY(pLast.val)}" r="5" fill="#d4a84b" stroke="#fff" stroke-width="1.5" />
             <circle cx="${getX(count - 1)}" cy="${getY(bLast.val)}" r="4.5" fill="#94a3b8" stroke="#fff" stroke-width="1.5" />
 
             <!-- SENS Corporate Event Markers -->
@@ -1550,16 +1550,16 @@ function attachBacktesterEventListeners() {
                 // Flash confirmation badge
                 const newBtn = document.getElementById("btn-bt-load-builder");
                 if (newBtn) {
-                    newBtn.style.background = "rgba(16, 185, 129, 0.2)";
-                    newBtn.style.borderColor = "#10b981";
-                    newBtn.style.color = "#10b981";
+                    newBtn.style.background = "rgba(46, 194, 130, 0.2)";
+                    newBtn.style.borderColor = "#2ec282";
+                    newBtn.style.color = "#2ec282";
                     newBtn.innerHTML = `<i data-lucide="check-circle" style="width: 12px; height: 12px;"></i> Loaded ETFs (${sourceName})!`;
                     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
                     setTimeout(() => {
                         if (newBtn) {
-                            newBtn.style.background = "rgba(0, 242, 254, 0.1)";
-                            newBtn.style.borderColor = "rgba(0, 242, 254, 0.3)";
+                            newBtn.style.background = "rgba(212, 168, 75, 0.1)";
+                            newBtn.style.borderColor = "rgba(212, 168, 75, 0.3)";
                             newBtn.style.color = "var(--accent)";
                             newBtn.innerHTML = `<i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Load from Portfolio Builder`;
                             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -1712,14 +1712,14 @@ function attachBacktesterEventListeners() {
             // Flash active confirmation
             const updatedRunBtn = document.getElementById("btn-run-backtest-action");
             if (updatedRunBtn) {
-                updatedRunBtn.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
+                updatedRunBtn.style.background = "linear-gradient(135deg, #2ec282 0%, #059669 100%)";
                 updatedRunBtn.style.color = "#fff";
                 updatedRunBtn.innerHTML = `<i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Backtest Updated!`;
                 if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
                 setTimeout(() => {
                     if (updatedRunBtn) {
-                        updatedRunBtn.style.background = "linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)";
+                        updatedRunBtn.style.background = "linear-gradient(135deg, #d4a84b 0%, #b88b31 100%)";
                         updatedRunBtn.style.color = "#000";
                         updatedRunBtn.innerHTML = `<i data-lucide="play" style="width: 14px; height: 14px;"></i> Run Historical Backtest`;
                         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -1867,19 +1867,19 @@ export function renderFrontierView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <button type="button" id="btn-frontier-apply-builder" style="padding: 7px 14px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-frontier-apply-builder" style="padding: 7px 14px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; border: none; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="check" style="width: 12px; height: 12px;"></i> Max Sharpe to Builder
                 </button>
                 <button type="button" id="btn-frontier-apply-minvol" style="padding: 7px 14px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="shield" style="width: 12px; height: 12px;"></i> Min Vol to Builder
                 </button>
-                <button type="button" id="btn-frontier-goto-optimizer" style="padding: 7px 14px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-frontier-goto-optimizer" style="padding: 7px 14px; background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> Optimize Universe
                 </button>
                 <button type="button" id="btn-frontier-goto-backtester" style="padding: 7px 14px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="history" style="width: 12px; height: 12px;"></i> Backtest Universe
                 </button>
-                <button type="button" id="btn-frontier-export-csv" style="padding: 7px 14px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-frontier-export-csv" style="padding: 7px 14px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Frontier CSV
                 </button>
             </div>
@@ -1901,8 +1901,8 @@ export function renderFrontierView() {
                     </h4>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
                         ${candidateEtfs.map(e => `
-                            <span class="badge" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: #fff; font-size: 11px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px;">
-                                <strong style="color: #00f2fe;">${e.ticker}</strong>
+                            <span class="badge" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: #fff; font-size: 11px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px;">
+                                <strong style="color: #d4a84b;">${e.ticker}</strong>
                                 <button type="button" class="btn-ef-remove-ticker" data-ticker="${e.ticker}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0;">
                                     <i data-lucide="x" style="width: 11px; height: 11px;"></i>
                                 </button>
@@ -1942,8 +1942,8 @@ export function renderFrontierView() {
                 
                 <!-- 3 Key Highlight Portfolio Cards -->
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
-                    <div class="glass-box" style="padding: 14px; border-radius: 8px; border-left: 3px solid #10b981; cursor: pointer;">
-                        <span style="font-size: 9.5px; font-weight: 800; color: #10b981; text-transform: uppercase;">Maximum Sharpe (Optimal)</span>
+                    <div class="glass-box" style="padding: 14px; border-radius: 8px; border-left: 3px solid #2ec282; cursor: pointer;">
+                        <span style="font-size: 9.5px; font-weight: 800; color: #2ec282; text-transform: uppercase;">Maximum Sharpe (Optimal)</span>
                         <div style="font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px;">Sharpe: ${keyPortfolios.maxSharpe.sharpe.toFixed(2)}</div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">E[R]: +${keyPortfolios.maxSharpe.ret.toFixed(1)}% · Vol: ${keyPortfolios.maxSharpe.vol.toFixed(1)}%</div>
                     </div>
@@ -1954,8 +1954,8 @@ export function renderFrontierView() {
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">E[R]: +${keyPortfolios.minVol.ret.toFixed(1)}% · Sharpe: ${keyPortfolios.minVol.sharpe.toFixed(2)}</div>
                     </div>
 
-                    <div class="glass-box" style="padding: 14px; border-radius: 8px; border-left: 3px solid #a855f7; cursor: pointer;">
-                        <span style="font-size: 9.5px; font-weight: 800; color: #a855f7; text-transform: uppercase;">Maximum Return</span>
+                    <div class="glass-box" style="padding: 14px; border-radius: 8px; border-left: 3px solid #d4a84b; cursor: pointer;">
+                        <span style="font-size: 9.5px; font-weight: 800; color: #d4a84b; text-transform: uppercase;">Maximum Return</span>
                         <div style="font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px;">E[R]: +${keyPortfolios.maxRet.ret.toFixed(1)}%</div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">Vol: ${keyPortfolios.maxRet.vol.toFixed(1)}% · Sharpe: ${keyPortfolios.maxRet.sharpe.toFixed(2)}</div>
                     </div>
@@ -1980,11 +1980,11 @@ export function renderFrontierView() {
                             ${renderFrontierScatterSvg()}
 
                             <!-- Curve -->
-                            <path d="M 120 170 Q 220 70, 420 30" fill="none" stroke="#00f2fe" stroke-width="2.5" stroke-dasharray="4,4" />
+                            <path d="M 120 170 Q 220 70, 420 30" fill="none" stroke="#d4a84b" stroke-width="2.5" stroke-dasharray="4,4" />
 
                             <!-- Max Sharpe Highlight -->
-                            <circle cx="220" cy="70" r="6" fill="#10b981" stroke="#fff" stroke-width="1.5" />
-                            <text x="230" y="74" fill="#10b981" font-size="10" font-weight="bold">Max Sharpe (1.14)</text>
+                            <circle cx="220" cy="70" r="6" fill="#2ec282" stroke="#fff" stroke-width="1.5" />
+                            <text x="230" y="74" fill="#2ec282" font-size="10" font-weight="bold">Max Sharpe (1.14)</text>
 
                             <!-- Min Vol Highlight -->
                             <circle cx="120" cy="170" r="6" fill="#38bdf8" stroke="#fff" stroke-width="1.5" />
@@ -2036,7 +2036,7 @@ function renderFrontierScatterSvg() {
         const x = 120 + ((hash % 300));
         hash = (hash * 16807) % 2147483647;
         const y = 50 + ((hash % 140));
-        svg += `<circle cx="${x}" cy="${y}" r="2" fill="rgba(168, 85, 247, 0.4)" />`;
+        svg += `<circle cx="${x}" cy="${y}" r="2" fill="rgba(212, 168, 75, 0.4)" />`;
     }
     return svg;
 }
@@ -2244,7 +2244,7 @@ function _renderQuantCatalogHub(container) {
             </span>`;
         } else if (m.hasRunner) {
             actionBtn = `<div style="display:flex;gap:5px;align-items:center;">
-                <button type="button" class="qmodel-run-btn" data-model-id="${m.modelId}" style="padding:6px 12px;background:rgba(0,242,254,0.12);border:1px solid rgba(0,242,254,0.35);color:var(--accent);border-radius:6px;font-size:10.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;font-family:inherit;" title="Run in Quant Workbench">
+                <button type="button" class="qmodel-run-btn" data-model-id="${m.modelId}" style="padding:6px 12px;background:rgba(212, 168, 75,0.12);border:1px solid rgba(212, 168, 75,0.35);color:var(--accent);border-radius:6px;font-size:10.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;font-family:inherit;" title="Run in Quant Workbench">
                     <i data-lucide="play" style="width:10px;height:10px;"></i> Run Model
                 </button>
                 ${m.action ? `<button type="button" class="qmodel-open-btn" data-action="${m.action}" style="padding:6px 9px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:var(--text-secondary);border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all 0.2s;font-family:inherit;" title="Open Dedicated Tool">
@@ -2252,12 +2252,12 @@ function _renderQuantCatalogHub(container) {
                 </button>` : ""}
             </div>`;
         } else if (m.action) {
-            const btnCol = isExp ? "#c084fc" : col;
+            const btnCol = isExp ? "#e2bc69" : col;
             actionBtn = `<button type="button" class="qmodel-open-btn" data-action="${m.action}" style="padding:6px 13px;background:${btnCol}18;border:1px solid ${btnCol}44;color:${btnCol};border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;font-family:inherit;">
                 <i data-lucide="zap" style="width:11px;height:11px;"></i> Open Model
             </button>`;
         } else {
-            actionBtn = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#34d399;padding:6px 12px;border:1px solid rgba(52,211,153,0.2);border-radius:6px;background:rgba(52,211,153,0.06);">
+            actionBtn = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#2ec282;padding:6px 12px;border:1px solid rgba(46, 194, 130,0.2);border-radius:6px;background:rgba(46, 194, 130,0.06);">
                 <i data-lucide="cpu" style="width:11px;height:11px;"></i> API Ready
             </span>`;
         }
@@ -2337,8 +2337,8 @@ function _renderQuantCatalogHub(container) {
             </div>
             <!-- Stats strip -->
             <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;flex-wrap:wrap;">
-                <div style="text-align:center;padding:8px 14px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);border-radius:8px;">
-                    <div style="font-size:18px;font-weight:900;color:#34d399;line-height:1;">${production}</div>
+                <div style="text-align:center;padding:8px 14px;background:rgba(46, 194, 130,0.08);border:1px solid rgba(46, 194, 130,0.2);border-radius:8px;">
+                    <div style="font-size:18px;font-weight:900;color:#2ec282;line-height:1;">${production}</div>
                     <div style="font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:2px;">Production</div>
                 </div>
                 <div style="text-align:center;padding:8px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:8px;">
@@ -2349,7 +2349,7 @@ function _renderQuantCatalogHub(container) {
                     <div style="font-size:18px;font-weight:900;color:#94a3b8;line-height:1;">${research}</div>
                     <div style="font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:2px;">Research</div>
                 </div>
-                <div style="text-align:center;padding:8px 14px;background:rgba(0,242,254,0.08);border:1px solid rgba(0,242,254,0.2);border-radius:8px;">
+                <div style="text-align:center;padding:8px 14px;background:rgba(212, 168, 75,0.08);border:1px solid rgba(212, 168, 75,0.2);border-radius:8px;">
                     <div style="font-size:18px;font-weight:900;color:var(--accent);line-height:1;">${total}</div>
                     <div style="font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:2px;">Total</div>
                 </div>
@@ -2360,28 +2360,28 @@ function _renderQuantCatalogHub(container) {
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:8px; padding:10px 14px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Engines:</span>
-                <button type="button" id="btn-quant-open-workbench" style="padding:6px 14px; font-size:11px; font-weight:800; border-radius:6px; background:linear-gradient(135deg, rgba(0,242,254,0.22), rgba(0,198,255,0.12)); border:1px solid var(--accent); color:#fff; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 10px rgba(0,242,254,0.2);">
+                <button type="button" id="btn-quant-open-workbench" style="padding:6px 14px; font-size:11px; font-weight:800; border-radius:6px; background:linear-gradient(135deg, rgba(212, 168, 75,0.22), rgba(0,198,255,0.12)); border:1px solid var(--accent); color:#fff; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 10px rgba(212, 168, 75,0.2);">
                     <i data-lucide="play" style="width:12px;height:12px;color:var(--accent);"></i> Quant Workbench
                 </button>
-                <button type="button" id="btn-quant-open-disagreement" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.35); color:#d8b4fe; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                <button type="button" id="btn-quant-open-disagreement" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.12); border:1px solid rgba(212, 168, 75,0.35); color:#d8b4fe; cursor:pointer; display:flex; align-items:center; gap:5px;">
                     <i data-lucide="compass" style="width:12px;height:12px;"></i> Model Disagreement
                 </button>
                 <button type="button" id="btn-quant-open-pca" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(236,72,153,0.12); border:1px solid rgba(236,72,153,0.35); color:#f472b6; cursor:pointer; display:flex; align-items:center; gap:5px;">
                     <i data-lucide="activity" style="width:12px;height:12px;"></i> PCA Dimensions
                 </button>
-                <button type="button" id="btn-quant-open-mpt" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); cursor:pointer;">
+                <button type="button" id="btn-quant-open-mpt" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); color:var(--accent); cursor:pointer;">
                     MPT &amp; Frontier
                 </button>
-                <button type="button" id="btn-quant-open-bl" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); color:#d8b4fe; cursor:pointer;">
+                <button type="button" id="btn-quant-open-bl" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); color:#d8b4fe; cursor:pointer;">
                     Black-Litterman
                 </button>
-                <button type="button" id="btn-quant-open-corr" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.3); color:#34d399; cursor:pointer;">
+                <button type="button" id="btn-quant-open-corr" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(46, 194, 130,0.1); border:1px solid rgba(46, 194, 130,0.3); color:#2ec282; cursor:pointer;">
                     Correlation Matrix
                 </button>
                 <button type="button" id="btn-quant-open-mc" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:#f59e0b; cursor:pointer;">
                     Monte Carlo
                 </button>
-                <button type="button" id="btn-quant-open-hrp" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.35); color:var(--accent); cursor:pointer; display:flex; align-items:center; gap:5px;">
+                <button type="button" id="btn-quant-open-hrp" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.12); border:1px solid rgba(212, 168, 75,0.35); color:var(--accent); cursor:pointer; display:flex; align-items:center; gap:5px;">
                     <i data-lucide="git-fork" style="width:12px;height:12px;"></i> HRP Dendrogram
                 </button>
                 <button type="button" id="btn-quant-open-hmm" style="padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(192,132,252,0.12); border:1px solid rgba(192,132,252,0.35); color:#d8b4fe; cursor:pointer; display:flex; align-items:center; gap:5px;">
@@ -2389,7 +2389,7 @@ function _renderQuantCatalogHub(container) {
                 </button>
             </div>
             <div>
-                <button type="button" id="btn-quant-export-csv" style="padding:6px 14px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <button type="button" id="btn-quant-export-csv" style="padding:6px 14px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); color:var(--accent); cursor:pointer; display:flex; align-items:center; gap:6px;">
                     <i data-lucide="download" style="width:12px; height:12px;"></i> Export Catalog CSV
                 </button>
             </div>
@@ -2414,7 +2414,7 @@ function _renderQuantCatalogHub(container) {
         </div>
 
         <!-- Engine Info Footer -->
-        <div style="margin-top:20px;padding:12px 16px;background:rgba(0,242,254,0.03);border:1px solid rgba(0,242,254,0.1);border-radius:8px;display:flex;align-items:center;gap:10px;">
+        <div style="margin-top:20px;padding:12px 16px;background:rgba(212, 168, 75,0.03);border:1px solid rgba(212, 168, 75,0.1);border-radius:8px;display:flex;align-items:center;gap:10px;">
             <i data-lucide="info" style="width:14px;height:14px;color:var(--accent);flex-shrink:0;"></i>
             <span style="font-size:10.5px;color:var(--text-muted);line-height:1.5;">
                 <strong style="color:var(--text-secondary);">Quant Engine v1.0</strong> — All production models are deterministic, institutional-grade calculation routines. Models marked <em>Run Model</em> execute interactively in the Quant Workbench or are invoked programmatically by the Optimizer, Backtester, Analytics, and X-Ray tools.
@@ -2607,10 +2607,10 @@ function _openQuantModelDetailDrawer(modelId) {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">${depsHtml}</div>
             </div>
 
-            <div style="padding:10px 14px;background:rgba(0,242,254,0.04);border:1px solid rgba(0,242,254,0.12);border-radius:6px;font-size:10.5px;color:var(--text-muted);line-height:1.5;">
+            <div style="padding:10px 14px;background:rgba(212, 168, 75,0.04);border:1px solid rgba(212, 168, 75,0.12);border-radius:6px;font-size:10.5px;color:var(--text-muted);line-height:1.5;">
                 <strong style="color:var(--text-secondary);">Runner Status:</strong>
                 ${model.hasRunner
-                    ? `<span style="color:#34d399;font-weight:700;">✓ Runner instantiated</span> — callable via <code style="font-size:10px;">QuantRegistry.executeModel("${model.modelId}", inputs)</code>`
+                    ? `<span style="color:#2ec282;font-weight:700;">✓ Runner instantiated</span> — callable via <code style="font-size:10px;">QuantRegistry.executeModel("${model.modelId}", inputs)</code>`
                     : `<span style="color:#f59e0b;font-weight:700;">⏳ No runner yet</span> — catalog entry only. Runner will be implemented in a future release.`
                 }
             </div>
@@ -2668,9 +2668,9 @@ function renderSubBlackLitterman(container, onBack = null) {
             const isAi = id === "ai";
             const isActive = id === _activePreset;
             const base = isActive
-                ? (isAi ? "background:rgba(168,85,247,0.25);border:1px solid rgba(168,85,247,0.6);color:#e9d5ff;box-shadow:0 0 14px rgba(168,85,247,0.35);"
-                         : "background:rgba(0,242,254,0.14);border:1px solid rgba(0,242,254,0.4);color:#00f2fe;box-shadow:0 0 12px rgba(0,242,254,0.25);")
-                : (isAi ? "background:rgba(168,85,247,0.06);border:1px solid rgba(168,85,247,0.2);color:#c084fc;"
+                ? (isAi ? "background:rgba(212, 168, 75,0.25);border:1px solid rgba(212, 168, 75,0.6);color:#e9d5ff;box-shadow:0 0 14px rgba(212, 168, 75,0.35);"
+                         : "background:rgba(212, 168, 75,0.14);border:1px solid rgba(212, 168, 75,0.4);color:#d4a84b;box-shadow:0 0 12px rgba(212, 168, 75,0.25);")
+                : (isAi ? "background:rgba(212, 168, 75,0.06);border:1px solid rgba(212, 168, 75,0.2);color:#e2bc69;"
                          : "background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);color:var(--text-secondary);");
             return `<button type="button" class="qbl-tab-btn" data-preset="${id}" style="padding:8px 14px;font-size:11.5px;font-weight:700;border-radius:8px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:6px;${base}">
                 <i data-lucide="${isAi ? 'sparkles' : (id==='aggressive'?'flame':id==='growth'?'trending-up':id==='stable'?'shield':'coins')}" style="width:13px;height:13px;"></i>
@@ -2687,20 +2687,20 @@ function renderSubBlackLitterman(container, onBack = null) {
             const mktW    = (result.w_mkt[idx] * 100).toFixed(1);
             const blW     = (result.posteriorWeights[idx] * 100).toFixed(1);
             const tilt    = ((result.posteriorWeights[idx] - result.w_mkt[idx]) * 100);
-            const tiltColor = tilt >= 0 ? "#10b981" : "#ef4444";
+            const tiltColor = tilt >= 0 ? "#2ec282" : "#e55661";
             const barPct  = Math.min(100, Math.abs(parseFloat(blW)));
-            return `<tr style="border-bottom:1px solid rgba(255,255,255,0.04);transition:background 0.15s;" onmouseover="this.style.background='rgba(0,242,254,0.04)'" onmouseout="this.style.background=''">
+            return `<tr style="border-bottom:1px solid rgba(255,255,255,0.04);transition:background 0.15s;" onmouseover="this.style.background='rgba(212, 168, 75,0.04)'" onmouseout="this.style.background=''">
                 <td style="padding:9px 12px;font-weight:700;color:#fff;white-space:nowrap;">
                     <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;"></span>${t}
                     <span style="font-size:9px;color:var(--text-muted);font-weight:400;"> ${BL_NAMES[t]||""}</span>
                 </td>
                 <td style="padding:9px 12px;text-align:right;font-family:monospace;color:var(--text-muted);font-size:11.5px;">${piPct}%</td>
-                <td style="padding:9px 12px;text-align:right;font-family:monospace;font-weight:700;color:#00f2fe;font-size:11.5px;">${erPct}%</td>
+                <td style="padding:9px 12px;text-align:right;font-family:monospace;font-weight:700;color:#d4a84b;font-size:11.5px;">${erPct}%</td>
                 <td style="padding:9px 12px;text-align:right;font-family:monospace;color:var(--text-muted);font-size:11.5px;">${mktW}%</td>
                 <td style="padding:9px 12px;text-align:right;font-family:monospace;font-weight:800;color:#fff;font-size:12px;">
                     <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;">
                         <div style="width:60px;height:6px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;">
-                            <div style="width:${barPct}%;height:100%;background:linear-gradient(90deg,#00f2fe,#4facfe);border-radius:3px;"></div>
+                            <div style="width:${barPct}%;height:100%;background:linear-gradient(90deg,#d4a84b,#b88b31);border-radius:3px;"></div>
                         </div>
                         ${blW}%
                     </div>
@@ -2721,11 +2721,11 @@ function renderSubBlackLitterman(container, onBack = null) {
             const adjVol    = (result.blVol * (0.7 + 0.3 / scaleFactor) * 100).toFixed(2);
             const adjSharpe = parseFloat(adjVol) > 0 ? ((parseFloat(adjReturn) - 7) / parseFloat(adjVol)).toFixed(2) : "–";
             const isActive  = Math.abs(lv - _lambdaVal) < 0.05;
-            return `<tr style="background:${isActive?'rgba(0,242,254,0.06)':''};border-bottom:1px solid rgba(255,255,255,0.03);">
-                <td style="padding:7px 10px;font-family:monospace;font-weight:700;color:${isActive?'#00f2fe':'var(--text-secondary)'};font-size:11px;">λ = ${lv.toFixed(1)}${isActive?' ✓':''}</td>
+            return `<tr style="background:${isActive?'rgba(212, 168, 75,0.06)':''};border-bottom:1px solid rgba(255,255,255,0.03);">
+                <td style="padding:7px 10px;font-family:monospace;font-weight:700;color:${isActive?'#d4a84b':'var(--text-secondary)'};font-size:11px;">λ = ${lv.toFixed(1)}${isActive?' ✓':''}</td>
                 <td style="padding:7px 10px;text-align:right;font-family:monospace;color:var(--text-muted);font-size:11px;">${adjReturn}%</td>
                 <td style="padding:7px 10px;text-align:right;font-family:monospace;color:var(--text-muted);font-size:11px;">${adjVol}%</td>
-                <td style="padding:7px 10px;text-align:right;font-family:monospace;font-weight:700;color:${parseFloat(adjSharpe)>0.8?'#10b981':parseFloat(adjSharpe)>0.4?'#f59e0b':'#ef4444'};font-size:11px;">${adjSharpe}</td>
+                <td style="padding:7px 10px;text-align:right;font-family:monospace;font-weight:700;color:${parseFloat(adjSharpe)>0.8?'#2ec282':parseFloat(adjSharpe)>0.4?'#f59e0b':'#e55661'};font-size:11px;">${adjSharpe}</td>
             </tr>`;
         }).join("") : "";
 
@@ -2734,19 +2734,19 @@ function renderSubBlackLitterman(container, onBack = null) {
             const sign = v.returnVal >= 0 ? "+" : "";
             const retPct = (v.returnVal * 100).toFixed(1);
             const isAiView = v.desc && v.desc.includes("✨");
-            return `<div class="qbl-view-item" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:${v.active?'rgba(0,242,254,0.03)':'rgba(255,255,255,0.01)'};border:1px solid ${v.active?'rgba(0,242,254,0.12)':'rgba(255,255,255,0.05)'};border-radius:8px;margin-bottom:6px;transition:all 0.2s;">
+            return `<div class="qbl-view-item" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:${v.active?'rgba(212, 168, 75,0.03)':'rgba(255,255,255,0.01)'};border:1px solid ${v.active?'rgba(212, 168, 75,0.12)':'rgba(255,255,255,0.05)'};border-radius:8px;margin-bottom:6px;transition:all 0.2s;">
                 <input type="checkbox" class="qbl-view-toggle" data-idx="${i}" ${v.active?'checked':''} style="cursor:pointer;width:15px;height:15px;accent-color:var(--accent);flex-shrink:0;">
                 <div style="flex:1;min-width:0;">
-                    <div style="font-size:11.5px;font-weight:600;color:${v.active?'var(--text-primary)':'var(--text-muted)'};margin-bottom:4px;line-height:1.3;">${isAiView?'<span style="color:#c084fc;">✨</span> ':''} ${v.desc}</div>
+                    <div style="font-size:11.5px;font-weight:600;color:${v.active?'var(--text-primary)':'var(--text-muted)'};margin-bottom:4px;line-height:1.3;">${isAiView?'<span style="color:#e2bc69;">✨</span> ':''} ${v.desc}</div>
                     <div style="display:flex;align-items:center;gap:12px;">
-                        <span style="font-size:10px;color:var(--text-muted);">Return: <strong style="color:${v.returnVal>=0?'#10b981':'#ef4444'};">${sign}${retPct}%</strong></span>
+                        <span style="font-size:10px;color:var(--text-muted);">Return: <strong style="color:${v.returnVal>=0?'#2ec282':'#e55661'};">${sign}${retPct}%</strong></span>
                         <span style="font-size:10px;color:var(--text-muted);">Confidence:</span>
                         <input type="range" min="10" max="100" step="5" value="${confPct}" class="qbl-conf-slider" data-idx="${i}" style="width:80px;accent-color:var(--accent);cursor:pointer;">
                         <strong style="font-size:10px;color:var(--accent);">${confPct}%</strong>
                         <span style="font-size:9.5px;text-transform:uppercase;font-weight:700;color:var(--text-muted);padding:1px 5px;border:1px solid rgba(255,255,255,0.1);border-radius:3px;">${v.type}</span>
                     </div>
                 </div>
-                <button type="button" class="qbl-del-view" data-idx="${i}" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#ef4444;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all 0.2s;" title="Delete View">
+                <button type="button" class="qbl-del-view" data-idx="${i}" style="background:rgba(229, 86, 97,0.1);border:1px solid rgba(229, 86, 97,0.3);color:#e55661;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all 0.2s;" title="Delete View">
                     <i data-lucide="trash-2" style="width:12px;height:12px;pointer-events:none;"></i>
                 </button>
             </div>`;
@@ -2763,25 +2763,25 @@ function renderSubBlackLitterman(container, onBack = null) {
             <!-- Back + Title Header -->
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
                 <div style="display:flex;align-items:center;gap:12px;">
-                    <button type="button" id="qbl-back-btn" class="btn-quant-return-default" style="padding:6px 14px;background:rgba(0,242,254,0.08);border:1px solid rgba(0,242,254,0.25);color:var(--accent);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;">
+                    <button type="button" id="qbl-back-btn" class="btn-quant-return-default" style="padding:6px 14px;background:rgba(212, 168, 75,0.08);border:1px solid rgba(212, 168, 75,0.25);color:var(--accent);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;">
                         <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Back to Quant Hub (Default)
                     </button>
                     <div>
                         <h2 style="margin:0;font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;">
-                            <i data-lucide="sparkles" style="width:18px;height:18px;color:#c084fc;"></i>
+                            <i data-lucide="sparkles" style="width:18px;height:18px;color:#e2bc69;"></i>
                             Black-Litterman Bayesian Portfolio Optimizer
                         </h2>
                         <p style="margin:2px 0 0 0;font-size:10.5px;color:var(--text-muted);">Combines CAPM market equilibrium (Π = λΣw) with subjective investor views via Bayesian updating</p>
                     </div>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="qbl-synth-btn" style="padding:6px 14px;background:linear-gradient(135deg,rgba(124,58,237,0.25),rgba(168,85,247,0.35));border:1px solid rgba(168,85,247,0.5);color:#e9d5ff;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
+                    <button type="button" id="qbl-synth-btn" style="padding:6px 14px;background:linear-gradient(135deg,rgba(212, 168, 75,0.25),rgba(212, 168, 75,0.35));border:1px solid rgba(212, 168, 75,0.5);color:#e9d5ff;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
                         <i data-lucide="sparkles" style="width:12px;height:12px;"></i> Synthesize AI Views
                     </button>
-                    <button type="button" id="qbl-copy-builder-btn" style="padding:6px 14px;background:rgba(0,242,254,0.1);border:1px solid rgba(0,242,254,0.3);color:#00f2fe;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
+                    <button type="button" id="qbl-copy-builder-btn" style="padding:6px 14px;background:rgba(212, 168, 75,0.1);border:1px solid rgba(212, 168, 75,0.3);color:#d4a84b;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
                         <i data-lucide="send" style="width:12px;height:12px;"></i> Export to Builder
                     </button>
-                    <button type="button" id="qbl-run-backtest-btn" style="padding:6px 14px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#10b981;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
+                    <button type="button" id="qbl-run-backtest-btn" style="padding:6px 14px;background:rgba(46, 194, 130,0.12);border:1px solid rgba(46, 194, 130,0.35);color:#2ec282;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
                         <i data-lucide="play-circle" style="width:12px;height:12px;"></i> Run Backtest
                     </button>
                 </div>
@@ -2793,7 +2793,7 @@ function renderSubBlackLitterman(container, onBack = null) {
             </div>
 
             <!-- Rationale Banner -->
-            <div style="background:linear-gradient(135deg,rgba(168,85,247,0.06),rgba(0,242,254,0.03));border:1px solid rgba(168,85,247,0.15);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+            <div style="background:linear-gradient(135deg,rgba(212, 168, 75,0.06),rgba(212, 168, 75,0.03));border:1px solid rgba(212, 168, 75,0.15);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
                 <div style="flex:1;min-width:240px;">
                     <div style="font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;">${activePreset.name || _activePreset}</div>
                     <div style="font-size:10.5px;color:var(--text-muted);line-height:1.5;">${activePreset.rationale || "Bayesian portfolio optimization blending market equilibrium priors with investor views."}</div>
@@ -2803,7 +2803,7 @@ function renderSubBlackLitterman(container, onBack = null) {
                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
                         <label style="font-size:9.5px;color:var(--text-muted);font-weight:700;text-transform:uppercase;">Risk Aversion (λ)</label>
                         <div style="display:flex;align-items:center;gap:6px;">
-                            <input type="range" id="qbl-lambda-slider" min="0.5" max="6.0" step="0.1" value="${_lambdaVal}" style="width:80px;accent-color:#c084fc;cursor:pointer;">
+                            <input type="range" id="qbl-lambda-slider" min="0.5" max="6.0" step="0.1" value="${_lambdaVal}" style="width:80px;accent-color:#e2bc69;cursor:pointer;">
                             <input type="number" id="qbl-lambda-input" value="${_lambdaVal}" min="0.5" max="10" step="0.1" style="width:48px;font-size:11px;padding:3px 5px;background:var(--bg-card);color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:4px;text-align:center;">
                         </div>
                     </div>
@@ -2817,10 +2817,10 @@ function renderSubBlackLitterman(container, onBack = null) {
             <!-- KPI Metrics Row -->
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
                 ${[
-                    ["Expected Return E[R]", blExpReturn, "#00f2fe"],
+                    ["Expected Return E[R]", blExpReturn, "#d4a84b"],
                     ["Annualized Volatility", blVol, "#f59e0b"],
-                    ["Implied Sharpe Ratio", blSharpe, "#10b981"],
-                    ["Active Views", blViews, "#c084fc"]
+                    ["Implied Sharpe Ratio", blSharpe, "#2ec282"],
+                    ["Active Views", blViews, "#e2bc69"]
                 ].map(([label, val, color]) => `
                     <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px 14px;text-align:center;">
                         <div style="font-size:9.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.5px;">${label}</div>
@@ -2833,7 +2833,7 @@ function renderSubBlackLitterman(container, onBack = null) {
                 <!-- Equilibrium vs Posterior Matrix -->
                 <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:14px;overflow-x:auto;">
                     <h4 style="margin:0 0 12px 0;font-size:12.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;">
-                        <i data-lucide="activity" style="width:14px;height:14px;color:#00f2fe;"></i>
+                        <i data-lucide="activity" style="width:14px;height:14px;color:#d4a84b;"></i>
                         Equilibrium vs. Posterior Returns
                     </h4>
                     <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
@@ -2841,7 +2841,7 @@ function renderSubBlackLitterman(container, onBack = null) {
                             <tr style="border-bottom:1px solid rgba(255,255,255,0.1);text-align:left;">
                                 <th style="padding:8px 12px;color:var(--text-muted);font-weight:700;font-size:10px;text-transform:uppercase;">ETF</th>
                                 <th style="padding:8px 12px;color:var(--text-muted);font-weight:700;font-size:10px;text-align:right;">Prior Π</th>
-                                <th style="padding:8px 12px;color:#00f2fe;font-weight:700;font-size:10px;text-align:right;">Posterior E[R]</th>
+                                <th style="padding:8px 12px;color:#d4a84b;font-weight:700;font-size:10px;text-align:right;">Posterior E[R]</th>
                                 <th style="padding:8px 12px;color:var(--text-muted);font-weight:700;font-size:10px;text-align:right;">Mkt Wt</th>
                                 <th style="padding:8px 12px;color:#fff;font-weight:700;font-size:10px;text-align:right;">BL Weight</th>
                                 <th style="padding:8px 12px;color:var(--text-muted);font-weight:700;font-size:10px;text-align:right;">Tilt Δ</th>
@@ -2855,7 +2855,7 @@ function renderSubBlackLitterman(container, onBack = null) {
                 <div style="display:flex;flex-direction:column;gap:12px;">
                     <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:14px;">
                         <h4 style="margin:0 0 12px 0;font-size:12.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;">
-                            <i data-lucide="pie-chart" style="width:14px;height:14px;color:#00f2fe;"></i> BL Optimal Weights
+                            <i data-lucide="pie-chart" style="width:14px;height:14px;color:#d4a84b;"></i> BL Optimal Weights
                         </h4>
                         <div id="qbl-weights-bars">
                             ${hasData ? result.tickers.map((t, idx) => {
@@ -2864,11 +2864,11 @@ function renderSubBlackLitterman(container, onBack = null) {
                                 return `<div style="margin-bottom:9px;">
                                     <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;margin-bottom:3px;">
                                         <span style="color:var(--text-primary);">${t}</span>
-                                        <span><span style="color:#00f2fe;font-weight:800;">${blWPct}%</span> <span style="color:var(--text-muted);font-size:9.5px;font-weight:400;">(mkt: ${mktWPct}%)</span></span>
+                                        <span><span style="color:#d4a84b;font-weight:800;">${blWPct}%</span> <span style="color:var(--text-muted);font-size:9.5px;font-weight:400;">(mkt: ${mktWPct}%)</span></span>
                                     </div>
                                     <div style="height:7px;background:rgba(255,255,255,0.06);border-radius:4px;position:relative;overflow:hidden;">
                                         <div style="position:absolute;top:0;left:0;height:100%;width:${mktWPct}%;background:rgba(255,255,255,0.18);border-radius:4px;"></div>
-                                        <div style="position:absolute;top:0;left:0;height:100%;width:${blWPct}%;background:linear-gradient(90deg,#00f2fe,#4facfe);border-radius:4px;opacity:0.9;"></div>
+                                        <div style="position:absolute;top:0;left:0;height:100%;width:${blWPct}%;background:linear-gradient(90deg,#d4a84b,#b88b31);border-radius:4px;opacity:0.9;"></div>
                                     </div>
                                 </div>`;
                             }).join("") : '<p style="font-size:11px;color:var(--text-muted);">Awaiting data…</p>'}
@@ -2876,9 +2876,9 @@ function renderSubBlackLitterman(container, onBack = null) {
                     </div>
 
                     <!-- Lambda Sensitivity Analysis -->
-                    <div style="background:rgba(168,85,247,0.04);border:1px solid rgba(168,85,247,0.15);border-radius:10px;padding:14px;">
+                    <div style="background:rgba(212, 168, 75,0.04);border:1px solid rgba(212, 168, 75,0.15);border-radius:10px;padding:14px;">
                         <h4 style="margin:0 0 10px 0;font-size:12.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;">
-                            <i data-lucide="sliders" style="width:14px;height:14px;color:#c084fc;"></i> λ Sensitivity Analysis
+                            <i data-lucide="sliders" style="width:14px;height:14px;color:#e2bc69;"></i> λ Sensitivity Analysis
                         </h4>
                         <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
                             <thead>
@@ -2935,15 +2935,15 @@ function renderSubBlackLitterman(container, onBack = null) {
                         <label style="font-size:9.5px;color:var(--text-muted);font-weight:700;text-transform:uppercase;display:block;margin-bottom:4px;">Confidence %</label>
                         <input type="number" min="10" max="100" step="5" id="qbl-confidence-val" value="75" style="width:100%;font-size:11px;padding:6px 8px;background:var(--bg-card);color:#fff;border:1px solid rgba(255,255,255,0.12);border-radius:6px;">
                     </div>
-                    <button type="submit" style="padding:7px 16px;background:rgba(0,242,254,0.12);border:1px solid rgba(0,242,254,0.35);color:#00f2fe;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;">
+                    <button type="submit" style="padding:7px 16px;background:rgba(212, 168, 75,0.12);border:1px solid rgba(212, 168, 75,0.35);color:#d4a84b;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;">
                         <i data-lucide="plus" style="width:12px;height:12px;"></i> Add View
                     </button>
                 </form>
             </div>
 
             <!-- Formula Reference Card -->
-            <div style="background:rgba(168,85,247,0.04);border:1px solid rgba(168,85,247,0.12);border-radius:10px;padding:14px 16px;">
-                <h4 style="margin:0 0 10px 0;font-size:11.5px;font-weight:800;color:#c084fc;display:flex;align-items:center;gap:8px;">
+            <div style="background:rgba(212, 168, 75,0.04);border:1px solid rgba(212, 168, 75,0.12);border-radius:10px;padding:14px 16px;">
+                <h4 style="margin:0 0 10px 0;font-size:11.5px;font-weight:800;color:#e2bc69;display:flex;align-items:center;gap:8px;">
                     <i data-lucide="book-open" style="width:13px;height:13px;"></i> Black-Litterman Formula Reference
                 </h4>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
@@ -2955,7 +2955,7 @@ function renderSubBlackLitterman(container, onBack = null) {
                     ].map(([label, formula, desc]) => `
                         <div style="background:rgba(0,0,0,0.2);border-radius:6px;padding:10px;">
                             <div style="font-size:9.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">${label}</div>
-                            <code style="font-size:11px;color:#c084fc;display:block;margin-bottom:4px;font-weight:700;">${formula}</code>
+                            <code style="font-size:11px;color:#e2bc69;display:block;margin-bottom:4px;font-weight:700;">${formula}</code>
                             <div style="font-size:9.5px;color:var(--text-muted);line-height:1.4;">${desc}</div>
                         </div>`).join("")}
                 </div>
@@ -3559,14 +3559,14 @@ export const CORE_BASICS = [
         title: 'ETF Basics',
         subtitle: 'What are ETFs and how do they trade on the JSE?',
         icon: 'layers',
-        color: '#00f2fe',
+        color: '#d4a84b',
         summary: 'Learn how Exchange Traded Funds bundle hundreds of assets into a single liquid, transparent, and low-cost JSE instrument.',
         readTime: '4 min read',
         level: 'beginner',
         content: `
             <h3>What is an Exchange Traded Fund?</h3>
             <p>An Exchange Traded Fund (ETF) is an investment fund traded on stock exchanges, much like individual shares. An ETF holds assets such as stocks, commodities, or bonds and generally operates with an arbitrage mechanism designed to keep its trading price very close to its net asset value (NAV).</p>
-            <div class="help-highlight-box" style="background:rgba(0,242,254,0.06); border-left:3px solid var(--accent); padding:10px 14px; border-radius:4px; margin:12px 0;">
+            <div class="help-highlight-box" style="background:rgba(212, 168, 75,0.06); border-left:3px solid var(--accent); padding:10px 14px; border-radius:4px; margin:12px 0;">
                 <strong style="color:var(--accent);">Key Takeaway:</strong> ETFs offer instant diversification, low expense ratios (TER), high transparency, and intra-day liquidity on the Johannesburg Stock Exchange.
             </div>
             <h4>How JSE ETFs Work</h4>
@@ -3586,7 +3586,7 @@ export const CORE_BASICS = [
         title: 'Risk & Return',
         subtitle: 'Understanding volatility, drawdowns and risk-adjusted metrics',
         icon: 'activity',
-        color: '#10b981',
+        color: '#2ec282',
         summary: 'Understand the fundamental trade-off between higher potential reward and the probability of short-term capital drawdowns.',
         readTime: '5 min read',
         level: 'intermediate',
@@ -3600,8 +3600,8 @@ export const CORE_BASICS = [
                 <li><strong>Maximum Drawdown:</strong> The largest historical peak-to-trough drop. It represents the worst loss an investor had to endure during a market downturn.</li>
                 <li><strong>Sharpe Ratio:</strong> Measures excess return per unit of volatility. A higher Sharpe ratio indicates superior risk-adjusted efficiency.</li>
             </ul>
-            <div class="help-highlight-box" style="background:rgba(16,185,129,0.06); border-left:3px solid #10b981; padding:10px 14px; border-radius:4px; margin:12px 0;">
-                <strong style="color:#10b981;">Crucial Rule:</strong> Never judge an ETF solely by its 1-year return. Always check its 3-year/5-year CAGR, maximum historical drawdown, and Sharpe ratio.
+            <div class="help-highlight-box" style="background:rgba(46, 194, 130,0.06); border-left:3px solid #2ec282; padding:10px 14px; border-radius:4px; margin:12px 0;">
+                <strong style="color:#2ec282;">Crucial Rule:</strong> Never judge an ETF solely by its 1-year return. Always check its 3-year/5-year CAGR, maximum historical drawdown, and Sharpe ratio.
             </div>
         `
     },
@@ -3610,7 +3610,7 @@ export const CORE_BASICS = [
         title: 'Portfolio Construction',
         subtitle: 'Diversification, asset allocation, and weightings',
         icon: 'pie-chart',
-        color: '#a855f7',
+        color: '#d4a84b',
         summary: 'Master the art and science of combining complementary ETFs across asset classes to maximize compounding efficiency.',
         readTime: '6 min read',
         level: 'intermediate',
@@ -4419,7 +4419,7 @@ export function renderHelpCenter(contextHint = null) {
     container.innerHTML = `
         <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding:16px 24px; flex-wrap:wrap; gap:12px;">
             <div class="panel-title-group" style="display:flex; align-items:center; gap:10px;">
-                <div style="width:32px; height:32px; border-radius:8px; background:rgba(0, 242, 254, 0.1); border:1px solid rgba(0, 242, 254, 0.25); display:flex; align-items:center; justify-content:center;">
+                <div style="width:32px; height:32px; border-radius:8px; background:rgba(212, 168, 75, 0.1); border:1px solid rgba(212, 168, 75, 0.25); display:flex; align-items:center; justify-content:center;">
                     <i data-lucide="help-circle" style="width:18px; height:18px; color:var(--accent);"></i>
                 </div>
                 <div>
@@ -4429,7 +4429,7 @@ export function renderHelpCenter(contextHint = null) {
             </div>
             <!-- Header Actions: PDF Manual & Difficulty Selector -->
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <a href="/JSE_ETF_Analyzer_User_Manual.pdf" target="_blank" download="JSE_ETF_Analyzer_User_Manual.pdf" id="btn-help-download-pdf-header" style="text-decoration:none; padding:5px 12px; background:rgba(0, 242, 254, 0.12); border:1px solid rgba(0, 242, 254, 0.35); color:var(--accent); font-weight:700; border-radius:50px; display:inline-flex; align-items:center; gap:6px; font-size:11px; transition:all 0.2s ease;">
+                <a href="/JSE_ETF_Analyzer_User_Manual.pdf" target="_blank" download="JSE_ETF_Analyzer_User_Manual.pdf" id="btn-help-download-pdf-header" style="text-decoration:none; padding:5px 12px; background:rgba(212, 168, 75, 0.12); border:1px solid rgba(212, 168, 75, 0.35); color:var(--accent); font-weight:700; border-radius:50px; display:inline-flex; align-items:center; gap:6px; font-size:11px; transition:all 0.2s ease;">
                     <i data-lucide="file-text" style="width:13px; height:13px;"></i>
                     <span>PDF Manual (7 Pages)</span>
                 </a>
@@ -4627,7 +4627,7 @@ export function renderHelpCenter(contextHint = null) {
                             <div class="glass-box" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
                                 <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                                     <div style="display:flex; gap:10px; align-items:center;">
-                                        <div style="width:28px; height:28px; border-radius:6px; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center;">
+                                        <div style="width:28px; height:28px; border-radius:6px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); display:flex; align-items:center; justify-content:center;">
                                             <i data-lucide="${path.icon}" style="width:15px; height:15px; color:var(--purple);"></i>
                                         </div>
                                         <div>
@@ -4635,7 +4635,7 @@ export function renderHelpCenter(contextHint = null) {
                                             <span style="font-size:10px; color:var(--text-muted);">${path.subtitle}</span>
                                         </div>
                                     </div>
-                                    <span style="font-size:10px; font-weight:800; color:var(--purple); background:rgba(168,85,247,0.1); padding:2px 8px; border-radius:50px;">${completedCount} / ${totalLessons} Done</span>
+                                    <span style="font-size:10px; font-weight:800; color:var(--purple); background:rgba(212, 168, 75,0.1); padding:2px 8px; border-radius:50px;">${completedCount} / ${totalLessons} Done</span>
                                 </div>
                                 <div style="width:100%; height:4px; background:rgba(255,255,255,0.05); border-radius:2px; overflow:hidden;">
                                     <div style="width:${pct}%; height:100%; background:var(--purple-gradient); transition:width 0.3s ease;"></div>
@@ -4740,7 +4740,7 @@ export function renderHelpCenter(contextHint = null) {
             <div id="help-glossary-section">
                 <div style="display:flex; flex-direction:column; align-items:center; margin-bottom:14px; gap:10px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-                        <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid #10b981; padding-left:8px;">
+                        <h3 style="font-size:14px; font-weight:800; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.5px; margin:0; border-left:3px solid #2ec282; padding-left:8px;">
                             Searchable Investment Glossary
                         </h3>
                     </div>
@@ -4933,7 +4933,7 @@ function handleHelpSearch(query) {
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
                 ${matchedCalcs.map(([key, c]) => `
-                    <div onclick="window.openHelpDrawer('${key}', 'calc')" style="background:rgba(0,242,254,0.06); padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(0,242,254,0.3); cursor:pointer;">
+                    <div onclick="window.openHelpDrawer('${key}', 'calc')" style="background:rgba(212, 168, 75,0.06); padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(212, 168, 75,0.3); cursor:pointer;">
                         <span style="font-size:9px; font-weight:800; color:var(--accent); text-transform:uppercase;">Quantitative Model</span>
                         <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin:2px 0;">${c.title}</div>
                         <p style="font-size:10.5px; color:var(--text-secondary); margin:0; line-height:1.3;">${c.summary}</p>
@@ -4955,7 +4955,7 @@ function handleHelpSearch(query) {
                 `).join('')}
                 ${matchedBasics.map(b => `
                     <div onclick="window.openHelpDrawer('${b.id}', 'basic')" style="background:rgba(0,0,0,0.2); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer;">
-                        <span style="font-size:9px; font-weight:800; color:#10b981; text-transform:uppercase;">Core Basics</span>
+                        <span style="font-size:9px; font-weight:800; color:#2ec282; text-transform:uppercase;">Core Basics</span>
                         <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin:2px 0;">${b.title}</div>
                         <p style="font-size:10.5px; color:var(--text-secondary); margin:0; line-height:1.3;">${b.summary}</p>
                     </div>
@@ -5033,7 +5033,7 @@ export function openHelpDrawer(itemId, type = 'glossary') {
                     <p style="font-size:12.5px; color:var(--text-primary); margin:0;">${term.definition}</p>
                 </div>
 
-                <div style="background:rgba(0, 242, 254, 0.04); border-left:3px solid var(--accent); padding:12px 14px; border-radius:4px;">
+                <div style="background:rgba(212, 168, 75, 0.04); border-left:3px solid var(--accent); padding:12px 14px; border-radius:4px;">
                     <h4 style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; margin:0 0 4px 0;">Why it matters to your portfolio</h4>
                     <p style="font-size:12px; color:var(--text-secondary); margin:0;">${term.whyItMatters}</p>
                 </div>
@@ -5072,14 +5072,14 @@ export function openHelpDrawer(itemId, type = 'glossary') {
                                 const resolved = resolveRelatedConcept(rt);
                                 if (resolved.type === 'search') {
                                     return `
-                                        <button type="button" class="help-related-concept-link" onclick="window.closeHelpDrawer(); const inp=document.getElementById('help-search-input'); if(inp){ inp.value='${resolved.query}'; inp.dispatchEvent(new Event('input')); } document.getElementById('help-search-input')?.scrollIntoView({behavior:'smooth'});" style="font-size:11px; font-weight:700; background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.25); padding:5px 12px; border-radius:50px; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s ease; text-decoration:none; font-family:inherit;" title="Search for '${resolved.query}'">
+                                        <button type="button" class="help-related-concept-link" onclick="window.closeHelpDrawer(); const inp=document.getElementById('help-search-input'); if(inp){ inp.value='${resolved.query}'; inp.dispatchEvent(new Event('input')); } document.getElementById('help-search-input')?.scrollIntoView({behavior:'smooth'});" style="font-size:11px; font-weight:700; background:rgba(212, 168, 75,0.06); border:1px solid rgba(212, 168, 75,0.25); padding:5px 12px; border-radius:50px; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s ease; text-decoration:none; font-family:inherit;" title="Search for '${resolved.query}'">
                                             <i data-lucide="search" style="width:11px; height:11px;"></i>
                                             <span>${rt}</span> &rarr;
                                         </button>
                                     `;
                                 }
                                 return `
-                                    <button type="button" class="help-related-concept-link" onclick="window.openHelpDrawer('${resolved.id}', '${resolved.type}')" style="font-size:11px; font-weight:700; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.3); padding:5px 12px; border-radius:50px; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s ease; text-decoration:none; font-family:inherit;" title="Read about ${resolved.label}">
+                                    <button type="button" class="help-related-concept-link" onclick="window.openHelpDrawer('${resolved.id}', '${resolved.type}')" style="font-size:11px; font-weight:700; background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.3); padding:5px 12px; border-radius:50px; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s ease; text-decoration:none; font-family:inherit;" title="Read about ${resolved.label}">
                                         <i data-lucide="arrow-up-right" style="width:11px; height:11px;"></i>
                                         <span>${rt}</span> &rarr;
                                     </button>
@@ -5102,7 +5102,7 @@ export function openHelpDrawer(itemId, type = 'glossary') {
             <div style="display:flex; flex-direction:column; gap:16px; line-height:1.5;">
                 <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">${guide.summary}</p>
                 ${guide.videoSrc ? `
-                    <div class="help-video-preview-card" style="padding: 12px; border: 1px solid rgba(0, 242, 254, 0.3); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.45); box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
+                    <div class="help-video-preview-card" style="padding: 12px; border: 1px solid rgba(212, 168, 75, 0.3); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.45); box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
                             <div style="display:flex; align-items:center; gap:6px;">
                                 <span style="font-size: 10px; font-weight: 800; color: var(--accent); display:flex; align-items:center; gap: 4px; text-transform: uppercase;">
@@ -5119,7 +5119,7 @@ export function openHelpDrawer(itemId, type = 'glossary') {
                         <div class="help-video-media-wrap" onclick="window.openHelpVideoModal('${guide.id}')" style="position:relative; cursor:pointer; border-radius: 6px; overflow:hidden; border: 1px solid rgba(255,255,255,0.1); background: #000;" title="Click to view full screen video walkthrough with audio">
                             <img src="${guide.videoSrc}" alt="${guide.title} Walkthrough" style="width:100%; height:auto; display:block; object-fit:cover; border-radius: 6px;">
                             <div class="help-video-overlay-badge" style="position:absolute; inset:0; background:rgba(0,0,0,0.25); display:flex; align-items:center; justify-content:center; transition: background 0.2s;">
-                                <div style="width:40px; height:40px; border-radius:50%; background:rgba(0, 242, 254, 0.95); display:flex; align-items:center; justify-content:center; box-shadow: 0 0 20px rgba(0, 242, 254, 0.6); color:#000;">
+                                <div style="width:40px; height:40px; border-radius:50%; background:rgba(212, 168, 75, 0.95); display:flex; align-items:center; justify-content:center; box-shadow: 0 0 20px rgba(212, 168, 75, 0.6); color:#000;">
                                     <i data-lucide="play" style="width:16px; height:16px; fill:#000; margin-left: 2px;"></i>
                                 </div>
                             </div>
@@ -5140,7 +5140,7 @@ export function openHelpDrawer(itemId, type = 'glossary') {
                 </div>
                 <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
                     ${guide.isInteractiveTutorial ? `
-                        <button type="button" onclick="window.closeHelpDrawer(); if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="width:100%; background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#fff; font-weight:800; font-size:12px; padding:10px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 14px rgba(16, 185, 129, 0.3);">
+                        <button type="button" onclick="window.closeHelpDrawer(); if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="width:100%; background:linear-gradient(135deg, #2ec282 0%, #059669 100%); color:#fff; font-weight:800; font-size:12px; padding:10px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 14px rgba(46, 194, 130, 0.3);">
                             <i data-lucide="play-circle" style="width:14px; height:14px;"></i> Start Interactive 5-Stage Tutorial &rarr;
                         </button>
                     ` : ''}
@@ -5779,7 +5779,7 @@ function renderTourStep(index) {
     card.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; background:rgba(0,242,254,0.1); padding:2px 7px; border-radius:50px;">Step ${index + 1} of ${total}</span>
+                <span style="font-size:9.5px; font-weight:800; color:var(--accent); text-transform:uppercase; background:rgba(212, 168, 75,0.1); padding:2px 7px; border-radius:50px;">Step ${index + 1} of ${total}</span>
             </div>
             <button type="button" id="btn-tour-close" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:16px; line-height:1;" title="Exit Tour">&times;</button>
         </div>

@@ -230,8 +230,8 @@ export function openMonteCarloModal(defaultParams = {}) {
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:11px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.5px;">POST-MVP 1 • Quantitative Engine</span>
-              <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:rgba(0,242,254,0.12); color:var(--accent, #00f2fe); border:1px solid rgba(0,242,254,0.3);">
+              <span style="font-size:11px; font-weight:700; color:var(--accent, #d4a84b); text-transform:uppercase; letter-spacing:0.5px;">POST-MVP 1 • Quantitative Engine</span>
+              <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:rgba(212, 168, 75,0.12); color:var(--accent, #d4a84b); border:1px solid rgba(212, 168, 75,0.3);">
                 ${res.mode === "bootstrap" ? "Historical Bootstrap" : "Parametric GBM"}
               </span>
             </div>
@@ -269,8 +269,8 @@ export function openMonteCarloModal(defaultParams = {}) {
 
         <!-- KPI Probability Cards -->
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:18px;">
-          <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:8px; padding:12px;">
-            <div style="font-size:10px; font-weight:700; color:#10b981; text-transform:uppercase;">Goal Attainment (R ${(res.targetGoal / 1e6).toFixed(1)}M)</div>
+          <div style="background:rgba(46, 194, 130,0.08); border:1px solid rgba(46, 194, 130,0.25); border-radius:8px; padding:12px;">
+            <div style="font-size:10px; font-weight:700; color:#2ec282; text-transform:uppercase;">Goal Attainment (R ${(res.targetGoal / 1e6).toFixed(1)}M)</div>
             <div style="font-size:22px; font-weight:800; color:var(--text-primary, #fff); margin-top:3px;">
               ${res.probabilityOfSuccess}%
             </div>
@@ -285,16 +285,16 @@ export function openMonteCarloModal(defaultParams = {}) {
             <div style="font-size:11px; color:var(--text-muted, #9ca3af); margin-top:2px;">Wealth >= Total Deposited</div>
           </div>
 
-          <div style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:8px; padding:12px;">
-            <div style="font-size:10px; font-weight:700; color:#ef4444; text-transform:uppercase;">Drawdown Risk</div>
+          <div style="background:rgba(229, 86, 97,0.08); border:1px solid rgba(229, 86, 97,0.25); border-radius:8px; padding:12px;">
+            <div style="font-size:10px; font-weight:700; color:#e55661; text-transform:uppercase;">Drawdown Risk</div>
             <div style="font-size:22px; font-weight:800; color:var(--text-primary, #fff); margin-top:3px;">
               ${res.probDrawdown20}% <span style="font-size:12px; font-weight:600; color:var(--text-muted, #9ca3af);">>20% DD</span>
             </div>
             <div style="font-size:11px; color:var(--text-muted, #9ca3af); margin-top:2px;">${res.probDrawdown30}% chance of severe >30% crash</div>
           </div>
 
-          <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.25); border-radius:8px; padding:12px;">
-            <div style="font-size:10px; font-weight:700; color:#c084fc; text-transform:uppercase;">Total Principal Deposited</div>
+          <div style="background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.25); border-radius:8px; padding:12px;">
+            <div style="font-size:10px; font-weight:700; color:#e2bc69; text-transform:uppercase;">Total Principal Deposited</div>
             <div style="font-size:20px; font-weight:800; color:var(--text-primary, #fff); margin-top:3px;">
               R ${res.totalDeposited.toLocaleString()}
             </div>
@@ -306,24 +306,24 @@ export function openMonteCarloModal(defaultParams = {}) {
         <div style="margin-bottom:18px;">
           <div style="font-size:11px; font-weight:700; color:var(--text-muted, #9ca3af); text-transform:uppercase; margin-bottom:8px;">Terminal Wealth Distribution (1,000 Iterations)</div>
           <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px;">
-            <div style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:6px; padding:10px; text-align:center;">
-              <div style="font-size:10px; font-weight:700; color:#ef4444;">10th % (Bear)</div>
+            <div style="background:rgba(229, 86, 97,0.08); border:1px solid rgba(229, 86, 97,0.2); border-radius:6px; padding:10px; text-align:center;">
+              <div style="font-size:10px; font-weight:700; color:#e55661;">10th % (Bear)</div>
               <div style="font-size:13px; font-weight:800; color:var(--text-primary, #fff); margin-top:4px;">R ${res.finalSummary.p10.toLocaleString()}</div>
             </div>
             <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:6px; padding:10px; text-align:center;">
               <div style="font-size:10px; font-weight:700; color:#f59e0b;">25th % (Conservative)</div>
               <div style="font-size:13px; font-weight:800; color:var(--text-primary, #fff); margin-top:4px;">R ${res.finalSummary.p25.toLocaleString()}</div>
             </div>
-            <div style="background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); border-radius:6px; padding:10px; text-align:center;">
-              <div style="font-size:10px; font-weight:700; color:var(--accent, #00f2fe);">50th % (Median)</div>
-              <div style="font-size:14px; font-weight:800; color:var(--accent, #00f2fe); margin-top:4px;">R ${res.finalSummary.median.toLocaleString()}</div>
+            <div style="background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); border-radius:6px; padding:10px; text-align:center;">
+              <div style="font-size:10px; font-weight:700; color:var(--accent, #d4a84b);">50th % (Median)</div>
+              <div style="font-size:14px; font-weight:800; color:var(--accent, #d4a84b); margin-top:4px;">R ${res.finalSummary.median.toLocaleString()}</div>
             </div>
-            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); border-radius:6px; padding:10px; text-align:center;">
-              <div style="font-size:10px; font-weight:700; color:#10b981;">75th % (Strong)</div>
+            <div style="background:rgba(46, 194, 130,0.08); border:1px solid rgba(46, 194, 130,0.2); border-radius:6px; padding:10px; text-align:center;">
+              <div style="font-size:10px; font-weight:700; color:#2ec282;">75th % (Strong)</div>
               <div style="font-size:13px; font-weight:800; color:var(--text-primary, #fff); margin-top:4px;">R ${res.finalSummary.p75.toLocaleString()}</div>
             </div>
-            <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.2); border-radius:6px; padding:10px; text-align:center;">
-              <div style="font-size:10px; font-weight:700; color:#c084fc;">90th % (Bull)</div>
+            <div style="background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.2); border-radius:6px; padding:10px; text-align:center;">
+              <div style="font-size:10px; font-weight:700; color:#e2bc69;">90th % (Bull)</div>
               <div style="font-size:13px; font-weight:800; color:var(--text-primary, #fff); margin-top:4px;">R ${res.finalSummary.p90.toLocaleString()}</div>
             </div>
           </div>
@@ -333,7 +333,7 @@ export function openMonteCarloModal(defaultParams = {}) {
           <div style="font-size:11px; color:var(--text-muted, #9ca3af);">
             Calibrated against portfolio Expected Return: <b>${((params.expectedReturn || 0.11) * 100).toFixed(1)}%</b> | Volatility: <b>${((params.volatility || 0.15) * 100).toFixed(1)}%</b>
           </div>
-          <button id="btn-recalc-mc" class="action-btn primary" style="background:var(--accent-gradient, linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)); color:#000; font-weight:700; padding:8px 18px; border-radius:6px; border:none; cursor:pointer;">
+          <button id="btn-recalc-mc" class="action-btn primary" style="background:var(--accent-gradient, linear-gradient(135deg, #d4a84b 0%, #b88b31 100%)); color:#000; font-weight:700; padding:8px 18px; border-radius:6px; border:none; cursor:pointer;">
             Run 1,000 Iterations
           </button>
         </div>

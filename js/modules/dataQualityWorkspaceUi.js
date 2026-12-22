@@ -57,11 +57,11 @@ function destroyDqCharts() {
 
 function statusPillHtml(status, label) {
     const map = {
-        fresh:  "color:#34d399;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);",
-        active: "color:#34d399;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);",
-        new:    "color:#00f2fe;background:rgba(0,242,254,0.14);border:1px solid rgba(0,242,254,0.35);",
+        fresh:  "color:#2ec282;background:rgba(46, 194, 130,0.14);border:1px solid rgba(46, 194, 130,0.35);",
+        active: "color:#2ec282;background:rgba(46, 194, 130,0.14);border:1px solid rgba(46, 194, 130,0.35);",
+        new:    "color:#d4a84b;background:rgba(212, 168, 75,0.14);border:1px solid rgba(212, 168, 75,0.35);",
         warn:   "color:#fbbf24;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);",
-        stale:  "color:#f87171;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);",
+        stale:  "color:#e55661;background:rgba(229, 86, 97,0.14);border:1px solid rgba(229, 86, 97,0.35);",
         muted:  "color:var(--text-muted);background:rgba(148,163,184,0.12);border:1px solid var(--border-color);"
     };
     return `<span style="display:inline-block;font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;${map[status] || map.muted}">${esc(label)}</span>`;
@@ -96,7 +96,7 @@ function renderOverviewTab(counts, validation, freshness, recon, audit) {
         <div class="divi-kpi-grid" style="margin-bottom:14px;">
             <div class="divi-kpi">
                 <span>Data Quality Health</span>
-                <strong style="color:#34d399;">${validation.healthScore}%</strong>
+                <strong style="color:#2ec282;">${validation.healthScore}%</strong>
                 <small>CISCA Governance Audit: ${audit.overallScore}% (${audit.overallRating})</small>
             </div>
             <div class="divi-kpi">
@@ -106,12 +106,12 @@ function renderOverviewTab(counts, validation, freshness, recon, audit) {
             </div>
             <div class="divi-kpi">
                 <span>Validation Exceptions</span>
-                <strong style="color:${openCrit > 0 ? '#f87171' : '#fbbf24'};">${openCrit + openWarn} Open</strong>
+                <strong style="color:${openCrit > 0 ? '#e55661' : '#fbbf24'};">${openCrit + openWarn} Open</strong>
                 <small>${openCrit} Crit &bull; ${openWarn} Warn &bull; ${openInfo} Info &bull; ${validation.approvedCount} Approved</small>
             </div>
             <div class="divi-kpi">
                 <span>Feed Freshness</span>
-                <strong style="color:${freshness.staleWarnings.length === 0 ? '#34d399' : '#fbbf24'};">${freshness.staleWarnings.length === 0 ? "All Fresh" : `${freshness.staleWarnings.length} Stale`}</strong>
+                <strong style="color:${freshness.staleWarnings.length === 0 ? '#2ec282' : '#fbbf24'};">${freshness.staleWarnings.length === 0 ? "All Fresh" : `${freshness.staleWarnings.length} Stale`}</strong>
                 <small>Latest Price Close: ${esc(freshness.domains.prices?.lastUpdated || "—")}</small>
             </div>
             <div class="divi-kpi">
@@ -188,11 +188,11 @@ function renderMasterRegistryTab(counts) {
 
     return `
         <div class="divi-kpi-grid" style="margin-bottom:14px;">
-            <div class="divi-kpi"><span>Active ETFs</span><strong style="color:#34d399;">${counts.active}</strong></div>
+            <div class="divi-kpi"><span>Active ETFs</span><strong style="color:#2ec282;">${counts.active}</strong></div>
             <div class="divi-kpi"><span>Newly Listed</span><strong style="color:var(--accent);">${counts.newlyListed}</strong></div>
-            <div class="divi-kpi"><span>AMETFs (Actively Managed)</span><strong style="color:#c084fc;">${counts.ametf}</strong></div>
+            <div class="divi-kpi"><span>AMETFs (Actively Managed)</span><strong style="color:#e2bc69;">${counts.ametf}</strong></div>
             <div class="divi-kpi"><span>Suspended</span><strong style="color:#fbbf24;">${counts.suspended}</strong></div>
-            <div class="divi-kpi"><span>Delisted (Archive)</span><strong style="color:#f87171;">${counts.delisted}</strong></div>
+            <div class="divi-kpi"><span>Delisted (Archive)</span><strong style="color:#e55661;">${counts.delisted}</strong></div>
         </div>
 
         <div class="divi-card">
@@ -292,7 +292,7 @@ function renderValidationTab(validation) {
             ${rules.map(rule => {
                 const open = excs.filter(e => e.checkType === rule && e.status === "open");
                 const hasCrit = open.some(e => e.severity === "critical");
-                const color = open.length === 0 ? "#34d399" : hasCrit ? "#f87171" : "#fbbf24";
+                const color = open.length === 0 ? "#2ec282" : hasCrit ? "#e55661" : "#fbbf24";
                 const active = uiState.excCheck === rule;
                 return `
                     <button type="button" class="dqc-rule-tile" data-rule="${esc(rule)}" style="text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;background:rgba(255,255,255,0.03);border:1px solid ${active ? 'var(--accent)' : 'var(--border-color)'};color:var(--text-primary);">
@@ -328,7 +328,7 @@ function renderValidationTab(validation) {
                 ? `<div style="text-align:center;padding:28px;color:var(--text-muted);font-size:12px;">No data quality exceptions match the current filter.</div>`
                 : `<div style="display:flex;flex-direction:column;gap:8px;max-height:440px;overflow-y:auto;">
                     ${filtered.slice(0, 80).map(ex => {
-                        const borderCol = ex.severity === "critical" ? "#ef4444" : ex.severity === "warning" ? "#f59e0b" : "#00f2fe";
+                        const borderCol = ex.severity === "critical" ? "#e55661" : ex.severity === "warning" ? "#f59e0b" : "#d4a84b";
                         return `
                             <div class="dqc-exc-card" data-exc-id="${esc(ex.id)}" style="padding:11px 13px;border-radius:8px;border:1px solid var(--border-color);border-left:4px solid ${borderCol};background:rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
                                 <div style="flex:1;min-width:250px;">
@@ -340,7 +340,7 @@ function renderValidationTab(validation) {
                                     </div>
                                     <div style="font-size:11.5px;color:var(--text-primary);margin-bottom:4px;">${esc(ex.message)}</div>
                                     <div style="font-size:10.5px;color:var(--text-muted);">
-                                        Detected: <strong style="color:#f87171;">${esc(ex.detectedValue)}</strong> &rarr; Suggested: <strong style="color:#34d399;">${esc(ex.suggestedValue)}</strong>
+                                        Detected: <strong style="color:#e55661;">${esc(ex.detectedValue)}</strong> &rarr; Suggested: <strong style="color:#2ec282;">${esc(ex.suggestedValue)}</strong>
                                     </div>
                                 </div>
                                 ${ex.status === "open" ? `
@@ -488,8 +488,8 @@ function renderAuditTab() {
                                     <td><strong>${esc(l.ticker)}</strong></td>
                                     <td><code>${esc(l.field)}</code></td>
                                     <td style="font-size:11px;">
-                                        <span style="color:#f87171;">${esc(String(l.oldValue || "—").slice(0, 80))}</span>
-                                        &rarr; <strong style="color:#34d399;">${esc(String(l.newValue || "—").slice(0, 80))}</strong>
+                                        <span style="color:#e55661;">${esc(String(l.oldValue || "—").slice(0, 80))}</span>
+                                        &rarr; <strong style="color:#2ec282;">${esc(String(l.newValue || "—").slice(0, 80))}</strong>
                                     </td>
                                     <td class="divi-sub">${esc(l.actor)}</td>
                                     <td class="divi-sub">${esc(l.source)}</td>
@@ -564,7 +564,7 @@ function renderWorkspaceCharts(validation) {
                     datasets: [{
                         label: "Quality Score (%)",
                         data: [cs.identifiers ?? 100, cs.pricing ?? 100, cs.holdings ?? 100, cs.distributions ?? 100, cs.currencyFx ?? 100],
-                        backgroundColor: ["rgba(0,242,254,0.7)", "rgba(16,185,129,0.7)", "rgba(168,85,247,0.7)", "rgba(245,158,11,0.7)", "rgba(59,130,246,0.7)"],
+                        backgroundColor: ["rgba(212, 168, 75,0.7)", "rgba(46, 194, 130,0.7)", "rgba(212, 168, 75,0.7)", "rgba(245,158,11,0.7)", "rgba(59,130,246,0.7)"],
                         borderRadius: 5
                     }]
                 },
@@ -590,7 +590,7 @@ function renderWorkspaceCharts(validation) {
                     datasets: [{
                         label: "Coverage (%)",
                         data: cov.map(r => r.percent),
-                        backgroundColor: cov.map(r => r.percent >= 90 ? "rgba(16,185,129,0.75)" : r.percent >= 60 ? "rgba(0,242,254,0.72)" : "rgba(245,158,11,0.72)"),
+                        backgroundColor: cov.map(r => r.percent >= 90 ? "rgba(46, 194, 130,0.75)" : r.percent >= 60 ? "rgba(212, 168, 75,0.72)" : "rgba(245,158,11,0.72)"),
                         borderRadius: 4
                     }]
                 },

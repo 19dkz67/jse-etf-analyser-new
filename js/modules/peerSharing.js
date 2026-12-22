@@ -209,7 +209,7 @@ export function openPeerSharingModal(allocations = null, portfolioName = "My ETF
                 </button>
             </div>
 
-            <div style="padding: 10px 12px; border-radius: 6px; background: rgba(0,242,254,0.05); border: 1px solid rgba(0,242,254,0.2); font-size: 11px; color: var(--text-secondary);">
+            <div style="padding: 10px 12px; border-radius: 6px; background: rgba(212, 168, 75,0.05); border: 1px solid rgba(212, 168, 75,0.2); font-size: 11px; color: var(--text-secondary);">
                 🔒 <strong>Tamper-Proof Checksum:</strong> Recipients can simulate scenarios, look-through underlying constituents, and test Regulation 28 compliance without modifying your saved master strategy.
             </div>
         </div>

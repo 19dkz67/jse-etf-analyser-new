@@ -623,10 +623,10 @@ export function renderDailyBriefingWidget(commandSummary = null) {
   const userPortfolios = (state && Array.isArray(state.userPortfolios)) ? state.userPortfolios : [];
 
   return `
-    <div class="glass-box daily-briefing-card" style="border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(10, 16, 32, 0.95) 0%, rgba(13, 21, 39, 0.85) 100%);">
+    <div class="glass-box daily-briefing-card" style="border: 1px solid rgba(212, 168, 75, 0.25); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(10, 16, 32, 0.95) 0%, rgba(13, 21, 39, 0.85) 100%);">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:10px; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; align-items:center; gap:10px;">
-          <div style="width:32px; height:32px; border-radius:8px; background:rgba(0,242,254,0.12); display:flex; align-items:center; justify-content:center; color:var(--accent);">
+          <div style="width:32px; height:32px; border-radius:8px; background:rgba(212, 168, 75,0.12); display:flex; align-items:center; justify-content:center; color:var(--accent);">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <polyline points="12 6 12 12 16 14"></polyline>
@@ -635,14 +635,14 @@ export function renderDailyBriefingWidget(commandSummary = null) {
           <div>
             <div style="font-size:10px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
               <span>Institutional Morning Wire</span>
-              ${isRegistered ? `<span style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); padding:1px 6px; border-radius:10px; font-size:9px;">Registered Investor View</span>` : `<span style="background:rgba(255,255,255,0.06); color:var(--text-muted); padding:1px 6px; border-radius:10px; font-size:9px;">Guest Sandbox</span>`}
+              ${isRegistered ? `<span style="background:rgba(46, 194, 130,0.15); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3); padding:1px 6px; border-radius:10px; font-size:9px;">Registered Investor View</span>` : `<span style="background:rgba(255,255,255,0.06); color:var(--text-muted); padding:1px 6px; border-radius:10px; font-size:9px;">Guest Sandbox</span>`}
             </div>
             <h3 style="margin:0; font-size:15px; font-weight:800; color:var(--text-primary);">JSE ETF Daily Briefing · ${briefing.dateStr}</h3>
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           ${!isRegistered ? `
-            <button type="button" onclick="window.toggleRegisteredBriefingPreview && window.toggleRegisteredBriefingPreview()" style="background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); font-size:10.5px; font-weight:700; border-radius:6px; padding:3px 8px; cursor:pointer;" title="Simulate Registered Investor portfolio view">
+            <button type="button" onclick="window.toggleRegisteredBriefingPreview && window.toggleRegisteredBriefingPreview()" style="background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); color:var(--accent); font-size:10.5px; font-weight:700; border-radius:6px; padding:3px 8px; cursor:pointer;" title="Simulate Registered Investor portfolio view">
               Preview Registered View
             </button>
           ` : `
@@ -659,17 +659,17 @@ export function renderDailyBriefingWidget(commandSummary = null) {
         <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:8px; padding:12px;">
           <div style="font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between;">
             <span>Top YTD Gainers</span>
-            <span style="color:#10b981;">Leaders</span>
+            <span style="color:#2ec282;">Leaders</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px;">
             ${briefing.topGainers.map(g => {
     const ret = (typeof g.rYtd === "number" && !isNaN(g.rYtd)) ? g.rYtd : (getEtfReturn(g) ?? 0);
     const sign = ret >= 0 ? "+" : "";
     return `
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-2px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(0,242,254,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${g.ticker}')" title="Inspect ${g.ticker} in ETF Registry">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-2px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(212, 168, 75,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${g.ticker}')" title="Inspect ${g.ticker} in ETF Registry">
                 <span style="font-weight:700; color:var(--accent); font-family:monospace;">${g.ticker}</span>
                 <span style="color:var(--text-secondary); font-size:11px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${g.name || ''}">${g.name || g.ticker}</span>
-                <span style="font-weight:800; color:${ret >= 0 ? '#10b981' : '#ef4444'};">${sign}${ret.toFixed(1)}%</span>
+                <span style="font-weight:800; color:${ret >= 0 ? '#2ec282' : '#e55661'};">${sign}${ret.toFixed(1)}%</span>
               </div>
             `;
   }).join("")}
@@ -680,15 +680,15 @@ export function renderDailyBriefingWidget(commandSummary = null) {
         <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:8px; padding:12px;">
           <div style="font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between;">
             <span>YTD Laggards</span>
-            <span style="color:#ef4444;">Underperformers</span>
+            <span style="color:#e55661;">Underperformers</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px;">
             ${briefing.topLosers.map(l => {
     const ret = (typeof l.rYtd === "number" && !isNaN(l.rYtd)) ? l.rYtd : (getEtfReturn(l) ?? 0);
     const sign = ret >= 0 ? "+" : "";
-    const color = ret >= 0 ? "#10b981" : "#ef4444";
+    const color = ret >= 0 ? "#2ec282" : "#e55661";
     return `
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-2px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(239,68,68,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${l.ticker}')" title="Inspect ${l.ticker} in ETF Registry">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-2px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(229, 86, 97,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${l.ticker}')" title="Inspect ${l.ticker} in ETF Registry">
                 <span style="font-weight:700; color:#f43f5e; font-family:monospace;">${l.ticker}</span>
                 <span style="color:var(--text-secondary); font-size:11px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${l.name || ''}">${l.name || l.ticker}</span>
                 <span style="font-weight:800; color:${color};">${sign}${ret.toFixed(1)}%</span>
@@ -699,14 +699,14 @@ export function renderDailyBriefingWidget(commandSummary = null) {
         </div>
 
         <!-- Column 3: Portfolio Pulse (Dynamic: Registered Detailed View vs Guest Sandbox) -->
-        <div style="background:${isRegistered ? 'linear-gradient(135deg, rgba(0,242,254,0.05) 0%, rgba(16,185,129,0.03) 100%)' : 'rgba(0,242,254,0.03)'}; border:1px solid ${isRegistered ? 'rgba(0,242,254,0.25)' : 'rgba(0,242,254,0.15)'}; border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
+        <div style="background:${isRegistered ? 'linear-gradient(135deg, rgba(212, 168, 75,0.05) 0%, rgba(46, 194, 130,0.03) 100%)' : 'rgba(212, 168, 75,0.03)'}; border:1px solid ${isRegistered ? 'rgba(212, 168, 75,0.25)' : 'rgba(212, 168, 75,0.15)'}; border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
           <div>
             <div style="font-size:10.5px; font-weight:700; color:var(--accent); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
               <span style="display:flex; align-items:center; gap:5px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                ${isRegistered ? `<span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981;"></span>` : ''}
+                ${isRegistered ? `<span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#2ec282; box-shadow:0 0 6px #2ec282;"></span>` : ''}
                 <span>${isRegistered ? dp.name : 'Portfolio Pulse'}</span>
               </span>
-              <span style="font-size:9.5px; font-weight:800; ${isRegistered ? 'background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3);' : 'background:rgba(255,255,255,0.05); color:var(--text-muted);'} padding:1px 6px; border-radius:4px;">
+              <span style="font-size:9.5px; font-weight:800; ${isRegistered ? 'background:rgba(46, 194, 130,0.15); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3);' : 'background:rgba(255,255,255,0.05); color:var(--text-muted);'} padding:1px 6px; border-radius:4px;">
                 ${isRegistered ? 'PRO SYNC' : `${briefing.activeTickerCount} BSKT`}
               </span>
             </div>
@@ -716,14 +716,14 @@ export function renderDailyBriefingWidget(commandSummary = null) {
               <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(255,255,255,0.06);">
                 <div>
                   <div style="font-size:9.5px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Weighted YTD</div>
-                  <div style="font-size:16px; font-weight:800; color:${dp.weightedYtdReturn >= 0 ? '#10b981' : '#ef4444'};">
+                  <div style="font-size:16px; font-weight:800; color:${dp.weightedYtdReturn >= 0 ? '#2ec282' : '#e55661'};">
                     ${dp.weightedYtdReturn >= 0 ? '+' : ''}${dp.weightedYtdReturn.toFixed(1)}%
                   </div>
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:9.5px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">TER / Yield</div>
                   <div style="font-size:11.5px; font-weight:700; color:var(--text-primary); font-family:monospace;">
-                    ${dp.weightedTer.toFixed(2)}% <span style="color:var(--text-muted);">/</span> <span style="color:#10b981;">${dp.weightedYield.toFixed(2)}%</span>
+                    ${dp.weightedTer.toFixed(2)}% <span style="color:var(--text-muted);">/</span> <span style="color:#2ec282;">${dp.weightedYield.toFixed(2)}%</span>
                   </div>
                 </div>
               </div>
@@ -733,9 +733,9 @@ export function renderDailyBriefingWidget(commandSummary = null) {
                 ${dp.holdings.slice(0, 4).map(h => {
                   const ret = h.returnVal;
                   const sign = ret >= 0 ? '+' : '';
-                  const retColor = ret >= 0 ? '#10b981' : '#ef4444';
+                  const retColor = ret >= 0 ? '#2ec282' : '#e55661';
                   return `
-                    <div style="display:flex; flex-direction:column; gap:2px; font-size:11px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-1px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(0,242,254,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${h.ticker}')" title="Inspect ${h.ticker} in ETF Registry">
+                    <div style="display:flex; flex-direction:column; gap:2px; font-size:11px; cursor:pointer; border-radius:4px; padding:2px 4px; margin:-1px -4px; transition:background 0.15s;" onmouseenter="this.style.background='rgba(212, 168, 75,0.07)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${h.ticker}')" title="Inspect ${h.ticker} in ETF Registry">
                       <div style="display:flex; justify-content:space-between; align-items:center;">
                         <div style="display:flex; align-items:center; gap:6px;">
                           <span style="font-weight:800; color:var(--accent); font-family:monospace;">${h.ticker}</span>
@@ -761,18 +761,18 @@ export function renderDailyBriefingWidget(commandSummary = null) {
 
               <!-- Reg 28 Status Tag -->
               <div style="font-size:10px; color:var(--text-secondary); display:flex; justify-content:space-between; align-items:center; padding-top:4px; border-top:1px solid rgba(255,255,255,0.06);">
-                <span style="color:${dp.reg28.isCompliant ? '#10b981' : '#f59e0b'}; font-weight:700;" title="Pension Funds Act Reg 28 Statutory Foreign Limit">${dp.reg28.statusText}</span>
+                <span style="color:${dp.reg28.isCompliant ? '#2ec282' : '#f59e0b'}; font-weight:700;" title="Pension Funds Act Reg 28 Statutory Foreign Limit">${dp.reg28.statusText}</span>
                 <span style="color:var(--text-muted); font-family:monospace;">${dp.effectiveConstituents} Eff. Bets</span>
               </div>
             ` : `
               <!-- Guest Fallback Presentation -->
               <div style="font-size:12px; color:var(--text-secondary); line-height:1.4;">
-                <div>YTD Avg Return: <strong style="color:${briefing.avgReturn >= 0 ? '#10b981' : '#ef4444'};">${briefing.avgReturn >= 0 ? '+' : ''}${briefing.avgReturn}%</strong></div>
+                <div>YTD Avg Return: <strong style="color:${briefing.avgReturn >= 0 ? '#2ec282' : '#e55661'};">${briefing.avgReturn >= 0 ? '+' : ''}${briefing.avgReturn}%</strong></div>
                 ${briefing.maxVolEtf ? `<div style="margin-top:4px; font-size:11px;">Highest Risk Anchor: <strong style="color:#38bdf8; cursor:pointer; text-decoration:underline dotted;" onclick="window.openEtfInRegistry && window.openEtfInRegistry('${briefing.maxVolEtf.ticker}')" title="Inspect ${briefing.maxVolEtf.ticker} in ETF Registry">${briefing.maxVolEtf.ticker}</strong> (${formatVol(briefing.maxVolEtf)})</div>` : ''}
               </div>
 
               <!-- Guest Sign In / Register Prompt -->
-              <div style="margin-top:8px; padding:8px 10px; background:rgba(0,242,254,0.04); border:1px solid rgba(0,242,254,0.15); border-radius:6px; font-size:10.5px; line-height:1.35;">
+              <div style="margin-top:8px; padding:8px 10px; background:rgba(212, 168, 75,0.04); border:1px solid rgba(212, 168, 75,0.15); border-radius:6px; font-size:10.5px; line-height:1.35;">
                 <div style="font-weight:700; color:var(--text-primary); margin-bottom:2px;">Unlock Detailed Portfolio Tracking</div>
                 <div style="color:var(--text-muted); font-size:9.5px;">Sign in to sync cloud portfolios, custom weights, and Regulation 28 pension limits.</div>
                 <div style="margin-top:6px; display:flex; gap:6px;">
@@ -802,7 +802,7 @@ export function renderDailyBriefingWidget(commandSummary = null) {
 
       <!-- ── DETAILED REGISTERED INVESTOR PORTFOLIO VIEW ────────────────── -->
       ${isRegistered ? `
-        <div id="briefing-detailed-portfolio-view" style="margin-top:16px; padding:14px 16px; background:rgba(0, 242, 254, 0.03); border:1px solid rgba(0, 242, 254, 0.2); border-radius:10px; display:${detailedViewExpanded ? 'block' : 'none'};">
+        <div id="briefing-detailed-portfolio-view" style="margin-top:16px; padding:14px 16px; background:rgba(212, 168, 75, 0.03); border:1px solid rgba(212, 168, 75, 0.2); border-radius:10px; display:${detailedViewExpanded ? 'block' : 'none'};">
           <!-- Header & Switcher -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:10px;">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -811,23 +811,12 @@ export function renderDailyBriefingWidget(commandSummary = null) {
             </div>
             
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              ${userPortfolios.length > 0 ? `
-                <div style="display:flex; align-items:center; gap:6px; font-size:10px; color:var(--text-muted);">
-                  <label for="briefing-portfolio-select" style="font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.3px;">Portfolio:</label>
-                  <select id="briefing-portfolio-select" onchange="window.switchBriefingPortfolio && window.switchBriefingPortfolio(this.value)" style="background:rgba(0,0,0,0.45); color:var(--accent); border:1px solid rgba(0,242,254,0.35); font-size:10.5px; font-weight:700; border-radius:6px; padding:3px 8px; cursor:pointer; outline:none; max-width:200px;">
-                    ${userPortfolios.map(p => {
-                      const pid = p.portfolio_id || p.id;
-                      const isCurrent = (pid === dp.portfolioId);
-                      const isTfsa = Boolean(p.is_tfsa || p.account_type === 'TFSA' || String(p.portfolio_name || p.name || '').toUpperCase().includes('TFSA'));
-                      return `
-                        <option value="${pid}" ${isCurrent ? 'selected' : ''} style="background:var(--bg-card, #0f172a); color:${isCurrent ? 'var(--accent)' : 'var(--text-primary)'};">
-                          ${isTfsa ? '🛡️ ' : '💼 '}${p.portfolio_name || p.name || 'Portfolio'}
-                        </option>
-                      `;
-                    }).join('')}
-                  </select>
-                </div>
-              ` : ''}
+              <div style="display:flex; align-items:center; gap:6px; font-size:10px; color:var(--text-muted);">
+                <button type="button" id="briefing-portfolio-switcher-pill" class="pcs-quick-pill active" onclick="window.openPortfolioSwitcherModal && window.openPortfolioSwitcherModal('all')" title="Switch active client or portfolio (Alt+P)" style="font-size:10.5px; padding:3px 9px;">
+                  <span>${dp.name}</span>
+                  <span style="opacity:0.75; font-size:9.5px; margin-left:4px;">Switch Alt+P</span>
+                </button>
+              </div>
 
               <div style="display:flex; gap:6px;">
                 <button type="button" onclick="if(window.launchPortfolioDoctor) { window.launchPortfolioDoctor(); } else if(window.openPortfolioDoctorModal) { window.openPortfolioDoctorModal(); } else if(window.activateTabAndPanel) { window.activateTabAndPanel('xray'); }" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;" title="Launch Portfolio Doctor 4-Quadrant Diagnostic Audit">
@@ -836,7 +825,7 @@ export function renderDailyBriefingWidget(commandSummary = null) {
                 <button type="button" onclick="if(window.launchRegimeStressTest) { window.launchRegimeStressTest(); } else if(window.openStressTestModal) { window.openStressTestModal(); } else if(window.activateTabAndPanel) { window.activateTabAndPanel('backtester'); }" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-primary); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;" title="Run extreme macro shock simulations & historical crisis replays on active portfolio">
                   10-Regime Stress Test
                 </button>
-                <button type="button" onclick="if(window.activateTabAndPanel) window.activateTabAndPanel('portfolios');" style="background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.3); color:var(--accent); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;" title="Adjust constituent allocations in Portfolio Builder">
+                <button type="button" onclick="if(window.activateTabAndPanel) window.activateTabAndPanel('portfolios');" style="background:rgba(212, 168, 75,0.12); border:1px solid rgba(212, 168, 75,0.3); color:var(--accent); border-radius:5px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer;" title="Adjust constituent allocations in Portfolio Builder">
                   Edit Weights
                 </button>
               </div>
@@ -847,7 +836,7 @@ export function renderDailyBriefingWidget(commandSummary = null) {
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:12px;">
             <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.05); border-radius:6px; padding:8px 10px;">
               <div style="font-size:9.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Composite Return</div>
-              <div style="font-size:17px; font-weight:800; color:${dp.weightedYtdReturn >= 0 ? '#10b981' : '#ef4444'}; margin-top:2px;">
+              <div style="font-size:17px; font-weight:800; color:${dp.weightedYtdReturn >= 0 ? '#2ec282' : '#e55661'}; margin-top:2px;">
                 ${dp.weightedYtdReturn >= 0 ? '+' : ''}${dp.weightedYtdReturn.toFixed(1)}% <span style="font-size:10px; font-weight:500; color:var(--text-muted);">YTD</span>
               </div>
               <div style="font-size:9.5px; color:var(--text-secondary); margin-top:2px;">Weighted across ${dp.holdings.length} ETF constituents</div>
@@ -871,7 +860,7 @@ export function renderDailyBriefingWidget(commandSummary = null) {
 
             <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.05); border-radius:6px; padding:8px 10px;">
               <div style="font-size:9.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Reg 28 Pension Bounds</div>
-              <div style="font-size:17px; font-weight:800; color:${dp.reg28.isCompliant ? '#10b981' : '#f59e0b'}; margin-top:2px;">
+              <div style="font-size:17px; font-weight:800; color:${dp.reg28.isCompliant ? '#2ec282' : '#f59e0b'}; margin-top:2px;">
                 ${dp.reg28.isCompliant ? '✓ COMPLIANT' : '⚠ NON-COMPLIANT'}
               </div>
               <div style="font-size:9.5px; color:var(--text-secondary); margin-top:2px;">Offshore: ${dp.reg28.offshorePct}% (Max 45%) · Equity: ${dp.reg28.equityPct}% (Max 75%)</div>
@@ -897,9 +886,9 @@ export function renderDailyBriefingWidget(commandSummary = null) {
                 ${dp.holdings.map(h => {
                   const ret = h.returnVal;
                   const sign = ret >= 0 ? '+' : '';
-                  const retColor = ret >= 0 ? '#10b981' : '#ef4444';
+                  const retColor = ret >= 0 ? '#2ec282' : '#e55661';
                   return `
-                    <tr style="border-bottom:1px solid rgba(255,255,255,0.03); transition:background 0.15s; cursor:pointer;" onmouseenter="this.style.background='rgba(0,242,254,0.04)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${h.ticker}')" title="Inspect ${h.ticker} in ETF Registry">
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.03); transition:background 0.15s; cursor:pointer;" onmouseenter="this.style.background='rgba(212, 168, 75,0.04)'" onmouseleave="this.style.background='transparent'" onclick="window.openEtfInRegistry('${h.ticker}')" title="Inspect ${h.ticker} in ETF Registry">
                       <td style="padding:6px 8px; font-weight:800; color:var(--accent); font-family:monospace;">${h.ticker}</td>
                       <td style="padding:6px 8px; color:var(--text-secondary); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${h.name}">
                         ${h.name} <span style="font-size:9.5px; color:var(--text-muted);">(${h.issuer})</span>
@@ -915,13 +904,13 @@ export function renderDailyBriefingWidget(commandSummary = null) {
                       <td style="padding:6px 8px; text-align:right; font-weight:700; color:${retColor}; font-family:monospace;">
                         ${sign}${ret.toFixed(1)}%
                       </td>
-                      <td style="padding:6px 8px; text-align:right; font-weight:600; color:${h.contribution >= 0 ? '#10b981' : '#ef4444'}; font-family:monospace;">
+                      <td style="padding:6px 8px; text-align:right; font-weight:600; color:${h.contribution >= 0 ? '#2ec282' : '#e55661'}; font-family:monospace;">
                         ${h.contribution >= 0 ? '+' : ''}${h.contribution.toFixed(2)}%
                       </td>
                       <td style="padding:6px 8px; text-align:right; color:var(--text-muted); font-family:monospace;">
                         ${h.terPct > 0 ? `${h.terPct.toFixed(2)}%` : '—'}
                       </td>
-                      <td style="padding:6px 8px; text-align:right; color:#10b981; font-family:monospace;">
+                      <td style="padding:6px 8px; text-align:right; color:#2ec282; font-family:monospace;">
                         ${h.divYield > 0 ? `${h.divYield.toFixed(2)}%` : '—'}
                       </td>
                     </tr>
@@ -940,15 +929,15 @@ export function renderDailyBriefingWidget(commandSummary = null) {
             <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent);"></span>
             <span style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px;">What Changed Since Previous Close · Section 30</span>
           </div>
-          <div style="font-size:11px; font-family:monospace; color:${briefing.whatChanged?.totalNetReturnPct >= 0 ? '#10b981' : '#ef4444'}; font-weight:700;">
+          <div style="font-size:11px; font-family:monospace; color:${briefing.whatChanged?.totalNetReturnPct >= 0 ? '#2ec282' : '#e55661'}; font-weight:700;">
             Session Net: ${briefing.whatChanged?.totalNetReturnPct >= 0 ? '+' : ''}${briefing.whatChanged?.totalNetReturnPct}% (${briefing.whatChanged?.totalNetImpactZar >= 0 ? '+' : ''}R${Math.abs(briefing.whatChanged?.totalNetImpactZar || 0).toLocaleString()})
           </div>
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
           ${(briefing.whatChanged?.keyHighlights || []).slice(0, 4).map(h => `
-            <div style="background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0, 242, 254, 0.04)' : 'rgba(255,255,255,0.02)'}; border:1px solid ${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0, 242, 254, 0.25)' : 'rgba(255,255,255,0.05)'}; border-radius:6px; padding:8px 10px;">
+            <div style="background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(212, 168, 75, 0.04)' : 'rgba(255,255,255,0.02)'}; border:1px solid ${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(212, 168, 75, 0.25)' : 'rgba(255,255,255,0.05)'}; border-radius:6px; padding:8px 10px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-                <span style="font-size:9px; font-weight:800; color:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? '#00f2fe' : 'var(--accent)'}; text-transform:uppercase;">${h.badge}</span>
+                <span style="font-size:9px; font-weight:800; color:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? '#d4a84b' : 'var(--accent)'}; text-transform:uppercase;">${h.badge}</span>
                 <span style="font-size:8.5px; color:var(--text-muted); font-style:italic;">${h.provenance}</span>
               </div>
               <div style="font-size:11px; font-weight:700; color:var(--text-primary); margin-bottom:2px;">${h.title}</div>

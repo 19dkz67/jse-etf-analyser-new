@@ -44,9 +44,9 @@ export const REPORTING_PERIODS = [
 ];
 
 export const PROVENANCE = {
-    HISTORICAL: { id: "HISTORICAL", label: "Historical", color: "#10b981", desc: "Computed from actual JSE EOD market prices or logged portfolio transactions." },
+    HISTORICAL: { id: "HISTORICAL", label: "Historical", color: "#2ec282", desc: "Computed from actual JSE EOD market prices or logged portfolio transactions." },
     ESTIMATE:   { id: "ESTIMATE",   label: "Estimate",   color: "#f59e0b", desc: "Look-through breakdown or forward projection estimated from fund metadata & trailing yields." },
-    MODEL:      { id: "MODEL",      label: "Model",      color: "#a855f7", desc: "Simulated model baseline (e.g., strategy with no logged trades or CPI benchmark curve)." }
+    MODEL:      { id: "MODEL",      label: "Model",      color: "#d4a84b", desc: "Simulated model baseline (e.g., strategy with no logged trades or CPI benchmark curve)." }
 };
 
 // ─── 2. DASHBOARD WIDGET REGISTRY & LAYOUT PERSISTENCE ───────────────────────
@@ -182,9 +182,9 @@ export function resetDashboardLayout(userId = null) {
 // ─── 3. INTERNAL HELPERS: SERIES ALIGNMENT, EXPOSURES & TAXONOMY ─────────────
 
 const ASSET_COLORS = {
-    "SA Equity": "#00f2fe",
-    "Global Equity": "#a855f7",
-    "Fixed Income": "#10b981",
+    "SA Equity": "#d4a84b",
+    "Global Equity": "#d4a84b",
+    "Fixed Income": "#2ec282",
     "Commodities": "#f59e0b",
     "Real Estate": "#38bdf8",
     "Cash": "#64748b",
@@ -193,21 +193,21 @@ const ASSET_COLORS = {
 
 const SECTOR_COLORS = {
     "Financials": "#38bdf8",
-    "Technology": "#a855f7",
+    "Technology": "#d4a84b",
     "Resources & Mining": "#f59e0b",
     "Industrials": "#06b6d4",
     "Consumer & Retail": "#ec4899",
-    "Healthcare": "#34d399",
-    "Fixed Income & Sovereign": "#10b981",
+    "Healthcare": "#2ec282",
+    "Fixed Income & Sovereign": "#2ec282",
     "Commodities / Bullion": "#eab308",
     "Real Estate / REITs": "#fb7185",
     "Other / Broad": "#94a3b8"
 };
 
 const CURRENCY_COLORS = {
-    "ZAR (Domestic)": "#10b981",
+    "ZAR (Domestic)": "#2ec282",
     "USD (US / Global)": "#38bdf8",
-    "EUR / GBP": "#a855f7",
+    "EUR / GBP": "#d4a84b",
     "Gold / Hard Commodity": "#f59e0b",
     "Other FX (EM / Asia)": "#ec4899"
 };
@@ -1346,7 +1346,7 @@ export const REFERENCE_MODEL_PORTFOLIOS = [
     }
 ];
 
-const COMPARE_PALETTE = ["#00f2fe", "#a855f7", "#10b981", "#f59e0b", "#f43f5e", "#38bdf8"];
+const COMPARE_PALETTE = ["#d4a84b", "#d4a84b", "#2ec282", "#f59e0b", "#f43f5e", "#38bdf8"];
 
 /**
  * Compares 2+ selected portfolios over a reporting period with overlaid indexed curves

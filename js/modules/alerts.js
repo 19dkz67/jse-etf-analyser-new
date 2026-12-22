@@ -193,8 +193,8 @@ export function openAlertsModal(defaultTicker = null, defaultType = "price") {
 
         return alerts.map(a => {
             const isTriggered = checkResult.triggered.some(t => t.id === a.id);
-            const statusColor = !a.active ? "var(--text-muted)" : (isTriggered ? "#f59e0b" : "#10b981");
-            const statusBg = !a.active ? "rgba(255,255,255,0.05)" : (isTriggered ? "rgba(245, 158, 11, 0.15)" : "rgba(16, 185, 129, 0.12)");
+            const statusColor = !a.active ? "var(--text-muted)" : (isTriggered ? "#f59e0b" : "#2ec282");
+            const statusBg = !a.active ? "rgba(255,255,255,0.05)" : (isTriggered ? "rgba(245, 158, 11, 0.15)" : "rgba(46, 194, 130, 0.12)");
             const statusLabel = !a.active ? "Paused" : (isTriggered ? "Triggered" : "Active");
 
             const etf = etfs.find(e => e.ticker === a.ticker);
@@ -226,7 +226,7 @@ export function openAlertsModal(defaultTicker = null, defaultType = "price") {
                         <button type="button" class="btn-toggle-alert" data-id="${a.id}" title="${a.active ? 'Pause Alert' : 'Resume Alert'}" style="padding: 6px 12px; font-size: 11px; font-weight: 600; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer;">
                             ${a.active ? 'Pause' : 'Resume'}
                         </button>
-                        <button type="button" class="btn-remove-alert" data-id="${a.id}" title="Delete Alert" style="padding: 6px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; cursor: pointer;">
+                        <button type="button" class="btn-remove-alert" data-id="${a.id}" title="Delete Alert" style="padding: 6px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; background: rgba(229, 86, 97, 0.12); border: 1px solid rgba(229, 86, 97, 0.3); color: #e55661; cursor: pointer;">
                             ✕
                         </button>
                     </div>
@@ -263,7 +263,7 @@ export function openAlertsModal(defaultTicker = null, defaultType = "price") {
 
             <!-- Tab Toggle -->
             <div style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                <button type="button" id="tab-btn-active-alerts" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: 6px; background: rgba(0, 242, 254, 0.15); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
+                <button type="button" id="tab-btn-active-alerts" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: 6px; background: rgba(212, 168, 75, 0.15); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
                     Active Alerts (${alerts.length})
                 </button>
                 <button type="button" id="tab-btn-new-alert" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color); color: var(--text-secondary); cursor: pointer;">
@@ -353,7 +353,7 @@ export function openAlertsModal(defaultTicker = null, defaultType = "price") {
 
     const switchTab = (tab) => {
         if (tab === "create") {
-            tabNewBtn.style.background = "rgba(0, 242, 254, 0.15)";
+            tabNewBtn.style.background = "rgba(212, 168, 75, 0.15)";
             tabNewBtn.style.borderColor = "var(--accent)";
             tabNewBtn.style.color = "var(--accent)";
             tabListBtn.style.background = "rgba(255, 255, 255, 0.04)";
@@ -362,7 +362,7 @@ export function openAlertsModal(defaultTicker = null, defaultType = "price") {
             viewList.style.display = "none";
             viewCreate.style.display = "block";
         } else {
-            tabListBtn.style.background = "rgba(0, 242, 254, 0.15)";
+            tabListBtn.style.background = "rgba(212, 168, 75, 0.15)";
             tabListBtn.style.borderColor = "var(--accent)";
             tabListBtn.style.color = "var(--accent)";
             tabNewBtn.style.background = "rgba(255, 255, 255, 0.04)";

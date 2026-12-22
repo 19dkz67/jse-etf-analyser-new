@@ -492,7 +492,7 @@ Schema:
                     }
                 } else {
                     if (r >= 0.99) {
-                        cellStyle = "background: rgba(0, 242, 254, 0.18); border: 1px solid var(--accent); color: #00f2fe; box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);";
+                        cellStyle = "background: rgba(212, 168, 75, 0.18); border: 1px solid var(--accent); color: #d4a84b; box-shadow: 0 0 10px rgba(212, 168, 75, 0.2);";
                         explanation = "Perfect positive relationship (identical movements or self-correlation).";
                     } else if (r > 0.0) {
                         const bgOpacity = 0.05 + (r * 0.20);
@@ -889,11 +889,11 @@ Schema:
 
         // Map ETF tickers to standard chart colors for branding
         const chartColors = [
-            "#00f2fe", // Neon Teal
-            "#a855f7", // Purple
-            "#10b981", // Emerald
+            "#d4a84b", // Neon Teal
+            "#d4a84b", // Purple
+            "#2ec282", // Emerald
             "#f59e0b", // Gold
-            "#ef4444", // Rose
+            "#e55661", // Rose
             "#3b82f6"  // Sapphire Blue
         ];
 
@@ -904,7 +904,7 @@ Schema:
             const rightNode = rightNodes.find(n => n.name === link.to);
             const etfIdx = universe.findIndex(e => e.ticker === link.from);
             const flowColor = chartColors[etfIdx % chartColors.length];
-            const destColor = (link.to === "Other Underlying Assets") ? "#94a3b8" : "#a855f7";
+            const destColor = (link.to === "Other Underlying Assets") ? "#94a3b8" : "#d4a84b";
             const gradId = `grad-${link.from.replace(/[^a-zA-Z0-9]/g, '_')}-${link.to.replace(/[^a-zA-Z0-9]/g, '_')}`;
 
             const x0 = leftNode ? leftNode.x + nodeWidth : 138;
@@ -975,8 +975,8 @@ Schema:
         let rightNodesHtml = "";
         rightNodes.forEach(node => {
             const isOther = node.name === "Other Underlying Assets";
-            const nodeStrokeColor = isOther ? "rgba(255,255,255,0.2)" : "#a855f7";
-            const nodeFillColor = isOther ? "rgba(255,255,255,0.03)" : "rgba(168, 85, 247, 0.12)";
+            const nodeStrokeColor = isOther ? "rgba(255,255,255,0.2)" : "#d4a84b";
+            const nodeFillColor = isOther ? "rgba(255,255,255,0.03)" : "rgba(212, 168, 75, 0.12)";
 
             rightNodesHtml += `
                 <g class="sankey-node-group" data-name="${node.name}">
@@ -1162,7 +1162,7 @@ Schema:
 
         // Render Details Text
         if (window.predefinedPortfoliosSource === "AI" && pId !== "ai" && pId !== "custom") {
-            pName.innerHTML = `${portfolio.name} <span class="ai-derived-badge" style="font-size: 10px; background: rgba(0, 242, 254, 0.12); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.25); padding: 2px 8px; border-radius: 50px; margin-left: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 0 8px rgba(0, 242, 254, 0.15); display: inline-flex; align-items: center; vertical-align: middle;">AI Derived</span>`;
+            pName.innerHTML = `${portfolio.name} <span class="ai-derived-badge" style="font-size: 10px; background: rgba(212, 168, 75, 0.12); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.25); padding: 2px 8px; border-radius: 50px; margin-left: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 0 8px rgba(212, 168, 75, 0.15); display: inline-flex; align-items: center; vertical-align: middle;">AI Derived</span>`;
         } else {
             pName.textContent = portfolio.name;
         }
@@ -1301,8 +1301,8 @@ Schema:
                 datasets: [{
                     label: "Portfolio Drawdown",
                     data: drawdownData,
-                    borderColor: "#ef4444",
-                    backgroundColor: "rgba(239, 68, 68, 0.08)",
+                    borderColor: "#e55661",
+                    backgroundColor: "rgba(229, 86, 97, 0.08)",
                     borderWidth: 1.5,
                     pointRadius: 0,
                     pointHoverRadius: 4,
@@ -1522,9 +1522,9 @@ Schema:
         if (regBadge) {
             if (isReg28) {
                 regBadge.textContent = "Reg 28 Pass";
-                regBadge.style.color = "#10b981";
-                regBadge.style.background = "rgba(16,185,129,0.1)";
-                regBadge.style.borderColor = "rgba(16,185,129,0.3)";
+                regBadge.style.color = "#2ec282";
+                regBadge.style.background = "rgba(46, 194, 130,0.1)";
+                regBadge.style.borderColor = "rgba(46, 194, 130,0.3)";
             } else {
                 regBadge.textContent = "Reg 28 Breach";
                 regBadge.style.color = "#f59e0b";
@@ -1600,12 +1600,12 @@ Schema:
                     let color = "var(--text-secondary)";
                     if (val > 0) {
                         const alpha = Math.min(val / 15, 0.45);
-                        bg = `rgba(16, 185, 129, ${alpha})`;
-                        color = "#34d399";
+                        bg = `rgba(46, 194, 130, ${alpha})`;
+                        color = "#2ec282";
                     } else if (val < 0) {
                         const alpha = Math.min(Math.abs(val) / 15, 0.45);
-                        bg = `rgba(239, 68, 68, ${alpha})`;
-                        color = "#f87171";
+                        bg = `rgba(229, 86, 97, ${alpha})`;
+                        color = "#e55661";
                     }
                     
                     rowHtml += `<td class="return-cell" style="padding: 8px 6px; background: ${bg}; color: ${color}; font-weight: 600; border-radius: var(--radius-xs);">${valText}</td>`;
@@ -1619,12 +1619,12 @@ Schema:
             let ytdColor = "var(--text-primary)";
             if (ytdReturn > 0) {
                 const alpha = Math.min(ytdReturn / 25, 0.35);
-                ytdBg = `rgba(16, 185, 129, ${alpha})`;
-                ytdColor = "#10b981";
+                ytdBg = `rgba(46, 194, 130, ${alpha})`;
+                ytdColor = "#2ec282";
             } else if (ytdReturn < 0) {
                 const alpha = Math.min(Math.abs(ytdReturn) / 25, 0.35);
-                ytdBg = `rgba(239, 68, 68, ${alpha})`;
-                ytdColor = "#ef4444";
+                ytdBg = `rgba(229, 86, 97, ${alpha})`;
+                ytdColor = "#e55661";
             }
             
             const ytdText = `${ytdReturn >= 0 ? "+" : ""}${ytdReturn.toFixed(1)}%`;
@@ -1750,8 +1750,8 @@ Schema:
                 label: portfolio.name,
                 datasetType: 'portfolio',
                 data: portfolioCurve,
-                borderColor: "#a855f7", // Premium Purple
-                backgroundColor: "rgba(168, 85, 247, 0.04)",
+                borderColor: "#d4a84b", // Premium Purple
+                backgroundColor: "rgba(212, 168, 75, 0.04)",
                 borderWidth: 3,
                 pointRadius: 0,
                 pointHoverRadius: 6,
@@ -1823,15 +1823,15 @@ Schema:
 
         if (centerTotalEl) {
             centerTotalEl.textContent = `${totalWeight}%`;
-            centerTotalEl.style.color = totalWeight === 100 ? "#00f2fe" : (totalWeight > 100 ? "#ef4444" : "#f59e0b");
+            centerTotalEl.style.color = totalWeight === 100 ? "#d4a84b" : (totalWeight > 100 ? "#e55661" : "#f59e0b");
         }
 
         const labels = entries.map(([t, w]) => `${t} (${w}%)`);
         const dataValues = entries.map(([_, w]) => w);
 
         const colors = [
-            "#00f2fe", "#7c3aed", "#10b981", "#f59e0b", "#ec4899", 
-            "#3b82f6", "#6366f1", "#14b8a6", "#f97316", "#8b5cf6"
+            "#d4a84b", "#b88b31", "#2ec282", "#f59e0b", "#ec4899", 
+            "#3b82f6", "#6366f1", "#14b8a6", "#f97316", "#d4a84b"
         ];
         const bgColors = dataValues.map((_, i) => colors[i % colors.length]);
 
@@ -2022,7 +2022,7 @@ Schema:
             if (descEl) descEl.textContent = chosen.description || chosen.tagline || chosen.rationale || "Loaded portfolio template and custom weights.";
             
             if (weightsBadgeEl && chosen.allocations) {
-                const weightsText = Object.entries(chosen.allocations).map(([t, w]) => `<strong style="color:#00f2fe;">${t}</strong>: ${w}%`).join(' · ');
+                const weightsText = Object.entries(chosen.allocations).map(([t, w]) => `<strong style="color:#d4a84b;">${t}</strong>: ${w}%`).join(' · ');
                 weightsBadgeEl.innerHTML = `<strong>Constituent Weights:</strong> ${weightsText}`;
                 weightsBadgeEl.style.display = "block";
             }
@@ -2377,7 +2377,7 @@ Schema:
             if (tickers.length === 0 || totalAllocated === 0) {
                 elReg28.textContent = "--";
             } else if (totalOffshoreWeight <= 45.01) {
-                elReg28.innerHTML = `<span style="color:#10b981; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="shield-check" style="width:12px;height:12px;"></i> Compliant (${totalOffshoreWeight}%)</span>`;
+                elReg28.innerHTML = `<span style="color:#2ec282; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="shield-check" style="width:12px;height:12px;"></i> Compliant (${totalOffshoreWeight}%)</span>`;
             } else {
                 elReg28.innerHTML = `<span style="color:#f59e0b; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="shield-alert" style="width:12px;height:12px;"></i> Breach (${totalOffshoreWeight}% &gt; 45%)</span>`;
             }
@@ -2577,7 +2577,7 @@ Schema:
         // Button action feedback: indicate solving calculation in progress
         const optBtn = document.getElementById("optimize-custom-weights-btn");
         if (optBtn) {
-            optBtn.innerHTML = `<span class="pulse-dot" style="display:inline-block; width:8px; height:8px; background:#00f2fe; border-radius:50%; margin-right:6px; box-shadow:0 0 6px #00f2fe;"></span> Solving MPT...`;
+            optBtn.innerHTML = `<span class="pulse-dot" style="display:inline-block; width:8px; height:8px; background:#d4a84b; border-radius:50%; margin-right:6px; box-shadow:0 0 6px #d4a84b;"></span> Solving MPT...`;
         }
 
         if (showOverlay && optimizerLoadingOverlay) {
@@ -2758,7 +2758,7 @@ Schema:
                         if (optBtn) {
                             optBtn.classList.add("btn-action-success");
                             const originalHtml = `<i data-lucide="cpu"></i> Optimize Weights`;
-                            optBtn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #34d399;"></i> Weights Optimized & Applied!`;
+                            optBtn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #2ec282;"></i> Weights Optimized & Applied!`;
                             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
                             setTimeout(() => {
                                 if (optBtn) {
@@ -2864,7 +2864,7 @@ Schema:
         if (btn) {
             btn.classList.add("btn-action-success");
             const originalHtml = btn.innerHTML;
-            btn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #34d399;"></i> Backtested & Plotted!`;
+            btn.innerHTML = `<i data-lucide="check-circle" style="width: 13px; height: 13px; color: #2ec282;"></i> Backtested & Plotted!`;
             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
             setTimeout(() => {
                 if (btn) {
@@ -2976,8 +2976,8 @@ Schema:
                 label: "Custom Portfolio",
                 datasetType: 'custom_portfolio',
                 data: portfolioCurve,
-                borderColor: "#a855f7", // Premium Purple
-                backgroundColor: "rgba(168, 85, 247, 0.04)",
+                borderColor: "#d4a84b", // Premium Purple
+                backgroundColor: "rgba(212, 168, 75, 0.04)",
                 borderWidth: 3,
                 pointRadius: 0,
                 pointHoverRadius: 6,
@@ -3186,21 +3186,21 @@ async function generateAiDescribedPortfolio(prompt, apiKey, onProgress) {
     const sarbBadgeEl = document.getElementById('sarb-cycle-badge');
     if (sarbBadgeEl) {
         const icons = { '-1': '↓', '0': '→', '1': '↑' };
-        const colors = { '-1': '#22c55e', '0': '#f59e0b', '1': '#ef4444' };
+        const colors = { '-1': '#22c55e', '0': '#f59e0b', '1': '#e55661' };
         sarbBadgeEl.textContent = `${icons[String(rateCycle)]} ${sarbData.cycleName} ${sarbData.repoRate}%`;
         sarbBadgeEl.style.color = colors[String(rateCycle)] || '#94a3b8';
     }
     const fxBadgeEl = document.getElementById('zar-usd-badge');
     if (fxBadgeEl) {
         const icons = { '-1': '↓', '0': '→', '1': '↑' };
-        const colors = { '-1': '#22c55e', '0': '#94a3b8', '1': '#ef4444' };
+        const colors = { '-1': '#22c55e', '0': '#94a3b8', '1': '#e55661' };
         fxBadgeEl.textContent = `$ ${fxData.rate.toFixed(2)} ZAR ${fxData.cycleName} ${icons[String(fxCycle)] || ''}`;
         fxBadgeEl.style.color = colors[String(fxCycle)] || '#94a3b8';
     }
     const cpiBadgeEl = document.getElementById('sa-cpi-badge');
     if (cpiBadgeEl) {
         const icons = { '-1': '↓', '0': '→', '1': '↑' };
-        const colors = { '-1': '#38bdf8', '0': '#f59e0b', '1': '#ef4444' };
+        const colors = { '-1': '#38bdf8', '0': '#f59e0b', '1': '#e55661' };
         cpiBadgeEl.textContent = `CPI ${cpiData.cpiRate.toFixed(2)}% ${cpiData.cpiCycleName} ${icons[String(cpiCycle)] || ''}`;
         cpiBadgeEl.style.color = colors[String(cpiCycle)] || '#38bdf8';
     }
@@ -3560,15 +3560,15 @@ function renderAiPortfolioSummary(portfolio) {
     // Asset class color map
     const classColors = {
         'SA Equity':     '#3b82f6',
-        'Global Equity': '#8b5cf6',
-        'Fixed Income':  '#10b981',
+        'Global Equity': '#d4a84b',
+        'Fixed Income':  '#2ec282',
         'Real Estate':   '#f59e0b',
         'Commodities':   '#f97316',
     };
 
     const riskColor = {
-        'low': '#10b981', 'lowmedium': '#22c55e', 'medium': '#f59e0b',
-        'mediumhigh': '#f97316', 'high': '#ef4444'
+        'low': '#2ec282', 'lowmedium': '#22c55e', 'medium': '#f59e0b',
+        'mediumhigh': '#f97316', 'high': '#e55661'
     }[portfolio.risk?.toLowerCase().replace('-', '') || 'medium'] || '#f59e0b';
 
     const historyList = window.aiGeneratedPortfoliosHistory || [portfolio];
@@ -3578,21 +3578,21 @@ function renderAiPortfolioSummary(portfolio) {
     // Multi-Portfolio Strategy History Bar (shown if multiple strategies exist)
     if (historyList.length > 1) {
         html += `
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding:8px 12px; background:rgba(124,58,237,0.12); border:1px solid rgba(168,85,247,0.3); border-radius:var(--radius-sm);">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding:8px 12px; background:rgba(212, 168, 75,0.12); border:1px solid rgba(212, 168, 75,0.3); border-radius:var(--radius-sm);">
             <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:10.5px; font-weight:800; color:#a855f7; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:4px;">
+                <span style="font-size:10.5px; font-weight:800; color:#d4a84b; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:4px;">
                     📜 AI Strategy History (${historyList.length})
                 </span>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <select id="ai-strategy-history-select" style="background:rgba(0,0,0,0.5); border:1px solid rgba(168,85,247,0.5); border-radius:4px; color:#c084fc; font-size:11px; font-weight:700; padding:4px 8px; outline:none; cursor:pointer; font-family:inherit;">
+                <select id="ai-strategy-history-select" style="background:rgba(0,0,0,0.5); border:1px solid rgba(212, 168, 75,0.5); border-radius:4px; color:#e2bc69; font-size:11px; font-weight:700; padding:4px 8px; outline:none; cursor:pointer; font-family:inherit;">
                     ${historyList.map((h, idx) => `
                         <option value="${h.historyId}" ${h.historyId === portfolio.historyId ? 'selected' : ''}>
                             ${idx === 0 ? '✨ Latest: ' : 'Strategy #' + (historyList.length - idx) + ': '} ${h.name} (${Object.keys(h.allocations).length} ETFs) — ${h.timestamp || ''}
                         </option>
                     `).join('')}
                 </select>
-                <button type="button" id="ai-history-copy-weights-btn" style="background:linear-gradient(135deg, #00f2fe, #7c3aed); color:#fff; border:none; padding:5px 12px; border-radius:4px; font-size:11px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:5px; white-space:nowrap; transition:all 0.2s;" title="Copy weights of selected AI strategy straight to Custom Builder">
+                <button type="button" id="ai-history-copy-weights-btn" style="background:linear-gradient(135deg, #d4a84b, #b88b31); color:#fff; border:none; padding:5px 12px; border-radius:4px; font-size:11px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:5px; white-space:nowrap; transition:all 0.2s;" title="Copy weights of selected AI strategy straight to Custom Builder">
                     📋 Copy Weights to Custom Builder
                 </button>
             </div>
@@ -3601,10 +3601,10 @@ function renderAiPortfolioSummary(portfolio) {
 
     // Header & Toggle Switch Bar
     html += `
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid rgba(124,58,237,0.2);">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid rgba(212, 168, 75,0.2);">
             <div>
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                    <span style="display:inline-flex; align-items:center; gap:4px; font-size:9.5px; font-weight:700; color:#a855f7; text-transform:uppercase; letter-spacing:0.5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> AI Portfolio Architect</span>
+                    <span style="display:inline-flex; align-items:center; gap:4px; font-size:9.5px; font-weight:700; color:#d4a84b; text-transform:uppercase; letter-spacing:0.5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> AI Portfolio Architect</span>
                     <span style="font-size:9px; font-weight:700; color:${riskColor}; background:${riskColor}22; border:1px solid ${riskColor}44; padding:2px 8px; border-radius:50px;">${portfolio.risk} Risk</span>
                 </div>
                 <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0 0 2px 0;">${portfolio.name}</h4>
@@ -3612,8 +3612,8 @@ function renderAiPortfolioSummary(portfolio) {
             </div>
             
             <!-- View Toggle Switch -->
-            <div style="display:inline-flex; background:rgba(0,0,0,0.35); border:1px solid rgba(124,58,237,0.3); border-radius:6px; padding:3px; gap:4px;">
-                <button type="button" id="ai-toggle-view-portfolio" style="background:#7c3aed; color:#fff; border:none; padding:6px 13px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:6px;">
+            <div style="display:inline-flex; background:rgba(0,0,0,0.35); border:1px solid rgba(212, 168, 75,0.3); border-radius:6px; padding:3px; gap:4px;">
+                <button type="button" id="ai-toggle-view-portfolio" style="background:#b88b31; color:#fff; border:none; padding:6px 13px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:6px;">
                     <span>🎯</span> Selected Portfolio (${tickers.length} ETFs)
                 </button>
                 <button type="button" id="ai-toggle-view-candidates" style="background:transparent; color:var(--text-secondary); border:none; padding:6px 13px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:6px;">
@@ -3636,7 +3636,7 @@ function renderAiPortfolioSummary(portfolio) {
         const acColor = classColors[assetClass] || '#94a3b8';
         const r1y = etf?.r250;
         const retStr = (r1y !== null && r1y !== undefined && !isNaN(r1y))
-            ? `<span style="font-size:10px; font-weight:700; color:${r1y >= 0 ? '#10b981' : '#ef4444'};">${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%</span>`
+            ? `<span style="font-size:10px; font-weight:700; color:${r1y >= 0 ? '#2ec282' : '#e55661'};">${r1y >= 0 ? '+' : ''}${r1y.toFixed(1)}%</span>`
             : '';
 
         html += `
@@ -3644,9 +3644,9 @@ function renderAiPortfolioSummary(portfolio) {
                 <div style="display:flex; align-items:center; justify-content:space-between;">
                     <span style="font-family:monospace; font-size:12px; font-weight:800; color:var(--text-primary); background:${acColor}18; padding:1px 6px; border-radius:4px;">${ticker}</span>
                     <div style="display:flex; align-items:center; gap:2px;">
-                        <input type="number" class="ai-weight-input" data-ticker="${ticker}" value="${weight}" min="0" max="100" style="width:46px; background:rgba(0,0,0,0.5); border:1px solid rgba(168,85,247,0.4); border-radius:4px; color:#c084fc; font-size:12px; font-weight:800; text-align:center; padding:2px 4px; outline:none; font-family:monospace;" />
-                        <span style="font-size:11px; font-weight:800; color:#a855f7;">%</span>
-                        <button type="button" class="ai-remove-etf-btn" data-ticker="${ticker}" style="background:transparent; border:none; color:#ef4444; font-size:12px; cursor:pointer; padding:0 2px; margin-left:4px;" title="Remove ${ticker}">✕</button>
+                        <input type="number" class="ai-weight-input" data-ticker="${ticker}" value="${weight}" min="0" max="100" style="width:46px; background:rgba(0,0,0,0.5); border:1px solid rgba(212, 168, 75,0.4); border-radius:4px; color:#e2bc69; font-size:12px; font-weight:800; text-align:center; padding:2px 4px; outline:none; font-family:monospace;" />
+                        <span style="font-size:11px; font-weight:800; color:#d4a84b;">%</span>
+                        <button type="button" class="ai-remove-etf-btn" data-ticker="${ticker}" style="background:transparent; border:none; color:#e55661; font-size:12px; cursor:pointer; padding:0 2px; margin-left:4px;" title="Remove ${ticker}">✕</button>
                     </div>
                 </div>
                 <div style="font-size:10.5px; color:var(--text-secondary); line-height:1.3; font-weight:500;">${name.length > 36 ? name.slice(0, 34) + '…' : name}</div>
@@ -3654,7 +3654,7 @@ function renderAiPortfolioSummary(portfolio) {
                     <span style="font-size:9px; color:${acColor}; font-weight:600;">${assetClass}</span>
                     <div style="display:flex; align-items:center; gap:6px;">
                         ${retStr}
-                        ${mptOptimized ? `<span title="Gemini suggested ${geminiWeight}%, MPT optimizer adjusted to ${weight}%" style="font-size:8.5px; color:#00f2fe; font-weight:700; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.2); padding:1px 5px; border-radius:4px; cursor:help;">MPT ↑</span>` : `<span style="font-size:8.5px; color:#a855f7; font-weight:600; opacity:0.6;">AI</span>`}
+                        ${mptOptimized ? `<span title="Gemini suggested ${geminiWeight}%, MPT optimizer adjusted to ${weight}%" style="font-size:8.5px; color:#d4a84b; font-weight:700; background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.2); padding:1px 5px; border-radius:4px; cursor:help;">MPT ↑</span>` : `<span style="font-size:8.5px; color:#d4a84b; font-weight:600; opacity:0.6;">AI</span>`}
                     </div>
                 </div>
             </div>`;
@@ -3664,28 +3664,28 @@ function renderAiPortfolioSummary(portfolio) {
 
     // Action & Weight Control Bar
     html += `
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; padding:10px 14px; background:rgba(0,0,0,0.3); border:1px solid rgba(124,58,237,0.25); border-radius:var(--radius-sm);">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; padding:10px 14px; background:rgba(0,0,0,0.3); border:1px solid rgba(212, 168, 75,0.25); border-radius:var(--radius-sm);">
             <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:11px; font-weight:700; color:var(--text-secondary);">Total Weight:</span>
-                <span id="ai-weight-total-display" style="font-size:13px; font-weight:800; color:#10b981; font-family:monospace;">100%</span>
-                <span id="ai-weight-status-msg" style="font-size:10px; color:#10b981; font-weight:600;">(Balanced)</span>
+                <span id="ai-weight-total-display" style="font-size:13px; font-weight:800; color:#2ec282; font-family:monospace;">100%</span>
+                <span id="ai-weight-status-msg" style="font-size:10px; color:#2ec282; font-weight:600;">(Balanced)</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <button type="button" id="ai-apply-weights-btn" style="background:linear-gradient(135deg, #10b981, #059669); color:#fff; border:none; padding:6px 14px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px; transition:all 0.2s;">
+                <button type="button" id="ai-apply-weights-btn" style="background:linear-gradient(135deg, #2ec282, #059669); color:#fff; border:none; padding:6px 14px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px; transition:all 0.2s;">
                     🚀 Apply Weights &amp; Backtest
                 </button>
-                <button type="button" id="ai-export-custom-btn" style="background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.35); color:#00f2fe; padding:6px 14px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px; transition:all 0.2s;" title="Load into Custom Builder for interactive slider & MPT solver tuning">
+                <button type="button" id="ai-export-custom-btn" style="background:rgba(212, 168, 75,0.12); border:1px solid rgba(212, 168, 75,0.35); color:#d4a84b; padding:6px 14px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px; transition:all 0.2s;" title="Load into Custom Builder for interactive slider & MPT solver tuning">
                     🛠️ Edit in Custom Builder
                 </button>
-                <button type="button" id="ai-recreate-btn" style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.4); color:#c084fc; padding:6px 14px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px; transition:all 0.2s;" title="Clear cache and re-derive portfolio using Gemini AI">
+                <button type="button" id="ai-recreate-btn" style="background:rgba(212, 168, 75,0.15); border:1px solid rgba(212, 168, 75,0.4); color:#e2bc69; padding:6px 14px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px; transition:all 0.2s;" title="Clear cache and re-derive portfolio using Gemini AI">
                     🔄 Re-create Portfolio
                 </button>
             </div>
         </div>`;
 
     if (portfolio.rationale) {
-        html += `<div style="padding:10px 12px; background:rgba(124,58,237,0.06); border:1px solid rgba(124,58,237,0.18); border-radius:var(--radius-sm); font-size:11px; color:var(--text-secondary); line-height:1.55;">
-            <strong style="color:#a855f7; font-size:10px; text-transform:uppercase; letter-spacing:0.3px; display:block; margin-bottom:4px;">AI Strategy Rationale</strong>
+        html += `<div style="padding:10px 12px; background:rgba(212, 168, 75,0.06); border:1px solid rgba(212, 168, 75,0.18); border-radius:var(--radius-sm); font-size:11px; color:var(--text-secondary); line-height:1.55;">
+            <strong style="color:#d4a84b; font-size:10px; text-transform:uppercase; letter-spacing:0.3px; display:block; margin-bottom:4px;">AI Strategy Rationale</strong>
             ${portfolio.rationale}
         </div>`;
     }
@@ -3696,9 +3696,9 @@ function renderAiPortfolioSummary(portfolio) {
     html += `
         <div style="margin-bottom:8px; font-size:11px; color:var(--text-secondary); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
             <span>Pre-screened JSE ETF candidate pool evaluated by ML engine. Click "+ Include" to add any candidate:</span>
-            <span style="font-size:9.5px; color:#a855f7; font-weight:700;">Highlighted = Selected for Final Portfolio</span>
+            <span style="font-size:9.5px; color:#d4a84b; font-weight:700;">Highlighted = Selected for Final Portfolio</span>
         </div>
-        <div style="max-height:280px; overflow-y:auto; border:1px solid rgba(124,58,237,0.2); border-radius:var(--radius-sm);">
+        <div style="max-height:280px; overflow-y:auto; border:1px solid rgba(212, 168, 75,0.2); border-radius:var(--radius-sm);">
             <table style="width:100%; border-collapse:collapse; font-size:10.5px; text-align:left; color:var(--text-secondary);">
                 <thead>
                     <tr style="background:rgba(0,0,0,0.35); border-bottom:1px solid rgba(255,255,255,0.08); color:var(--text-muted); font-size:9px; text-transform:uppercase; letter-spacing:0.3px;">
@@ -3718,21 +3718,21 @@ function renderAiPortfolioSummary(portfolio) {
         const isSelected = tickers.includes(e.ticker);
         const weight = isSelected ? allocs[e.ticker] : null;
         const acColor = classColors[e.assetClass] || '#94a3b8';
-        const rowBg = isSelected ? 'background:rgba(168,85,247,0.12);' : '';
+        const rowBg = isSelected ? 'background:rgba(212, 168, 75,0.12);' : '';
 
         html += `
             <tr style="border-bottom:1px solid rgba(255,255,255,0.04); ${rowBg}">
                 <td style="padding:6px 10px;">
                     ${isSelected
-                        ? `<span style="font-size:9px; font-weight:800; color:#00f2fe; background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.3); padding:2px 6px; border-radius:4px;">SELECTED (${weight}%)</span>`
-                        : `<button type="button" class="ai-include-candidate-btn" data-ticker="${e.ticker}" style="font-size:9px; font-weight:700; color:#a855f7; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3); padding:2px 8px; border-radius:4px; cursor:pointer;" title="Add ${e.ticker} to AI portfolio allocations">+ Include ETF</button>`
+                        ? `<span style="font-size:9px; font-weight:800; color:#d4a84b; background:rgba(212, 168, 75,0.12); border:1px solid rgba(212, 168, 75,0.3); padding:2px 6px; border-radius:4px;">SELECTED (${weight}%)</span>`
+                        : `<button type="button" class="ai-include-candidate-btn" data-ticker="${e.ticker}" style="font-size:9px; font-weight:700; color:#d4a84b; background:rgba(212, 168, 75,0.12); border:1px solid rgba(212, 168, 75,0.3); padding:2px 8px; border-radius:4px; cursor:pointer;" title="Add ${e.ticker} to AI portfolio allocations">+ Include ETF</button>`
                     }
                 </td>
                 <td style="padding:6px 10px; font-family:monospace; font-weight:700; color:var(--text-primary);">${e.ticker}</td>
                 <td style="padding:6px 10px; color:var(--text-secondary); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${e.name}</td>
                 <td style="padding:6px 10px; color:${acColor}; font-weight:600;">${e.assetClass || '—'}</td>
-                <td style="padding:6px 10px; text-align:right; font-weight:700; color:#a855f7;">${(e.score || e.mlScore || 0).toFixed(2)}</td>
-                <td style="padding:6px 10px; text-align:right; color:${(e.r1y || 0) >= 0 ? '#10b981' : '#ef4444'}; font-weight:700;">${(e.r1y || 0) >= 0 ? '+' : ''}${(e.r1y || 0).toFixed(1)}%</td>
+                <td style="padding:6px 10px; text-align:right; font-weight:700; color:#d4a84b;">${(e.score || e.mlScore || 0).toFixed(2)}</td>
+                <td style="padding:6px 10px; text-align:right; color:${(e.r1y || 0) >= 0 ? '#2ec282' : '#e55661'}; font-weight:700;">${(e.r1y || 0) >= 0 ? '+' : ''}${(e.r1y || 0).toFixed(1)}%</td>
                 <td style="padding:6px 10px; text-align:right;">${(e.sharpe || 0).toFixed(2)}</td>
                 <td style="padding:6px 10px; text-align:right; color:var(--text-muted);">${(e.ter || 0).toFixed(2)}%</td>
             </tr>`;
@@ -3757,7 +3757,7 @@ function renderAiPortfolioSummary(portfolio) {
         btnPortfolio.addEventListener('click', () => {
             viewPortfolio.classList.remove('hide');
             viewCandidates.classList.add('hide');
-            btnPortfolio.style.background = '#7c3aed';
+            btnPortfolio.style.background = '#b88b31';
             btnPortfolio.style.color = '#fff';
             btnCandidates.style.background = 'transparent';
             btnCandidates.style.color = 'var(--text-secondary)';
@@ -3766,7 +3766,7 @@ function renderAiPortfolioSummary(portfolio) {
         btnCandidates.addEventListener('click', () => {
             viewCandidates.classList.remove('hide');
             viewPortfolio.classList.add('hide');
-            btnCandidates.style.background = '#7c3aed';
+            btnCandidates.style.background = '#b88b31';
             btnCandidates.style.color = '#fff';
             btnPortfolio.style.background = 'transparent';
             btnPortfolio.style.color = 'var(--text-secondary)';
@@ -3788,8 +3788,8 @@ function renderAiPortfolioSummary(portfolio) {
         if (statusMsg) {
             if (sum === 100) {
                 statusMsg.textContent = '(Balanced)';
-                statusMsg.style.color = '#10b981';
-                if (totalDisplay) totalDisplay.style.color = '#10b981';
+                statusMsg.style.color = '#2ec282';
+                if (totalDisplay) totalDisplay.style.color = '#2ec282';
                 if (applyWeightsBtn) { applyWeightsBtn.disabled = false; applyWeightsBtn.style.opacity = '1'; }
             } else {
                 statusMsg.textContent = `(Must equal 100%)`;
@@ -3933,7 +3933,7 @@ async function initSarbBadge() {
         const sarbBadgeEl = document.getElementById('sarb-cycle-badge');
         if (sarbBadgeEl) {
             const icons = { '-1': '↓', '0': '→', '1': '↑' };
-            const colors = { '-1': '#22c55e', '0': '#f59e0b', '1': '#ef4444' };
+            const colors = { '-1': '#22c55e', '0': '#f59e0b', '1': '#e55661' };
             const cycleName = sarbData?.cycleName || (rateCycle === -1 ? 'Easing' : (rateCycle === 1 ? 'Tightening' : 'Neutral'));
             const repoRateNum = typeof sarbData?.repoRate === 'number' ? sarbData.repoRate : (typeof sarbData?.rate === 'number' ? sarbData.rate : 7.50);
             sarbBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(rateCycle)] || '#94a3b8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> ${cycleName} ${icons[String(rateCycle)] || ''} ${repoRateNum.toFixed(2)}%`;
@@ -3945,7 +3945,7 @@ async function initSarbBadge() {
         const fxBadgeEl = document.getElementById('zar-usd-badge');
         if (fxBadgeEl) {
             const icons = { '-1': '↓', '0': '→', '1': '↑' };
-            const colors = { '-1': '#22c55e', '0': '#94a3b8', '1': '#ef4444' };
+            const colors = { '-1': '#22c55e', '0': '#94a3b8', '1': '#e55661' };
             const fxCycleName = fxData?.cycleName || (fxCycle === -1 ? 'Strengthening' : (fxCycle === 1 ? 'Weakening' : 'Stable'));
             const fxRateNum = typeof fxData?.rate === 'number' ? fxData.rate : (parseFloat(fxData?.rate) || 16.49);
             fxBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(fxCycle)] || '#94a3b8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> $ ${fxRateNum.toFixed(2)} ZAR ${fxCycleName} ${icons[String(fxCycle)] || ''}`;
@@ -3957,7 +3957,7 @@ async function initSarbBadge() {
         const cpiBadgeEl = document.getElementById('sa-cpi-badge');
         if (cpiBadgeEl) {
             const icons = { '-1': '↓', '0': '→', '1': '↑' };
-            const colors = { '-1': '#38bdf8', '0': '#f59e0b', '1': '#ef4444' };
+            const colors = { '-1': '#38bdf8', '0': '#f59e0b', '1': '#e55661' };
             const cpiCycleName = cpiData?.cpiCycleName || (cpiCycle === -1 ? 'Moderating' : (cpiCycle === 1 ? 'Elevated' : 'Stable'));
             const cpiRateNum = typeof cpiData?.cpiRate === 'number' ? cpiData.cpiRate : (parseFloat(cpiData?.rate) || 3.08);
             cpiBadgeEl.innerHTML = `<span style="width:5px; height:5px; border-radius:50%; background:${colors[String(cpiCycle)] || '#38bdf8'}; display:inline-block; animation:pulse 1.5s infinite; margin-right:4px;"></span> CPI ${cpiRateNum.toFixed(2)}% ${cpiCycleName} ${icons[String(cpiCycle)] || ''}`;

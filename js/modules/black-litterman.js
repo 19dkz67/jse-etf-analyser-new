@@ -853,7 +853,7 @@ export async function synthesizeAiBlViews() {
 
     if (synthBtn) {
         synthBtn.disabled = true;
-        synthBtn.innerHTML = '<span class="pulse-dot" style="display:inline-block; width:6px; height:6px; background:#c084fc; margin-right:4px;"></span> Synthesizing...';
+        synthBtn.innerHTML = '<span class="pulse-dot" style="display:inline-block; width:6px; height:6px; background:#e2bc69; margin-right:4px;"></span> Synthesizing...';
     }
 
     // Switch to AI Architect preset if not active
@@ -990,23 +990,23 @@ export function renderBlackLittermanUI() {
         if (pId === activeBlPortfolioId) {
             tab.classList.add("active");
             if (pId === "ai") {
-                tab.style.background = "rgba(168, 85, 247, 0.2)";
-                tab.style.border = "1px solid rgba(168, 85, 247, 0.5)";
-                tab.style.color = "#c084fc";
-                tab.style.boxShadow = "0 0 14px rgba(168, 85, 247, 0.3)";
+                tab.style.background = "rgba(212, 168, 75, 0.2)";
+                tab.style.border = "1px solid rgba(212, 168, 75, 0.5)";
+                tab.style.color = "#e2bc69";
+                tab.style.boxShadow = "0 0 14px rgba(212, 168, 75, 0.3)";
             } else {
-                tab.style.background = "rgba(0, 242, 254, 0.1)";
-                tab.style.border = "1px solid rgba(0, 242, 254, 0.3)";
+                tab.style.background = "rgba(212, 168, 75, 0.1)";
+                tab.style.border = "1px solid rgba(212, 168, 75, 0.3)";
                 tab.style.color = "var(--accent)";
-                tab.style.boxShadow = "0 0 12px rgba(0, 242, 254, 0.2)";
+                tab.style.boxShadow = "0 0 12px rgba(212, 168, 75, 0.2)";
             }
             tab.style.fontWeight = "700";
         } else {
             tab.classList.remove("active");
             if (pId === "ai") {
-                tab.style.background = "rgba(168, 85, 247, 0.06)";
-                tab.style.border = "1px solid rgba(168, 85, 247, 0.25)";
-                tab.style.color = "#c084fc";
+                tab.style.background = "rgba(212, 168, 75, 0.06)";
+                tab.style.border = "1px solid rgba(212, 168, 75, 0.25)";
+                tab.style.color = "#e2bc69";
                 tab.style.boxShadow = "none";
             } else {
                 tab.style.background = "rgba(255, 255, 255, 0.03)";
@@ -1037,13 +1037,13 @@ export function renderBlackLittermanUI() {
     if (profileTaglineEl) {
         profileTaglineEl.textContent = preset.tagline;
         if (activeBlPortfolioId === "ai") {
-            profileTaglineEl.style.background = "rgba(168, 85, 247, 0.2)";
-            profileTaglineEl.style.color = "#c084fc";
-            profileTaglineEl.style.borderColor = "rgba(168, 85, 247, 0.4)";
+            profileTaglineEl.style.background = "rgba(212, 168, 75, 0.2)";
+            profileTaglineEl.style.color = "#e2bc69";
+            profileTaglineEl.style.borderColor = "rgba(212, 168, 75, 0.4)";
         } else {
-            profileTaglineEl.style.background = "rgba(0, 242, 254, 0.15)";
+            profileTaglineEl.style.background = "rgba(212, 168, 75, 0.15)";
             profileTaglineEl.style.color = "var(--accent)";
-            profileTaglineEl.style.borderColor = "rgba(0, 242, 254, 0.3)";
+            profileTaglineEl.style.borderColor = "rgba(212, 168, 75, 0.3)";
         }
     }
     if (profileRationaleEl) {
@@ -1081,7 +1081,7 @@ export function renderBlackLittermanUI() {
             const mktW = (result.w_mkt[idx] * 100).toFixed(1);
             const blW = (result.posteriorWeights[idx] * 100).toFixed(1);
             const diffW = (result.posteriorWeights[idx] - result.w_mkt[idx]) * 100;
-            const diffColor = diffW >= 0 ? "var(--success)" : "#ef4444";
+            const diffColor = diffW >= 0 ? "var(--success)" : "#e55661";
             const diffSign = diffW >= 0 ? "+" : "";
 
             return `
@@ -1130,7 +1130,7 @@ function renderViewsList() {
 
     if (nlContainer) {
         nlContainer.innerHTML = `
-            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+            <div style="background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.2); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
                 <!-- Macro Prompt Chips -->
                 <div style="font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: space-between;">
                     <span style="display:flex; align-items:center; gap:6px;">
@@ -1140,19 +1140,19 @@ function renderViewsList() {
                 </div>
                 <div class="bl-macro-chips-bar" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
                     ${PREDEFINED_MACRO_PROMPTS.map(p => `
-                        <button type="button" class="bl-macro-chip-btn" data-prompt-id="${p.id}" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(0,242,254,0.25); color: #e2e8f0; font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease;" onmouseenter="this.style.background='rgba(0,242,254,0.15)'; this.style.borderColor='var(--accent)'" onmouseleave="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(0,242,254,0.25)'" title="${p.text}">
+                        <button type="button" class="bl-macro-chip-btn" data-prompt-id="${p.id}" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(212, 168, 75,0.25); color: #e2e8f0; font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease;" onmouseenter="this.style.background='rgba(212, 168, 75,0.15)'; this.style.borderColor='var(--accent)'" onmouseleave="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(212, 168, 75,0.25)'" title="${p.text}">
                             + ${p.label}
                         </button>
                     `).join("")}
                 </div>
 
                 <!-- Natural Language View Input Bar -->
-                <div style="font-size: 10px; font-weight: 800; color: #c084fc; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+                <div style="font-size: 10px; font-weight: 800; color: #e2bc69; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="message-square" style="width: 12px; height: 12px;"></i> Natural Language View Translator
                 </div>
                 <div style="display: flex; gap: 8px;">
                     <input type="text" id="bl-nl-input" placeholder="e.g. SA Equities will outperform SA Bonds by 3.5% or Rand weakens" style="flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 4px; color: #fff; padding: 6px 10px; font-size: 11px;">
-                    <button type="button" id="btn-add-nl-view" style="background: linear-gradient(135deg, #a855f7 0%, #00f2fe 100%); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 4px;">
+                    <button type="button" id="btn-add-nl-view" style="background: linear-gradient(135deg, #d4a84b 0%, #d4a84b 100%); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 4px;">
                         <i data-lucide="sparkles" style="width: 12px; height: 12px;"></i> Parse &amp; Add
                     </button>
                 </div>
@@ -1166,7 +1166,7 @@ function renderViewsList() {
         const confPct = Math.round(v.confidence * 100);
 
         return `
-            <div class="bl-view-card glass-box" style="padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-sm); background: ${v.active ? 'rgba(0, 242, 254, 0.03)' : 'rgba(255,255,255,0.01)'};">
+            <div class="bl-view-card glass-box" style="padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-sm); background: ${v.active ? 'rgba(212, 168, 75, 0.03)' : 'rgba(255,255,255,0.01)'};">
                 <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;">
                     <input type="checkbox" class="bl-view-toggle" data-id="${v.id}" ${v.active ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px; accent-color: var(--accent);">
                     <div>
@@ -1180,7 +1180,7 @@ function renderViewsList() {
                         </div>
                     </div>
                 </div>
-                <button type="button" class="bl-delete-view-btn" data-id="${v.id}" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;" title="Delete View">
+                <button type="button" class="bl-delete-view-btn" data-id="${v.id}" style="background: rgba(229, 86, 97, 0.1); border: 1px solid rgba(229, 86, 97, 0.3); color: #e55661; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;" title="Delete View">
                     <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>
                 </button>
             </div>
@@ -1266,7 +1266,7 @@ function renderQuantDrawer(result) {
                     </div>
                     <div style="background:rgba(255,255,255,0.02); padding:8px; border-radius:4px; border:1px solid rgba(255,255,255,0.05);">
                         <div style="font-size:9px; color:var(--text-muted); text-transform:uppercase;">Information Ratio</div>
-                        <div style="font-size:13px; font-weight:700; color:#10b981;">${infoRatio.toFixed(2)}</div>
+                        <div style="font-size:13px; font-weight:700; color:#2ec282;">${infoRatio.toFixed(2)}</div>
                     </div>
                 </div>
 
@@ -1311,7 +1311,7 @@ function renderWeightsProgressBars(result) {
                 </div>
                 <div style="width: 100%; height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; position: relative;">
                     <div style="height: 100%; width: ${mktPct}%; background: rgba(255, 255, 255, 0.2); position: absolute; top:0; left:0;"></div>
-                    <div style="height: 100%; width: ${blPct}%; background: linear-gradient(90deg, #00f2fe 0%, #4facfe 100%); position: absolute; top:0; left:0; opacity: 0.85;"></div>
+                    <div style="height: 100%; width: ${blPct}%; background: linear-gradient(90deg, #d4a84b 0%, #b88b31 100%); position: absolute; top:0; left:0; opacity: 0.85;"></div>
                 </div>
             </div>
         `;
@@ -1408,7 +1408,7 @@ export function copyBlWeightsToCustomBuilder(useEquilibrium = false) {
 
         const weightsBadgeEl = document.getElementById("builder-weights-summary-badge");
         if (weightsBadgeEl) {
-            const weightsText = Object.entries(allocations).map(([t, w]) => `<strong style="color:#00f2fe;">${t}</strong>: ${w}%`).join(' · ');
+            const weightsText = Object.entries(allocations).map(([t, w]) => `<strong style="color:#d4a84b;">${t}</strong>: ${w}%`).join(' · ');
             weightsBadgeEl.innerHTML = `<strong>Loaded from ${label}:</strong> ${weightsText}`;
             weightsBadgeEl.style.display = "block";
         }
@@ -1454,9 +1454,9 @@ export async function copyBlWeightsToClipboard(useEquilibrium = false, btnElemen
         await navigator.clipboard.writeText(textToCopy);
         if (btnElement) {
             const origHtml = btnElement.innerHTML;
-            btnElement.innerHTML = `<i data-lucide="check" style="width:12px;height:12px;color:#10b981;"></i> Copied!`;
-            btnElement.style.borderColor = "#10b981";
-            btnElement.style.color = "#10b981";
+            btnElement.innerHTML = `<i data-lucide="check" style="width:12px;height:12px;color:#2ec282;"></i> Copied!`;
+            btnElement.style.borderColor = "#2ec282";
+            btnElement.style.color = "#2ec282";
             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
             setTimeout(() => {
                 btnElement.innerHTML = origHtml;
@@ -1497,7 +1497,7 @@ export async function copyBlMatrixToClipboard(btnElement = null) {
         await navigator.clipboard.writeText(tableText);
         if (btnElement) {
             const origHtml = btnElement.innerHTML;
-            btnElement.innerHTML = `<i data-lucide="check" style="width:11px;height:11px;color:#10b981;"></i> Copied Table!`;
+            btnElement.innerHTML = `<i data-lucide="check" style="width:11px;height:11px;color:#2ec282;"></i> Copied Table!`;
             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
             setTimeout(() => {
                 btnElement.innerHTML = origHtml;

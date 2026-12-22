@@ -116,8 +116,8 @@
                 </div>
 
                 <!-- 2FA Placeholder Alert -->
-                <div class="auth-notice-box" style="margin-top: 10px; font-size: 10px; color: var(--text-muted); background: rgba(168, 85, 247, 0.05); padding: 8px; border-radius: 4px; border: 1px solid rgba(168, 85, 247, 0.15); display: flex; align-items: center; gap: 8px;">
-                    <i data-lucide="shield-check" style="width: 14px; height: 14px; flex-shrink: 0; color: #a855f7;"></i>
+                <div class="auth-notice-box" style="margin-top: 10px; font-size: 10px; color: var(--text-muted); background: rgba(212, 168, 75, 0.05); padding: 8px; border-radius: 4px; border: 1px solid rgba(212, 168, 75, 0.15); display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="shield-check" style="width: 14px; height: 14px; flex-shrink: 0; color: #d4a84b;"></i>
                     <span>2FA placeholder: SMS two-factor authentication capability will be added at a later date.</span>
                 </div>
 
@@ -313,7 +313,7 @@
                         </span>
                     </a>
                     <a href="tfsa.html" class="nav-tab " data-tab="tfsa" data-tooltip="TFSA — Tax-Free Savings Account tracker &amp; SARS R46k annual / R500k lifetime audit">
-                        <i data-lucide="shield-check" style="color: #34d399;"></i>
+                        <i data-lucide="shield-check" style="color: #2ec282;"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">TFSA</span>
                             <span class="nav-tab-sub">Tax-free savings &amp; R46k/yr SARS audit</span>
@@ -339,7 +339,7 @@
                             <span class="nav-tab-label">SENS &amp; Alerts</span>
                             <span class="nav-tab-sub">Disclosures, events and important alerts</span>
                         </span>
-                        <span class="nav-badge" id="sens-alerts-badge" style="display:none; margin-left:auto; background:#ef4444; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px; box-shadow:0 0 8px rgba(239,68,68,0.5);">3</span>
+                        <span class="nav-badge" id="sens-alerts-badge" style="display:none; margin-left:auto; background:#e55661; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px; box-shadow:0 0 8px rgba(229, 86, 97,0.5);">3</span>
                     </a>
                     <a href="currencies.html" class="nav-tab nav-tab-secondary " data-tab="currencies-indexes" data-tooltip="Currencies &amp; Indexes — JSE, global indices and FX rates">
                         <i data-lucide="globe"></i>
@@ -357,7 +357,7 @@
                         <span class="nav-badge" id="dq-issues-badge" style="display:none; margin-left:auto; background:#f59e0b; color:#000; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px;">0</span>
                     </a>
                     <a href="reports.html" class="nav-tab " data-tab="reports" id="nav-tab-reports" data-tooltip="Investment Reports Studio — Generate institutional PDF &amp; Excel research, performance, health, optimisation, dividend &amp; monthly reports">
-                        <i data-lucide="file-bar-chart-2" style="color: #34d399;"></i>
+                        <i data-lucide="file-bar-chart-2" style="color: #2ec282;"></i>
                         <span class="nav-tab-text-group">
                             <span class="nav-tab-label">Investment Reports</span>
                             <span class="nav-tab-sub">Institutional PDF &amp; Excel studio</span>
@@ -400,7 +400,7 @@
                     <div class="sidebar-status-badge" id="sidebar-live-status" onclick="if(window.openDataStatusModal)window.openDataStatusModal();" style="cursor: pointer;" title="Market closing prices (End of Day). This dataset is not real-time streaming. Last recorded close: 04 Sep 2026.">
                         <span class="eod-dot" style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); display: inline-block;"></span>
                         <div class="status-text-group">
-                            <span class="status-primary" style="font-weight: 700; color: #10b981; font-size: 11px; display: flex; align-items: center; gap: 4px;">Latest EOD Data</span>
+                            <span class="status-primary" style="font-weight: 700; color: #2ec282; font-size: 11px; display: flex; align-items: center; gap: 4px;">Latest EOD Data</span>
                             <span class="status-secondary" id="sidebar-etf-count-status" style="font-size: 10px; color: var(--text-muted);">JSE ETF Universe &middot; EOD: 04 Sep 2026</span>
                         </div>
                     </div>
@@ -438,10 +438,10 @@
                         <div id="user-badge" class="hide" style="display: none;">
                             <span id="user-email"></span>
                         </div>
-                        <button type="button" class="action-btn" id="btn-header-help" onclick="if(window.switchTabTo){window.switchTabTo('help');}else{const t=document.getElementById('nav-tab-help');if(t)t.click();}" style="font-size: 10px; padding: 4px 10px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.08); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.25); font-weight: 700; display: flex; align-items: center; gap: 3px; white-space: nowrap;">
+                        <button type="button" class="action-btn" id="btn-header-help" onclick="if(window.switchTabTo){window.switchTabTo('help');}else{const t=document.getElementById('nav-tab-help');if(t)t.click();}" style="font-size: 10px; padding: 4px 10px; border-radius: 50px; cursor: pointer; background: rgba(212, 168, 75, 0.08); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.25); font-weight: 700; display: flex; align-items: center; gap: 3px; white-space: nowrap;">
                             <i data-lucide="help-circle" style="width: 10px; height: 10px;"></i> Help &amp; Learn
                         </button>
-                        <button type="button" class="action-btn" id="btn-auth-action" style="font-size: 10px; padding: 4px 11px; border-radius: 50px; cursor: pointer; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; white-space: nowrap;">
+                        <button type="button" class="action-btn" id="btn-auth-action" style="font-size: 10px; padding: 4px 11px; border-radius: 50px; cursor: pointer; background: rgba(212, 168, 75, 0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-weight: 700; white-space: nowrap;">
                             Log In
                         </button>
                         <!-- Theme Toggle: Segmented Control -->
@@ -560,20 +560,20 @@
                             <span class="portfolio-badge" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 50px; font-weight: 700;">Custom Target</span>
                         </div>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:10.5px; margin-bottom: 8px; background:rgba(0,0,0,0.15); padding:6px 8px; border-radius:var(--radius-sm); border:1px solid rgba(255,255,255,0.05);">
-                            <div>MPT Exp. Return: <strong style="color:#00f2fe;" id="opt-sb-return">--</strong></div>
+                            <div>MPT Exp. Return: <strong style="color:#d4a84b;" id="opt-sb-return">--</strong></div>
                             <div>Trailing 1Y Hist.: <strong style="color:#22c55e;" id="opt-sb-hist-return">--</strong></div>
                             <div>Risk (Vol): <strong style="color:var(--text-primary);" id="opt-sb-vol">--</strong></div>
                             <div>Sharpe: <strong style="color:#f59e0b;" id="opt-sb-sharpe">--</strong></div>
                         </div>
-                        <div style="margin-bottom:8px; padding:4px 6px; background:rgba(0,242,254,0.04); border:1px solid rgba(0,242,254,0.12); border-radius:4px; font-size:8.5px; color:var(--text-muted); line-height:1.3;">
+                        <div style="margin-bottom:8px; padding:4px 6px; background:rgba(212, 168, 75,0.04); border:1px solid rgba(212, 168, 75,0.12); border-radius:4px; font-size:8.5px; color:var(--text-muted); line-height:1.3;">
                             ℹ <strong>MPT Expected Return</strong> is the Markowitz 250-day mean return rate. <strong>Trailing 1Y Historic</strong> is the backward-looking 365-day price change.
                         </div>
                         <div id="opt-sb-weights-container" style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;"></div>
-                        <div style="margin-bottom:8px; padding:6px 8px; background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.2); border-radius:var(--radius-sm); display:flex; justify-content:space-between; align-items:center;">
+                        <div style="margin-bottom:8px; padding:6px 8px; background:rgba(212, 168, 75,0.06); border:1px solid rgba(212, 168, 75,0.2); border-radius:var(--radius-sm); display:flex; justify-content:space-between; align-items:center;">
                             <span style="font-size:9.5px; color:var(--text-secondary); display:flex; align-items:center; gap:4px;">
-                                <i data-lucide="layers" style="width:11px; height:11px; color:#c084fc;"></i> Constituent Overlap:
+                                <i data-lucide="layers" style="width:11px; height:11px; color:#e2bc69;"></i> Constituent Overlap:
                             </span>
-                            <span id="opt-sb-overlap-kpi" style="font-size:10px; font-weight:800; color:#34d399;">0.00%</span>
+                            <span id="opt-sb-overlap-kpi" style="font-size:10px; font-weight:800; color:#2ec282;">0.00%</span>
                         </div>
                         <div style="display:flex; gap:6px; margin-top:8px;">
                             <button type="button" class="register-trigger-btn" id="opt-sb-load-btn" style="flex:1; justify-content: center; font-size: 10px; padding: 6px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight:600; font-family:inherit;">
@@ -584,10 +584,10 @@
                             </button>
                         </div>
                         <div style="display:flex; gap:6px; margin-top:6px;">
-                            <button type="button" class="register-trigger-btn" id="opt-sb-audit-btn" style="flex:1; justify-content:center; font-size:9.5px; padding:5px 8px; background:rgba(168,85,247,0.12); color:#c084fc; border:1px solid rgba(168,85,247,0.3); border-radius:var(--radius-sm); cursor:pointer; display:flex; align-items:center; gap:5px; font-weight:700; font-family:inherit;" title="View MPT Overlap Report">
+                            <button type="button" class="register-trigger-btn" id="opt-sb-audit-btn" style="flex:1; justify-content:center; font-size:9.5px; padding:5px 8px; background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent-border); border-radius:var(--radius-sm); cursor:pointer; display:flex; align-items:center; gap:5px; font-weight:700; font-family:inherit;" title="View MPT Overlap Report">
                                 <i data-lucide="shield-check" style="width:11px; height:11px;"></i> Audit Overlap
                             </button>
-                            <button type="button" class="register-trigger-btn" id="opt-sb-download-pdf-btn" style="justify-content:center; font-size:9.5px; padding:5px 8px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.25); border-radius:var(--radius-sm); cursor:pointer; display:flex; align-items:center; gap:5px; font-weight:700; font-family:inherit;" title="Download MPT Overlap PDF Dossier">
+                            <button type="button" class="register-trigger-btn" id="opt-sb-download-pdf-btn" style="justify-content:center; font-size:9.5px; padding:5px 8px; background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent-border); border-radius:var(--radius-sm); cursor:pointer; display:flex; align-items:center; gap:5px; font-weight:700; font-family:inherit;" title="Download MPT Overlap PDF Dossier">
                                 <i data-lucide="download" style="width:11px; height:11px;"></i> PDF
                             </button>
                         </div>
@@ -612,25 +612,25 @@
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                         <!-- Currency Toggle Button Group -->
-                        <div class="currency-toggle-group" style="display:inline-flex; background:rgba(0,0,0,0.4); border:1px solid rgba(0,242,254,0.3); border-radius:6px; padding:2px;">
-                            <button type="button" class="currency-toggle-btn active" id="btn-currency-zar" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:var(--accent); color:#000; border-radius:4px; cursor:pointer; transition:all 0.2s ease;">ZAR (R)</button>
+                        <div class="currency-toggle-group" style="display:inline-flex; background:var(--surface-subtle); border:1px solid var(--border-hairline); border-radius:6px; padding:2px;">
+                            <button type="button" class="currency-toggle-btn active" id="btn-currency-zar" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:var(--accent); color:var(--accent-ink); border-radius:4px; cursor:pointer; transition:all 0.2s ease;">ZAR (R)</button>
                             <button type="button" class="currency-toggle-btn" id="btn-currency-usd" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:transparent; color:var(--text-muted); border-radius:4px; cursor:pointer; transition:all 0.2s ease;">USD ($)</button>
                         </div>
                         <!-- TER Fee Toggle Button Group -->
-                        <div class="ter-toggle-group" style="display:inline-flex; background:rgba(0,0,0,0.4); border:1px solid rgba(168,85,247,0.3); border-radius:6px; padding:2px;" title="Toggle ETF Returns between Net of TER Fees vs Gross Returns">
-                            <button type="button" class="ter-toggle-btn active" id="btn-ter-net" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:#a855f7; color:#fff; border-radius:4px; cursor:pointer; transition:all 0.2s ease;">Net TER</button>
+                        <div class="ter-toggle-group" style="display:inline-flex; background:var(--surface-subtle); border:1px solid var(--border-hairline); border-radius:6px; padding:2px;" title="Toggle ETF Returns between Net of TER Fees vs Gross Returns">
+                            <button type="button" class="ter-toggle-btn active" id="btn-ter-net" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:var(--accent); color:var(--accent-ink); border-radius:4px; cursor:pointer; transition:all 0.2s ease;">Net TER</button>
                             <button type="button" class="ter-toggle-btn" id="btn-ter-gross" style="padding:4px 10px; font-size:10.5px; font-weight:700; border:none; background:transparent; color:var(--text-muted); border-radius:4px; cursor:pointer; transition:all 0.2s ease;">Gross</button>
                         </div>
-                        <button type="button" class="help-trigger-btn" id="explorer-sync-jse-btn" onclick="window.syncLiveJseEtfCatalog && window.syncLiveJseEtfCatalog()" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Sync latest JSE-listed South African ETFs &amp; AMETFs (auto-runs daily at 07:30 &amp; 17:45 SAST)">
-                            <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> <span id="explorer-sync-jse-label">Sync JSE List</span>
+                        <button type="button" class="help-trigger-btn" id="explorer-sync-jse-btn" onclick="window.syncLiveJseEtfCatalog && window.syncLiveJseEtfCatalog()" style="background: var(--surface-subtle); border: 1px solid var(--border-strong); color: var(--text-primary); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Sync latest JSE-listed South African ETFs &amp; AMETFs (auto-runs daily at 07:30 &amp; 17:45 SAST)">
+                            <i data-lucide="refresh-cw" style="width: 12px; height: 12px; color: var(--accent);"></i> <span id="explorer-sync-jse-label">Sync JSE List</span>
                         </button>
-                        <button type="button" class="help-trigger-btn" id="explorer-weights-btn" onclick="window.openQualityWeightCustomiserModal && window.openQualityWeightCustomiserModal()" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Customise 5-Pillar ETF Quality Score Weights">
+                        <button type="button" class="help-trigger-btn" id="explorer-weights-btn" onclick="window.openQualityWeightCustomiserModal && window.openQualityWeightCustomiserModal()" style="background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Customise 5-Pillar ETF Quality Score Weights">
                             <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Score Weights
                         </button>
-                        <button type="button" class="help-trigger-btn" id="add-etf-trigger-btn" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Add Custom ETF to Registry">
-                            <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add ETF
+                        <button type="button" class="help-trigger-btn" id="add-etf-trigger-btn" style="background: var(--surface-subtle); border: 1px solid var(--border-strong); color: var(--text-primary); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Add Custom ETF to Registry">
+                            <i data-lucide="plus-circle" style="width: 12px; height: 12px; color: var(--gain);"></i> Add ETF
                         </button>
-                        <button type="button" class="help-trigger-btn" id="explorer-help-btn" onclick="toggleHelpGuide('explorer-help-card')" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View ETF Registry Guide">
+                        <button type="button" class="help-trigger-btn" id="explorer-help-btn" onclick="toggleHelpGuide('explorer-help-card')" style="background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View ETF Registry Guide">
                             <i data-lucide="help-circle" style="width: 12px; height: 12px;"></i> Guide
                         </button>
                         <span class="badge" id="filtered-count">130 / 130 ETFs</span>
@@ -638,7 +638,7 @@
                 </div>
 
                 <!-- Context Help Card -->
-                <div class="glass-box help-context-card hide" id="explorer-help-card" style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15) !important;">
+                <div class="glass-box help-context-card hide" id="explorer-help-card" style="background: var(--accent-soft); border: 1px solid var(--accent-border) !important;">
                     <button type="button" class="close-help-btn" id="explorer-close-help-btn" onclick="document.getElementById('explorer-help-card').classList.add('hide')" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Close Guide"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
                     <div style="display: flex; gap: 14px; align-items: flex-start;">
                         <i data-lucide="help-circle" style="color: var(--accent); width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;"></i>
@@ -656,19 +656,18 @@
 
 
 
-                <!-- Filters Shell -->
+                <!-- Filters Shell (jse_ai_agents 2-Level Taxonomy Dropdown Architecture) -->
                 <div class="filters-container">
 
-                    <div class="filter-group">
-                        <span class="filter-label">Asset Class</span>
-                        <div class="filter-row">
-                            <div class="registry-search-bar">
+                    <div class="filter-group" style="margin-bottom: 12px;">
+                        <div class="filter-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <div class="registry-search-bar" style="flex: 1 1 320px; max-width: none;">
                                 <i data-lucide="search" class="registry-search-icon"></i>
                                 <input
                                     type="search"
                                     id="search-input"
                                     class="registry-search-input"
-                                    placeholder="Search by ticker, name or issuer…"
+                                    placeholder="Search by ticker, fund name, issuer, region, or ETF / AMETF…"
                                     autocomplete="new-password"
                                     readonly
                                     onfocus="this.removeAttribute('readonly');"
@@ -678,18 +677,53 @@
                                     <i data-lucide="x"></i>
                                 </button>
                             </div>
-                            <div class="filter-chips" id="class-chips">
-                                <button class="chip active" data-class="all">All</button>
-                                <button class="chip" data-class="SA Equity">SA Equity</button>
-                                <button class="chip" data-class="Global Equity">Global Equity</button>
-                                <button class="chip" data-class="Real Estate">Property</button>
-                                <button class="chip" data-class="Fixed Income">Bonds/Cash</button>
-                                <button class="chip" data-class="Commodities">Commodities</button>
-                            </div>
+                            <button type="button" id="explorer-reset-taxonomy-btn" class="subtax-chip subtax-clear hide" title="Reset all Asset Class, Region, Strategy, Risk, and Issuer taxonomy filters">
+                                ✕ Reset Taxonomy Filters
+                            </button>
                         </div>
                     </div>
 
-                    <div class="filter-selectors-grid">
+                    <div class="filter-selectors-grid explorer-taxonomy-grid">
+                        <div class="select-wrapper">
+                            <label for="class-select">Asset Class</label>
+                            <select id="class-select">
+                                <option value="all">All Asset Classes</option>
+                                <option value="SA Equity">SA Equity</option>
+                                <option value="Global Equity">Global Equity</option>
+                                <option value="Real Estate">Property / REITs</option>
+                                <option value="Fixed Income">Bonds &amp; Cash</option>
+                                <option value="Commodities">Commodities</option>
+                            </select>
+                        </div>
+
+                        <div class="select-wrapper">
+                            <label for="taxonomy-geo-select">Geography / Region</label>
+                            <select id="taxonomy-geo-select">
+                                <option value="all">All Regions</option>
+                                <option value="south_africa">🇿🇦 South Africa</option>
+                                <option value="global">🌍 Global Developed</option>
+                                <option value="usa">🇺🇸 United States</option>
+                                <option value="europe">🇪🇺 Europe &amp; UK</option>
+                                <option value="emerging_markets">🌐 Emerging Markets</option>
+                                <option value="asia_pacific">🇯🇵 Asia-Pacific</option>
+                                <option value="africa_ex_sa">🌍 Africa ex-SA</option>
+                            </select>
+                        </div>
+
+                        <div class="select-wrapper">
+                            <label for="taxonomy-strategy-select">Vehicle &amp; Strategy</label>
+                            <select id="taxonomy-strategy-select">
+                                <option value="all">All Vehicles &amp; Strategies</option>
+                                <option value="inst:ETF">Conventional ETF</option>
+                                <option value="inst:AMETF">Active AMETF</option>
+                                <option value="strat:passive">Passive Index</option>
+                                <option value="strat:active_ametf">Active AMETF Strategy</option>
+                                <option value="strat:smart_beta">Smart Beta / Multi-Factor</option>
+                                <option value="strat:thematic">Thematic / Tech</option>
+                                <option value="strat:dividend_focused">Dividend / Yield Tilt</option>
+                            </select>
+                        </div>
+
                         <div class="select-wrapper">
                             <label for="risk-select">Risk Level</label>
                             <select id="risk-select">
@@ -831,19 +865,19 @@
             </div>
 
                 <!-- ETF PERFORMANCE PULSE GRID (Relocated into Explorer with Asset Class Filtering) -->
-                <div class="glass-box" id="registry-returns-panel" style="display: none; margin: 0 0 20px 0; padding: 0; overflow: hidden; border: 1px solid rgba(0,242,254,0.1);">
+                <div class="glass-box" id="registry-returns-panel" style="display: none; margin: 0 0 20px 0; padding: 0; overflow: hidden; border: 1px solid rgba(212, 168, 75,0.1);">
                     
                     <!-- Panel Header -->
                     <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 20px 12px 20px; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.25);">
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <div style="width: 28px; height: 28px; background: linear-gradient(135deg, rgba(0,242,254,0.2), rgba(168,85,247,0.15)); border-radius: 6px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(0,242,254,0.2);">
+                            <div style="width: 28px; height: 28px; background: linear-gradient(135deg, rgba(212, 168, 75,0.2), rgba(212, 168, 75,0.15)); border-radius: 6px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(212, 168, 75,0.2);">
                                 <i data-lucide="grid-3x3" style="width: 14px; height: 14px; color: var(--accent);"></i>
                             </div>
                             <div>
                                 <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">ETF Performance Pulse Grid</h4>
                                 <p style="margin: 0; font-size: 10px; color: var(--text-muted);">Interactive return heatmap &amp; momentum matrix · Filtered by asset class</p>
                             </div>
-                            <span class="badge" id="returns-filtered-badge" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); font-size: 9.5px;">All Asset Classes</span>
+                            <span class="badge" id="returns-filtered-badge" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); font-size: 9.5px;">All Asset Classes</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <!-- Period Selector -->
@@ -860,7 +894,7 @@
                                 <option value="name">Sort: A–Z Ticker</option>
                             </select>
                             <!-- Export Actions -->
-                            <button id="download-matrix-btn" class="register-trigger-btn download-btn-integrated" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); color: #34d399; font-size: 10px; padding: 4px 10px;" title="Export matrix CSV">
+                            <button id="download-matrix-btn" class="register-trigger-btn download-btn-integrated" style="background: rgba(46, 194, 130, 0.1); border-color: rgba(46, 194, 130, 0.2); color: #2ec282; font-size: 10px; padding: 4px 10px;" title="Export matrix CSV">
                                 <i data-lucide="table" style="width: 11px; height: 11px;"></i> Export
                             </button>
                             <button id="download-daily-btn" class="register-trigger-btn download-btn-integrated" title="Daily Prices CSV" style="font-size: 10px; padding: 4px 10px;">
@@ -876,13 +910,13 @@
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.18);">
                         
                         <!-- Top Performers (Gainers) Card -->
-                        <div class="glass-box" style="padding: 12px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(16,185,129,0.2); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 10px;">
+                        <div class="glass-box" style="padding: 12px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(46, 194, 130,0.2); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 10px;">
                             <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                                 <div style="display: flex; align-items: center; gap: 6px;">
-                                    <i data-lucide="trending-up" style="width: 14px; height: 14px; color: #34d399;"></i>
-                                    <span style="font-size: 11px; font-weight: 800; color: #34d399; text-transform: uppercase; letter-spacing: 0.5px;">Top Performers</span>
+                                    <i data-lucide="trending-up" style="width: 14px; height: 14px; color: #2ec282;"></i>
+                                    <span style="font-size: 11px; font-weight: 800; color: #2ec282; text-transform: uppercase; letter-spacing: 0.5px;">Top Performers</span>
                                 </div>
-                                <span class="badge" style="background: rgba(16,185,129,0.1); color: #34d399; font-size: 9px; font-weight: 700; border: 1px solid rgba(16,185,129,0.25);">Gainers (1Y)</span>
+                                <span class="badge" style="background: rgba(46, 194, 130,0.1); color: #2ec282; font-size: 9px; font-weight: 700; border: 1px solid rgba(46, 194, 130,0.25);">Gainers (1Y)</span>
                             </div>
                             <div id="pulse-winners-list" style="display: flex; flex-direction: column; gap: 6px;">
                                 <div style="height: 100px; display: flex; align-items: center; justify-content: center;"><span style="font-size: 10px; color: var(--text-muted);">Loading...</span></div>
@@ -890,13 +924,13 @@
                         </div>
 
                         <!-- Bottom Laggards Card -->
-                        <div class="glass-box" style="padding: 12px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(239,68,68,0.2); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 10px;">
+                        <div class="glass-box" style="padding: 12px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(229, 86, 97,0.2); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 10px;">
                             <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                                 <div style="display: flex; align-items: center; gap: 6px;">
-                                    <i data-lucide="trending-down" style="width: 14px; height: 14px; color: #f87171;"></i>
-                                    <span style="font-size: 11px; font-weight: 800; color: #f87171; text-transform: uppercase; letter-spacing: 0.5px;">Bottom Laggards</span>
+                                    <i data-lucide="trending-down" style="width: 14px; height: 14px; color: #e55661;"></i>
+                                    <span style="font-size: 11px; font-weight: 800; color: #e55661; text-transform: uppercase; letter-spacing: 0.5px;">Bottom Laggards</span>
                                 </div>
-                                <span class="badge" style="background: rgba(239,68,68,0.1); color: #f87171; font-size: 9px; font-weight: 700; border: 1px solid rgba(239,68,68,0.25);">Trailing (1Y)</span>
+                                <span class="badge" style="background: rgba(229, 86, 97,0.1); color: #e55661; font-size: 9px; font-weight: 700; border: 1px solid rgba(229, 86, 97,0.25);">Trailing (1Y)</span>
                             </div>
                             <div id="pulse-losers-list" style="display: flex; flex-direction: column; gap: 6px;">
                                 <div style="height: 100px; display: flex; align-items: center; justify-content: center;"><span style="font-size: 10px; color: var(--text-muted);">Loading...</span></div>
@@ -925,16 +959,16 @@
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <span style="font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; white-space: nowrap;">Return Scale:</span>
                                 <div style="display: flex; align-items: center; gap: 0; width: 180px; height: 8px; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08);">
-                                    <div style="flex: 1; background: rgba(239,68,68,0.7);"></div>
-                                    <div style="flex: 1; background: rgba(239,68,68,0.35);"></div>
+                                    <div style="flex: 1; background: rgba(229, 86, 97,0.7);"></div>
+                                    <div style="flex: 1; background: rgba(229, 86, 97,0.35);"></div>
                                     <div style="flex: 0.5; background: rgba(255,255,255,0.06);"></div>
-                                    <div style="flex: 1; background: rgba(16,185,129,0.35);"></div>
-                                    <div style="flex: 1; background: rgba(16,185,129,0.7);"></div>
+                                    <div style="flex: 1; background: rgba(46, 194, 130,0.35);"></div>
+                                    <div style="flex: 1; background: rgba(46, 194, 130,0.7);"></div>
                                 </div>
                                 <div style="display: flex; gap: 12px;">
-                                    <span style="font-size: 9px; color: #f87171; font-weight: 700;">≤ -5%</span>
+                                    <span style="font-size: 9px; color: #e55661; font-weight: 700;">≤ -5%</span>
                                     <span style="font-size: 9px; color: var(--text-muted);">0%</span>
-                                    <span style="font-size: 9px; color: #34d399; font-weight: 700;">≥ +5%</span>
+                                    <span style="font-size: 9px; color: #2ec282; font-weight: 700;">≥ +5%</span>
                                 </div>
                             </div>
                             <span style="font-size: 10px; color: var(--text-muted);">Click any ETF row to inspect constituent weights and historical tearsheet</span>
@@ -965,7 +999,7 @@
                         <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Portfolio Tracker &amp; Transaction Ledger</h2>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <button type="button" class="action-btn" id="btn-tracker-doctor" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" title="Run 7-Dimension Intelligent Portfolio Doctor on your tracked holdings">
+                        <button type="button" class="action-btn" id="btn-tracker-doctor" style="background: rgba(46, 194, 130, 0.14); border: 1px solid rgba(46, 194, 130, 0.4); color: #2ec282; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" title="Run 7-Dimension Intelligent Portfolio Doctor on your tracked holdings">
                             <i data-lucide="stethoscope" style="width: 13px; height: 13px;"></i> Portfolio Doctor
                         </button>
                         <div class="tracker-sync-status" id="tracker-sync-status">
@@ -1158,7 +1192,7 @@
                                 </div>
                             </div>
                             <div class="form-actions-row" style="margin-top: auto; padding-top: 10px;">
-                                <button type="submit" class="submit-btn" id="btn-add-cash" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); border: none; color: #fff; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
+                                <button type="submit" class="submit-btn" id="btn-add-cash" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); border: none; color: #fff; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
                                     <i data-lucide="check" style="width:14px; height:14px;"></i> Log Cash Event
                                 </button>
                             </div>
@@ -1206,7 +1240,7 @@
                                     <label for="trade-price" style="font-size: 10px; color: var(--text-secondary); font-weight: 600;">Share Price (ZAR)</label>
                                     <div style="position: relative; display: flex;">
                                         <input type="number" id="trade-price" min="0.01" step="0.01" placeholder="R0.00" required style="width: 100%; padding: 6px 65px 6px 6px; font-size: 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-color); background: rgba(10,15,30,0.4); color: var(--text-primary); font-family: inherit;">
-                                        <button type="button" class="auto-fetch-price-btn" id="auto-fetch-price-btn" title="Auto-fetch closing price on selected date" style="position: absolute; right: 2px; top: 2px; bottom: 2px; font-size: 8px; padding: 0 6px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.2); color: var(--accent); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+                                        <button type="button" class="auto-fetch-price-btn" id="auto-fetch-price-btn" title="Auto-fetch closing price on selected date" style="position: absolute; right: 2px; top: 2px; bottom: 2px; font-size: 8px; padding: 0 6px; background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.2); color: var(--accent); cursor: pointer; border-radius: var(--radius-xs); font-family: inherit; font-weight: 600; display: flex; align-items: center; gap: 4px;">
                                             <i data-lucide="refresh-cw" style="width:10px; height:10px;"></i> Get Price
                                         </button>
                                     </div>
@@ -1218,15 +1252,15 @@
                             </div>
                             <!-- Live JSE Execution Cost Breakdown Receipt (STT, Brokerage, Strate, VAT, Slippage) -->
                             <div id="inline-trade-cost-receipt" style="margin-top: 2px;"></div>
-                            <div class="form-row" id="trade-recurring-group" style="display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 10px; border-radius: var(--radius-xs); background: rgba(0, 242, 254, 0.05); border: 1px dashed rgba(0, 242, 254, 0.35); margin-top: 2px;">
+                            <div class="form-row" id="trade-recurring-group" style="display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 10px; border-radius: var(--radius-xs); background: rgba(212, 168, 75, 0.05); border: 1px dashed rgba(212, 168, 75, 0.35); margin-top: 2px;">
                                 <label style="display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; color: var(--accent); cursor: pointer; margin: 0;">
                                     <input type="checkbox" id="trade-recurring-check" style="width: 13px; height: 13px; accent-color: var(--accent); cursor: pointer;">
                                     Auto-Invest Monthly (Recurring Debit Order)
                                 </label>
-                                <span style="font-size: 8.5px; font-weight: 800; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 1px 5px; border-radius: 4px;">DCA</span>
+                                <span style="font-size: 8.5px; font-weight: 800; color: #2ec282; background: rgba(46, 194, 130, 0.15); padding: 1px 5px; border-radius: 4px;">DCA</span>
                             </div>
                             <div class="form-actions-row" style="margin-top: auto; padding-top: 10px;">
-                                <button type="submit" class="submit-btn" id="btn-add-trade" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); border: none; color: #000; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
+                                <button type="submit" class="submit-btn" id="btn-add-trade" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 8px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); border: none; color: #000; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;">
                                     <i data-lucide="check" style="width:14px; height:14px;"></i> Log Trade
                                 </button>
                             </div>
@@ -1247,10 +1281,10 @@
                         <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Dividend Income Forecaster</h2>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <button type="button" id="btn-toggle-registry-parser" class="register-trigger-btn" style="background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(124, 58, 237, 0.3); color: #c084fc; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition);" title="Toggle SENS Parser & Entry Form">
+                        <button type="button" id="btn-toggle-registry-parser" class="register-trigger-btn" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: #e2bc69; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition);" title="Toggle SENS Parser & Entry Form">
                             <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i> Add / Parse Announcement
                         </button>
-                        <button type="button" id="btn-sync-sens-modal" class="register-trigger-btn" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition);" title="Sync live & historical announcements from Modal serverless app">
+                        <button type="button" id="btn-sync-sens-modal" class="register-trigger-btn" style="background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--transition);" title="Sync live & historical announcements from Modal serverless app">
                             <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Sync SENS via Modal
                         </button>
                         <div class="tracker-sync-status" id="div-sync-status">
@@ -1267,9 +1301,9 @@
                 <!-- KPI Cards Row -->
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px;">
                     <!-- Card 1: Highest Declared Payout -->
-                    <div style="position: relative; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); border-top: 3px solid #10b981; background: rgba(15, 23, 42, 0.45); box-shadow: var(--shadow-glass);">
-                        <span style="font-size: 10px; font-weight: 700; color: #34d399; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 8px;">Highest Declared Payout</span>
-                        <h3 id="div-kpi-highest-val" style="font-size: 26px; font-weight: 800; color: #10b981; margin: 0 0 6px 0;">R 0.00</h3>
+                    <div style="position: relative; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); border-top: 3px solid #2ec282; background: rgba(15, 23, 42, 0.45); box-shadow: var(--shadow-glass);">
+                        <span style="font-size: 10px; font-weight: 700; color: #2ec282; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 8px;">Highest Declared Payout</span>
+                        <h3 id="div-kpi-highest-val" style="font-size: 26px; font-weight: 800; color: #2ec282; margin: 0 0 6px 0;">R 0.00</h3>
                         <span id="div-kpi-highest-sub" style="font-size: 10px; color: var(--text-muted); line-height: 1.4; display: block;">No declared payouts tracked yet.</span>
                     </div>
                     <!-- Card 2: Active Trade Windows -->
@@ -1422,7 +1456,7 @@
                 <!-- Black-Litterman Portfolio Profile Tabs (Aggressive, Growth, Stable, Income, AI Architect) -->
                 <div class="bl-portfolio-tabs-container" style="margin-bottom: 15px;">
                     <div class="bl-portfolio-tabs" style="display: flex; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; flex-wrap: wrap;">
-                        <button type="button" class="bl-portfolio-tab active" data-bl-portfolio="aggressive" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: var(--radius-sm); border: 1px solid rgba(0, 242, 254, 0.3); background: rgba(0, 242, 254, 0.1); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                        <button type="button" class="bl-portfolio-tab active" data-bl-portfolio="aggressive" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: var(--radius-sm); border: 1px solid rgba(212, 168, 75, 0.3); background: rgba(212, 168, 75, 0.1); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
                             <i data-lucide="flame" style="width: 14px; height: 14px;"></i> Aggressive
                         </button>
                         <button type="button" class="bl-portfolio-tab" data-bl-portfolio="growth" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
@@ -1434,20 +1468,20 @@
                         <button type="button" class="bl-portfolio-tab" data-bl-portfolio="income" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
                             <i data-lucide="coins" style="width: 14px; height: 14px;"></i> Income
                         </button>
-                        <button type="button" class="bl-portfolio-tab ai-architect-bl-tab" data-bl-portfolio="ai" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid rgba(168, 85, 247, 0.3); background: rgba(168, 85, 247, 0.08); color: #c084fc; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
-                            <i data-lucide="sparkles" style="width: 14px; height: 14px; color: #c084fc;"></i> AI Architect
+                        <button type="button" class="bl-portfolio-tab ai-architect-bl-tab" data-bl-portfolio="ai" style="padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid rgba(212, 168, 75, 0.3); background: rgba(212, 168, 75, 0.08); color: #e2bc69; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                            <i data-lucide="sparkles" style="width: 14px; height: 14px; color: #e2bc69;"></i> AI Architect
                         </button>
                     </div>
                 </div>
 
                 <!-- Active Black-Litterman Profile Banner & Parameter Controls -->
-                <div class="bl-profile-banner glass-box" style="margin-bottom: 15px; padding: 14px 16px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(0, 242, 254, 0.05) 0%, rgba(79, 172, 254, 0.02) 100%); border: 1px solid rgba(0, 242, 254, 0.15); display: flex; flex-direction: column; gap: 10px;">
+                <div class="bl-profile-banner glass-box" style="margin-bottom: 15px; padding: 14px 16px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(212, 168, 75, 0.05) 0%, rgba(79, 172, 254, 0.02) 100%); border: 1px solid rgba(212, 168, 75, 0.15); display: flex; flex-direction: column; gap: 10px;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
                         <div style="flex: 1; min-width: 260px;">
                             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                                 <h3 id="bl-profile-title" style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin: 0;">Aggressive Portfolio</h3>
-                                <span id="bl-profile-tagline" class="badge" style="font-size: 10px; background: rgba(0, 242, 254, 0.15); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 600; padding: 2px 8px; border-radius: 12px;">Capital Maximiser</span>
-                                <button type="button" id="btn-synthesize-ai-views" class="hide" style="font-size: 10px; padding: 3px 10px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.4); background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(168, 85, 247, 0.3)); color: #e9d5ff; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: opacity 0.2s;" title="Synthesize dynamic AI subjective views based on real-time ML factor scores">
+                                <span id="bl-profile-tagline" class="badge" style="font-size: 10px; background: rgba(212, 168, 75, 0.15); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-weight: 600; padding: 2px 8px; border-radius: 12px;">Capital Maximiser</span>
+                                <button type="button" id="btn-synthesize-ai-views" class="hide" style="font-size: 10px; padding: 3px 10px; border-radius: 12px; border: 1px solid rgba(212, 168, 75, 0.4); background: linear-gradient(135deg, rgba(212, 168, 75, 0.2), rgba(212, 168, 75, 0.3)); color: #e9d5ff; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: opacity 0.2s;" title="Synthesize dynamic AI subjective views based on real-time ML factor scores">
                                     <i data-lucide="sparkles" style="width: 11px; height: 11px;"></i> Synthesize Live AI Views
                                 </button>
                             </div>
@@ -1580,7 +1614,7 @@
                             <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 4px;">Confidence %</label>
                             <input type="number" min="10" max="100" step="5" id="bl-confidence-val" value="75" style="width: 100%; font-size: 11px; padding: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
                         </div>
-                        <button type="submit" class="action-btn" style="padding: 6px 14px; font-size: 11px; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                        <button type="submit" class="action-btn" style="padding: 6px 14px; font-size: 11px; background: rgba(212, 168, 75, 0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                             <i data-lucide="plus" style="width: 12px; height: 12px;"></i> Add View
                         </button>
                     </form>
@@ -1669,7 +1703,7 @@
                     <!-- Header Title + Quick Action Badges -->
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 14px; flex-wrap: wrap; gap: 14px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); display: flex; align-items: center; justify-content: center;">
+                            <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); display: flex; align-items: center; justify-content: center;">
                                 <i id="macro-card-icon" data-lucide="dollar-sign" style="color: var(--accent); width: 20px; height: 20px;"></i>
                             </div>
                             <div>
@@ -1688,9 +1722,9 @@
                                 <button type="button" class="macro-time-btn" id="btn-macro-1y" data-time="1Y" onclick="window.switchMacroTimeframe && window.switchMacroTimeframe('1Y')" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: transparent; color: var(--text-muted); border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">1Y Daily</button>
                                 <button type="button" class="macro-time-btn active" id="btn-macro-3y" data-time="3Y" onclick="window.switchMacroTimeframe && window.switchMacroTimeframe('3Y')" style="padding: 4px 10px; font-size: 10.5px; font-weight: 700; border: none; background: var(--accent); color: #000; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;">3Y History</button>
                             </div>
-                            <span class="badge" id="usdzar-spot-badge" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-weight: 700; font-size: 11px; padding: 4px 10px;">Spot: Loading...</span>
-                            <span class="badge" id="usdzar-change-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; color: #34d399; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3);">--</span>
-                            <span class="badge" id="usdzar-trend-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; text-transform: uppercase; color: #34d399; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3);">--</span>
+                            <span class="badge" id="usdzar-spot-badge" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); font-weight: 700; font-size: 11px; padding: 4px 10px;">Spot: Loading...</span>
+                            <span class="badge" id="usdzar-change-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; color: #2ec282; background: rgba(46, 194, 130,0.12); border: 1px solid rgba(46, 194, 130,0.3);">--</span>
+                            <span class="badge" id="usdzar-trend-badge" style="font-weight: 700; font-size: 11px; padding: 4px 10px; text-transform: uppercase; color: #2ec282; background: rgba(46, 194, 130,0.12); border: 1px solid rgba(46, 194, 130,0.3);">--</span>
                         </div>
                     </div>
 
@@ -1707,15 +1741,15 @@
                         </div>
                         <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                             <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;" id="macro-label-diff">Period Change</span>
-                            <div id="usdzar-stat-diff" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
+                            <div id="usdzar-stat-diff" style="font-size: 12px; font-weight: 700; color: #2ec282; white-space: nowrap;">--</div>
                         </div>
                         <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                             <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;" id="macro-label-pct">Period Return (%)</span>
-                            <div id="usdzar-stat-pct" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
+                            <div id="usdzar-stat-pct" style="font-size: 12px; font-weight: 700; color: #2ec282; white-space: nowrap;">--</div>
                         </div>
                         <div class="stat-bubble" style="background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                             <span class="stat-label" style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Market Trend</span>
-                            <div id="usdzar-stat-direction" style="font-size: 12px; font-weight: 700; color: #34d399; white-space: nowrap;">--</div>
+                            <div id="usdzar-stat-direction" style="font-size: 12px; font-weight: 700; color: #2ec282; white-space: nowrap;">--</div>
                         </div>
                     </div>
 
@@ -1734,7 +1768,7 @@
                         <h2>Portfolio Builder &amp; Custom Vaults</h2>
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
-                        <button type="button" class="help-trigger-btn" id="backtester-help-btn" onclick="toggleHelpGuide('backtester-help-card')" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Backtester Guide">
+                        <button type="button" class="help-trigger-btn" id="backtester-help-btn" onclick="toggleHelpGuide('backtester-help-card')" style="background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); color: var(--success); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Backtester Guide">
                             <i data-lucide="help-circle" style="width: 12px; height: 12px;"></i> Guide
                         </button>
                     </div>
@@ -1744,7 +1778,7 @@
                 <div id="client-book-directory-root"></div>
 
                 <!-- Context Help Card -->
-                <div class="glass-box help-context-card hide" id="backtester-help-card" style="background: rgba(16, 185, 129, 0.03); border: 1px solid rgba(16, 185, 129, 0.15) !important;">
+                <div class="glass-box help-context-card hide" id="backtester-help-card" style="background: rgba(46, 194, 130, 0.03); border: 1px solid rgba(46, 194, 130, 0.15) !important;">
                     <button type="button" class="close-help-btn" id="backtester-close-help-btn" onclick="document.getElementById('backtester-help-card').classList.add('hide')" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Close Guide"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
                     <div style="display: flex; gap: 14px; align-items: flex-start;">
                         <i data-lucide="help-circle" style="color: var(--success); width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;"></i>
@@ -1836,7 +1870,7 @@
                     <button class="portfolio-tab custom-tab" data-portfolio="custom">
                         <i data-lucide="sliders"></i> Custom Builder
                     </button>
-                    <button type="button" class="portfolio-tab goal-wizard-tab" id="btn-goal-builder-wizard" onclick="if(window.openGoalBuilderWizard) window.openGoalBuilderWizard()" title="Launch Guided Goal-Based Portfolio Builder Wizard" style="background: rgba(0, 242, 254, 0.12); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 800;">
+                    <button type="button" class="portfolio-tab goal-wizard-tab" id="btn-goal-builder-wizard" onclick="if(window.openGoalBuilderWizard) window.openGoalBuilderWizard()" title="Launch Guided Goal-Based Portfolio Builder Wizard" style="background: rgba(212, 168, 75, 0.12); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-weight: 800;">
                         <i data-lucide="compass"></i> Goal Wizard
                     </button>
                     <button class="portfolio-tab slot-add-tab" id="btn-add-portfolio-slot" title="Create a new custom portfolio slot in your vault">
@@ -1888,7 +1922,7 @@
                             <button class="action-btn" id="backtest-portfolio-btn">
                                 <i data-lucide="line-chart"></i> Backtest Portfolio
                             </button>
-                            <button class="action-btn" id="load-portfolio-weights-btn" style="margin-top: 10px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <button class="action-btn" id="load-portfolio-weights-btn" style="margin-top: 10px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 8px;">
                                 <i data-lucide="sliders" style="width: 14px; height: 14px;"></i> Load Weights into Custom Builder
                             </button>
                         </div>
@@ -1916,12 +1950,12 @@
                     </div>
                         
                     <!-- Portfolio AI Strategic Rationale & Analysis Card (Standalone Full-Width Card) -->
-                    <div class="glass-box portfolio-analysis-card" style="padding: 16px; margin-top: 24px; margin-bottom: 24px; border-left: 3px solid var(--accent); background: rgba(0, 242, 254, 0.02); width: 100%; box-sizing: border-box;">
+                    <div class="glass-box portfolio-analysis-card" style="padding: 16px; margin-top: 24px; margin-bottom: 24px; border-left: 3px solid var(--accent); background: rgba(212, 168, 75, 0.02); width: 100%; box-sizing: border-box;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
                             <h4 style="font-size: 13px; font-weight: 700; color: var(--accent); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
                                 <i data-lucide="cpu" style="width: 14px; height: 14px; color: var(--accent);"></i> Portfolio Analysis &amp; Strategic Rationale
                             </h4>
-                            <button type="button" class="action-btn btn-refresh-sens-ai-trigger" style="font-size: 10px; padding: 4px 10px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); cursor: pointer; border-radius: var(--radius-sm); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                            <button type="button" class="action-btn btn-refresh-sens-ai-trigger" style="font-size: 10px; padding: 4px 10px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); cursor: pointer; border-radius: var(--radius-sm); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
                                 <i data-lucide="refresh-cw" style="width: 11px; height: 11px;"></i> Re-Analyze Portfolio
                             </button>
                         </div>
@@ -1952,14 +1986,14 @@
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sortino Ratio</span>
-                                <h4 id="portfolio-sortino-val" style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px; margin-bottom: 0;">--</h4>
+                                <h4 id="portfolio-sortino-val" style="font-size: 18px; font-weight: 700; color: #2ec282; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                         </div>
 
                         <div class="perf-metrics-grid-secondary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px;">
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Max Drawdown</span>
-                                <h4 id="portfolio-max-dd-val" style="font-size: 18px; font-weight: 700; color: #ef4444; margin-top: 4px; margin-bottom: 0;">--</h4>
+                                <h4 id="portfolio-max-dd-val" style="font-size: 18px; font-weight: 700; color: #e55661; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Calmar Ratio</span>
@@ -1971,18 +2005,18 @@
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Best Month</span>
-                                <h4 id="portfolio-best-month-val" style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px; margin-bottom: 0;">--</h4>
+                                <h4 id="portfolio-best-month-val" style="font-size: 18px; font-weight: 700; color: #2ec282; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                         </div>
 
                         <div class="benchmark-reg28-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr; gap: 12px; margin-bottom: 16px;">
                             <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Worst Month</span>
-                                <strong id="portfolio-worst-month-val" style="font-size: 14px; font-weight: 700; color: #ef4444;">--</strong>
+                                <strong id="portfolio-worst-month-val" style="font-size: 14px; font-weight: 700; color: #e55661;">--</strong>
                             </div>
                             <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Top 40 Alpha</span>
-                                <strong id="portfolio-alpha-val" style="font-size: 14px; font-weight: 700; color: #10b981;">--</strong>
+                                <strong id="portfolio-alpha-val" style="font-size: 14px; font-weight: 700; color: #2ec282;">--</strong>
                             </div>
                             <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Top 40 Beta</span>
@@ -1990,7 +2024,7 @@
                             </div>
                             <div class="glass-box metric-card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Regulation 28</span>
-                                <span id="portfolio-reg28-badge" style="font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3);">Verified Pass</span>
+                                <span id="portfolio-reg28-badge" style="font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; background: rgba(46, 194, 130,0.1); color: #2ec282; border: 1px solid rgba(46, 194, 130,0.3);">Verified Pass</span>
                             </div>
                         </div>
 
@@ -2037,7 +2071,7 @@
                                 <div class="analytics-container" id="portfolio-heatmap-container">
                                     <!-- Dynamic Heatmap table injected here -->
                                 </div>
-                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(0, 242, 254, 0.02); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(212, 168, 75, 0.02); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
                                     <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
                                         <i data-lucide="info" style="width: 12px; height: 12px; color: var(--accent);"></i> How to Interpret
                                     </div>
@@ -2053,7 +2087,7 @@
                                 <div class="analytics-container" id="portfolio-dendrogram-container">
                                     <!-- Dynamic SVG dendrogram injected here -->
                                 </div>
-                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(168, 85, 247, 0.02); border-left: 3px solid var(--purple); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(212, 168, 75, 0.02); border-left: 3px solid var(--purple); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
                                     <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
                                         <i data-lucide="git-branch" style="width: 12px; height: 12px; color: var(--purple);"></i> How to Interpret
                                     </div>
@@ -2087,7 +2121,7 @@
                     <div class="builder-analytics-section similarity-section-wrapper" id="portfolio-similarity-section">
                         <div class="similarity-section-header">
                             <h4>
-                                <i data-lucide="sparkles" style="color: #a855f7;"></i>
+                                <i data-lucide="sparkles" style="color: #d4a84b;"></i>
                                 Holdings Overlap &amp; Similarity Intelligence Suite
                             </h4>
                             <span class="similarity-section-badge">Deep Portfolio Audit</span>
@@ -2132,28 +2166,28 @@
                 </div>
 
                 <!-- AI Portfolio Architect Card (Hidden by default) -->
-                <div class="portfolio-details-card glass-box hide" id="ai-architect-card" style="position: relative; background: linear-gradient(135deg, rgba(124,58,237,0.04) 0%, rgba(0,242,254,0.03) 100%);">
+                <div class="portfolio-details-card glass-box hide" id="ai-architect-card" style="position: relative; background: linear-gradient(135deg, rgba(212, 168, 75,0.04) 0%, rgba(212, 168, 75,0.03) 100%);">
 
                     <!-- AI Generation Loading Overlay -->
                     <div class="optimizer-loading-overlay hide" id="ai-architect-loading-overlay" style="position: fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(7, 10, 19, 0.96); z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; backdrop-filter:blur(12px); padding: 32px;">
                         <div style="position:relative; margin-bottom:20px;">
-                            <div style="width:60px; height:60px; border-radius:50%; border:2px solid rgba(124,58,237,0.3); border-top:2px solid #a855f7; animation:spin 1s linear infinite;"></div>
-                            <i data-lucide="sparkles" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:24px; height:24px; color:#a855f7;"></i>
+                            <div style="width:60px; height:60px; border-radius:50%; border:2px solid rgba(212, 168, 75,0.3); border-top:2px solid #d4a84b; animation:spin 1s linear infinite;"></div>
+                            <i data-lucide="sparkles" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:24px; height:24px; color:#d4a84b;"></i>
                         </div>
                         <h4 style="font-weight:800; color:var(--text-primary); margin-bottom:8px; font-size:16px; text-align:center;">AI Portfolio Architect</h4>
                         <p id="ai-architect-loading-step" style="font-size:12px; color:var(--text-secondary); max-width:320px; text-align:center; margin-bottom:6px; line-height:1.5;">Analysing JSE ETF universe &amp; building correlation matrix...</p>
                         <p id="ai-architect-loading-sub" style="font-size:10px; color:var(--text-muted); max-width:300px; text-align:center; line-height:1.4;">Gemini AI is reading 130+ ETFs and their live returns data</p>
                         <div style="width:260px; height:4px; background:rgba(255,255,255,0.06); border-radius:2px; overflow:hidden; margin-top:18px;">
-                            <div id="ai-architect-progress" style="height:100%; width:0%; background:linear-gradient(90deg, #7c3aed 0%, #a855f7 50%, #00f2fe 100%); border-radius:2px; transition: width 0.15s ease;"></div>
+                            <div id="ai-architect-progress" style="height:100%; width:0%; background:linear-gradient(90deg, #b88b31 0%, #d4a84b 50%, #d4a84b 100%); border-radius:2px; transition: width 0.15s ease;"></div>
                         </div>
                         <span id="ai-architect-progress-pct" style="font-size:10px; color:var(--text-muted); margin-top:6px;">0%</span>
                     </div>
 
                     <!-- Header -->
-                    <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px; padding-bottom:16px; border-bottom: 1px solid rgba(124,58,237,0.2);">
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px; padding-bottom:16px; border-bottom: 1px solid rgba(212, 168, 75,0.2);">
                         <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg, rgba(124,58,237,0.3), rgba(168,85,247,0.2)); border:1px solid rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                                <i data-lucide="sparkles" style="width:22px; height:22px; color:#a855f7;"></i>
+                            <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg, rgba(212, 168, 75,0.3), rgba(212, 168, 75,0.2)); border:1px solid rgba(212, 168, 75,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <i data-lucide="sparkles" style="width:22px; height:22px; color:#d4a84b;"></i>
                             </div>
                             <div>
                                 <h3 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0 0 3px 0; letter-spacing:0.3px;">AI Portfolio Architect</h3>
@@ -2164,8 +2198,8 @@
                             <span id="sarb-cycle-badge" style="font-size:9px; font-weight:700; color:#22c55e; text-transform:uppercase; letter-spacing:0.5px; background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); padding:3px 8px; border-radius:50px; display:inline-flex; align-items:center; gap:4px;"><span style="width:5px; height:5px; border-radius:50%; background:#22c55e; display:inline-block; animation:pulse 1.5s infinite;"></span> Easing ↓ 7.50%</span>
                             <span id="zar-usd-badge" style="font-size:9px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.15); padding:3px 8px; border-radius:50px; display:inline-flex; align-items:center; gap:4px;"><span style="width:5px; height:5px; border-radius:50%; background:#94a3b8; display:inline-block; animation:pulse 1.5s infinite;"></span> ZAR/USD Stable</span>
                             <span id="sa-cpi-badge" style="font-size:9px; font-weight:700; color:#38bdf8; text-transform:uppercase; letter-spacing:0.5px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); padding:3px 8px; border-radius:50px; display:inline-flex; align-items:center; gap:4px;"><span style="width:5px; height:5px; border-radius:50%; background:#38bdf8; display:inline-block; animation:pulse 1.5s infinite;"></span> CPI 3.08% Moderating</span>
-                            <span style="font-size:9px; font-weight:700; color:#a855f7; text-transform:uppercase; letter-spacing:0.5px; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); padding:3px 8px; border-radius:50px;">Gemini 2.5 Flash</span>
-                            <span style="font-size:9px; font-weight:700; color:#00f2fe; text-transform:uppercase; letter-spacing:0.5px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); padding:3px 8px; border-radius:50px;">MPT Optimized</span>
+                            <span style="font-size:9px; font-weight:700; color:#d4a84b; text-transform:uppercase; letter-spacing:0.5px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); padding:3px 8px; border-radius:50px;">Gemini 2.5 Flash</span>
+                            <span style="font-size:9px; font-weight:700; color:#d4a84b; text-transform:uppercase; letter-spacing:0.5px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); padding:3px 8px; border-radius:50px;">MPT Optimized</span>
                         </div>
                     </div>
 
@@ -2176,7 +2210,7 @@
                         <div style="display:flex; flex-direction:column; gap:12px;">
                             <div>
                                 <label style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:8px;">Describe Your Ideal Portfolio</label>
-                                <textarea id="ai-architect-prompt" placeholder="e.g. I want a Rand hedge portfolio that protects against currency depreciation while still generating some dividend income. I can tolerate medium risk over a 5-year horizon." style="width:100%; min-height:110px; background:rgba(0,0,0,0.25); border:1px solid rgba(124,58,237,0.3); border-radius:var(--radius-sm); padding:12px; color:var(--text-primary); outline:none; font-family:inherit; font-size:12px; resize:vertical; line-height:1.5; box-sizing:border-box; transition:border-color 0.2s;" onFocus="this.style.borderColor='rgba(168,85,247,0.6)'" onBlur="this.style.borderColor='rgba(124,58,237,0.3)'"></textarea>
+                                <textarea id="ai-architect-prompt" placeholder="e.g. I want a Rand hedge portfolio that protects against currency depreciation while still generating some dividend income. I can tolerate medium risk over a 5-year horizon." style="width:100%; min-height:110px; background:rgba(0,0,0,0.25); border:1px solid rgba(212, 168, 75,0.3); border-radius:var(--radius-sm); padding:12px; color:var(--text-primary); outline:none; font-family:inherit; font-size:12px; resize:vertical; line-height:1.5; box-sizing:border-box; transition:border-color 0.2s;" onFocus="this.style.borderColor='rgba(212, 168, 75,0.6)'" onBlur="this.style.borderColor='rgba(212, 168, 75,0.3)'"></textarea>
                             </div>
 
                             <div>
@@ -2196,45 +2230,45 @@
                                 <label style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Gemini API Key</label>
                                 <div style="display:flex; gap:8px; align-items:center;">
                                     <input type="password" id="ai-architect-gemini-key" placeholder="Enter Gemini API Key..." style="flex:1; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px 12px; color:var(--text-primary); outline:none; font-family:inherit; font-size:11px;" title="Your API key is saved locally in your browser's localStorage">
-                                    <button type="button" id="ai-architect-generate-btn" style="display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg, #7c3aed, #a855f7); border:none; color:#fff; font-family:inherit; font-weight:700; font-size:12px; padding:9px 20px; border-radius:var(--radius-sm); cursor:pointer; transition:opacity 0.2s; white-space:nowrap;" onMouseOver="this.style.opacity='0.85'" onMouseOut="this.style.opacity='1'">
+                                    <button type="button" id="ai-architect-generate-btn" style="display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg, #b88b31, #d4a84b); border:none; color:#fff; font-family:inherit; font-weight:700; font-size:12px; padding:9px 20px; border-radius:var(--radius-sm); cursor:pointer; transition:opacity 0.2s; white-space:nowrap;" onMouseOver="this.style.opacity='0.85'" onMouseOut="this.style.opacity='1'">
                                         <i data-lucide="sparkles" style="width:13px; height:13px;"></i> Generate Portfolio
                                     </button>
                                 </div>
-                                <p id="ai-architect-error" class="hide" style="font-size:11px; color:#ef4444; margin:0; padding:8px 10px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:var(--radius-sm); line-height:1.4;"></p>
+                                <p id="ai-architect-error" class="hide" style="font-size:11px; color:#e55661; margin:0; padding:8px 10px; background:rgba(229, 86, 97,0.08); border:1px solid rgba(229, 86, 97,0.2); border-radius:var(--radius-sm); line-height:1.4;"></p>
                                 <label id="ai-architect-rederive-label" style="display:none; align-items:center; gap:6px; font-size:10.5px; color:var(--text-muted); cursor:pointer; user-select:none; margin-top:2px;">
-                                    <input type="checkbox" id="ai-architect-rederive" style="accent-color:#a855f7; width:12px; height:12px;">
+                                    <input type="checkbox" id="ai-architect-rederive" style="accent-color:#d4a84b; width:12px; height:12px;">
                                     <span>🔄 Re-derive AI weights (fresh Gemini call — scores may vary)</span>
                                 </label>
                             </div>
                         </div>
 
                         <!-- Right: How It Works -->
-                        <div style="background:rgba(0,0,0,0.15); border:1px solid rgba(124,58,237,0.15); border-radius:var(--radius-sm); padding:16px; display:flex; flex-direction:column; gap:12px;">
-                            <h5 style="font-size:11px; font-weight:700; color:#a855f7; text-transform:uppercase; letter-spacing:0.5px; margin:0; display:flex; align-items:center; gap:6px;"><i data-lucide="zap" style="width:12px; height:12px;"></i> How It Works</h5>
+                        <div style="background:rgba(0,0,0,0.15); border:1px solid rgba(212, 168, 75,0.15); border-radius:var(--radius-sm); padding:16px; display:flex; flex-direction:column; gap:12px;">
+                            <h5 style="font-size:11px; font-weight:700; color:#d4a84b; text-transform:uppercase; letter-spacing:0.5px; margin:0; display:flex; align-items:center; gap:6px;"><i data-lucide="zap" style="width:12px; height:12px;"></i> How It Works</h5>
                             <div style="display:flex; flex-direction:column; gap:10px;">
                                 <div style="display:flex; gap:10px; align-items:flex-start;">
-                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(124,58,237,0.25); border:1px solid rgba(168,85,247,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#a855f7;">1</div>
+                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(212, 168, 75,0.25); border:1px solid rgba(212, 168, 75,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#d4a84b;">1</div>
                                     <div><p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;"><strong style="color:var(--text-primary);">ML Pre-Screening</strong> — All 142 JSE ETFs are ranked on multi-horizon returns, Sharpe ratios, TER fees, yields, and interest cycle sensitivity.</p></div>
                                 </div>
                                 <div style="display:flex; gap:10px; align-items:flex-start;">
-                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(124,58,237,0.25); border:1px solid rgba(168,85,247,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#a855f7;">2</div>
+                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(212, 168, 75,0.25); border:1px solid rgba(212, 168, 75,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#d4a84b;">2</div>
                                     <div><p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;"><strong style="color:var(--text-primary);">Correlation Pruning</strong> — Greedy selection filters candidates for low Pearson correlation, ensuring high diversification.</p></div>
                                 </div>
                                 <div style="display:flex; gap:10px; align-items:flex-start;">
-                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(124,58,237,0.25); border:1px solid rgba(168,85,247,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#a855f7;">3</div>
+                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(212, 168, 75,0.25); border:1px solid rgba(212, 168, 75,0.4); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#d4a84b;">3</div>
                                     <div><p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;"><strong style="color:var(--text-primary);">AI Selection</strong> — Gemini AI selects the final 4–8 ETFs from the pre-screened pool matching your goals.</p></div>
                                 </div>
                                 <div style="display:flex; gap:10px; align-items:flex-start;">
-                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(0,242,254,0.15); border:1px solid rgba(0,242,254,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#00f2fe;">4</div>
+                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(212, 168, 75,0.15); border:1px solid rgba(212, 168, 75,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#d4a84b;">4</div>
                                     <div><p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;"><strong style="color:var(--text-primary);">MPT Optimization</strong> — Markowitz solver runs 3,000 simulations to find the Max Sharpe Ratio weight allocation.</p></div>
                                 </div>
                                 <div style="display:flex; gap:10px; align-items:flex-start;">
-                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#10b981;">5</div>
+                                    <div style="width:22px; height:22px; border-radius:50%; background:rgba(46, 194, 130,0.15); border:1px solid rgba(46, 194, 130,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:800; color:#2ec282;">5</div>
                                     <div><p style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;"><strong style="color:var(--text-primary);">Auto Backtest</strong> — Compound annual returns simulation is compiled automatically to display visual metrics.</p></div>
                                 </div>
                             </div>
-                            <div style="margin-top:4px; padding:10px 12px; background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.15); border-radius:var(--radius-sm); font-size:10.5px; color:var(--text-muted); line-height:1.5;">
-                                <i data-lucide="info" style="width:11px; height:11px; display:inline; margin-right:4px; color:#a855f7;"></i>
+                            <div style="margin-top:4px; padding:10px 12px; background:rgba(212, 168, 75,0.06); border:1px solid rgba(212, 168, 75,0.15); border-radius:var(--radius-sm); font-size:10.5px; color:var(--text-muted); line-height:1.5;">
+                                <i data-lucide="info" style="width:11px; height:11px; display:inline; margin-right:4px; color:#d4a84b;"></i>
                                 Your Gemini API key is stored only in your browser's <strong>localStorage</strong> and never sent to any external server.
                             </div>
                         </div>
@@ -2242,12 +2276,12 @@
                     </div> <!-- End of #ai-architect-creation-form -->
 
                     <!-- AI Portfolio Summary (shown after generation) -->
-                    <div id="ai-portfolio-summary" class="hide" style="margin-top:20px; padding:18px 20px; background:rgba(0,0,0,0.2); border:1px solid rgba(124,58,237,0.25); border-radius:var(--radius-sm);"></div>
+                    <div id="ai-portfolio-summary" class="hide" style="margin-top:20px; padding:18px 20px; background:rgba(0,0,0,0.2); border:1px solid rgba(212, 168, 75,0.25); border-radius:var(--radius-sm);"></div>
 
                     <!-- ML Scoring Transparency Section -->
-                    <div id="ml-scoring-disclosure" class="hide" style="margin-top:20px; padding-top:16px; border-top:1px solid rgba(124,58,237,0.2);">
-                        <details style="background:rgba(0,0,0,0.18); border:1px solid rgba(124,58,237,0.2); border-radius:var(--radius-sm);" open>
-                            <summary style="font-size:11px; font-weight:700; color:#a855f7; padding:12px 16px; cursor:pointer; outline:none; display:flex; align-items:center; justify-content:space-between; user-select:none; border-bottom:1px solid rgba(124,58,237,0.15);">
+                    <div id="ml-scoring-disclosure" class="hide" style="margin-top:20px; padding-top:16px; border-top:1px solid rgba(212, 168, 75,0.2);">
+                        <details style="background:rgba(0,0,0,0.18); border:1px solid rgba(212, 168, 75,0.2); border-radius:var(--radius-sm);" open>
+                            <summary style="font-size:11px; font-weight:700; color:#d4a84b; padding:12px 16px; cursor:pointer; outline:none; display:flex; align-items:center; justify-content:space-between; user-select:none; border-bottom:1px solid rgba(212, 168, 75,0.15);">
                                 <span style="display:flex; align-items:center; gap:6px;"><i data-lucide="bar-chart-2" style="width:13px; height:13px;"></i> ML Pre-Screening: How ETFs Were Scored</span>
                                 <span id="ml-sarb-info" style="font-size:9.5px; color:var(--text-muted); font-weight:normal; font-family:monospace;"></span>
                             </summary>
@@ -2285,7 +2319,7 @@
                         <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:8px; font-size:16px;">AI Frontier Solver Active</h4>
                         <p style="font-size:11px; color:var(--text-secondary); max-width:280px; text-align:center; margin-bottom:18px; line-height:1.4;">Solving daily asset covariance metrics & simulating 3,000 portfolio frontier boundary iterations...</p>
                         <div class="progress-track" style="width:220px; height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; border:1px solid var(--border-color);">
-                            <div class="progress-fill" id="optimizer-progress-fill" style="width: 0%; height:100%; background:linear-gradient(90deg, #00f2fe 0%, #7c3aed 100%); transition: width 0.05s linear; border-radius:3px;"></div>
+                            <div class="progress-fill" id="optimizer-progress-fill" style="width: 0%; height:100%; background:linear-gradient(90deg, #d4a84b 0%, #b88b31 100%); transition: width 0.05s linear; border-radius:3px;"></div>
                         </div>
                     </div>
 
@@ -2320,7 +2354,7 @@
                         <div class="builder-meta" style="flex:1;">
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                                 <h3 id="custom-builder-title" style="margin:0; cursor:pointer;" title="Click to rename active portfolio" onclick="if(window.renameUserPortfolio) window.renameUserPortfolio();">Custom JSE ETF Portfolio Builder</h3>
-                                <button type="button" id="btn-rename-active-portfolio" onclick="if(window.renameUserPortfolio) window.renameUserPortfolio();" title="Rename active portfolio" style="background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.28); color:var(--accent); font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="edit-3" style="width:10px; height:10px;"></i> Rename</button>
+                                <button type="button" id="btn-rename-active-portfolio" onclick="if(window.renameUserPortfolio) window.renameUserPortfolio();" title="Rename active portfolio" style="background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.28); color:var(--accent); font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="edit-3" style="width:10px; height:10px;"></i> Rename</button>
                                 <span class="builder-cloud-status-badge" id="builder-cloud-status-badge">
                                     <i data-lucide="hard-drive" style="width:11px; height:11px;"></i> Local Sandbox
                                 </span>
@@ -2328,36 +2362,36 @@
                             <p id="custom-builder-desc" style="margin-top:4px;">Search ETFs, add them to your portfolio, and slide the weights. Target must equal exactly 100%.</p>
                             <div class="builder-preset-row" style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                                 <label style="font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Load Portfolio Preset / AI Strategy:</label>
-                                <select id="builder-preset-select" style="background:rgba(0,0,0,0.4); border:1px solid rgba(0,242,254,0.35); border-radius:6px; color:#00f2fe; font-size:11.5px; font-weight:700; padding:5px 12px; outline:none; cursor:pointer; font-family:inherit; min-width:260px; max-width:420px;">
+                                <select id="builder-preset-select" style="background:rgba(0,0,0,0.4); border:1px solid rgba(212, 168, 75,0.35); border-radius:6px; color:#d4a84b; font-size:11.5px; font-weight:700; padding:5px 12px; outline:none; cursor:pointer; font-family:inherit; min-width:260px; max-width:420px;">
                                     <option value="">-- Blank Custom Portfolio --</option>
                                 </select>
                             </div>
-                            <div id="builder-weights-summary-badge" style="margin-top:8px; font-size:10.5px; font-family:monospace; color:var(--text-secondary); background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.18); padding:5px 10px; border-radius:4px; display:none; line-height:1.4;"></div>
+                            <div id="builder-weights-summary-badge" style="margin-top:8px; font-size:10.5px; font-family:monospace; color:var(--text-secondary); background:rgba(212, 168, 75,0.06); border:1px solid rgba(212, 168, 75,0.18); padding:5px 10px; border-radius:4px; display:none; line-height:1.4;"></div>
                         </div>
                         
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <button type="button" class="action-btn" id="btn-create-new-portfolio" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Create a clean portfolio from scratch">
+                            <button type="button" class="action-btn" id="btn-create-new-portfolio" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Create a clean portfolio from scratch">
                                 <i data-lucide="plus-circle" style="width: 13px; height: 13px;"></i> Create Portfolio
                             </button>
-                            <button type="button" class="action-btn" id="btn-builder-send-optimizer" style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #d8b4fe; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send active custom basket to Portfolio Optimizer to determine mathematically optimal weights">
+                            <button type="button" class="action-btn" id="btn-builder-send-optimizer" style="background: rgba(212, 168, 75, 0.15); border: 1px solid rgba(212, 168, 75, 0.4); color: #d8b4fe; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Send active custom basket to Portfolio Optimizer to determine mathematically optimal weights">
                                 <i data-lucide="sliders" style="width: 13px; height: 13px;"></i> Optimise Basket
                             </button>
-                            <button type="button" class="action-btn" id="btn-builder-doctor" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Run 7-Dimension Intelligent Portfolio Doctor &amp; non-destructive simulation on this portfolio">
+                            <button type="button" class="action-btn" id="btn-builder-doctor" style="background: rgba(46, 194, 130, 0.14); border: 1px solid rgba(46, 194, 130, 0.4); color: #2ec282; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Run 7-Dimension Intelligent Portfolio Doctor &amp; non-destructive simulation on this portfolio">
                                 <i data-lucide="stethoscope" style="width: 13px; height: 13px;"></i> Portfolio Doctor
                             </button>
-                            <button type="button" class="action-btn" id="btn-builder-stress-lab" style="background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Stress-test this portfolio across Rand FX, SARB rates, inflation, equity crashes, commodities &amp; historical crises">
+                            <button type="button" class="action-btn" id="btn-builder-stress-lab" style="background: rgba(229, 86, 97, 0.14); border: 1px solid rgba(229, 86, 97, 0.4); color: #e55661; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Stress-test this portfolio across Rand FX, SARB rates, inflation, equity crashes, commodities &amp; historical crises">
                                 <i data-lucide="activity" style="width: 13px; height: 13px;"></i> Stress Lab
                             </button>
-                            <button type="button" class="action-btn" id="btn-builder-xray" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit look-through holdings &amp; Regulation 28 compliance in X-Ray">
+                            <button type="button" class="action-btn" id="btn-builder-xray" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Audit look-through holdings &amp; Regulation 28 compliance in X-Ray">
                                 <i data-lucide="scan" style="width: 13px; height: 13px;"></i> X-Ray Audit
                             </button>
                             <button type="button" class="action-btn" id="btn-builder-overlap" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Check constituent overlap and duplicated underlying stocks">
                                 <i data-lucide="layers" style="width: 13px; height: 13px;"></i> Overlap
                             </button>
-                            <button type="button" class="action-btn" id="btn-builder-export-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export custom portfolio as RFC 4180 CSV">
+                            <button type="button" class="action-btn" id="btn-builder-export-csv" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export custom portfolio as RFC 4180 CSV">
                                 <i data-lucide="download" style="width: 13px; height: 13px;"></i> Export CSV
                             </button>
-                            <button type="button" class="action-btn" id="btn-builder-track" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Track live valuation, P&amp;L, cash drag &amp; drift in Portfolio Tracker">
+                            <button type="button" class="action-btn" id="btn-builder-track" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: var(--accent); font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Track live valuation, P&amp;L, cash drag &amp; drift in Portfolio Tracker">
                                 <i data-lucide="wallet" style="width: 13px; height: 13px;"></i> Track Portfolio
                             </button>
                             <button type="button" class="share-btn" id="btn-builder-share" title="Generate shareable URL link or export summary for WhatsApp / Reddit">
@@ -2432,16 +2466,16 @@
                                     </div>
                                 </div>
                                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                    <button class="add-btn" id="add-etf-to-portfolio-btn" style="flex:1; min-width: 140px; display:flex; align-items:center; justify-content:center; gap:6px; background:rgba(168, 85, 247, 0.2); border:1px solid #a855f7; color:#c084fc; font-family:inherit; font-weight:700; font-size:11px; padding:8px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);">
+                                    <button class="add-btn" id="add-etf-to-portfolio-btn" style="flex:1; min-width: 140px; display:flex; align-items:center; justify-content:center; gap:6px; background:rgba(212, 168, 75, 0.2); border:1px solid #d4a84b; color:#e2bc69; font-family:inherit; font-weight:700; font-size:11px; padding:8px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);">
                                         <i data-lucide="plus"></i> Add Asset
                                     </button>
-                                    <button type="button" class="add-btn" id="btn-auto-balance-100" style="display:flex; align-items:center; justify-content:center; gap:5px; background:rgba(0, 242, 254, 0.1); border:1px solid rgba(0, 242, 254, 0.3); color:var(--accent); font-family:inherit; font-weight:700; font-size:11px; padding:8px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);" title="Scale active weights proportionally to exactly 100%">
+                                    <button type="button" class="add-btn" id="btn-auto-balance-100" style="display:flex; align-items:center; justify-content:center; gap:5px; background:rgba(212, 168, 75, 0.1); border:1px solid rgba(212, 168, 75, 0.3); color:var(--accent); font-family:inherit; font-weight:700; font-size:11px; padding:8px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);" title="Scale active weights proportionally to exactly 100%">
                                         <i data-lucide="scale" style="width:12px; height:12px;"></i> Auto-Balance (100%)
                                     </button>
                                     <button type="button" class="add-btn" id="btn-equal-weight" style="display:flex; align-items:center; justify-content:center; gap:5px; background:rgba(255, 255, 255, 0.05); border:1px solid var(--border-color); color:var(--text-secondary); font-family:inherit; font-weight:700; font-size:11px; padding:8px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);" title="Equal weight all active portfolio assets (100% / N)">
                                         <i data-lucide="divide" style="width:12px; height:12px;"></i> Equal Weight
                                     </button>
-                                    <button type="button" class="add-btn" id="paste-custom-weights-btn" style="display:flex; align-items:center; justify-content:center; gap:5px; background:rgba(16, 185, 129, 0.15); border:1px solid #10b981; color:#34d399; font-family:inherit; font-weight:700; font-size:11px; padding:8px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);" title="Paste weights copied from Optimizer or Black-Litterman">
+                                    <button type="button" class="add-btn" id="paste-custom-weights-btn" style="display:flex; align-items:center; justify-content:center; gap:5px; background:rgba(46, 194, 130, 0.15); border:1px solid #2ec282; color:#2ec282; font-family:inherit; font-weight:700; font-size:11px; padding:8px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);" title="Paste weights copied from Optimizer or Black-Litterman">
                                         <i data-lucide="clipboard-paste" style="width:12px; height:12px;"></i> Paste
                                     </button>
                                 </div>
@@ -2459,7 +2493,7 @@
                             <!-- Left: Action Buttons shifted to the left column -->
                             <div class="builder-cta-actions">
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                                    <button class="action-btn disabled" id="optimize-custom-weights-btn" disabled style="background:rgba(0, 242, 254, 0.15); border:1px solid #00f2fe; color:#00f2fe; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; padding:10px 12px; border-radius:var(--radius-sm); cursor:pointer; font-size:12px;">
+                                    <button class="action-btn disabled" id="optimize-custom-weights-btn" disabled style="background:rgba(212, 168, 75, 0.15); border:1px solid #d4a84b; color:#d4a84b; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; padding:10px 12px; border-radius:var(--radius-sm); cursor:pointer; font-size:12px;">
                                         <i data-lucide="cpu"></i> Optimize Weights
                                     </button>
                                     <button class="action-btn builder-trigger-btn disabled" id="backtest-custom-btn" disabled style="display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; padding:10px 12px; border-radius:var(--radius-sm); cursor:pointer; font-size:12px;">
@@ -2467,10 +2501,10 @@
                                     </button>
                                 </div>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
-                                    <button type="button" class="action-btn" id="btn-portfolios-send-mpt" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;" title="Transfer allocations to Markowitz Modern Portfolio Theory Optimizer">
+                                    <button type="button" class="action-btn" id="btn-portfolios-send-mpt" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: #e2bc69; padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;" title="Transfer allocations to Markowitz Modern Portfolio Theory Optimizer">
                                         <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Optimize in MPT
                                     </button>
-                                    <button type="button" class="action-btn" id="btn-portfolios-send-backtest" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;" title="Launch Backtester route with these portfolio allocations">
+                                    <button type="button" class="action-btn" id="btn-portfolios-send-backtest" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;" title="Launch Backtester route with these portfolio allocations">
                                         <i data-lucide="history" style="width: 12px; height: 12px;"></i> Open in Backtester
                                     </button>
                                 </div>
@@ -2501,12 +2535,12 @@
                     </div>
                     
                     <!-- Custom Portfolio AI Strategic Rationale & Analysis Card (Standalone Full-Width Card) -->
-                    <div class="glass-box portfolio-analysis-card" style="padding: 16px; margin-top: 24px; margin-bottom: 24px; border-left: 3px solid var(--accent); background: rgba(0, 242, 254, 0.02); width: 100%; box-sizing: border-box;">
+                    <div class="glass-box portfolio-analysis-card" style="padding: 16px; margin-top: 24px; margin-bottom: 24px; border-left: 3px solid var(--accent); background: rgba(212, 168, 75, 0.02); width: 100%; box-sizing: border-box;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
                             <h4 style="font-size: 13px; font-weight: 700; color: var(--accent); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
                                 <i data-lucide="cpu" style="width: 14px; height: 14px; color: var(--accent);"></i> Custom Portfolio Analysis &amp; Strategic Rationale
                             </h4>
-                            <button type="button" class="action-btn btn-refresh-sens-ai-trigger" style="font-size: 10px; padding: 4px 10px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); cursor: pointer; border-radius: var(--radius-sm); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                            <button type="button" class="action-btn btn-refresh-sens-ai-trigger" style="font-size: 10px; padding: 4px 10px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); cursor: pointer; border-radius: var(--radius-sm); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
                                 <i data-lucide="refresh-cw" style="width: 11px; height: 11px;"></i> Re-Analyze Portfolio
                             </button>
                         </div>
@@ -2533,11 +2567,11 @@
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Best Month</span>
-                                <h4 id="builder-best-month-val" style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px; margin-bottom: 0;">--</h4>
+                                <h4 id="builder-best-month-val" style="font-size: 18px; font-weight: 700; color: #2ec282; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                             <div class="glass-box metric-card" style="padding: 12px; text-align: center;">
                                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Worst Month</span>
-                                <h4 id="builder-worst-month-val" style="font-size: 18px; font-weight: 700; color: #ef4444; margin-top: 4px; margin-bottom: 0;">--</h4>
+                                <h4 id="builder-worst-month-val" style="font-size: 18px; font-weight: 700; color: #e55661; margin-top: 4px; margin-bottom: 0;">--</h4>
                             </div>
                         </div>
 
@@ -2584,7 +2618,7 @@
                                 <div class="analytics-container" id="builder-heatmap-container">
                                     <!-- Dynamic Heatmap table injected here -->
                                 </div>
-                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(0, 242, 254, 0.02); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(212, 168, 75, 0.02); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
                                     <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
                                         <i data-lucide="info" style="width: 12px; height: 12px; color: var(--accent);"></i> How to Interpret
                                     </div>
@@ -2600,7 +2634,7 @@
                                 <div class="analytics-container" id="builder-dendrogram-container">
                                     <!-- Dynamic SVG dendrogram injected here -->
                                 </div>
-                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(168, 85, 247, 0.02); border-left: 3px solid var(--purple); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
+                                <div class="analytics-interpretation-guide" style="margin-top: auto; padding: 10px 12px; background: rgba(212, 168, 75, 0.02); border-left: 3px solid var(--purple); border-radius: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary);">
                                     <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px;">
                                         <i data-lucide="git-branch" style="width: 12px; height: 12px; color: var(--purple);"></i> How to Interpret
                                     </div>
@@ -2634,7 +2668,7 @@
                     <div class="builder-analytics-section similarity-section-wrapper hide" id="builder-similarity-section">
                         <div class="similarity-section-header">
                             <h4>
-                                <i data-lucide="sparkles" style="color: #a855f7;"></i>
+                                <i data-lucide="sparkles" style="color: #d4a84b;"></i>
                                 Custom Portfolio Overlap &amp; Similarity Intelligence Suite
                             </h4>
                             <span class="similarity-section-badge">Deep Portfolio Audit</span>
@@ -2680,20 +2714,20 @@
             <section class="panel black-litterman-panel hide" id="black-litterman-panel">
                 <div class="panel-header">
                     <div class="panel-title-group">
-                        <i data-lucide="scale" class="panel-title-icon" style="color: #00f2fe;"></i>
+                        <i data-lucide="scale" class="panel-title-icon" style="color: #d4a84b;"></i>
                         <div>
                             <h2 style="margin:0; font-size:16px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px;">Black-Litterman Bayesian Portfolio Optimization</h2>
                             <p style="margin:2px 0 0 0; font-size:11px; color:var(--text-muted);">Combines CAPM Market Equilibrium Prior (&Pi; = &lambda;&Sigma;w_mkt) with Subjective Investor Views (P&mu; = Q + &epsilon;) to derive Bayesian optimal allocations</p>
                         </div>
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <button type="button" class="action-btn" id="btn-bl-share" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Share this Black-Litterman allocation via URL or export">
+                        <button type="button" class="action-btn" id="btn-bl-share" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Share this Black-Litterman allocation via URL or export">
                             <i data-lucide="share-2" style="width: 12px; height: 12px;"></i> Share
                         </button>
-                        <button type="button" class="action-btn" id="btn-bl-copy-clipboard" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Copy active Black-Litterman weights to clipboard">
+                        <button type="button" class="action-btn" id="btn-bl-copy-clipboard" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: #d8b4fe; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Copy active Black-Litterman weights to clipboard">
                             <i data-lucide="copy" style="width: 12px; height: 12px;"></i> Copy Weights
                         </button>
-                        <button type="button" class="action-btn primary" id="btn-bl-copy-builder" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); border: none; color: #000; padding: 6px 14px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Copy active Black-Litterman weights into the Custom Portfolio Builder tab">
+                        <button type="button" class="action-btn primary" id="btn-bl-copy-builder" style="background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); border: none; color: #000; padding: 6px 14px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Copy active Black-Litterman weights into the Custom Portfolio Builder tab">
                             <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Copy to Custom Builder
                         </button>
                     </div>
@@ -2714,13 +2748,13 @@
                         <button type="button" class="bl-portfolio-tab" data-bl-portfolio="income" style="padding: 7px 14px; border-radius: 8px; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
                             <i data-lucide="coins" style="width: 13px; height: 13px;"></i> Income (&lambda;=4.8)
                         </button>
-                        <button type="button" class="bl-portfolio-tab" data-bl-portfolio="ai" style="padding: 7px 14px; border-radius: 8px; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe;">
+                        <button type="button" class="bl-portfolio-tab" data-bl-portfolio="ai" style="padding: 7px 14px; border-radius: 8px; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.3); color: #d8b4fe;">
                             <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> AI Factor Views (ML Synthesized)
                         </button>
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <button type="button" id="btn-synthesize-ai-views" class="hide" style="background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); color: #fff; border: none; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <button type="button" id="btn-synthesize-ai-views" class="hide" style="background: linear-gradient(135deg, #b88b31 0%, #d4a84b 100%); color: #fff; border: none; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="cpu" style="width: 12px; height: 12px;"></i> Synthesize Live ML Factor Views
                         </button>
                     </div>
@@ -2728,12 +2762,12 @@
 
                 <!-- Active Profile Info & KPI Banner -->
                 <div style="padding: 16px 20px 0 20px;">
-                    <div class="glass-box" style="padding: 16px; border-left: 3px solid var(--accent); background: rgba(0, 242, 254, 0.02);">
+                    <div class="glass-box" style="padding: 16px; border-left: 3px solid var(--accent); background: rgba(212, 168, 75, 0.02);">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;">
                             <div>
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <h3 id="bl-profile-title" style="margin:0; font-size: 15px; font-weight: 800; color: var(--text-primary);">Aggressive Portfolio</h3>
-                                    <span id="bl-profile-tagline" class="portfolio-badge" style="background: rgba(0, 242, 254, 0.15); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-size: 10px; padding: 2px 8px; border-radius: 50px; font-weight: 700;">Capital Maximiser</span>
+                                    <span id="bl-profile-tagline" class="portfolio-badge" style="background: rgba(212, 168, 75, 0.15); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-size: 10px; padding: 2px 8px; border-radius: 50px; font-weight: 700;">Capital Maximiser</span>
                                 </div>
                                 <p id="bl-profile-rationale" style="margin: 6px 0 0 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5; max-width: 750px;">
                                     Optimised using Black-Litterman Bayesian updating with lower risk aversion penalty (&lambda; = 1.8). Tilts baseline market equilibrium heavily towards global tech outperformance and growth indices while preserving asset covariance matrix bounds.
@@ -2752,7 +2786,7 @@
                                 </div>
                                 <div class="stat-bubble" style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); text-align: center;">
                                     <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio <span class="help-metric-badge" data-term-id="sharpe-ratio" title="Learn more about Sharpe Ratio">?</span></span>
-                                    <div id="bl-sharpe-ratio" style="font-size: 13px; font-weight: 800; color: #10b981; margin-top: 2px;">--</div>
+                                    <div id="bl-sharpe-ratio" style="font-size: 13px; font-weight: 800; color: #2ec282; margin-top: 2px;">--</div>
                                 </div>
                                 <div class="stat-bubble" style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); text-align: center;">
                                     <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Active Views</span>
@@ -2765,18 +2799,18 @@
                         <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; gap: 10px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px; flex-wrap: wrap;">
                             <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
                                 <span style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Portfolio Weight Actions:</span>
-                                <button type="button" id="btn-bl-copy-builder-quick" class="btn-copy-bl-weights-builder" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: #00f2fe; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                <button type="button" id="btn-bl-copy-builder-quick" class="btn-copy-bl-weights-builder" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: #d4a84b; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                                     <i data-lucide="sliders" style="width: 11px; height: 11px;"></i> Load Posterior Weights into Builder
                                 </button>
                                 <button type="button" id="btn-bl-copy-eq-builder" class="btn-copy-bl-equilibrium-builder" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                                     <i data-lucide="scale" style="width: 11px; height: 11px;"></i> Load Prior (Equilibrium) Weights into Builder
                                 </button>
-                                <button type="button" id="btn-bl-copy-clipboard-quick" class="btn-copy-bl-weights-clipboard" style="background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); color: #d8b4fe; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                <button type="button" id="btn-bl-copy-clipboard-quick" class="btn-copy-bl-weights-clipboard" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: #d8b4fe; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                                     <i data-lucide="clipboard" style="width: 11px; height: 11px;"></i> Copy Text Allocations
                                 </button>
                             </div>
                             <div>
-                                <button type="button" id="btn-backtest-bl" class="action-btn" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                <button type="button" id="btn-backtest-bl" class="action-btn" style="background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; border: none; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                                     <i data-lucide="line-chart" style="width: 12px; height: 12px;"></i> Backtest Strategy on Chart
                                 </button>
                             </div>
@@ -2897,7 +2931,7 @@
                                     Target Allocation Comparison
                                 </h4>
                                 <div style="display: flex; align-items: center; gap: 10px; font-size: 10px;">
-                                    <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 2px; background: #00f2fe;"></span> Posterior (w_BL)</span>
+                                    <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 2px; background: #d4a84b;"></span> Posterior (w_BL)</span>
                                     <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 2px; background: rgba(255,255,255,0.3);"></span> Benchmark (w_mkt)</span>
                                 </div>
                             </div>
@@ -2905,7 +2939,7 @@
                                 <!-- Dynamically rendered progress bars -->
                             </div>
                             <div style="margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn-copy-bl-weights-builder" style="flex: 1; min-width: 220px; padding: 10px 14px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; font-size: 11.5px; font-weight: 800; border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(0, 242, 254, 0.25); transition: transform 0.15s ease;">
+                                <button type="button" class="btn-copy-bl-weights-builder" style="flex: 1; min-width: 220px; padding: 10px 14px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; font-size: 11.5px; font-weight: 800; border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(212, 168, 75, 0.25); transition: transform 0.15s ease;">
                                     <i data-lucide="sliders" style="width: 14px; height: 14px;"></i> Load Posterior Weights into Custom Builder
                                 </button>
                                 <button type="button" class="btn-copy-bl-equilibrium-builder" style="padding: 10px 14px; background: rgba(255, 255, 255, 0.06); color: var(--text-secondary); font-size: 11px; font-weight: 700; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s ease;" title="Load CAPM Market Equilibrium Weights into Custom Builder">
@@ -2954,7 +2988,7 @@
                         <h2>Portfolio Optimizer (MPT &amp; HRP)</h2>
                     </div>
                     <div class="panel-header-actions" style="display:flex; align-items:center; gap:8px;">
-                        <button type="button" class="help-trigger-btn" id="optimizer-help-btn" onclick="toggleHelpGuide('optimizer-help-card')" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: var(--purple); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Optimizer Guide">
+                        <button type="button" class="help-trigger-btn" id="optimizer-help-btn" onclick="toggleHelpGuide('optimizer-help-card')" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--purple); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="View Optimizer Guide">
                             <i data-lucide="help-circle" style="width: 12px; height: 12px;"></i> Guide
                         </button>
                         <span class="badge" id="opt-selected-count">0 Selected</span>
@@ -2962,7 +2996,7 @@
                 </div>
 
                 <!-- Context Help Card -->
-                <div class="glass-box help-context-card hide" id="optimizer-help-card" style="background: rgba(168, 85, 247, 0.03); border: 1px solid rgba(168, 85, 247, 0.15) !important;">
+                <div class="glass-box help-context-card hide" id="optimizer-help-card" style="background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.15) !important;">
                     <button type="button" class="close-help-btn" id="optimizer-close-help-btn" onclick="document.getElementById('optimizer-help-card').classList.add('hide')" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Close Guide"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
                     <div style="display: flex; gap: 14px; align-items: flex-start;">
                         <i data-lucide="help-circle" style="color: var(--purple); width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px;"></i>
@@ -3057,7 +3091,7 @@
                             </select>
                         </div>
 
-                        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:rgba(0,242,254,0.03); border:1px solid rgba(0,242,254,0.15); border-radius:var(--radius-sm);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:rgba(212, 168, 75,0.03); border:1px solid rgba(212, 168, 75,0.15); border-radius:var(--radius-sm);">
                             <div style="display:flex; flex-direction:column;">
                                 <span style="font-size:11px; font-weight:700; color:var(--text-primary);">SA Reg 28 Statutory Caps</span>
                                 <span style="font-size:9.5px; color:var(--text-muted);">Max 75% Equity, 45% Offshore, 25% Property</span>
@@ -3075,7 +3109,7 @@
                             </select>
                         </div>
 
-                        <button type="button" class="ai-analyze-btn" id="opt-run-btn" style="width: 100%; justify-content: center; font-size: 12px; padding: 12px; background: var(--purple-gradient); border-radius: var(--radius-md); box-shadow: 0 0 15px rgba(124, 58, 237, 0.3); border: none; cursor: pointer; color: #ffffff; display: flex; align-items: center; gap: 8px; font-weight: 700; transition: var(--transition);">
+                        <button type="button" class="ai-analyze-btn" id="opt-run-btn" style="width: 100%; justify-content: center; font-size: 12px; padding: 12px; background: var(--purple-gradient); border-radius: var(--radius-md); box-shadow: 0 0 15px rgba(212, 168, 75, 0.3); border: none; cursor: pointer; color: #ffffff; display: flex; align-items: center; gap: 8px; font-weight: 700; transition: var(--transition);">
                             <i data-lucide="cpu" style="width: 14px; height: 14px;"></i> Run Markowitz Solver
                         </button>
                     </div>
@@ -3091,16 +3125,16 @@
 
                         <div id="opt-results-container" class="hide" style="display: flex; flex-direction: column; gap: 14px; flex: 1;">
                             <!-- Max Sharpe Ratio Tangency Card -->
-                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(0, 242, 254, 0.2); background: rgba(0, 242, 254, 0.02); border-radius: var(--radius-sm);">
+                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(212, 168, 75, 0.2); background: rgba(212, 168, 75, 0.02); border-radius: var(--radius-sm);">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
                                     <span style="font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Tangent Portfolio</span>
-                                    <span class="portfolio-badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); font-size: 9px; padding: 2px 6px; border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 50px; font-weight: 700;">Max Sharpe Ratio</span>
+                                    <span class="portfolio-badge" style="background: rgba(212, 168, 75, 0.1); color: var(--accent); font-size: 9px; padding: 2px 6px; border: 1px solid rgba(212, 168, 75, 0.2); border-radius: 50px; font-weight: 700;">Max Sharpe Ratio</span>
                                 </div>
                                 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; font-size:10.5px; margin-bottom: 8px; background:rgba(0,0,0,0.2); padding:6px 8px; border-radius:4px;">
                                     <div>Return: <strong style="color:var(--text-primary);" id="opt-ms-return">--</strong></div>
                                     <div>Vol: <strong style="color:var(--text-primary);" id="opt-ms-vol">--</strong></div>
                                     <div>Sharpe: <strong style="color:var(--accent);" id="opt-ms-sharpe">--</strong></div>
-                                    <div>Sortino: <strong style="color:#10b981;" id="opt-ms-sortino">--</strong></div>
+                                    <div>Sortino: <strong style="color:#2ec282;" id="opt-ms-sortino">--</strong></div>
                                     <div>Calmar: <strong style="color:#f59e0b;" id="opt-ms-calmar">--</strong></div>
                                     <div>CVaR 95%: <strong style="color:#ec4899;" id="opt-ms-cvar">--</strong></div>
                                 </div>
@@ -3116,7 +3150,7 @@
                             </div>
 
                             <!-- 1-Click Allocation Handoff Card -->
-                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(0, 242, 254, 0.25); background: rgba(0, 242, 254, 0.03); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;">
+                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(212, 168, 75, 0.25); background: rgba(212, 168, 75, 0.03); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
                                     <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent);">
                                         <i data-lucide="share-2" style="width: 12px; height: 12px; vertical-align: middle; margin-right: 4px;"></i>
@@ -3125,26 +3159,26 @@
                                     <span style="font-size: 10px; color: var(--text-muted);">Transfer active weights</span>
                                 </div>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                                    <button type="button" class="action-btn" id="btn-opt-handoff-builder" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                    <button type="button" class="action-btn" id="btn-opt-handoff-builder" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
                                         <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Send to Builder
                                     </button>
-                                    <button type="button" class="action-btn" id="btn-opt-handoff-backtester" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                    <button type="button" class="action-btn" id="btn-opt-handoff-backtester" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
                                         <i data-lucide="line-chart" style="width: 12px; height: 12px;"></i> Send to Backtester
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Minimum Variance Card -->
-                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(168, 85, 247, 0.2); background: rgba(168, 85, 247, 0.02); border-radius: var(--radius-sm);">
+                            <div class="glass-box" style="padding: 12px; border: 1px solid rgba(212, 168, 75, 0.2); background: rgba(212, 168, 75, 0.02); border-radius: var(--radius-sm);">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
                                     <span style="font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Minimum Risk Portfolio</span>
-                                    <span class="portfolio-badge" style="background: rgba(168, 85, 247, 0.1); color: #a855f7; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 50px; font-weight: 700;">Min Variance</span>
+                                    <span class="portfolio-badge" style="background: rgba(212, 168, 75, 0.1); color: #d4a84b; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(212, 168, 75, 0.2); border-radius: 50px; font-weight: 700;">Min Variance</span>
                                 </div>
                                 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; font-size:10.5px; margin-bottom: 8px; background:rgba(0,0,0,0.2); padding:6px 8px; border-radius:4px;">
                                     <div>Return: <strong style="color:var(--text-primary);" id="opt-mv-return">--</strong></div>
                                     <div>Vol: <strong style="color:var(--text-primary);" id="opt-mv-vol">--</strong></div>
-                                    <div>Sharpe: <strong style="color:#a855f7;" id="opt-mv-sharpe">--</strong></div>
-                                    <div>Sortino: <strong style="color:#10b981;" id="opt-mv-sortino">--</strong></div>
+                                    <div>Sharpe: <strong style="color:#d4a84b;" id="opt-mv-sharpe">--</strong></div>
+                                    <div>Sortino: <strong style="color:#2ec282;" id="opt-mv-sortino">--</strong></div>
                                     <div>Calmar: <strong style="color:#f59e0b;" id="opt-mv-calmar">--</strong></div>
                                     <div>CVaR 95%: <strong style="color:#ec4899;" id="opt-mv-cvar">--</strong></div>
                                 </div>
@@ -3166,7 +3200,7 @@
                 <div class="builder-analytics-section similarity-section-wrapper" id="optimizer-similarity-section" style="padding: 0 20px 20px 20px;">
                     <div class="similarity-section-header">
                         <h4>
-                            <i data-lucide="sparkles" style="color: #a855f7;"></i>
+                            <i data-lucide="sparkles" style="color: #d4a84b;"></i>
                             MPT Holdings Overlap &amp; Similarity Intelligence Suite
                         </h4>
                         <span class="similarity-section-badge">Markowitz Portfolio Audit</span>
@@ -3179,7 +3213,7 @@
                                     <span class="similarity-title">Constituent Overlap &amp; Co-Movement Audit</span>
                                     <!-- Solution Selector Tabs -->
                                     <div class="mpt-overlap-solution-pills" style="display:flex; background:rgba(0,0,0,0.35); padding:3px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); gap:4px;">
-                                        <button type="button" class="mpt-sol-btn active" id="mpt-sol-ms" data-sol="ms" style="padding:3px 8px; font-size:10px; font-weight:700; border:none; background:rgba(0,242,254,0.15); color:var(--accent); border-radius:5px; cursor:pointer; transition:all 0.2s;">🎯 Tangency (Max Sharpe)</button>
+                                        <button type="button" class="mpt-sol-btn active" id="mpt-sol-ms" data-sol="ms" style="padding:3px 8px; font-size:10px; font-weight:700; border:none; background:rgba(212, 168, 75,0.15); color:var(--accent); border-radius:5px; cursor:pointer; transition:all 0.2s;">🎯 Tangency (Max Sharpe)</button>
                                         <button type="button" class="mpt-sol-btn" id="mpt-sol-mv" data-sol="mv" style="padding:3px 8px; font-size:10px; font-weight:700; border:none; background:transparent; color:var(--text-muted); border-radius:5px; cursor:pointer; transition:all 0.2s;">🛡️ Min Variance</button>
                                         <button type="button" class="mpt-sol-btn" id="mpt-sol-sb" data-sol="sb" style="padding:3px 8px; font-size:10px; font-weight:700; border:none; background:transparent; color:var(--text-muted); border-radius:5px; cursor:pointer; transition:all 0.2s;">🎛️ Frontier Sandbox</button>
                                     </div>
@@ -3216,7 +3250,7 @@
                         </div>
 
                         <!-- DETAILED GEMINI AI RESULT BOX (Rendered on demand) -->
-                        <div class="ai-analyst-result-box hide" id="optimizer-ai-result-box" style="margin-top: 12px; border-top: 1px dashed rgba(168,85,247,0.25); padding-top: 14px;">
+                        <div class="ai-analyst-result-box hide" id="optimizer-ai-result-box" style="margin-top: 12px; border-top: 1px dashed rgba(212, 168, 75,0.25); padding-top: 14px;">
                             <div class="ai-result-loading hide" id="optimizer-ai-loading">
                                 <div class="sankey-spinner"></div>
                                 <span>Gemini 3.6 AI Analyst is synthesizing MPT constituent overlaps, Pearson co-movements, and diversification strategy...</span>
@@ -3395,7 +3429,7 @@
             <button type="button" class="auth-close-btn" id="btn-close-claim-modal">&times;</button>
             
             <div class="claim-modal-header" style="display:flex; align-items:flex-start; gap:12px; margin-bottom:16px;">
-                <div class="claim-modal-icon-wrap" style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, rgba(0,242,254,0.15), rgba(168,85,247,0.15)); border:1px solid rgba(0,242,254,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <div class="claim-modal-icon-wrap" style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, rgba(212, 168, 75,0.15), rgba(212, 168, 75,0.15)); border:1px solid rgba(212, 168, 75,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                     <i data-lucide="cloud-lightning" style="width: 20px; height: 20px; color: var(--accent);"></i>
                 </div>
                 <div>
@@ -3420,7 +3454,7 @@
                     </div>
                     <div class="claim-metric-item">
                         <span class="claim-metric-label">Exp. 1Y Return</span>
-                        <span class="claim-metric-val" id="claim-metric-return" style="color: #10b981;">--</span>
+                        <span class="claim-metric-val" id="claim-metric-return" style="color: #2ec282;">--</span>
                     </div>
                     <div class="claim-metric-item">
                         <span class="claim-metric-label">Div Yield</span>
@@ -3481,7 +3515,7 @@
             <button type="button" class="auth-close-btn" id="btn-close-share-modal">&times;</button>
             
             <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:16px;">
-                <div style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, rgba(0,242,254,0.15), rgba(168,85,247,0.15)); border:1px solid rgba(0,242,254,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <div style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, rgba(212, 168, 75,0.15), rgba(212, 168, 75,0.15)); border:1px solid rgba(212, 168, 75,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                     <i data-lucide="share-2" style="width: 20px; height: 20px; color: var(--accent);"></i>
                 </div>
                 <div>

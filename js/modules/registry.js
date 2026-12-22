@@ -9,6 +9,7 @@ import { ensureEtfHistoryLoaded, isDbAvailable, getSupabaseClient, resetSupabase
 import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb } from "../core/utils.js";
 import { calculateEtfQualityScore, renderQualityScoreBadge, renderEtfQualityDetailCardHtml, renderEtfResearchRankingsHtml } from "./etfQualityScore.js";
 import { classifyEtf } from "../core/etfTaxonomy.js";
+import { enhanceWorkspaceTaxonomyDropdowns } from "../core/taxonomyPicker.js";
 import { renderEtfDnaComponentHtml } from "./etfDna.js";
 import { renderEtfInvestmentThesisHtml } from "./etfThesis.js";
 import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
@@ -128,9 +129,263 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
     };
 
     let activeClassFilter = "all";
+    let activeInstrumentFilter = "all"; // "all" | "ETF" | "AMETF"
+    let activeGeoFilter = "all";        // "all" | taxonomy geography id
+    let activeStrategyFilter = "all";   // "all" | taxonomy strategy id
+    let _explorerTaxonomyBound = false;
+
     window.setActiveClassFilter = function(val) {
-        activeClassFilter = val;
+        activeClassFilter = val || "all";
+        const classSel = typeof document !== "undefined" ? document.getElementById("class-select") : null;
+        if (classSel && classSel.value !== activeClassFilter) {
+            classSel.value = activeClassFilter;
+        }
+        // Reset incompatible Level 2 filters when switching Level 1 Asset Class
+        activeGeoFilter = "all";
+        activeStrategyFilter = "all";
+        activeInstrumentFilter = "all";
+        const geoSel = typeof document !== "undefined" ? document.getElementById("taxonomy-geo-select") : null;
+        const stratSel = typeof document !== "undefined" ? document.getElementById("taxonomy-strategy-select") : null;
+        if (geoSel) geoSel.value = "all";
+        if (stratSel) stratSel.value = "all";
     };
+
+    window.setExplorerSubTaxonomyFilter = function({ instrument = null, geography = null, strategy = null, resetAll = false } = {}) {
+        const geoSel = typeof document !== "undefined" ? document.getElementById("taxonomy-geo-select") : null;
+        const stratSel = typeof document !== "undefined" ? document.getElementById("taxonomy-strategy-select") : null;
+        if (resetAll) {
+            activeInstrumentFilter = "all";
+            activeGeoFilter = "all";
+            activeStrategyFilter = "all";
+            if (geoSel) geoSel.value = "all";
+            if (stratSel) stratSel.value = "all";
+        } else {
+            if (instrument !== null) {
+                activeInstrumentFilter = activeInstrumentFilter === instrument ? "all" : instrument;
+                activeStrategyFilter = "all";
+                if (stratSel) stratSel.value = activeInstrumentFilter === "all" ? "all" : `inst:${activeInstrumentFilter}`;
+            }
+            if (geography !== null) {
+                activeGeoFilter = activeGeoFilter === geography ? "all" : geography;
+                if (geoSel) geoSel.value = activeGeoFilter;
+            }
+            if (strategy !== null) {
+                activeStrategyFilter = activeStrategyFilter === strategy ? "all" : strategy;
+                activeInstrumentFilter = "all";
+                if (stratSel) stratSel.value = activeStrategyFilter === "all" ? "all" : `strat:${activeStrategyFilter}`;
+            }
+        }
+        renderEtfCards();
+    };
+
+    function bindExplorerTaxonomyDropdownsOnce() {
+        if (typeof document === "undefined" || _explorerTaxonomyBound) return;
+        const classSel = document.getElementById("class-select");
+        const geoSel = document.getElementById("taxonomy-geo-select");
+        const stratSel = document.getElementById("taxonomy-strategy-select");
+        const resetBtn = document.getElementById("explorer-reset-taxonomy-btn");
+        if (!classSel && !geoSel && !stratSel) return;
+        _explorerTaxonomyBound = true;
+
+        classSel?.addEventListener("change", (e) => {
+            activeClassFilter = e.target.value || "all";
+            // Reset dependent taxonomy filters whenever Asset Class changes (or clears to "all")
+            activeGeoFilter = "all";
+            activeInstrumentFilter = "all";
+            activeStrategyFilter = "all";
+            if (geoSel) geoSel.value = "all";
+            if (stratSel) stratSel.value = "all";
+            if (typeof riskSelect !== "undefined" && riskSelect) riskSelect.value = "all";
+            if (typeof issuerSelect !== "undefined" && issuerSelect) issuerSelect.value = "all";
+            renderEtfCards();
+        });
+        geoSel?.addEventListener("change", (e) => {
+            activeGeoFilter = e.target.value || "all";
+            renderEtfCards();
+        });
+        stratSel?.addEventListener("change", (e) => {
+            const v = e.target.value || "all";
+            if (v.startsWith("inst:")) {
+                activeInstrumentFilter = v.slice(5);
+                activeStrategyFilter = "all";
+            } else if (v.startsWith("strat:")) {
+                activeStrategyFilter = v.slice(6);
+                activeInstrumentFilter = "all";
+            } else {
+                activeInstrumentFilter = "all";
+                activeStrategyFilter = "all";
+            }
+            renderEtfCards();
+        });
+        resetBtn?.addEventListener("click", () => {
+            activeClassFilter = "all";
+            activeInstrumentFilter = "all";
+            activeGeoFilter = "all";
+            activeStrategyFilter = "all";
+            if (classSel) classSel.value = "all";
+            if (geoSel) geoSel.value = "all";
+            if (stratSel) stratSel.value = "all";
+            if (typeof riskSelect !== "undefined" && riskSelect) riskSelect.value = "all";
+            if (typeof issuerSelect !== "undefined" && issuerSelect) issuerSelect.value = "all";
+            if (typeof searchInput !== "undefined" && searchInput) searchInput.value = "";
+            renderEtfCards();
+        });
+    }
+
+    const GEO_OPTION_LABELS = {
+        south_africa: "🇿🇦 South Africa",
+        global: "🌍 Global Developed",
+        usa: "🇺🇸 United States",
+        europe: "🇪🇺 Europe & UK",
+        emerging_markets: "🌐 Emerging Markets",
+        asia_pacific: "🇯🇵 Asia-Pacific",
+        africa_ex_sa: "🌍 Africa ex-SA"
+    };
+
+    const STRAT_OPTION_LABELS = [
+        ["inst:ETF", "Conventional ETF"],
+        ["inst:AMETF", "Active AMETF"],
+        ["strat:passive", "Passive Index"],
+        ["strat:active_ametf", "Active AMETF Strategy"],
+        ["strat:smart_beta", "Smart Beta / Multi-Factor"],
+        ["strat:thematic", "Thematic / Tech"],
+        ["strat:dividend_focused", "Dividend / Yield Tilt"]
+    ];
+
+    function rebuildScopedSelectOptions(selectEl, allLabel, optionPairs, currentVal) {
+        if (!selectEl) return "all";
+        const validValues = new Set(["all", ...optionPairs.map(([v]) => v)]);
+        const nextVal = validValues.has(currentVal) ? currentVal : "all";
+        selectEl.innerHTML = `<option value="all">${allLabel}</option>` +
+            optionPairs.map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+        selectEl.value = nextVal;
+        return nextVal;
+    }
+
+    function renderExplorerTaxonomyBar() {
+        if (typeof document === "undefined") return { explorerGeoPool: etfs, explorerStratPool: etfs, explorerRiskPool: etfs, explorerIssuerPool: etfs };
+        bindExplorerTaxonomyDropdownsOnce();
+        const allList = Array.isArray(etfs) ? etfs : [];
+
+        // Dynamically add Multi-Asset option to #class-select if present in universe
+        const classSel = document.getElementById("class-select");
+        if (classSel && allList.some(e => e.assetClass === "Multi-Asset") && !classSel.querySelector('option[value="Multi-Asset"]')) {
+            const opt = document.createElement("option");
+            opt.value = "Multi-Asset";
+            opt.textContent = "Multi-Asset / Balanced";
+            classSel.appendChild(opt);
+        }
+        if (classSel && classSel.value !== activeClassFilter) {
+            classSel.value = activeClassFilter;
+        }
+
+        const geoSel = document.getElementById("taxonomy-geo-select");
+        const stratSel = document.getElementById("taxonomy-strategy-select");
+        const riskEl = document.getElementById("risk-select");
+        const issuerEl = document.getElementById("issuer-select");
+        const hasAssetClass = activeClassFilter !== "all";
+
+        // Gate dependent filter dropdowns until Asset Class is chosen (Sort By stays ALWAYS enabled!)
+        if (geoSel) geoSel.disabled = !hasAssetClass;
+        if (stratSel) stratSel.disabled = !hasAssetClass;
+        if (riskEl) riskEl.disabled = !hasAssetClass;
+        if (issuerEl) issuerEl.disabled = !hasAssetClass;
+
+        if (!hasAssetClass) {
+            activeGeoFilter = "all";
+            activeInstrumentFilter = "all";
+            activeStrategyFilter = "all";
+            if (geoSel) geoSel.value = "all";
+            if (stratSel) stratSel.value = "all";
+            if (riskEl) riskEl.value = "all";
+            if (issuerEl) issuerEl.value = "all";
+        }
+
+        // Cascade pools strictly from selected Asset Class -> Geography -> Vehicle/Strategy -> Risk -> Issuer
+        const classPool = hasAssetClass ? allList.filter(e => e.assetClass === activeClassFilter) : allList;
+
+        // 1. Geography options present in classPool
+        const geoCounts = new Map();
+        classPool.forEach(e => {
+            const gid = classifyEtf(e)?.geography?.id;
+            if (gid) geoCounts.set(gid, (geoCounts.get(gid) || 0) + 1);
+        });
+        const geoPairs = Array.from(geoCounts.entries())
+            .sort((a, b) => b[1] - a[1])
+            .map(([gid]) => [gid, GEO_OPTION_LABELS[gid] || gid]);
+        activeGeoFilter = rebuildScopedSelectOptions(geoSel, "All Regions", geoPairs, activeGeoFilter);
+
+        const geoPool = activeGeoFilter === "all"
+            ? classPool
+            : classPool.filter(e => classifyEtf(e)?.geography?.id === activeGeoFilter);
+
+        // 2. Vehicle & Strategy options present in geoPool
+        const stratPairs = STRAT_OPTION_LABELS.filter(([val]) => {
+            if (val.startsWith("inst:")) {
+                const inst = val.slice(5);
+                return geoPool.some(e => classifyEtf(e)?.instrumentType === inst);
+            }
+            if (val.startsWith("strat:")) {
+                const st = val.slice(6);
+                return geoPool.some(e => classifyEtf(e)?.strategy?.id === st);
+            }
+            return false;
+        });
+        const curStratVal = activeInstrumentFilter !== "all"
+            ? `inst:${activeInstrumentFilter}`
+            : (activeStrategyFilter !== "all" ? `strat:${activeStrategyFilter}` : "all");
+        const nextStratVal = rebuildScopedSelectOptions(stratSel, "All Vehicles & Strategies", stratPairs, curStratVal);
+        if (nextStratVal.startsWith("inst:")) {
+            activeInstrumentFilter = nextStratVal.slice(5);
+            activeStrategyFilter = "all";
+        } else if (nextStratVal.startsWith("strat:")) {
+            activeStrategyFilter = nextStratVal.slice(6);
+            activeInstrumentFilter = "all";
+        } else {
+            activeInstrumentFilter = "all";
+            activeStrategyFilter = "all";
+        }
+
+        const stratPool = geoPool.filter(e => {
+            const tx = classifyEtf(e);
+            if (activeInstrumentFilter !== "all" && tx?.instrumentType !== activeInstrumentFilter) return false;
+            if (activeStrategyFilter !== "all" && tx?.strategy?.id !== activeStrategyFilter) return false;
+            return true;
+        });
+
+        // 3. Risk options present in stratPool
+        const riskOrder = [["Low", "Low Risk"], ["Medium", "Medium Risk"], ["High", "High Risk"]];
+        const riskPairs = riskOrder.filter(([rk]) => stratPool.some(e => e.risk === rk));
+        const curRisk = riskEl ? riskEl.value : "all";
+        const nextRisk = rebuildScopedSelectOptions(riskEl, "All Risk Levels", riskPairs, curRisk);
+
+        const riskPool = nextRisk === "all" ? stratPool : stratPool.filter(e => e.risk === nextRisk);
+
+        // 4. Fund Issuer options present in riskPool
+        const scopedIssuers = [...new Set(riskPool.map(e => e.issuer).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        const issuerPairs = scopedIssuers.map(iss => [iss, iss === "10X" ? "10X / CoreShares" : iss]);
+        const curIssuer = issuerEl ? issuerEl.value : "all";
+        rebuildScopedSelectOptions(issuerEl, "All Issuers", issuerPairs, curIssuer);
+
+        // Toggle Reset Taxonomy Filters button visibility
+        const resetBtn = document.getElementById("explorer-reset-taxonomy-btn");
+        if (resetBtn) {
+            const hasAnyFilter = activeClassFilter !== "all"
+                || activeInstrumentFilter !== "all"
+                || activeGeoFilter !== "all"
+                || activeStrategyFilter !== "all"
+                || (riskEl && riskEl.value !== "all")
+                || (issuerEl && issuerEl.value !== "all");
+            resetBtn.classList.toggle("hide", !hasAnyFilter);
+        }
+
+        return {
+            explorerGeoPool: classPool,
+            explorerStratPool: geoPool,
+            explorerRiskPool: stratPool,
+            explorerIssuerPool: riskPool
+        };
+    }
 
     function populateIssuerDropdowns() {
         const uniqueIssuers = [...new Set(etfs.map(e => e.issuer).filter(Boolean))].filter(i => i !== "Other");
@@ -183,6 +438,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             otherOpt.textContent = "Other";
             optIssuerFilter.appendChild(otherOpt);
         }
+
+        // Upgrade native Explorer/Builder/Optimizer/Tracker dropdowns to 2-Level Taxonomy Pickers
+        try { enhanceWorkspaceTaxonomyDropdowns(etfs); } catch (_) {}
     }
 
     function updateTableRowReturns(row, etf) {
@@ -237,9 +495,15 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
 
     function renderEtfCards() {
         const query = searchInput ? searchInput.value.toLowerCase() : "";
-        const riskVal = (typeof riskSelect !== "undefined" && riskSelect) ? riskSelect.value : "all";
-        const issuerVal = (typeof issuerSelect !== "undefined" && issuerSelect) ? issuerSelect.value : "all";
         const sortVal = (typeof sortSelect !== "undefined" && sortSelect) ? sortSelect.value : "ticker-asc";
+
+        // Refresh cascading taxonomy options, disable states, and Taxonomy Picker dropdowns FIRST
+        const scopedPools = renderExplorerTaxonomyBar();
+        try { enhanceWorkspaceTaxonomyDropdowns(etfs, scopedPools); } catch (_) {}
+
+        // Read live cascaded filter values after any invalid selections were normalized
+        const riskVal = (typeof riskSelect !== "undefined" && riskSelect && !riskSelect.disabled) ? riskSelect.value : "all";
+        const issuerVal = (typeof issuerSelect !== "undefined" && issuerSelect && !issuerSelect.disabled) ? issuerSelect.value : "all";
 
         // Pre-compute Quality Scores once for search/sort
         const qualityCache = new Map();
@@ -251,18 +515,25 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
         // Filter ETFs
         const filtered = etfs.filter(etf => {
             const q = getCachedQuality(etf);
+            const tx = classifyEtf(etf);
             const matchesQuery = !query ||
                 etf.ticker.toLowerCase().includes(query) ||
                 etf.name.toLowerCase().includes(query) ||
                 etf.issuer.toLowerCase().includes(query) ||
+                String(tx?.geography?.label || "").toLowerCase().includes(query) ||
+                String(tx?.strategy?.label || "").toLowerCase().includes(query) ||
+                String(tx?.instrumentType || "").toLowerCase() === query ||
                 String(q.grade || "").toLowerCase() === query ||
                 String(q.rating || "").toLowerCase().includes(query) ||
                 String(q.tier || "").toLowerCase().includes(query);
             const matchesClass = activeClassFilter === "all" || etf.assetClass === activeClassFilter;
+            const matchesInstrument = activeInstrumentFilter === "all" || (tx && tx.instrumentType === activeInstrumentFilter);
+            const matchesGeo = activeGeoFilter === "all" || (tx && tx.geography?.id === activeGeoFilter);
+            const matchesStrategy = activeStrategyFilter === "all" || (tx && tx.strategy?.id === activeStrategyFilter);
             const matchesRisk = riskVal === "all" || etf.risk === riskVal;
             const matchesIssuer = issuerVal === "all" || etf.issuer === issuerVal;
 
-            return matchesQuery && matchesClass && matchesRisk && matchesIssuer;
+            return matchesQuery && matchesClass && matchesInstrument && matchesGeo && matchesStrategy && matchesRisk && matchesIssuer;
         });
 
         // Sort ETFs
@@ -441,17 +712,17 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             let fxCellHtml = "";
             if (!isUsd) {
                 // ZAR Mode: show USD return and FX drag/tailwind difference
-                const bg = r250Usd >= 0 ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)";
-                const color = r250Usd >= 0 ? "#34d399" : "#ef4444";
-                const border = r250Usd >= 0 ? "rgba(16, 185, 129, 0.3)" : "rgba(239, 68, 68, 0.3)";
+                const bg = r250Usd >= 0 ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+                const color = r250Usd >= 0 ? "#2ec282" : "#e55661";
+                const border = r250Usd >= 0 ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
                 const sign = r250Usd >= 0 ? "+" : "";
                 const diffSign = fxDiff >= 0 ? "+" : "";
                 fxCellHtml = `<span class="badge" style="background:${bg}; color:${color}; border:1px solid ${border}; font-size:10px; font-weight:700; white-space:nowrap;" title="1-Yr USD Return: ${sign}${r250Usd.toFixed(1)}% (FX difference: ${diffSign}${fxDiff.toFixed(1)}%)">USD: ${sign}${r250Usd.toFixed(1)}% (${diffSign}${fxDiff.toFixed(1)}%)</span>`;
             } else {
                 // USD Mode: show ZAR return and FX difference
-                const bg = r250Zar >= 0 ? "rgba(0, 242, 254, 0.12)" : "rgba(239, 68, 68, 0.12)";
-                const color = r250Zar >= 0 ? "#00f2fe" : "#ef4444";
-                const border = r250Zar >= 0 ? "rgba(0, 242, 254, 0.3)" : "rgba(239, 68, 68, 0.3)";
+                const bg = r250Zar >= 0 ? "rgba(212, 168, 75, 0.12)" : "rgba(229, 86, 97, 0.12)";
+                const color = r250Zar >= 0 ? "#d4a84b" : "#e55661";
+                const border = r250Zar >= 0 ? "rgba(212, 168, 75, 0.3)" : "rgba(229, 86, 97, 0.3)";
                 const sign = r250Zar >= 0 ? "+" : "";
                 const diffSign = (-fxDiff) >= 0 ? "+" : "";
                 fxCellHtml = `<span class="badge" style="background:${bg}; color:${color}; border:1px solid ${border}; font-size:10px; font-weight:700; white-space:nowrap;" title="1-Yr ZAR Return: ${sign}${r250Zar.toFixed(1)}% (FX difference: ${diffSign}${(-fxDiff).toFixed(1)}%)">ZAR: ${sign}${r250Zar.toFixed(1)}% (${diffSign}${(-fxDiff).toFixed(1)}%)</span>`;
@@ -789,16 +1060,16 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
         if (spotlightItem) {
             const spEtf = spotlightItem.etf;
             const spSign = spotlightItem.yRet >= 0 ? "+" : "";
-            const spColor = spotlightItem.yRet >= 0 ? "#34d399" : "#f87171";
+            const spColor = spotlightItem.yRet >= 0 ? "#2ec282" : "#e55661";
             spotlightBannerHtml = `
-                <div style="margin-bottom: 12px; padding: 10px 14px; background: rgba(0, 242, 254, 0.05); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div style="margin-bottom: 12px; padding: 10px 14px; background: rgba(212, 168, 75, 0.05); border: 1px solid rgba(212, 168, 75, 0.25); border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <span style="font-size: 10px; font-weight: 800; color: #000; background: var(--accent); padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Active Fund</span>
                         <span style="font-size: 13px; font-weight: 800; color: var(--text-primary);">[${spEtf.ticker}] ${spEtf.name}</span>
                         <span style="font-size: 11px; font-weight: 700; color: ${spColor};">${spSign}${(spotlightItem.yRet ?? 0).toFixed(1)}% (1Y)</span>
                         ${spotlightItem.greenStreak >= 2 ? `<span style="font-size: 10px; font-weight: 700; color: #f59e0b; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.25);">🔥 ${spotlightItem.greenStreak}M Streak</span>` : ''}
                     </div>
-                    <button type="button" onclick="const btnD = document.getElementById('btn-view-directory'); if(btnD) btnD.click(); if(window.showEtfDetails) window.showEtfDetails('${spEtf.ticker}', true);" style="font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                    <button type="button" onclick="const btnD = document.getElementById('btn-view-directory'); if(btnD) btnD.click(); if(window.showEtfDetails) window.showEtfDetails('${spEtf.ticker}', true);" style="font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 4px;">
                         <i data-lucide="layout-grid" style="width: 12px; height: 12px;"></i> View Full Tearsheet
                     </button>
                 </div>
@@ -810,7 +1081,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             <tr style="background: rgba(0,0,0,0.3);">
                 <th style="text-align:left; padding: 6px 8px; color: var(--text-muted); font-size: 9px; font-weight: 700; text-transform: uppercase; white-space: nowrap; min-width: 54px; border-bottom: 1px solid var(--border-color);">Ticker</th>
                 <th style="text-align:left; padding: 6px 8px; color: var(--text-muted); font-size: 9px; font-weight: 700; text-transform: uppercase; min-width: 90px; border-bottom: 1px solid var(--border-color);">Fund</th>
-                <th style="padding: 6px 5px; color: var(--accent); font-size: 9px; font-weight: 800; text-transform: uppercase; text-align: center; min-width: 58px; border-bottom: 1px solid var(--border-color); border-right: 2px solid rgba(0,242,254,0.2);">1-Yr</th>`;
+                <th style="padding: 6px 5px; color: var(--accent); font-size: 9px; font-weight: 800; text-transform: uppercase; text-align: center; min-width: 58px; border-bottom: 1px solid var(--border-color); border-right: 2px solid rgba(212, 168, 75,0.2);">1-Yr</th>`;
         headerLabels.forEach(label => {
             headerHtml += `<th style="padding: 6px 3px; color: var(--text-muted); font-size: 8.5px; font-weight: 600; text-transform: uppercase; text-align: center; min-width: 46px; border-bottom: 1px solid var(--border-color); white-space: nowrap;">${label}</th>`;
         });
@@ -822,23 +1093,23 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             const animDelay = Math.min(rowIdx * 25, 500);
 
             const isSelected = curSelectedTicker && (etf.ticker.toUpperCase() === curSelectedTicker);
-            const rowBg = isSelected ? "rgba(0,242,254,0.08)" : "transparent";
+            const rowBg = isSelected ? "rgba(212, 168, 75,0.08)" : "transparent";
             const rowBorder = isSelected ? "border-left: 3px solid var(--accent);" : "";
-            const selectedBadge = isSelected ? `<span style="font-size:7.5px; font-weight:800; color:var(--accent); background:rgba(0,242,254,0.15); border:1px solid rgba(0,242,254,0.3); border-radius:3px; padding:1px 4px; margin-left:3px; text-transform:uppercase;">Selected</span>` : "";
+            const selectedBadge = isSelected ? `<span style="font-size:7.5px; font-weight:800; color:var(--accent); background:rgba(212, 168, 75,0.15); border:1px solid rgba(212, 168, 75,0.3); border-radius:3px; padding:1px 4px; margin-left:3px; text-transform:uppercase;">Selected</span>` : "";
 
             // 1-Year cell
             const fmtYCell = (val) => {
-                if (val === null) return `<td style="padding: 5px 3px; border-right: 2px solid rgba(0,242,254,0.2);"><div style="padding:5px 4px; border-radius:5px; text-align:center; font-size:9px; color:var(--text-muted); background:rgba(255,255,255,0.03);">—</div></td>`;
+                if (val === null) return `<td style="padding: 5px 3px; border-right: 2px solid rgba(212, 168, 75,0.2);"><div style="padding:5px 4px; border-radius:5px; text-align:center; font-size:9px; color:var(--text-muted); background:rgba(255,255,255,0.03);">—</div></td>`;
                 const pos = val >= 0;
                 const intensity = Math.min(1, Math.abs(val) / 20);
                 const bg = pos
-                    ? `rgba(16,185,129,${0.08 + intensity * 0.32})`
-                    : `rgba(239,68,68,${0.08 + intensity * 0.32})`;
-                const border = pos ? `rgba(16,185,129,${0.2 + intensity * 0.3})` : `rgba(239,68,68,${0.2 + intensity * 0.3})`;
-                const color = pos ? "#34d399" : "#f87171";
-                const glow = pos ? `0 0 8px rgba(16,185,129,${0.1 + intensity * 0.25})` : `0 0 8px rgba(239,68,68,${0.1 + intensity * 0.25})`;
+                    ? `rgba(46, 194, 130,${0.08 + intensity * 0.32})`
+                    : `rgba(229, 86, 97,${0.08 + intensity * 0.32})`;
+                const border = pos ? `rgba(46, 194, 130,${0.2 + intensity * 0.3})` : `rgba(229, 86, 97,${0.2 + intensity * 0.3})`;
+                const color = pos ? "#2ec282" : "#e55661";
+                const glow = pos ? `0 0 8px rgba(46, 194, 130,${0.1 + intensity * 0.25})` : `0 0 8px rgba(229, 86, 97,${0.1 + intensity * 0.25})`;
                 const sign = pos ? "+" : "";
-                return `<td style="padding: 5px 3px; border-right: 2px solid rgba(0,242,254,0.2);">
+                return `<td style="padding: 5px 3px; border-right: 2px solid rgba(212, 168, 75,0.2);">
                     <div style="padding:5px 4px; border-radius:5px; text-align:center; font-size:9.5px; font-weight:800; color:${color}; background:${bg}; border:1px solid ${border}; box-shadow:${glow}; cursor:pointer; transition:filter 0.15s;" title="1-Year Return: ${sign}${val.toFixed(1)}%"
                          onmouseover="this.style.filter='brightness(1.25)'" onmouseout="this.style.filter='none'">
                         ${sign}${val.toFixed(1)}%
@@ -852,9 +1123,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                 if (val === 0) return `<td style="padding: 3px 2px;"><div style="padding:5px 3px; border-radius:4px; text-align:center; font-size:8.5px; font-weight:600; color:var(--text-muted); background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); cursor:help;" title="${etf.ticker} · ${label}&#10;Monthly Return: 0.00%">0.0%</div></td>`;
                 const pos = val > 0;
                 const intensity = Math.min(1, Math.abs(val) / 10);
-                const bg = pos ? `rgba(16,185,129,${0.05 + intensity * 0.3})` : `rgba(239,68,68,${0.05 + intensity * 0.3})`;
-                const border = pos ? `rgba(16,185,129,${0.15 + intensity * 0.25})` : `rgba(239,68,68,${0.15 + intensity * 0.25})`;
-                const color = pos ? "#34d399" : "#f87171";
+                const bg = pos ? `rgba(46, 194, 130,${0.05 + intensity * 0.3})` : `rgba(229, 86, 97,${0.05 + intensity * 0.3})`;
+                const border = pos ? `rgba(46, 194, 130,${0.15 + intensity * 0.25})` : `rgba(229, 86, 97,${0.15 + intensity * 0.25})`;
+                const color = pos ? "#2ec282" : "#e55661";
                 const sign = pos ? "+" : "";
                 const tooltip = `${etf.ticker} · ${label}&#10;Monthly Return: ${sign}${val.toFixed(2)}%`;
                 return `<td style="padding: 3px 2px;">
@@ -876,9 +1147,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                              data-pulse-ticker="${etf.ticker}"
                              onclick="if(window.showEtfDetails){ window.showEtfDetails('${etf.ticker}', false); } if(window.selectAnalyticsTicker){ window.selectAnalyticsTicker('${etf.ticker}'); } const btnD = document.getElementById('btn-view-directory'); if(btnD){ btnD.click(); }"
                              title="Click to view full ${etf.ticker} tearsheet and profile"
-                             onmouseover="this.style.background='rgba(0,242,254,0.06)'" onmouseout="this.style.background='${rowBg}'">
+                             onmouseover="this.style.background='rgba(212, 168, 75,0.06)'" onmouseout="this.style.background='${rowBg}'">
                 <td style="padding: 5px 6px; white-space: nowrap;">
-                    <span style="font-size: 9px; font-weight: 800; color: var(--accent); background: rgba(0,242,254,0.07); border: 1px solid rgba(0,242,254,0.15); border-radius: 4px; padding: 2px 5px; display: inline-block;">
+                    <span style="font-size: 9px; font-weight: 800; color: var(--accent); background: rgba(212, 168, 75,0.07); border: 1px solid rgba(212, 168, 75,0.15); border-radius: 4px; padding: 2px 5px; display: inline-block;">
                         ${etf.ticker}
                     </span>${streakBadge}${selectedBadge}
                 </td>
@@ -937,11 +1208,11 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                 : top5.map(d => {
                     const barW = Math.max(4, (d.yRet / maxRet) * 100);
                     return `<div style="display:flex; align-items:center; gap:7px;">
-                        <span style="font-size:9px; font-weight:800; color:var(--accent); min-width:46px; background:rgba(0,242,254,0.07); border:1px solid rgba(0,242,254,0.15); border-radius:3px; padding:2px 4px; text-align:center;">${d.etf.ticker}</span>
+                        <span style="font-size:9px; font-weight:800; color:var(--accent); min-width:46px; background:rgba(212, 168, 75,0.07); border:1px solid rgba(212, 168, 75,0.15); border-radius:3px; padding:2px 4px; text-align:center;">${d.etf.ticker}</span>
                         <div style="flex:1; background:rgba(255,255,255,0.05); border-radius:3px; height:8px; overflow:hidden;">
-                            <div style="width:${barW}%; height:100%; background:linear-gradient(90deg, rgba(16,185,129,0.6), rgba(16,185,129,0.9)); border-radius:3px; transition:width 0.5s ease;"></div>
+                            <div style="width:${barW}%; height:100%; background:linear-gradient(90deg, rgba(46, 194, 130,0.6), rgba(46, 194, 130,0.9)); border-radius:3px; transition:width 0.5s ease;"></div>
                         </div>
-                        <span style="font-size:9px; font-weight:700; color:#34d399; min-width:38px; text-align:right;">+${d.yRet.toFixed(1)}%</span>
+                        <span style="font-size:9px; font-weight:700; color:#2ec282; min-width:38px; text-align:right;">+${d.yRet.toFixed(1)}%</span>
                     </div>`;
                 }).join("");
         }
@@ -956,11 +1227,11 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                     const barW = Math.max(4, (Math.abs(d.yRet) / minRet) * 100);
                     const sign = d.yRet >= 0 ? "+" : "";
                     return `<div style="display:flex; align-items:center; gap:7px;">
-                        <span style="font-size:9px; font-weight:800; color:#f87171; min-width:46px; background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.15); border-radius:3px; padding:2px 4px; text-align:center;">${d.etf.ticker}</span>
+                        <span style="font-size:9px; font-weight:800; color:#e55661; min-width:46px; background:rgba(229, 86, 97,0.07); border:1px solid rgba(229, 86, 97,0.15); border-radius:3px; padding:2px 4px; text-align:center;">${d.etf.ticker}</span>
                         <div style="flex:1; background:rgba(255,255,255,0.05); border-radius:3px; height:8px; overflow:hidden;">
-                            <div style="width:${barW}%; height:100%; background:linear-gradient(90deg, rgba(239,68,68,0.6), rgba(239,68,68,0.9)); border-radius:3px; transition:width 0.5s ease;"></div>
+                            <div style="width:${barW}%; height:100%; background:linear-gradient(90deg, rgba(229, 86, 97,0.6), rgba(229, 86, 97,0.9)); border-radius:3px; transition:width 0.5s ease;"></div>
                         </div>
-                        <span style="font-size:9px; font-weight:700; color:#f87171; min-width:38px; text-align:right;">${sign}${d.yRet.toFixed(1)}%</span>
+                        <span style="font-size:9px; font-weight:700; color:#e55661; min-width:38px; text-align:right;">${sign}${d.yRet.toFixed(1)}%</span>
                     </div>`;
                 }).join("");
         }
@@ -974,7 +1245,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                     <div style="display:flex; align-items:center; justify-content:space-between; padding: 5px 7px; background:rgba(245,158,11,0.05); border:1px solid rgba(245,158,11,0.12); border-radius:5px;">
                         <span style="font-size:9.5px; font-weight:800; color:var(--accent);">${d.etf.ticker}</span>
                         <div style="display:flex; gap:2px;">
-                            ${Array.from({length: Math.min(d.greenStreak, 8)}).map(() => `<span style="width:6px; height:10px; background:#34d399; border-radius:1px; opacity:0.85; display:inline-block;"></span>`).join("")}
+                            ${Array.from({length: Math.min(d.greenStreak, 8)}).map(() => `<span style="width:6px; height:10px; background:#2ec282; border-radius:1px; opacity:0.85; display:inline-block;"></span>`).join("")}
                         </div>
                         <span style="font-size:9px; color:#f59e0b; font-weight:700;">${d.greenStreak}M 🔥</span>
                     </div>`).join("");
@@ -1158,7 +1429,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                             <span class="holding-weight" style="font-weight:700; color:var(--accent);">${holding.weight.toFixed(2)}%</span>
                         </div>
                         <div class="holding-bar-track" style="height:6px; background:rgba(255,255,255,0.04); border-radius:3px; overflow:hidden; border:1px solid var(--border-color);">
-                            <div class="holding-bar-fill" style="width: ${holding.weight}%; height:100%; border-radius:3px; background:linear-gradient(90deg, #00f2fe 0%, #7c3aed 100%);"></div>
+                            <div class="holding-bar-fill" style="width: ${holding.weight}%; height:100%; border-radius:3px; background:linear-gradient(90deg, #d4a84b 0%, #b88b31 100%);"></div>
                         </div>
                     </div>
                 `;
@@ -1330,9 +1601,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                 const pos = m.ret >= 0;
                 const sign = pos ? "+" : "";
                 const intensity = Math.min(1, Math.abs(m.ret) / 8);
-                const bg = pos ? `rgba(16,185,129,${0.08 + intensity * 0.28})` : `rgba(239,68,68,${0.08 + intensity * 0.28})`;
-                const border = pos ? `rgba(16,185,129,${0.25 + intensity * 0.3})` : `rgba(239,68,68,${0.25 + intensity * 0.3})`;
-                const color = pos ? "#34d399" : "#f87171";
+                const bg = pos ? `rgba(46, 194, 130,${0.08 + intensity * 0.28})` : `rgba(229, 86, 97,${0.08 + intensity * 0.28})`;
+                const border = pos ? `rgba(46, 194, 130,${0.25 + intensity * 0.3})` : `rgba(229, 86, 97,${0.25 + intensity * 0.3})`;
+                const color = pos ? "#2ec282" : "#e55661";
                 const title = `${etf.ticker} · ${m.label}&#10;Return: ${sign}${m.ret.toFixed(2)}%&#10;Price: R${m.sp} → R${m.ep}`;
                 return `
                     <div style="background: ${bg}; border: 1px solid ${border}; border-radius: 6px; padding: 6px 4px; text-align: center; cursor: default; transition: transform 0.15s ease, filter 0.15s ease;"
@@ -1382,7 +1653,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                     <p class="detail-description" style="font-size:12px; color: var(--text-secondary); line-height:1.4; margin: 12px 0;">${etf.description}</p>
                     
                     <!-- Dividend, Volume & TER payable block -->
-                    <div class="detail-dividend-schedule glass-box" style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding:10px 14px; margin-bottom:12px; border-radius:var(--radius-sm); border:1px solid rgba(0,242,254,0.15); background:rgba(0,242,254,0.02);">
+                    <div class="detail-dividend-schedule glass-box" style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding:10px 14px; margin-bottom:12px; border-radius:var(--radius-sm); border:1px solid rgba(212, 168, 75,0.15); background:rgba(212, 168, 75,0.02);">
                         <div>
                             <span class="e-label" style="display:block; font-size:9px; color:var(--text-muted);">DIVIDEND YIELD</span>
                             <span class="e-val" style="font-size:14px; font-weight:700; color:var(--accent);">${etf.yield.toFixed(2)}%</span>
@@ -1394,7 +1665,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                         </div>
                         <div style="text-align:center;">
                             <span class="e-label" style="display:block; font-size:9px; color:var(--text-muted);">ANNUAL TER FEE</span>
-                            <span class="e-val" style="font-size:14px; font-weight:700; color:#a855f7;">${terPctVal.toFixed(2)}% ${isGrossTerVal ? '(Gross Mode)' : '(Net Mode)'}</span>
+                            <span class="e-val" style="font-size:14px; font-weight:700; color:#d4a84b;">${terPctVal.toFixed(2)}% ${isGrossTerVal ? '(Gross Mode)' : '(Net Mode)'}</span>
                         </div>
                         <div style="text-align:right;">
                             <span class="e-label" style="display:block; font-size:9px; color:var(--text-muted);">PAYABLE SCHEDULE</span>
@@ -1433,17 +1704,17 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                     </div>
 
                     <!-- Dedicated 12-Month Performance Heatmap Grid -->
-                    <div class="glass-box etf-detail-perf-grid-card" style="padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid rgba(0, 242, 254, 0.2); background: rgba(0, 242, 254, 0.02); margin-bottom: 12px;">
+                    <div class="glass-box etf-detail-perf-grid-card" style="padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid rgba(212, 168, 75, 0.2); background: rgba(212, 168, 75, 0.02); margin-bottom: 12px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px; flex-wrap:wrap; gap:6px;">
                             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--accent); letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px;">
                                 <i data-lucide="calendar" style="width:13px; height:13px;"></i> Trailing 12-Month Performance Heatmap
                             </span>
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <span style="font-size: 10px; color: var(--text-muted);">
-                                    Win Rate: <strong style="color: ${winRate >= 50 ? '#10b981' : '#ef4444'}">${posCount}/${detailMonths.length} (${winRate}%)</strong>
+                                    Win Rate: <strong style="color: ${winRate >= 50 ? '#2ec282' : '#e55661'}">${posCount}/${detailMonths.length} (${winRate}%)</strong>
                                 </span>
                                 ${detailStreak >= 2 ? `<span style="font-size: 9.5px; font-weight: 700; color: #f59e0b; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.25);">🔥 ${detailStreak}M Streak</span>` : ''}
-                                <button type="button" onclick="const btnP = document.getElementById('btn-view-pulse'); if(btnP) btnP.click();" style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); cursor: pointer;" title="Open cross-market Visual Pulse Grid">
+                                <button type="button" onclick="const btnP = document.getElementById('btn-view-pulse'); if(btnP) btnP.click();" style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.25); color: var(--accent); cursor: pointer;" title="Open cross-market Visual Pulse Grid">
                                     Compare vs JSE <i data-lucide="external-link" style="width: 10px; height: 10px; display: inline-block; vertical-align: middle;"></i>
                                 </button>
                             </div>
@@ -1463,21 +1734,21 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                             </div>
                             <div>
                                 <span style="color:var(--text-muted); display:block; font-size:8.5px; text-transform:uppercase;">Best Month</span>
-                                <strong style="color:#34d399; font-size:11px;">+${bestMonth ? bestMonth.ret.toFixed(1) : 0}% <span style="font-size:8px; opacity:0.8;">(${bestMonth ? bestMonth.label : ''})</span></strong>
+                                <strong style="color:#2ec282; font-size:11px;">+${bestMonth ? bestMonth.ret.toFixed(1) : 0}% <span style="font-size:8px; opacity:0.8;">(${bestMonth ? bestMonth.label : ''})</span></strong>
                             </div>
                             <div>
                                 <span style="color:var(--text-muted); display:block; font-size:8.5px; text-transform:uppercase;">Worst Month</span>
-                                <strong style="color:#f87171; font-size:11px;">${worstMonth ? (worstMonth.ret >= 0 ? '+' : '') + worstMonth.ret.toFixed(1) : 0}% <span style="font-size:8px; opacity:0.8;">(${worstMonth ? worstMonth.label : ''})</span></strong>
+                                <strong style="color:#e55661; font-size:11px;">${worstMonth ? (worstMonth.ret >= 0 ? '+' : '') + worstMonth.ret.toFixed(1) : 0}% <span style="font-size:8px; opacity:0.8;">(${worstMonth ? worstMonth.label : ''})</span></strong>
                             </div>
                             <div>
                                 <span style="color:var(--text-muted); display:block; font-size:8.5px; text-transform:uppercase;">Avg Monthly</span>
-                                <strong style="color:${avgMonthlyRet >= 0 ? '#34d399' : '#f87171'}; font-size:11px;">${avgMonthlyRet >= 0 ? '+' : ''}${avgMonthlyRet.toFixed(1)}%</strong>
+                                <strong style="color:${avgMonthlyRet >= 0 ? '#2ec282' : '#e55661'}; font-size:11px;">${avgMonthlyRet >= 0 ? '+' : ''}${avgMonthlyRet.toFixed(1)}%</strong>
                             </div>
                         </div>` : ''}
                     </div>
 
                     <!-- USD / ZAR Currency Impact Breakdown Block -->
-                    <div class="glass-box" style="padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid rgba(0, 242, 254, 0.2); background: rgba(0, 242, 254, 0.02); margin-bottom: 12px;">
+                    <div class="glass-box" style="padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid rgba(212, 168, 75, 0.2); background: rgba(212, 168, 75, 0.02); margin-bottom: 12px;">
                         <div style="font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
                             <span><i data-lucide="repeat" style="width:11px; height:11px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> USD / ZAR Currency Performance Impact</span>
                             <span style="font-size: 9.5px; color: var(--text-muted); text-transform: none;">FX Spot: R${fxRateNowVal.toFixed(2)} / USD</span>
@@ -1523,10 +1794,10 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             <!-- Contextual Next Actions (Navigation Intelligence) -->
             <div class="detail-next-actions-bar" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding:12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:10px;">
                 <span style="font-size:11px; font-weight:700; color:var(--text-muted); display:flex; align-items:center; margin-right:4px;">WORKFLOW ACTIONS:</span>
-                <button type="button" onclick="if(window.addTickerToCompareAndOpen) { window.addTickerToCompareAndOpen('${etf.ticker}'); } else if(window.switchTabTo){ window.switchTabTo('compare'); }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(0,242,254,0.1); color:var(--accent); border:1px solid rgba(0,242,254,0.3); cursor:pointer;">
+                <button type="button" onclick="if(window.addTickerToCompareAndOpen) { window.addTickerToCompareAndOpen('${etf.ticker}'); } else if(window.switchTabTo){ window.switchTabTo('compare'); }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.1); color:var(--accent); border:1px solid rgba(212, 168, 75,0.3); cursor:pointer;">
                     <i data-lucide="arrow-left-right" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Compare Fund
                 </button>
-                <button type="button" onclick="if(window.addTickerToBuilderAndOpen) { window.addTickerToBuilderAndOpen('${etf.ticker}'); } else if(window.switchTabTo){ window.switchTabTo('portfolios'); }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(16,185,129,0.1); color:#10b981; border:1px solid rgba(16,185,129,0.3); cursor:pointer;">
+                <button type="button" onclick="if(window.addTickerToBuilderAndOpen) { window.addTickerToBuilderAndOpen('${etf.ticker}'); } else if(window.switchTabTo){ window.switchTabTo('portfolios'); }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(46, 194, 130,0.1); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3); cursor:pointer;">
                     <i data-lucide="plus-circle" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Add to Portfolio
                 </button>
                 <button type="button" onclick="if(window.selectAnalyticsTicker) { window.selectAnalyticsTicker('${etf.ticker}'); } if(window.switchTabTo){ window.switchTabTo('analytics'); } else if(window.activateTabAndPanel){ window.activateTabAndPanel('analytics'); } else { window.location.href='analytics.html'; }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(56,189,248,0.1); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); cursor:pointer;">
@@ -1535,7 +1806,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                 <button type="button" onclick="if(window.switchTabTo){ window.switchTabTo('backtester'); } else if(window.activateTabAndPanel){ window.activateTabAndPanel('backtester'); } else { window.location.href='backtester.html'; }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(245,158,11,0.1); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); cursor:pointer;">
                     <i data-lucide="history" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Backtest Strategy
                 </button>
-                <button type="button" onclick="if(window.setOverlapTickers) { window.setOverlapTickers(['${etf.ticker}', 'STX40']); } if(window.switchTabTo){ window.switchTabTo('overlap'); } else if(window.activateTabAndPanel){ window.activateTabAndPanel('overlap'); } else { window.location.href='overlap.html'; }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(168,85,247,0.1); color:#c084fc; border:1px solid rgba(168,85,247,0.3); cursor:pointer;">
+                <button type="button" onclick="if(window.setOverlapTickers) { window.setOverlapTickers(['${etf.ticker}', 'STX40']); } if(window.switchTabTo){ window.switchTabTo('overlap'); } else if(window.activateTabAndPanel){ window.activateTabAndPanel('overlap'); } else { window.location.href='overlap.html'; }" class="action-btn" style="padding:5px 12px; font-size:11px; font-weight:700; border-radius:6px; background:rgba(212, 168, 75,0.1); color:#e2bc69; border:1px solid rgba(212, 168, 75,0.3); cursor:pointer;">
                     <i data-lucide="layers" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:3px;"></i> Overlap Look-Through
                 </button>
             </div>
@@ -1570,10 +1841,10 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             const startVal = subset[0];
             const endVal = subset[subset.length - 1];
             const isPos = endVal >= startVal;
-            const lineColor = isPos ? '#10b981' : '#ef4444';
+            const lineColor = isPos ? '#2ec282' : '#e55661';
             
             const gradient = miniCtx.createLinearGradient(0, 0, 0, 140);
-            gradient.addColorStop(0, isPos ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)');
+            gradient.addColorStop(0, isPos ? 'rgba(46, 194, 130, 0.25)' : 'rgba(229, 86, 97, 0.25)');
             gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
             const isUsdMode = state.currencyMode === "USD";
@@ -1673,7 +1944,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
         const oneMonthCard = detailsContent.querySelector(".mini-return-card[data-timeframe='21']");
         if (oneMonthCard) {
             oneMonthCard.style.borderColor = "var(--accent)";
-            oneMonthCard.style.background = "rgba(0, 242, 254, 0.05)";
+            oneMonthCard.style.background = "rgba(212, 168, 75, 0.05)";
         }
         renderLineChartForTimeframe(21);
 
@@ -1684,7 +1955,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                     c.style.background = "rgba(255,255,255,0.02)";
                 });
                 card.style.borderColor = "var(--accent)";
-                card.style.background = "rgba(0, 242, 254, 0.05)";
+                card.style.background = "rgba(212, 168, 75, 0.05)";
 
                 const tf = parseInt(card.dataset.timeframe);
                 renderLineChartForTimeframe(tf);
@@ -1772,9 +2043,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
 
                 if (!ticker || !name || !issuer || isNaN(ter) || isNaN(yieldVal) || !inception || isNaN(startPrice)) {
                     if (addEtfStatus) {
-                        addEtfStatus.style.background = "rgba(239, 68, 68, 0.1)";
-                        addEtfStatus.style.border = "1px solid rgba(239, 68, 68, 0.3)";
-                        addEtfStatus.style.color = "#f87171";
+                        addEtfStatus.style.background = "rgba(229, 86, 97, 0.1)";
+                        addEtfStatus.style.border = "1px solid rgba(229, 86, 97, 0.3)";
+                        addEtfStatus.style.color = "#e55661";
                         addEtfStatus.textContent = "Please fill in all required fields with valid values.";
                     }
                     return;
@@ -1782,9 +2053,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
 
                 if (etfs.some(x => x.ticker === ticker)) {
                     if (addEtfStatus) {
-                        addEtfStatus.style.background = "rgba(239, 68, 68, 0.1)";
-                        addEtfStatus.style.border = "1px solid rgba(239, 68, 68, 0.3)";
-                        addEtfStatus.style.color = "#f87171";
+                        addEtfStatus.style.background = "rgba(229, 86, 97, 0.1)";
+                        addEtfStatus.style.border = "1px solid rgba(229, 86, 97, 0.3)";
+                        addEtfStatus.style.color = "#e55661";
                         addEtfStatus.textContent = `An ETF with ticker ${ticker} already exists.`;
                     }
                     return;
@@ -1935,9 +2206,9 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                 if (explorerEl) explorerEl.textContent = etfs.length.toString();
 
                 if (addEtfStatus) {
-                    addEtfStatus.style.background = "rgba(16, 185, 129, 0.1)";
-                    addEtfStatus.style.border = "1px solid rgba(16, 185, 129, 0.3)";
-                    addEtfStatus.style.color = "#34d399";
+                    addEtfStatus.style.background = "rgba(46, 194, 130, 0.1)";
+                    addEtfStatus.style.border = "1px solid rgba(46, 194, 130, 0.3)";
+                    addEtfStatus.style.color = "#2ec282";
                     addEtfStatus.textContent = cloudSaveSuccess 
                         ? `Success! ${ticker} was successfully saved and synced to the cloud database.`
                         : `Success! ${ticker} was saved locally in your sandbox registry.`;
@@ -2188,10 +2459,10 @@ FORMATTING RULES:
      <span class="rating-grade-badge" style="padding:2px 8px; border-radius:4px; font-weight:800; font-size:11px; background:[gradient based on grade]; color:[color matching grade];">GRADE</span>
   </div>
   - Use these background/color pairings for grades:
-    - A+/A: background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;
+    - A+/A: background: rgba(46, 194, 130, 0.15); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282;
     - B+/B: background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa;
     - C+/C: background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;
-    - D: background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171;
+    - D: background: rgba(229, 86, 97, 0.15); border: 1px solid rgba(229, 86, 97, 0.3); color: #e55661;
 - In each card, provide the "Compelling Evidence" as a paragraph style="font-size:11px; color:var(--text-secondary); margin:0; line-height:1.5;" starting with a bold prefix "Compelling Evidence:".
 - Keep the writing extremely professional, factual, and quantitative.`;
 
@@ -2257,10 +2528,10 @@ FORMATTING RULES:
             let colorStyle = "background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24;";
             if (score >= 9.0) {
                 grade = "A+";
-                colorStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;";
+                colorStyle = "background: rgba(46, 194, 130, 0.15); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282;";
             } else if (score >= 8.0) {
                 grade = "A";
-                colorStyle = "background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;";
+                colorStyle = "background: rgba(46, 194, 130, 0.15); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282;";
             } else if (score >= 7.0) {
                 grade = "B+";
                 colorStyle = "background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa;";
@@ -2272,7 +2543,7 @@ FORMATTING RULES:
                 colorStyle = "background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24;";
             } else if (score < 4.0) {
                 grade = "D";
-                colorStyle = "background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171;";
+                colorStyle = "background: rgba(229, 86, 97, 0.15); border: 1px solid rgba(229, 86, 97, 0.3); color: #e55661;";
             }
 
             // Evidence construction
@@ -2519,8 +2790,8 @@ FORMATTING RULES:
         // Determine verdict parameters
         let verdictClass = "highlight-ok";
         let verdictText = "High Diversification Benefit";
-        let verdictBadgeBg = "rgba(16, 185, 129, 0.15)";
-        let verdictBadgeColor = "#34d399";
+        let verdictBadgeBg = "rgba(46, 194, 130, 0.15)";
+        let verdictBadgeColor = "#2ec282";
         let verdictDesc = "The portfolio contains funds with little to no holdings overlap and spans multiple distinct asset classes, providing excellent risk reduction.";
 
         if (totalOverlapPct > 40) {
@@ -2532,8 +2803,8 @@ FORMATTING RULES:
         } else if (totalOverlapPct > 15) {
             verdictClass = "highlight-info";
             verdictText = "Moderate Diversification Balance";
-            verdictBadgeBg = "rgba(0, 242, 254, 0.12)";
-            verdictBadgeColor = "#00f2fe";
+            verdictBadgeBg = "rgba(212, 168, 75, 0.12)";
+            verdictBadgeColor = "#d4a84b";
             verdictDesc = "There is minor overlap in core holdings, typical for portfolios combining general equity and sector-specific equity index funds. The portfolio is reasonably balanced.";
         }
 
@@ -2547,7 +2818,7 @@ FORMATTING RULES:
         reportHtml += `
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06);">
                 <div style="font-size: 11px; color: var(--accent); font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                    <i data-lucide="check-circle-2" style="width:13px; height:13px; color:#34d399;"></i> Quantitative Similarity &amp; Overlap Audit
+                    <i data-lucide="check-circle-2" style="width:13px; height:13px; color:#2ec282;"></i> Quantitative Similarity &amp; Overlap Audit
                 </div>
                 <span style="font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: ${verdictBadgeBg}; color: ${verdictBadgeColor};">
                     ${verdictText}
@@ -3031,7 +3302,7 @@ FORMATTING RULES:
             let ret1yText = "-";
             let retColor = "#64748b";
             if (etf.r250 !== null && etf.r250 !== undefined && !isNaN(etf.r250)) {
-                retColor = etf.r250 >= 0 ? '#10b981' : '#ef4444';
+                retColor = etf.r250 >= 0 ? '#2ec282' : '#e55661';
                 ret1yText = `${etf.r250 >= 0 ? '+' : ''}${etf.r250.toFixed(1)}%`;
             }
 
@@ -3040,7 +3311,7 @@ FORMATTING RULES:
                     <td><span style="font-weight:bold; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; font-size:10px; background:#f8fafc; color:#334155;">${etf.ticker}</span></td>
                     <td><strong>${etf.name}</strong></td>
                     <td>${etf.assetClass}</td>
-                    <td style="color:#7c3aed; font-weight:bold;">${weight}%</td>
+                    <td style="color:#b88b31; font-weight:bold;">${weight}%</td>
                     <td style="color:${retColor}; font-weight:bold;">${ret1yText}</td>
                 </tr>
             `;
@@ -3074,7 +3345,7 @@ FORMATTING RULES:
                         display: flex;
                         justify-content: space-between;
                         align-items: center;
-                        border-bottom: 2px solid #7c3aed;
+                        border-bottom: 2px solid #b88b31;
                         padding-bottom: 20px;
                         margin-bottom: 30px;
                     }
@@ -3087,7 +3358,7 @@ FORMATTING RULES:
                     }
                     
                     .logo-text h1 span {
-                        color: #7c3aed;
+                        color: #b88b31;
                     }
                     
                     .logo-sub {
@@ -3117,7 +3388,7 @@ FORMATTING RULES:
                     
                     .report-tagline {
                         font-size: 12px;
-                        color: #7c3aed;
+                        color: #b88b31;
                         font-weight: 700;
                         text-transform: uppercase;
                     }
@@ -3203,7 +3474,7 @@ FORMATTING RULES:
                     }
                     .dendrogram-line {
                         fill: none;
-                        stroke: #7c3aed;
+                        stroke: #b88b31;
                         stroke-width: 1.5px;
                     }
                     .dendrogram-label {
@@ -3213,7 +3484,7 @@ FORMATTING RULES:
                         font-family: 'Outfit', sans-serif;
                     }
                     .dendrogram-node-circle {
-                        fill: #7c3aed;
+                        fill: #b88b31;
                     }
                     
                     .print-grid {
@@ -3385,7 +3656,7 @@ FORMATTING RULES:
                     <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-size:11px; color:#475569;">
                         <div>Aggregated TER: <strong>${totalTer.toFixed(2)}%</strong></div>
                         <div>Aggregated Dividend Yield: <strong>${totalYield.toFixed(2)}%</strong></div>
-                        <div>1-Year Return: <strong style="color:${total1yRet >= 0 ? '#10b981' : '#ef4444'}">${total1yRet >= 0 ? '+' : ''}${total1yRet.toFixed(1)}%</strong></div>
+                        <div>1-Year Return: <strong style="color:${total1yRet >= 0 ? '#2ec282' : '#e55661'}">${total1yRet >= 0 ? '+' : ''}${total1yRet.toFixed(1)}%</strong></div>
                     </div>
                     <table>
                         <thead>
@@ -3587,16 +3858,16 @@ FORMATTING RULES:
 
         const updateTerStyles = () => {
             if (state.terMode === "GROSS") {
-                grossBtn.style.background = "#a855f7";
-                grossBtn.style.color = "#fff";
+                grossBtn.style.background = "var(--accent)";
+                grossBtn.style.color = "var(--accent-ink)";
                 grossBtn.classList.add("active");
 
                 netBtn.style.background = "transparent";
                 netBtn.style.color = "var(--text-muted)";
                 netBtn.classList.remove("active");
             } else {
-                netBtn.style.background = "#a855f7";
-                netBtn.style.color = "#fff";
+                netBtn.style.background = "var(--accent)";
+                netBtn.style.color = "var(--accent-ink)";
                 netBtn.classList.add("active");
 
                 grossBtn.style.background = "transparent";

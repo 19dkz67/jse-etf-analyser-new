@@ -77,20 +77,20 @@ export function calculatePortfolioDrift(targetAllocations, actualAllocations = n
 
         let status = "balanced";
         let statusLabel = "Balanced";
-        let statusColor = "#10b981";
-        let statusBg = "rgba(16, 185, 129, 0.1)";
+        let statusColor = "#2ec282";
+        let statusBg = "rgba(46, 194, 130, 0.1)";
 
         if (driftPct > threshold) {
             status = "overweight";
             statusLabel = "Overweight";
-            statusColor = "#ef4444";
-            statusBg = "rgba(239, 68, 68, 0.12)";
+            statusColor = "#e55661";
+            statusBg = "rgba(229, 86, 97, 0.12)";
             hasDriftAlert = true;
         } else if (driftPct < -threshold) {
             status = "underweight";
             statusLabel = "Underweight";
-            statusColor = "#00f2fe";
-            statusBg = "rgba(0, 242, 254, 0.12)";
+            statusColor = "#d4a84b";
+            statusBg = "rgba(212, 168, 75, 0.12)";
             hasDriftAlert = true;
         }
 
@@ -116,10 +116,10 @@ export function calculatePortfolioDrift(targetAllocations, actualAllocations = n
     const driftScore = Math.max(0, Math.min(100, Math.round(100 - (totalAbsDrift * 2.5))));
 
     let statusText = "On Target";
-    let statusColor = "#10b981";
+    let statusColor = "#2ec282";
     if (driftScore < 60 || maxDrift > threshold * 1.5) {
         statusText = "Actionable Drift";
-        statusColor = "#ef4444";
+        statusColor = "#e55661";
     } else if (driftScore < 85 || maxDrift > threshold) {
         statusText = "Moderate Drift";
         statusColor = "#f59e0b";
@@ -249,12 +249,12 @@ export function renderPortfolioDriftCard(driftReport) {
                     <div style="font-size: 11.5px; color: var(--text-primary);">
                         ⚠️ <strong>Rebalancing Band Breached:</strong> Maximum asset drift is <strong>${maxDrift.toFixed(1)}%</strong>, exceeding your ±${threshold.toFixed(0)}% tolerance.
                     </div>
-                    <button type="button" onclick="if(window.openRebalancingModal) window.openRebalancingModal();" style="padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; background: rgba(0, 242, 254, 0.15); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
+                    <button type="button" onclick="if(window.openRebalancingModal) window.openRebalancingModal();" style="padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; background: rgba(212, 168, 75, 0.15); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
                         Review Rebalancing Plan &rarr;
                     </button>
                 </div>
             ` : `
-                <div style="padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; background: rgba(16, 185, 129, 0.06); border-left: 3px solid #10b981; font-size: 11px; color: var(--text-secondary);">
+                <div style="padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; background: rgba(46, 194, 130, 0.06); border-left: 3px solid #2ec282; font-size: 11px; color: var(--text-secondary);">
                     ✅ All holdings are currently tracking within your ±${threshold.toFixed(0)}% target corridor. No mandatory rebalance required.
                 </div>
             `}

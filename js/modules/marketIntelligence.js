@@ -14,7 +14,7 @@ import { initJseAiMarketOverview } from "./jseAiMacroOverview.js";
 /**
  * Generates clean SVG sparkline string from a series of numbers
  */
-export function generateSparklineSvg(prices, width = 90, height = 28, strokeColor = "#10b981") {
+export function generateSparklineSvg(prices, width = 90, height = 28, strokeColor = "#2ec282") {
     if (!Array.isArray(prices) || prices.length < 2) {
         return `<svg width="${width}" height="${height}"><line x1="0" y1="${height/2}" x2="${width}" y2="${height/2}" stroke="${strokeColor}" stroke-dasharray="2,2" stroke-width="1.5"/></svg>`;
     }
@@ -32,7 +32,7 @@ export function generateSparklineSvg(prices, width = 90, height = 28, strokeColo
     }).join(" ");
 
     const isUp = prices[prices.length - 1] >= prices[0];
-    const color = strokeColor || (isUp ? "#10b981" : "#ef4444");
+    const color = strokeColor || (isUp ? "#2ec282" : "#e55661");
 
     return `
         <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="overflow:visible; display:block;">
@@ -451,7 +451,7 @@ export function calculateMarketRegime() {
 
     // 5. Determine Regime
     let regimeName = "Risk On";
-    let regimeColor = "#10b981";
+    let regimeColor = "#2ec282";
     let regimeDesc = "Positive market breadth and constructive equity momentum across domestic and global tickers.";
 
     if (avgVol > 22) {
@@ -460,19 +460,19 @@ export function calculateMarketRegime() {
         regimeDesc = "Elevated price dispersion and wider daily ranges. Prudent position sizing and rebalance discipline advised.";
     } else if (top40R30 < -4 && breadthPct < 40 && goldTrendPos) {
         regimeName = "Defensive";
-        regimeColor = "#a855f7";
+        regimeColor = "#d4a84b";
         regimeDesc = "Capital gravitating toward fixed income and bullion safe-havens amid equity retrenchment.";
     } else if (top40R30 < -2 && breadthPct < 45) {
         regimeName = "Risk Off";
-        regimeColor = "#ef4444";
+        regimeColor = "#e55661";
         regimeDesc = "Broad market contraction with risk assets facing headwinds across major sectors.";
     } else if (top40R30 > 1.5 && breadthPct >= 50) {
         regimeName = "Risk On";
-        regimeColor = "#10b981";
+        regimeColor = "#2ec282";
         regimeDesc = "Constructive risk appetite with broad constituent participation and positive equity momentum.";
     } else if (top40R30 > 0 && breadthPct < 50) {
         regimeName = "Recovery";
-        regimeColor = "#00f2fe";
+        regimeColor = "#d4a84b";
         regimeDesc = "Early stage market stabilization following recent pullback; selective breadth expansion.";
     } else {
         regimeName = "Neutral";
@@ -507,18 +507,18 @@ export function renderDataStatusPill(status = "DELAYED", source = "JSE EOD", tim
     let label = status;
 
     if (status === "LIVE") {
-        bg = "rgba(16, 185, 129, 0.1)";
-        border = "rgba(16, 185, 129, 0.3)";
-        color = "#10b981";
+        bg = "rgba(46, 194, 130, 0.1)";
+        border = "rgba(46, 194, 130, 0.3)";
+        color = "#2ec282";
         label = "LIVE";
     } else if (status === "HISTORICAL") {
         bg = "rgba(56, 189, 248, 0.1)";
         border = "rgba(56, 189, 248, 0.3)";
         color = "#38bdf8";
     } else if (status === "SIMULATED") {
-        bg = "rgba(168, 85, 247, 0.1)";
-        border = "rgba(168, 85, 247, 0.3)";
-        color = "#c084fc";
+        bg = "rgba(212, 168, 75, 0.1)";
+        border = "rgba(212, 168, 75, 0.3)";
+        color = "#e2bc69";
     } else if (status === "DEMO") {
         bg = "rgba(148, 163, 184, 0.1)";
         border = "rgba(148, 163, 184, 0.3)";
@@ -549,7 +549,7 @@ export function renderMarketOverviewGridHtml() {
                         Market Overview &amp; Macro Benchmarks
                     </h3>
                     ${activeId ? `
-                        <div style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: rgba(0, 242, 254, 0.12); border: 1px solid var(--accent); border-radius: 4px;">
+                        <div style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: rgba(212, 168, 75, 0.12); border: 1px solid var(--accent); border-radius: 4px;">
                             <span style="font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px;">
                                 Active: ${items.find(i => i.id === activeId)?.name || activeId}
                             </span>
@@ -570,13 +570,13 @@ export function renderMarketOverviewGridHtml() {
             <div class="market-overview-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; width: 100%; box-sizing: border-box;">
                 ${items.map(item => {
                     const isPos = item.changePct >= 0;
-                    const changeColor = isPos ? "#10b981" : "#ef4444";
+                    const changeColor = isPos ? "#2ec282" : "#e55661";
                     const sparkline = generateSparklineSvg(item.history, 75, 24, changeColor);
                     const isSelected = (activeId === item.id);
 
                     const cardBorder = isSelected ? "2px solid var(--accent)" : "1px solid var(--border-color)";
-                    const cardBg = isSelected ? "rgba(0, 242, 254, 0.12)" : "rgba(15, 23, 42, 0.45)";
-                    const cardShadow = isSelected ? "0 0 16px rgba(0, 242, 254, 0.35), inset 0 0 10px rgba(0, 242, 254, 0.08)" : "none";
+                    const cardBg = isSelected ? "rgba(212, 168, 75, 0.12)" : "rgba(15, 23, 42, 0.45)";
+                    const cardShadow = isSelected ? "0 0 16px rgba(212, 168, 75, 0.35), inset 0 0 10px rgba(212, 168, 75, 0.08)" : "none";
                     const cardTransform = isSelected ? "transform: translateY(-2px);" : "";
                     const cardTitle = isSelected ? "Active index plotted in primary chart. Click to deselect." : `Click to plot ${item.name} in primary performance chart`;
 
@@ -628,8 +628,8 @@ export function renderMarketRegimePanelHtml() {
     const ind = regime.indicators;
 
     const renderIndicatorChip = (item) => {
-        let valColor = "#10b981";
-        if (item.status === "neg") valColor = "#ef4444";
+        let valColor = "#2ec282";
+        if (item.status === "neg") valColor = "#e55661";
         else if (item.status === "warn") valColor = "#f59e0b";
         else if (item.status === "neutral") valColor = "var(--text-secondary)";
 
@@ -650,7 +650,7 @@ export function renderMarketRegimePanelHtml() {
                         <h4 style="margin: 0; font-size: 13.5px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">
                             Analytical Market Regime Model
                         </h4>
-                        <span style="font-size: 9px; padding: 2px 6px; border-radius: 3px; background: rgba(168, 85, 247, 0.15); color: #c084fc; font-weight: 700; border: 1px solid rgba(168, 85, 247, 0.3);">
+                        <span style="font-size: 9px; padding: 2px 6px; border-radius: 3px; background: rgba(212, 168, 75, 0.15); color: #e2bc69; font-weight: 700; border: 1px solid rgba(212, 168, 75, 0.3);">
                             QUANT MODEL
                         </span>
                     </div>
@@ -669,7 +669,7 @@ export function renderMarketRegimePanelHtml() {
             </div>
 
             <!-- Regime Summary Quote -->
-            <div style="padding: 8px 12px; background: rgba(0, 242, 254, 0.03); border-left: 3px solid ${regime.regimeColor}; border-radius: 4px; margin-bottom: 12px; font-size: 11.5px; color: var(--text-secondary); line-height: 1.4;">
+            <div style="padding: 8px 12px; background: rgba(212, 168, 75, 0.03); border-left: 3px solid ${regime.regimeColor}; border-radius: 4px; margin-bottom: 12px; font-size: 11.5px; color: var(--text-secondary); line-height: 1.4;">
                 <strong>Regime Diagnostic:</strong> ${regime.regimeDesc}
             </div>
 
@@ -719,7 +719,7 @@ export function openDataQualityModal() {
             </p>
 
             <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
-                <div style="padding:10px 14px; border-radius:6px; background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); display:flex; justify-content:space-between; align-items:center;">
+                <div style="padding:10px 14px; border-radius:6px; background:rgba(46, 194, 130, 0.05); border:1px solid rgba(46, 194, 130, 0.2); display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <div style="display:flex; align-items:center; gap:6px;">
                             ${renderDataStatusPill("LIVE", "ECB Frankfurt")}
@@ -727,7 +727,7 @@ export function openDataQualityModal() {
                         </div>
                         <span style="font-size:10px; color:var(--text-muted);">ECB Frankfurt Statistical Data Warehouse (SDW) — daily reference fix ~16:00 CET. Refreshed every 30 minutes.</span>
                     </div>
-                    <span style="font-size:11px; font-weight:700; color:#10b981;">Active</span>
+                    <span style="font-size:11px; font-weight:700; color:#2ec282;">Active</span>
                 </div>
 
                 <div style="padding:10px 14px; border-radius:6px; background:rgba(245, 158, 11, 0.05); border:1px solid rgba(245, 158, 11, 0.2); display:flex; justify-content:space-between; align-items:center;">
@@ -752,7 +752,7 @@ export function openDataQualityModal() {
                     <span style="font-size:11px; font-weight:700; color:#38bdf8;">Archived</span>
                 </div>
 
-                <div style="padding:10px 14px; border-radius:6px; background:rgba(168, 85, 247, 0.05); border:1px solid rgba(168, 85, 247, 0.2); display:flex; justify-content:space-between; align-items:center;">
+                <div style="padding:10px 14px; border-radius:6px; background:rgba(212, 168, 75, 0.05); border:1px solid rgba(212, 168, 75, 0.2); display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <div style="display:flex; align-items:center; gap:6px;">
                             ${renderDataStatusPill("SIMULATED", "Monte Carlo / MPT")}
@@ -760,7 +760,7 @@ export function openDataQualityModal() {
                         </div>
                         <span style="font-size:10px; color:var(--text-muted);">Mathematically generated probabilistic distributions. Clearly delineated as models, never presented as market quotes.</span>
                     </div>
-                    <span style="font-size:11px; font-weight:700; color:#c084fc;">Deterministic</span>
+                    <span style="font-size:11px; font-weight:700; color:#e2bc69;">Deterministic</span>
                 </div>
             </div>
 
@@ -1222,9 +1222,9 @@ export function renderMacroBenchmarkToggleBarHtml() {
 
     const renderBtn = (item) => {
         const isActive = (item.mode === currentMode);
-        const bg = isActive ? "rgba(0, 242, 254, 0.12)" : "rgba(255,255,255,0.02)";
+        const bg = isActive ? "rgba(212, 168, 75, 0.12)" : "rgba(255,255,255,0.02)";
         const color = isActive ? "var(--accent)" : "var(--text-muted)";
-        const border = isActive ? "1px solid rgba(0, 242, 254, 0.3)" : "1px solid rgba(255,255,255,0.08)";
+        const border = isActive ? "1px solid rgba(212, 168, 75, 0.3)" : "1px solid rgba(255,255,255,0.08)";
 
         return `
             <button type="button" 
@@ -1246,7 +1246,7 @@ export function renderMacroBenchmarkToggleBarHtml() {
             <!-- Group 1: The 10 Core Market Overview Benchmarks -->
             <div>
                 <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-                    <span class="badge" style="background: rgba(0, 242, 254, 0.15); color: var(--accent); font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.5px;">THE 10 CORE BENCHMARKS</span>
+                    <span class="badge" style="background: rgba(212, 168, 75, 0.15); color: var(--accent); font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.5px;">THE 10 CORE BENCHMARKS</span>
                     <span style="font-size: 9.5px; color: var(--text-muted);">Synchronized directly with top Market Overview strip</span>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px;">
@@ -1322,13 +1322,13 @@ export function renderBenchmarkDetailMatrixHtml() {
             <!-- Matrix Header -->
             <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 14px; flex-wrap: wrap; gap: 12px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.2); display: flex; align-items: center; justify-content: center;">
                         <i data-lucide="layers" style="color: var(--accent); width: 18px; height: 18px;"></i>
                     </div>
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <h3 style="margin: 0; font-size: 14px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Detailed Benchmark Intelligence &amp; Analytics Matrix</h3>
-                            <span class="badge" style="background: rgba(0, 242, 254, 0.15); color: var(--accent); font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">10 CORE + 6 GLOBAL VIEWS</span>
+                            <span class="badge" style="background: rgba(212, 168, 75, 0.15); color: var(--accent); font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">10 CORE + 6 GLOBAL VIEWS</span>
                         </div>
                         <p style="margin: 2px 0 0 0; font-size: 11px; color: var(--text-secondary);">Comprehensive institutional multi-asset returns, 30-day volatility, JSE proxy ETFs, and verified data provenance</p>
                     </div>
@@ -1363,13 +1363,13 @@ export function renderBenchmarkDetailMatrixHtml() {
 
             <!-- Category Filter Pills -->
             <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-                <button type="button" onclick="window.switchBenchmarkDetailFilter('all')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'all' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'all' ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'all' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">All Views (16)</button>
-                <button type="button" onclick="window.switchBenchmarkDetailFilter('core')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'core' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'core' ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'core' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">⭐ The 10 Core Benchmarks</button>
-                <button type="button" onclick="window.switchBenchmarkDetailFilter('equity')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'equity' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'equity' ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'equity' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">JSE Equities (5)</button>
-                <button type="button" onclick="window.switchBenchmarkDetailFilter('fx')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'fx' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'fx' ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'fx' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Currencies &amp; FX (4)</button>
-                <button type="button" onclick="window.switchBenchmarkDetailFilter('commodity')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'commodity' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'commodity' ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'commodity' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Commodities &amp; Bullion (2)</button>
-                <button type="button" onclick="window.switchBenchmarkDetailFilter('global')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'global' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'global' ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'global' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Global Equities &amp; Bonds (4)</button>
-                <button type="button" onclick="window.switchBenchmarkDetailFilter('cpi')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'cpi' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'cpi' ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'cpi' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Macro CPI (1)</button>
+                <button type="button" onclick="window.switchBenchmarkDetailFilter('all')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'all' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'all' ? 'rgba(212, 168, 75, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'all' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">All Views (16)</button>
+                <button type="button" onclick="window.switchBenchmarkDetailFilter('core')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'core' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'core' ? 'rgba(212, 168, 75, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'core' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">⭐ The 10 Core Benchmarks</button>
+                <button type="button" onclick="window.switchBenchmarkDetailFilter('equity')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'equity' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'equity' ? 'rgba(212, 168, 75, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'equity' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">JSE Equities (5)</button>
+                <button type="button" onclick="window.switchBenchmarkDetailFilter('fx')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'fx' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'fx' ? 'rgba(212, 168, 75, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'fx' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Currencies &amp; FX (4)</button>
+                <button type="button" onclick="window.switchBenchmarkDetailFilter('commodity')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'commodity' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'commodity' ? 'rgba(212, 168, 75, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'commodity' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Commodities &amp; Bullion (2)</button>
+                <button type="button" onclick="window.switchBenchmarkDetailFilter('global')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'global' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'global' ? 'rgba(212, 168, 75, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'global' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Global Equities &amp; Bonds (4)</button>
+                <button type="button" onclick="window.switchBenchmarkDetailFilter('cpi')" class="benchmark-filter-chip" style="padding: 4px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; border: 1px solid ${benchmarkMatrixState.filter === 'cpi' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background: ${benchmarkMatrixState.filter === 'cpi' ? 'rgba(212, 168, 75, 0.15)' : 'rgba(255,255,255,0.02)'}; color: ${benchmarkMatrixState.filter === 'cpi' ? 'var(--accent)' : 'var(--text-muted)'}; cursor: pointer;">Macro CPI (1)</button>
             </div>
 
             <!-- Content: Table or Cards View -->
@@ -1395,15 +1395,15 @@ export function renderBenchmarkDetailMatrixHtml() {
                         <tbody>
                             ${filtered.map(item => {
                                 const isPos = item.changePct >= 0;
-                                const changeColor = isPos ? "#10b981" : "#ef4444";
+                                const changeColor = isPos ? "#2ec282" : "#e55661";
                                 const isSelected = (item.mode === currentMode);
-                                const rowBg = isSelected ? "rgba(0, 242, 254, 0.08)" : "transparent";
+                                const rowBg = isSelected ? "rgba(212, 168, 75, 0.08)" : "transparent";
 
                                 return `
                                     <tr style="border-bottom: 1px solid rgba(255,255,255,0.04); background: ${rowBg}; transition: background 0.15s ease;" class="benchmark-matrix-row">
                                         <td style="padding: 10px 12px;">
                                             ${item.isCore10 
-                                                ? `<span class="badge" style="background: rgba(0, 242, 254, 0.15); color: var(--accent); font-size: 8px; font-weight: 800; padding: 2px 5px; border-radius: 3px;">CORE</span>`
+                                                ? `<span class="badge" style="background: rgba(212, 168, 75, 0.15); color: var(--accent); font-size: 8px; font-weight: 800; padding: 2px 5px; border-radius: 3px;">CORE</span>`
                                                 : `<span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 8px; font-weight: 700; padding: 2px 5px; border-radius: 3px;">EXTRA</span>`
                                             }
                                         </td>
@@ -1428,10 +1428,10 @@ export function renderBenchmarkDetailMatrixHtml() {
                                             <span>${item.changeStr}</span>
                                             <span style="margin-left: 4px;">(${isPos ? '+' : ''}${item.changePct.toFixed(2)}%)</span>
                                         </td>
-                                        <td style="padding: 10px 12px; text-align: right; font-weight: 700; color: ${item.return1y.startsWith('+') ? '#10b981' : (item.return1y.startsWith('-') ? '#ef4444' : 'var(--text-primary)')};">
+                                        <td style="padding: 10px 12px; text-align: right; font-weight: 700; color: ${item.return1y.startsWith('+') ? '#2ec282' : (item.return1y.startsWith('-') ? '#e55661' : 'var(--text-primary)')};">
                                             ${item.return1y}
                                         </td>
-                                        <td style="padding: 10px 12px; text-align: right; font-weight: 700; color: ${item.return3y.startsWith('+') ? '#10b981' : (item.return3y.startsWith('-') ? '#ef4444' : 'var(--text-primary)')};">
+                                        <td style="padding: 10px 12px; text-align: right; font-weight: 700; color: ${item.return3y.startsWith('+') ? '#2ec282' : (item.return3y.startsWith('-') ? '#e55661' : 'var(--text-primary)')};">
                                             ${item.return3y}
                                         </td>
                                         <td style="padding: 10px 12px; text-align: right; font-weight: 600; color: #f59e0b; font-size: 11px;">
@@ -1452,7 +1452,7 @@ export function renderBenchmarkDetailMatrixHtml() {
                                         <td style="padding: 10px 12px; text-align: center;">
                                             <button type="button" 
                                                     onclick="window.switchMacroBenchmarkMode && window.switchMacroBenchmarkMode('${item.mode}'); document.getElementById('sens-usdzar-card')?.scrollIntoView({ behavior: 'smooth' });" 
-                                                    style="background: ${isSelected ? 'var(--accent)' : 'rgba(0, 242, 254, 0.12)'}; color: ${isSelected ? '#000' : 'var(--accent)'}; border: 1px solid ${isSelected ? 'var(--accent)' : 'rgba(0, 242, 254, 0.3)'}; font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease; white-space: nowrap;">
+                                                    style="background: ${isSelected ? 'var(--accent)' : 'rgba(212, 168, 75, 0.12)'}; color: ${isSelected ? '#000' : 'var(--accent)'}; border: 1px solid ${isSelected ? 'var(--accent)' : 'rgba(212, 168, 75, 0.3)'}; font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease; white-space: nowrap;">
                                                 <i data-lucide="line-chart" style="width: 10px; height: 10px; display: inline-block; vertical-align: middle; margin-right: 2px;"></i> View Chart
                                             </button>
                                         </td>
@@ -1467,18 +1467,18 @@ export function renderBenchmarkDetailMatrixHtml() {
                 <div class="benchmark-matrix-cards-wrap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; width: 100%; box-sizing: border-box;">
                     ${filtered.map(item => {
                         const isPos = item.changePct >= 0;
-                        const changeColor = isPos ? "#10b981" : "#ef4444";
+                        const changeColor = isPos ? "#2ec282" : "#e55661";
                         const isSelected = (item.mode === currentMode);
                         const sparkline = generateSparklineSvg(item.history, 90, 28, changeColor);
 
                         return `
-                            <div class="glass-box" style="padding: 14px; border-radius: var(--radius-md); border: ${isSelected ? '2px solid var(--accent)' : '1px solid var(--border-color)'}; background: ${isSelected ? 'rgba(0, 242, 254, 0.08)' : 'rgba(15, 23, 42, 0.45)'}; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: all 0.2s ease;">
+                            <div class="glass-box" style="padding: 14px; border-radius: var(--radius-md); border: ${isSelected ? '2px solid var(--accent)' : '1px solid var(--border-color)'}; background: ${isSelected ? 'rgba(212, 168, 75, 0.08)' : 'rgba(15, 23, 42, 0.45)'}; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: all 0.2s ease;">
                                 <div>
                                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                                         <div>
                                             <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px;">
                                                 <span style="font-family: monospace; font-size: 10px; font-weight: 800; color: var(--text-muted);">${item.symbol}</span>
-                                                ${item.isCore10 ? '<span class="badge" style="background: rgba(0, 242, 254, 0.15); color: var(--accent); font-size: 7.5px; font-weight: 800; padding: 1px 4px; border-radius: 3px;">CORE 10</span>' : ''}
+                                                ${item.isCore10 ? '<span class="badge" style="background: rgba(212, 168, 75, 0.15); color: var(--accent); font-size: 7.5px; font-weight: 800; padding: 1px 4px; border-radius: 3px;">CORE 10</span>' : ''}
                                                 ${isSelected ? '<span class="badge" style="background: var(--accent); color: #000; font-size: 7.5px; font-weight: 900; padding: 1px 4px; border-radius: 3px;">ACTIVE GRAPH</span>' : ''}
                                             </div>
                                             <h4 style="margin: 0; font-size: 12.5px; font-weight: 800; color: ${isSelected ? 'var(--accent)' : 'var(--text-primary)'};">${item.name}</h4>
@@ -1504,11 +1504,11 @@ export function renderBenchmarkDetailMatrixHtml() {
                                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 9.5px; background: rgba(0,0,0,0.25); padding: 6px 8px; border-radius: 6px;">
                                     <div>
                                         <span style="color: var(--text-muted); text-transform: uppercase;">12M Return</span>
-                                        <div style="font-weight: 800; color: ${item.return1y.startsWith('+') ? '#10b981' : '#ef4444'}; font-family: 'Outfit', sans-serif; margin-top: 1px;">${item.return1y}</div>
+                                        <div style="font-weight: 800; color: ${item.return1y.startsWith('+') ? '#2ec282' : '#e55661'}; font-family: 'Outfit', sans-serif; margin-top: 1px;">${item.return1y}</div>
                                     </div>
                                     <div>
                                         <span style="color: var(--text-muted); text-transform: uppercase;">3Y Trajectory</span>
-                                        <div style="font-weight: 800; color: ${item.return3y.startsWith('+') ? '#10b981' : '#ef4444'}; font-family: 'Outfit', sans-serif; margin-top: 1px;">${item.return3y}</div>
+                                        <div style="font-weight: 800; color: ${item.return3y.startsWith('+') ? '#2ec282' : '#e55661'}; font-family: 'Outfit', sans-serif; margin-top: 1px;">${item.return3y}</div>
                                     </div>
                                     <div>
                                         <span style="color: var(--text-muted); text-transform: uppercase;">30D Volatility</span>
@@ -1522,7 +1522,7 @@ export function renderBenchmarkDetailMatrixHtml() {
                                     </div>
                                     <button type="button" 
                                             onclick="window.switchMacroBenchmarkMode && window.switchMacroBenchmarkMode('${item.mode}'); document.getElementById('sens-usdzar-card')?.scrollIntoView({ behavior: 'smooth' });" 
-                                            style="background: ${isSelected ? 'var(--accent)' : 'rgba(0, 242, 254, 0.12)'}; color: ${isSelected ? '#000' : 'var(--accent)'}; border: 1px solid ${isSelected ? 'var(--accent)' : 'rgba(0, 242, 254, 0.3)'}; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
+                                            style="background: ${isSelected ? 'var(--accent)' : 'rgba(212, 168, 75, 0.12)'}; color: ${isSelected ? '#000' : 'var(--accent)'}; border: 1px solid ${isSelected ? 'var(--accent)' : 'rgba(212, 168, 75, 0.3)'}; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
                                         View Chart
                                     </button>
                                 </div>
@@ -1563,16 +1563,16 @@ export function renderCurrenciesAndCommoditiesBarHtml() {
     const zarUsd = usdZar > 0 ? 1 / usdZar : 0.0571;
 
     const currencies = [
-        { mode: "USDZAR", btnId: "btn-macro-usdzar", pair: isUsd ? "ZAR / USD" : "USD / ZAR", label: isUsd ? "Rand · USD ($)" : "US Dollar · Rand (R)", spot: isUsd ? `$ ${zarUsd.toFixed(4)}` : `R ${usdZar.toFixed(4)}`, tag: "LIVE FX", icon: "dollar-sign", accent: "#00f2fe" },
+        { mode: "USDZAR", btnId: "btn-macro-usdzar", pair: isUsd ? "ZAR / USD" : "USD / ZAR", label: isUsd ? "Rand · USD ($)" : "US Dollar · Rand (R)", spot: isUsd ? `$ ${zarUsd.toFixed(4)}` : `R ${usdZar.toFixed(4)}`, tag: "LIVE FX", icon: "dollar-sign", accent: "#d4a84b" },
         { mode: "EURZAR", btnId: "btn-macro-eurzar", pair: isUsd ? "EUR / USD" : "EUR / ZAR", label: isUsd ? "Euro · USD ($)" : "Euro · Rand (R)", spot: isUsd ? `$ ${eurUsd.toFixed(4)}` : `R ${eurZar.toFixed(4)}`, tag: "ECB FIX", icon: "euro", accent: "#38bdf8" },
         { mode: "GBPZAR", btnId: "btn-macro-gbpzar", pair: isUsd ? "GBP / USD" : "GBP / ZAR", label: isUsd ? "Pound · USD ($)" : "British Pound · Rand (R)", spot: isUsd ? `$ ${gbpUsd.toFixed(4)}` : `R ${gbpZar.toFixed(4)}`, tag: "FX CROSS", icon: "wallet", accent: "#818cf8" },
-        { mode: "EURUSD", btnId: "btn-macro-eurusd", pair: isUsd ? "EUR / USD" : "EUR / ZAR (G10)", label: isUsd ? "Euro · US Dollar ($)" : "Euro · Rand Quote (R)", spot: isUsd ? `$ ${eurUsd.toFixed(4)}` : `R ${eurZar.toFixed(4)}`, tag: "G10 MAJOR", icon: "circle-dollar-sign", accent: "#34d399" }
+        { mode: "EURUSD", btnId: "btn-macro-eurusd", pair: isUsd ? "EUR / USD" : "EUR / ZAR (G10)", label: isUsd ? "Euro · US Dollar ($)" : "Euro · Rand Quote (R)", spot: isUsd ? `$ ${eurUsd.toFixed(4)}` : `R ${eurZar.toFixed(4)}`, tag: "G10 MAJOR", icon: "circle-dollar-sign", accent: "#2ec282" }
     ];
 
     const commodities = [
         { mode: "GOLD", btnId: "btn-macro-gold", pair: "GOLD (XAU)", label: isUsd ? "Bullion · USD/oz" : "Bullion · ZAR/oz", spot: isUsd ? "LBMA Spot $" : "1oz ZAR", tag: "SAFE HAVEN", icon: "coins", accent: "#fbbf24" },
         { mode: "SILVER", btnId: "btn-macro-silver", pair: "SILVER (XAG)", label: isUsd ? "Spot · USD/oz" : "Spot · ZAR/oz", spot: "SI=F Futures", tag: "PRECIOUS", icon: "gem", accent: "#cbd5e1" },
-        { mode: "PLATINUM", btnId: "btn-macro-platinum", pair: "PLATINUM (XPT)", label: isUsd ? "PGM · USD/oz" : "PGM · ZAR/oz", spot: "PL=F Futures", tag: "SA PGM", icon: "sparkles", accent: "#a78bfa" },
+        { mode: "PLATINUM", btnId: "btn-macro-platinum", pair: "PLATINUM (XPT)", label: isUsd ? "PGM · USD/oz" : "PGM · ZAR/oz", spot: "PL=F Futures", tag: "SA PGM", icon: "sparkles", accent: "#e2bc69" },
         { mode: "BRENT", btnId: "btn-macro-brent", pair: "BRENT CRUDE", label: isUsd ? "Oil · USD/bbl" : "Oil · ZAR/bbl", spot: "BZ=F ICE", tag: "ENERGY", icon: "flame", accent: "#fb923c" }
     ];
 
@@ -1580,7 +1580,7 @@ export function renderCurrenciesAndCommoditiesBarHtml() {
         const isActive = activeMode === item.mode;
         const borderCol = isActive ? item.accent : "rgba(255,255,255,0.08)";
         const bg = isActive
-            ? (isCommodity ? "linear-gradient(135deg, rgba(251,191,36,0.16), rgba(15,23,42,0.85))" : "linear-gradient(135deg, rgba(0,242,254,0.16), rgba(15,23,42,0.85))")
+            ? (isCommodity ? "linear-gradient(135deg, rgba(251,191,36,0.16), rgba(15,23,42,0.85))" : "linear-gradient(135deg, rgba(212, 168, 75,0.16), rgba(15,23,42,0.85))")
             : "rgba(15,23,42,0.55)";
         const glow = isActive ? `0 0 14px ${item.accent}33` : "none";
         return `
@@ -1605,7 +1605,7 @@ export function renderCurrenciesAndCommoditiesBarHtml() {
     return `
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; width: 100%; box-sizing: border-box;">
             <!-- Left Deck: Currencies (FX Pairs) -->
-            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.18); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box;">
+            <div style="background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.18); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px; color: var(--accent); text-transform: uppercase;">
                         <i data-lucide="arrow-left-right" style="width: 13px; height: 13px;"></i>

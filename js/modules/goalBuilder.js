@@ -182,13 +182,13 @@ function renderGoalWizardModal() {
     if (wizardState.step === 1) {
         stepHtml = `
             <div style="margin-bottom:16px;">
-                <span class="badge" style="background:rgba(0,242,254,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 1 OF 5</span>
+                <span class="badge" style="background:rgba(212, 168, 75,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 1 OF 5</span>
                 <h3 style="margin:6px 0 2px 0; font-size:18px; font-weight:800; color:var(--text-primary);">What is your primary investment goal?</h3>
                 <p style="margin:0; font-size:12px; color:var(--text-muted);">Choose the objective that best matches your financial milestone.</p>
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:20px;">
                 ${GOAL_OBJECTIVES.map(o => `
-                    <div class="glass-box goal-card clickable ${wizardState.objective === o.id ? 'active' : ''}" onclick="window._setWizardObjective('${o.id}')" style="padding:14px; border-radius:8px; border:1px solid ${wizardState.objective === o.id ? 'var(--accent)' : 'var(--border-color)'}; background:${wizardState.objective === o.id ? 'rgba(0,242,254,0.06)' : 'rgba(0,0,0,0.2)'}; cursor:pointer; transition:all 0.2s ease;">
+                    <div class="glass-box goal-card clickable ${wizardState.objective === o.id ? 'active' : ''}" onclick="window._setWizardObjective('${o.id}')" style="padding:14px; border-radius:8px; border:1px solid ${wizardState.objective === o.id ? 'var(--accent)' : 'var(--border-color)'}; background:${wizardState.objective === o.id ? 'rgba(212, 168, 75,0.06)' : 'rgba(0,0,0,0.2)'}; cursor:pointer; transition:all 0.2s ease;">
                         <i data-lucide="${o.icon}" style="width:20px; height:20px; color:${wizardState.objective === o.id ? 'var(--accent)' : 'var(--text-secondary)'}; margin-bottom:8px;"></i>
                         <h4 style="margin:0 0 4px 0; font-size:13px; font-weight:700; color:var(--text-primary);">${o.title}</h4>
                         <p style="margin:0; font-size:10.5px; color:var(--text-muted); line-height:1.3;">${o.desc}</p>
@@ -199,13 +199,13 @@ function renderGoalWizardModal() {
     } else if (wizardState.step === 2) {
         stepHtml = `
             <div style="margin-bottom:16px;">
-                <span class="badge" style="background:rgba(0,242,254,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 2 OF 5</span>
+                <span class="badge" style="background:rgba(212, 168, 75,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 2 OF 5</span>
                 <h3 style="margin:6px 0 2px 0; font-size:18px; font-weight:800; color:var(--text-primary);">What is your investment time horizon?</h3>
                 <p style="margin:0; font-size:12px; color:var(--text-muted);">Longer horizons allow more aggressive compounding and equity tilt.</p>
             </div>
             <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
                 ${HORIZONS.map(h => `
-                    <div class="glass-box clickable" onclick="window._setWizardHorizon('${h.id}')" style="padding:14px; border-radius:8px; border:1px solid ${wizardState.horizon === h.id ? 'var(--accent)' : 'var(--border-color)'}; background:${wizardState.horizon === h.id ? 'rgba(0,242,254,0.06)' : 'rgba(0,0,0,0.2)'}; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+                    <div class="glass-box clickable" onclick="window._setWizardHorizon('${h.id}')" style="padding:14px; border-radius:8px; border:1px solid ${wizardState.horizon === h.id ? 'var(--accent)' : 'var(--border-color)'}; background:${wizardState.horizon === h.id ? 'rgba(212, 168, 75,0.06)' : 'rgba(0,0,0,0.2)'}; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
                         <div>
                             <strong style="font-size:14px; color:var(--text-primary); font-family:'Outfit';">${h.label}</strong>
                             <p style="margin:2px 0 0 0; font-size:11px; color:var(--text-muted);">${h.desc}</p>
@@ -218,16 +218,16 @@ function renderGoalWizardModal() {
     } else if (wizardState.step === 3) {
         stepHtml = `
             <div style="margin-bottom:16px;">
-                <span class="badge" style="background:rgba(0,242,254,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 3 OF 5</span>
+                <span class="badge" style="background:rgba(212, 168, 75,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 3 OF 5</span>
                 <h3 style="margin:6px 0 2px 0; font-size:18px; font-weight:800; color:var(--text-primary);">Select your risk tolerance profile</h3>
                 <p style="margin:0; font-size:12px; color:var(--text-muted);">How comfortable are you with short-term market swings in exchange for long-term growth?</p>
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:20px;">
                 ${RISK_PROFILES.map(r => `
-                    <div class="glass-box clickable" onclick="window._setWizardRisk('${r.id}')" style="padding:14px; border-radius:8px; border:1px solid ${wizardState.risk === r.id ? 'var(--accent)' : 'var(--border-color)'}; background:${wizardState.risk === r.id ? 'rgba(0,242,254,0.06)' : 'rgba(0,0,0,0.2)'}; cursor:pointer;">
+                    <div class="glass-box clickable" onclick="window._setWizardRisk('${r.id}')" style="padding:14px; border-radius:8px; border:1px solid ${wizardState.risk === r.id ? 'var(--accent)' : 'var(--border-color)'}; background:${wizardState.risk === r.id ? 'rgba(212, 168, 75,0.06)' : 'rgba(0,0,0,0.2)'}; cursor:pointer;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                             <strong style="font-size:13px; color:var(--text-primary);">${r.name}</strong>
-                            <span style="font-size:9.5px; font-weight:700; color:var(--accent); background:rgba(0,242,254,0.1); padding:2px 6px; border-radius:4px;">${r.badge}</span>
+                            <span style="font-size:9.5px; font-weight:700; color:var(--accent); background:rgba(212, 168, 75,0.1); padding:2px 6px; border-radius:4px;">${r.badge}</span>
                         </div>
                         <p style="margin:0; font-size:11px; color:var(--text-muted); line-height:1.4;">${r.desc}</p>
                     </div>
@@ -237,7 +237,7 @@ function renderGoalWizardModal() {
     } else if (wizardState.step === 4) {
         stepHtml = `
             <div style="margin-bottom:16px;">
-                <span class="badge" style="background:rgba(0,242,254,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 4 OF 5</span>
+                <span class="badge" style="background:rgba(212, 168, 75,0.15); color:var(--accent); font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 4 OF 5</span>
                 <h3 style="margin:6px 0 2px 0; font-size:18px; font-weight:800; color:var(--text-primary);">Enter your contributions</h3>
                 <p style="margin:0; font-size:12px; color:var(--text-muted);">Provide your initial seed capital and planned monthly investment (ZAR).</p>
             </div>
@@ -260,7 +260,7 @@ function renderGoalWizardModal() {
         const result = generateGoalAllocation(wizardState);
         stepHtml = `
             <div style="margin-bottom:16px;">
-                <span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 5 OF 5 — OPTIMAL ALLOCATION GENERATED</span>
+                <span class="badge" style="background:rgba(46, 194, 130,0.15); color:#2ec282; font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px;">STEP 5 OF 5 — OPTIMAL ALLOCATION GENERATED</span>
                 <h3 style="margin:6px 0 2px 0; font-size:18px; font-weight:800; color:var(--text-primary);">${result.strategyTitle}</h3>
                 <p style="margin:0; font-size:11.5px; color:var(--text-muted);">${result.rationale}</p>
             </div>
@@ -269,7 +269,7 @@ function renderGoalWizardModal() {
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:14px;">
                 <div style="padding:10px; background:rgba(0,0,0,0.2); border-radius:6px; border:1px solid var(--border-color);">
                     <span style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Future Value</span>
-                    <div style="font-size:18px; font-weight:800; color:#10b981; font-family:'Outfit';">R ${result.metrics.futureValue.toLocaleString()}</div>
+                    <div style="font-size:18px; font-weight:800; color:#2ec282; font-family:'Outfit';">R ${result.metrics.futureValue.toLocaleString()}</div>
                     <span style="font-size:9.5px; color:var(--text-muted);">in ${result.metrics.years} years</span>
                 </div>
                 <div style="padding:10px; background:rgba(0,0,0,0.2); border-radius:6px; border:1px solid var(--border-color);">
@@ -279,8 +279,8 @@ function renderGoalWizardModal() {
                 </div>
                 <div style="padding:10px; background:rgba(0,0,0,0.2); border-radius:6px; border:1px solid var(--border-color);">
                     <span style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Compound Profit</span>
-                    <div style="font-size:18px; font-weight:800; color:#00f2fe; font-family:'Outfit';">+R ${result.metrics.estimatedGain.toLocaleString()}</div>
-                    <span style="font-size:9.5px; color:#10b981;">compound gain</span>
+                    <div style="font-size:18px; font-weight:800; color:#d4a84b; font-family:'Outfit';">+R ${result.metrics.estimatedGain.toLocaleString()}</div>
+                    <span style="font-size:9.5px; color:#2ec282;">compound gain</span>
                 </div>
                 <div style="padding:10px; background:rgba(0,0,0,0.2); border-radius:6px; border:1px solid var(--border-color);">
                     <span style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Expected Return</span>
@@ -332,7 +332,7 @@ function renderGoalWizardModal() {
                             Next Step &rarr;
                         </button>
                     ` : `
-                        <button type="button" onclick="window._applyGoalPortfolio()" style="padding:8px 22px; border-radius:50px; background:linear-gradient(135deg, #10b981, #059669); border:none; color:#fff; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 14px rgba(16,185,129,0.3);">
+                        <button type="button" onclick="window._applyGoalPortfolio()" style="padding:8px 22px; border-radius:50px; background:linear-gradient(135deg, #2ec282, #059669); border:none; color:#fff; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 14px rgba(46, 194, 130,0.3);">
                             <i data-lucide="check" style="width:14px; height:14px;"></i> Apply to Portfolio Builder
                         </button>
                     `}

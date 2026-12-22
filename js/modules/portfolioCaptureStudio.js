@@ -135,11 +135,11 @@ function renderComplianceStripHtml(compliance, clients) {
     if (_studio.wrapper === "tfsa" && compliance.tfsaCheck) {
         const chk = compliance.tfsaCheck;
         const pctUsed = Math.min(100, Math.round(((chk.projectedFyZar || 0) / 46000) * 100));
-        const barCol = !chk.allowed ? "#ef4444" : (pctUsed >= 85 ? "#f59e0b" : "#10b981");
+        const barCol = !chk.allowed ? "#e55661" : (pctUsed >= 85 ? "#f59e0b" : "#2ec282");
         return `
             <div class="pcs-compliance-box ${chk.allowed ? "ok" : "err"}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong style="font-size:11.5px;color:${chk.allowed ? "#34d399" : "#f87171"};">
+                    <strong style="font-size:11.5px;color:${chk.allowed ? "#2ec282" : "#e55661"};">
                         ${chk.allowed ? "✓ SARS TFSA Cap Check Passed" : "⚠ SARS 40% Penalty Risk"} — ${esc(client?.name || "Client")}
                     </strong>
                     <span style="font-size:11px;color:var(--text-secondary);">
@@ -161,7 +161,7 @@ function renderComplianceStripHtml(compliance, clients) {
         return `
             <div class="pcs-compliance-box ${hasWarn ? "err" : "ok"}">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                    <strong style="font-size:11.5px;color:${hasWarn ? "#f87171" : "#a78bfa"};">
+                    <strong style="font-size:11.5px;color:${hasWarn ? "#e55661" : "#e2bc69"};">
                         ${hasWarn ? "⚠ Regulation 28 Limit Exceeded" : "✓ Regulation 28 Compliant Allocation"}
                     </strong>
                     <span style="font-size:11px;color:var(--text-secondary);">
@@ -176,7 +176,7 @@ function renderComplianceStripHtml(compliance, clients) {
     return `
         <div class="pcs-compliance-box neutral">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:11.5px;">
-                <span style="color:var(--text-secondary);">Est. Weighted TER: <strong style="color:var(--text-primary);">${compliance.weightedTer.toFixed(2)}%</strong> · Est. Yield: <strong style="color:#34d399;">${compliance.weightedYield.toFixed(2)}%</strong></span>
+                <span style="color:var(--text-secondary);">Est. Weighted TER: <strong style="color:var(--text-primary);">${compliance.weightedTer.toFixed(2)}%</strong> · Est. Yield: <strong style="color:#2ec282;">${compliance.weightedYield.toFixed(2)}%</strong></span>
                 <span style="color:var(--text-muted);">Offshore: ${compliance.offshorePct}% · Equity: ${compliance.equityPct}%</span>
             </div>
         </div>
@@ -241,7 +241,7 @@ function renderCaptureStudioModal() {
                     <button type="button" class="ux-sw-chip pcs-sample-btn" data-sample="STX40 30%, SYGWD 35%, STXGVI 25%, GLD 10%" data-wrap="ra_reg28">Reg 28 Balanced</button>
                 </div>
                 ${parsed.warnings?.length ? `<div style="margin-top:8px;font-size:11px;color:#fbbf24;">${parsed.warnings.map(esc).join(" ")}</div>` : ""}
-                ${parsed.inferredAumZar > 0 ? `<div style="margin-top:6px;font-size:11px;color:#34d399;font-weight:700;">Auto-detected Portfolio Capital: ${formatZar(parsed.inferredAumZar, 0)} (applied to AUM${_studio.wrapper === "tfsa" ? " & TFSA FY" : ""})</div>` : ""}
+                ${parsed.inferredAumZar > 0 ? `<div style="margin-top:6px;font-size:11px;color:#2ec282;font-weight:700;">Auto-detected Portfolio Capital: ${formatZar(parsed.inferredAumZar, 0)} (applied to AUM${_studio.wrapper === "tfsa" ? " & TFSA FY" : ""})</div>` : ""}
             </div>
         `;
     } else if (_studio.mode === "csv") {
@@ -257,7 +257,7 @@ function renderCaptureStudioModal() {
                         </label>
                         <button type="button" class="ux-related-pill" id="pcs-csv-load-sample">Load Sample EasyEquities TFSA CSV</button>
                     </div>
-                    ${_studio.csvFileName ? `<div style="margin-top:6px;font-size:11px;color:#34d399;font-weight:700;">Loaded: ${esc(_studio.csvFileName)}</div>` : ""}
+                    ${_studio.csvFileName ? `<div style="margin-top:6px;font-size:11px;color:#2ec282;font-weight:700;">Loaded: ${esc(_studio.csvFileName)}</div>` : ""}
                 </div>
                 <textarea id="pcs-csv-textarea" class="pcs-textarea" rows="3" style="margin-top:8px;" placeholder="Or paste CSV rows directly:&#10;Ticker,Units,Price,Market Value&#10;SYGWD,310,82.30,25513&#10;SYG500,159,128.90,20495">${esc(_studio.csvText)}</textarea>
             </div>
@@ -320,7 +320,7 @@ function renderCaptureStudioModal() {
             </div>
 
             ${_studio.banner ? `
-                <div style="margin:0 18px 10px;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;background:${_studio.banner.type === "error" ? "rgba(239,68,68,0.14)" : "rgba(16,185,129,0.14)"};border:1px solid ${_studio.banner.type === "error" ? "rgba(239,68,68,0.4)" : "rgba(16,185,129,0.4)"};color:${_studio.banner.type === "error" ? "#fca5a5" : "#34d399"};">
+                <div style="margin:0 18px 10px;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;background:${_studio.banner.type === "error" ? "rgba(229, 86, 97,0.14)" : "rgba(46, 194, 130,0.14)"};border:1px solid ${_studio.banner.type === "error" ? "rgba(229, 86, 97,0.4)" : "rgba(46, 194, 130,0.4)"};color:${_studio.banner.type === "error" ? "#fca5a5" : "#2ec282"};">
                     ${esc(_studio.banner.text)}
                 </div>
             ` : ""}
@@ -368,10 +368,10 @@ function renderCaptureStudioModal() {
                     <div class="pcs-tfsa-row">
                         <div style="flex:1;min-width:190px;">
                             <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
-                                <span style="color:#34d399;font-weight:700;">Current SA Tax-Year TFSA Contribution</span>
+                                <span style="color:#2ec282;font-weight:700;">Current SA Tax-Year TFSA Contribution</span>
                                 <strong style="color:var(--text-primary);">${formatZar(_studio.fyTfsaZar, 0)} / R46,000</strong>
                             </div>
-                            <input type="range" id="pcs-tfsa-fy-slider" min="0" max="46000" step="500" value="${Math.min(46000, Number(_studio.fyTfsaZar || 0))}" style="width:100%;accent-color:#10b981;">
+                            <input type="range" id="pcs-tfsa-fy-slider" min="0" max="46000" step="500" value="${Math.min(46000, Number(_studio.fyTfsaZar || 0))}" style="width:100%;accent-color:#2ec282;">
                         </div>
                         <div style="width:130px;">
                             <label class="pcs-label" for="pcs-tfsa-fy-num">FY Used (R)</label>

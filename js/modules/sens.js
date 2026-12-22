@@ -358,19 +358,19 @@ async function renderSensFeedPanel(forceRefresh = false) {
             sensActionBar.id = "sens-action-bar-container";
             sensActionBar.style.cssText = "display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; width: 100%; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);";
             sensActionBar.innerHTML = `
-                <button type="button" class="action-btn" id="btn-sens-scope-toggle" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Toggle between Portfolio Disclosures and All JSE SENS Notices">
+                <button type="button" class="action-btn" id="btn-sens-scope-toggle" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Toggle between Portfolio Disclosures and All JSE SENS Notices">
                     <i data-lucide="filter" style="width: 12px; height: 12px;"></i> Scope: <span id="sens-scope-label">${activeSensScope === 'all' ? 'All JSE Notices' : 'My Portfolio Disclosures'}</span>
                 </button>
                 <button type="button" class="action-btn" id="btn-sens-sync-live" style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Pull latest live JSE SENS disclosures from Moneyweb &amp; Sharenet wires">
                     <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Sync Live SENS
                 </button>
-                <button type="button" class="action-btn" id="btn-sens-goto-tracker" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Jump to Portfolio Tracker">
+                <button type="button" class="action-btn" id="btn-sens-goto-tracker" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: #e2bc69; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Jump to Portfolio Tracker">
                     <i data-lucide="wallet" style="width: 12px; height: 12px;"></i> Portfolio Tracker
                 </button>
                 <button type="button" class="action-btn" id="btn-sens-goto-builder" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Jump to Portfolio Builder">
                     <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Portfolio Builder
                 </button>
-                <button type="button" class="action-btn" id="btn-sens-export-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export JSE SENS disclosures and sentiment tracking as RFC 4180 CSV">
+                <button type="button" class="action-btn" id="btn-sens-export-csv" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export JSE SENS disclosures and sentiment tracking as RFC 4180 CSV">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export SENS CSV
                 </button>
             `;
@@ -511,9 +511,9 @@ async function renderSensFeedPanel(forceRefresh = false) {
                     }
                 });
 
-                const sentimentColor = story.sentiment === "Positive" ? "#10b981" : (story.sentiment === "Negative" ? "#ef4444" : "#94a3b8");
-                const sentimentBg = story.sentiment === "Positive" ? "rgba(16, 185, 129, 0.12)" : (story.sentiment === "Negative" ? "rgba(239, 68, 68, 0.12)" : "rgba(148, 163, 184, 0.12)");
-                const sentimentBorder = story.sentiment === "Positive" ? "rgba(16, 185, 129, 0.25)" : (story.sentiment === "Negative" ? "rgba(239, 68, 68, 0.25)" : "rgba(148, 163, 184, 0.25)");
+                const sentimentColor = story.sentiment === "Positive" ? "#2ec282" : (story.sentiment === "Negative" ? "#e55661" : "#94a3b8");
+                const sentimentBg = story.sentiment === "Positive" ? "rgba(46, 194, 130, 0.12)" : (story.sentiment === "Negative" ? "rgba(229, 86, 97, 0.12)" : "rgba(148, 163, 184, 0.12)");
+                const sentimentBorder = story.sentiment === "Positive" ? "rgba(46, 194, 130, 0.25)" : (story.sentiment === "Negative" ? "rgba(229, 86, 97, 0.25)" : "rgba(148, 163, 184, 0.25)");
                 
                 const rawMoneywebUrl = story.url || (story.companyTicker ? `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/?ticker=${encodeURIComponent(story.companyTicker)}` : `https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/`);
                 const moneywebUrl = safeHttpUrl(rawMoneywebUrl, 'https://www.moneyweb.co.za/tools-and-data/moneyweb-sens/');
@@ -602,7 +602,7 @@ async function renderSensFeedPanel(forceRefresh = false) {
         console.error("SENS Wire Render Error:", err);
         listContainer.innerHTML = `
             <div style="text-align: center; color: var(--text-muted); padding: 30px;">
-                <i data-lucide="alert-triangle" style="width: 24px; height: 24px; color: #ef4444; margin-bottom: 8px;"></i>
+                <i data-lucide="alert-triangle" style="width: 24px; height: 24px; color: #e55661; margin-bottom: 8px;"></i>
                 <p style="font-size: 12px; margin: 0;">Error loading SENS feed: ${escapeHtml(err.message)}</p>
             </div>
         `;
@@ -1059,9 +1059,9 @@ async function renderUsdZar12mChart() {
 
         const isGain = diffVal >= 0;
         const trendText = isGain ? "Bullish Gain ▲" : "Market Correction ▼";
-        const trendColor = isGain ? "#34d399" : "#f87171";
-        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isGain ? "#2ec282" : "#e55661";
+        const trendBg = isGain ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isGain ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
 
         const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
@@ -1101,7 +1101,7 @@ async function renderUsdZar12mChart() {
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 220);
-        gradient.addColorStop(0, isGain ? "rgba(0, 242, 254, 0.28)" : "rgba(248, 113, 113, 0.28)");
+        gradient.addColorStop(0, isGain ? "rgba(212, 168, 75, 0.28)" : "rgba(229, 86, 97, 0.28)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const minRate = Math.min(...dataPoints);
@@ -1117,7 +1117,7 @@ async function renderUsdZar12mChart() {
                 datasets: [{
                     label: `${indexName} (${sourceBadge})`,
                     data: dataPoints,
-                    borderColor: isGain ? "#00f2fe" : "#f87171",
+                    borderColor: isGain ? "#d4a84b" : "#e55661",
                     backgroundColor: gradient,
                     borderWidth: 1.8,
                     fill: true,
@@ -1126,7 +1126,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: 0,
                     pointHoverRadius: 5,
                     pointHitRadius: 10,
-                    pointBackgroundColor: isGain ? "#00f2fe" : "#f87171",
+                    pointBackgroundColor: isGain ? "#d4a84b" : "#e55661",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -1141,8 +1141,8 @@ async function renderUsdZar12mChart() {
                         intersect: false,
                         backgroundColor: "rgba(15, 23, 42, 0.92)",
                         titleColor: "#94a3b8",
-                        bodyColor: "#00f2fe",
-                        borderColor: "rgba(0, 242, 254, 0.3)",
+                        bodyColor: "#d4a84b",
+                        borderColor: "rgba(212, 168, 75, 0.3)",
                         borderWidth: 1,
                         padding: 10,
                         callbacks: {
@@ -1252,9 +1252,9 @@ async function renderUsdZar12mChart() {
         const trendText = isUsd
             ? (isPositive ? "Euro Strengthening ▲" : "Euro Weakening ▼")
             : (isPositive ? "Rand Appreciation ▲" : "Rand Depreciation ▼");
-        const trendColor = isPositive ? "#34d399" : "#f87171";
-        const trendBg = isPositive ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isPositive ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isPositive ? "#2ec282" : "#e55661";
+        const trendBg = isPositive ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isPositive ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
 
         const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
@@ -1292,7 +1292,7 @@ async function renderUsdZar12mChart() {
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 200);
-        gradient.addColorStop(0, isPositive ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(0, isPositive ? "rgba(46, 194, 130, 0.25)" : "rgba(229, 86, 97, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const pointRadius = history.length > 100 ? 1.5 : 2.5;
@@ -1309,7 +1309,7 @@ async function renderUsdZar12mChart() {
                 datasets: [{
                     label: `${pairCode} Daily Spot Rate`,
                     data: dataPoints,
-                    borderColor: isPositive ? "#34d399" : "#f87171",
+                    borderColor: isPositive ? "#2ec282" : "#e55661",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -1318,7 +1318,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: pointRadius,
                     pointHoverRadius: 6,
                     pointHitRadius: 8,
-                    pointBackgroundColor: isPositive ? "#34d399" : "#f87171",
+                    pointBackgroundColor: isPositive ? "#2ec282" : "#e55661",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -1372,7 +1372,7 @@ async function renderUsdZar12mChart() {
         const currSym = isUsd ? "$" : "R";
         const currCode = isUsd ? "USD" : "ZAR";
         const unitLabel = isPlat ? "oz" : "bbl";
-        const accentHex = isPlat ? "#a78bfa" : "#fb923c";
+        const accentHex = isPlat ? "#e2bc69" : "#fb923c";
         const accentRgba = isPlat ? "rgba(167, 139, 250, 0.30)" : "rgba(251, 146, 60, 0.30)";
 
         let commData = null;
@@ -1435,9 +1435,9 @@ async function renderUsdZar12mChart() {
         const pctChange = startRate !== 0 ? ((latestRate - startRate) / startRate) * 100 : 0;
         const isGain = diffVal >= 0;
         const trendText = isGain ? `${isPlat ? "Platinum" : "Brent"} Rally ▲` : `${isPlat ? "Platinum" : "Brent"} Pullback ▼`;
-        const trendColor = isGain ? "#34d399" : "#f87171";
-        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isGain ? "#2ec282" : "#e55661";
+        const trendBg = isGain ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isGain ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
         const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
         const fmtPrice = (v) => `${currSym} ${v.toLocaleString(undefined, { minimumFractionDigits: isUsd && !isPlat ? 2 : 0, maximumFractionDigits: isUsd ? 2 : 0 })}`;
@@ -1464,7 +1464,7 @@ async function renderUsdZar12mChart() {
         destroyActiveMacroChart(canvas);
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 240);
-        gradient.addColorStop(0, isGain ? accentRgba : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(0, isGain ? accentRgba : "rgba(229, 86, 97, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
         const minRate = Math.min(...dataPoints);
         const maxRate = Math.max(...dataPoints);
@@ -1477,7 +1477,7 @@ async function renderUsdZar12mChart() {
                 datasets: [{
                     label: `${isPlat ? "Platinum (XPT" : "Brent Crude ("}/${currCode})`,
                     data: dataPoints,
-                    borderColor: isGain ? accentHex : "#f87171",
+                    borderColor: isGain ? accentHex : "#e55661",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -1486,7 +1486,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: 0,
                     pointHoverRadius: 5,
                     pointHitRadius: 10,
-                    pointBackgroundColor: isGain ? accentHex : "#f87171",
+                    pointBackgroundColor: isGain ? accentHex : "#e55661",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -1596,9 +1596,9 @@ async function renderUsdZar12mChart() {
 
         const isGain = diffVal >= 0;
         const trendText = isGain ? "Gold Bullish Gain ▲" : "Gold Pullback ▼";
-        const trendColor = isGain ? "#34d399" : "#f87171";
-        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isGain ? "#2ec282" : "#e55661";
+        const trendBg = isGain ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isGain ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
 
         const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
@@ -1636,7 +1636,7 @@ async function renderUsdZar12mChart() {
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 220);
-        gradient.addColorStop(0, isGain ? "rgba(251, 191, 36, 0.32)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(0, isGain ? "rgba(251, 191, 36, 0.32)" : "rgba(229, 86, 97, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const minRate = Math.min(...dataPoints);
@@ -1652,7 +1652,7 @@ async function renderUsdZar12mChart() {
                 datasets: [{
                     label: `Gold Spot (XAU/${currCode})`,
                     data: dataPoints,
-                    borderColor: isGain ? "#fbbf24" : "#f87171",
+                    borderColor: isGain ? "#fbbf24" : "#e55661",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -1661,7 +1661,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: 0,
                     pointHoverRadius: 5,
                     pointHitRadius: 10,
-                    pointBackgroundColor: isGain ? "#fbbf24" : "#f87171",
+                    pointBackgroundColor: isGain ? "#fbbf24" : "#e55661",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -1786,9 +1786,9 @@ async function renderUsdZar12mChart() {
 
         const isGain = diffVal >= 0;
         const trendText = isGain ? "Silver Bullish Gain ▲" : "Silver Pullback ▼";
-        const trendColor = isGain ? "#34d399" : "#f87171";
-        const trendBg = isGain ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isGain ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isGain ? "#2ec282" : "#e55661";
+        const trendBg = isGain ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isGain ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
 
         const diffSign = diffVal >= 0 ? "+" : "-";
         const pctSign = pctChange >= 0 ? "+" : "";
@@ -1826,7 +1826,7 @@ async function renderUsdZar12mChart() {
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 220);
-        gradient.addColorStop(0, isGain ? "rgba(0, 242, 254, 0.28)" : "rgba(248, 113, 113, 0.28)");
+        gradient.addColorStop(0, isGain ? "rgba(212, 168, 75, 0.28)" : "rgba(229, 86, 97, 0.28)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const minRate = Math.min(...dataPoints);
@@ -1842,7 +1842,7 @@ async function renderUsdZar12mChart() {
                 datasets: [{
                     label: `Silver Spot (XAG/${currCode})`,
                     data: dataPoints,
-                    borderColor: isGain ? "#00f2fe" : "#f87171",
+                    borderColor: isGain ? "#d4a84b" : "#e55661",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -1851,7 +1851,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: 0,
                     pointHoverRadius: 5,
                     pointHitRadius: 10,
-                    pointBackgroundColor: isGain ? "#00f2fe" : "#f87171",
+                    pointBackgroundColor: isGain ? "#d4a84b" : "#e55661",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -1866,8 +1866,8 @@ async function renderUsdZar12mChart() {
                         intersect: false,
                         backgroundColor: "rgba(15, 23, 42, 0.92)",
                         titleColor: "#94a3b8",
-                        bodyColor: "#00f2fe",
-                        borderColor: "rgba(0, 242, 254, 0.3)",
+                        bodyColor: "#d4a84b",
+                        borderColor: "rgba(212, 168, 75, 0.3)",
                         borderWidth: 1,
                         padding: 10,
                         callbacks: {
@@ -1991,9 +1991,9 @@ async function renderUsdZar12mChart() {
         // Rand Appreciation = USD/ZAR falls (ZAR mode) OR ZAR/USD rises (USD mode)
         const isAppreciation = isUsd ? (diffVal >= 0) : (diffVal <= 0);
         const trendText = isAppreciation ? "Rand Appreciation ▲" : "Rand Depreciation ▼";
-        const trendColor = isAppreciation ? "#34d399" : "#f87171";
-        const trendBg = isAppreciation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isAppreciation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isAppreciation ? "#2ec282" : "#e55661";
+        const trendBg = isAppreciation ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isAppreciation ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
 
         const decSpot = isUsd ? 4 : 2;
         const diffSign = diffVal >= 0 ? "+" : "-";
@@ -2032,7 +2032,7 @@ async function renderUsdZar12mChart() {
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 200);
-        gradient.addColorStop(0, isAppreciation ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(0, isAppreciation ? "rgba(46, 194, 130, 0.25)" : "rgba(229, 86, 97, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const pointRadius = history.length > 100 ? 1.5 : 2.5;
@@ -2049,7 +2049,7 @@ async function renderUsdZar12mChart() {
                 datasets: [{
                     label: `${pairCode} Daily Spot Rate`,
                     data: dataPoints,
-                    borderColor: isAppreciation ? "#34d399" : "#f87171",
+                    borderColor: isAppreciation ? "#2ec282" : "#e55661",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -2058,7 +2058,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: pointRadius,
                     pointHoverRadius: 6,
                     pointHitRadius: 8,
-                    pointBackgroundColor: isAppreciation ? "#34d399" : "#f87171",
+                    pointBackgroundColor: isAppreciation ? "#2ec282" : "#e55661",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -2187,9 +2187,9 @@ async function renderUsdZar12mChart() {
         const trendText = isUsd
             ? (isPositive ? "Pound Strengthening ▲" : "Pound Weakening ▼")
             : (isPositive ? "Rand Appreciation ▲" : "Rand Depreciation ▼");
-        const trendColor = isPositive ? "#34d399" : "#f87171";
-        const trendBg = isPositive ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isPositive ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isPositive ? "#2ec282" : "#e55661";
+        const trendBg = isPositive ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isPositive ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
 
         const decSpot = isUsd ? 4 : 2;
         const diffSign = diffVal >= 0 ? "+" : "-";
@@ -2228,7 +2228,7 @@ async function renderUsdZar12mChart() {
 
         const ctx = canvas.getContext("2d");
         const gradient = ctx.createLinearGradient(0, 0, 0, 200);
-        gradient.addColorStop(0, isPositive ? "rgba(52, 211, 153, 0.25)" : "rgba(248, 113, 113, 0.25)");
+        gradient.addColorStop(0, isPositive ? "rgba(46, 194, 130, 0.25)" : "rgba(229, 86, 97, 0.25)");
         gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
         const pointRadius = history.length > 100 ? 1.5 : 2.5;
@@ -2245,7 +2245,7 @@ async function renderUsdZar12mChart() {
                 datasets: [{
                     label: `${pairCode} Daily Cross Rate`,
                     data: dataPoints,
-                    borderColor: isPositive ? "#34d399" : "#f87171",
+                    borderColor: isPositive ? "#2ec282" : "#e55661",
                     backgroundColor: gradient,
                     borderWidth: 2,
                     fill: true,
@@ -2254,7 +2254,7 @@ async function renderUsdZar12mChart() {
                     pointRadius: pointRadius,
                     pointHoverRadius: 6,
                     pointHitRadius: 8,
-                    pointBackgroundColor: isPositive ? "#34d399" : "#f87171",
+                    pointBackgroundColor: isPositive ? "#2ec282" : "#e55661",
                     pointBorderColor: "#0f172a",
                     pointBorderWidth: 2
                 }]
@@ -2352,9 +2352,9 @@ async function renderUsdZar12mChart() {
 
         const isDisinflation = diffCpi <= 0;
         const trendText = isDisinflation ? "CPI Disinflation ▼" : "Inflation Accelerating ▲";
-        const trendColor = isDisinflation ? "#34d399" : "#f87171";
-        const trendBg = isDisinflation ? "rgba(52, 211, 153, 0.12)" : "rgba(248, 113, 113, 0.12)";
-        const trendBorder = isDisinflation ? "rgba(52, 211, 153, 0.3)" : "rgba(248, 113, 113, 0.3)";
+        const trendColor = isDisinflation ? "#2ec282" : "#e55661";
+        const trendBg = isDisinflation ? "rgba(46, 194, 130, 0.12)" : "rgba(229, 86, 97, 0.12)";
+        const trendBorder = isDisinflation ? "rgba(46, 194, 130, 0.3)" : "rgba(229, 86, 97, 0.3)";
 
         const diffSign = diffCpi >= 0 ? "+" : "";
         const pctSign = pctChange >= 0 ? "+" : "";
@@ -2486,7 +2486,7 @@ async function summarizeNotice(story) {
         let divInfo = "";
         if (story.dividend) {
             divInfo = `
-                <div style="margin-top: 10px; padding: 8px; background: rgba(0, 242, 254, 0.05); border-left: 2px solid var(--accent); border-radius: var(--radius-xs); width: 100%; box-sizing: border-box;">
+                <div style="margin-top: 10px; padding: 8px; background: rgba(212, 168, 75, 0.05); border-left: 2px solid var(--accent); border-radius: var(--radius-xs); width: 100%; box-sizing: border-box;">
                     <strong>Dividend Declaration Found:</strong><br>
                     • Rate: ${escapeHtml(story.dividend.amountCents)} cents per unit (${escapeHtml(story.dividend.type || "Ordinary")})<br>
                     • Last Day to Trade (LDT): ${escapeHtml(story.dividend.ldt || "--")}<br>
@@ -2554,7 +2554,7 @@ async function summarizeNotice(story) {
         console.error("AI Notice Summary Error:", err);
         box.innerHTML = `
             <div style="text-align: center; color: var(--text-muted); padding: 10px;">
-                <i data-lucide="alert-triangle" style="width: 16px; height: 16px; color: #ef4444; margin-bottom: 4px;"></i>
+                <i data-lucide="alert-triangle" style="width: 16px; height: 16px; color: #e55661; margin-bottom: 4px;"></i>
                 <p style="font-size: 11px; margin: 0;">AI Summary failed: ${err.message}. Showing fallback.</p>
                 <button type="button" class="register-trigger-btn" onclick='window.retryNoticeSummary(${JSON.stringify(story)})' style="margin-top: 8px; font-size: 9px; padding: 4px 8px;">Retry</button>
             </div>
@@ -2627,7 +2627,7 @@ function getInstantPortfolioAnalysisHtml(pId, tickers, allocations, pName) {
                     <p style="margin-top: 0; margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">
                         ${portfolio.description}
                     </p>
-                    <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+                    <div style="background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.15); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
                         <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategic Core &amp; Investment Rationale
                         </div>
@@ -2637,7 +2637,7 @@ function getInstantPortfolioAnalysisHtml(pId, tickers, allocations, pName) {
                     </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                         <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
-                        ${Object.entries(portfolio.allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
+                        ${Object.entries(portfolio.allocations || {}).map(([t, w]) => `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`).join('')}
                     </div>
                 </div>
             `;
@@ -2736,7 +2736,7 @@ function getInstantPortfolioAnalysisHtml(pId, tickers, allocations, pName) {
             <p style="margin-top: 0; margin-bottom: 12px; font-weight: 500; color: var(--text-primary);">
                 ${headlineSummary}
             </p>
-            <div style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.15); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
+            <div style="background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.15); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
                 <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="shield-check" style="width: 13px; height: 13px; color: var(--accent);"></i> Strategic Core &amp; Investment Rationale
                 </div>
@@ -2748,7 +2748,7 @@ function getInstantPortfolioAnalysisHtml(pId, tickers, allocations, pName) {
                 <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Constituents:</span>
                 ${activeTickers.map(t => {
                     const w = activeAlloc[t];
-                    return `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`;
+                    return `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent); background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.2); padding: 2px 8px; border-radius: 4px;">${t} (${w}%)</span>`;
                 }).join('')}
             </div>
         </div>
@@ -2881,21 +2881,21 @@ function handleReAnalyzePortfolioClick(btn) {
 
     // 1. Loading / Analyzing State
     btn.innerHTML = `<i data-lucide="loader-2" class="spin-icon" style="width: 11px; height: 11px; animation: spin 0.8s linear infinite; display: inline-block;"></i> Re-Analyzing...`;
-    btn.style.background = "rgba(0, 242, 254, 0.25)";
+    btn.style.background = "rgba(212, 168, 75, 0.25)";
     btn.style.borderColor = "var(--accent)";
     btn.style.color = "var(--accent)";
-    btn.style.boxShadow = "0 0 10px rgba(0, 242, 254, 0.4)";
+    btn.style.boxShadow = "0 0 10px rgba(212, 168, 75, 0.4)";
     if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
 
     // 2. Trigger Re-Analysis
     generateAiPortfolioRationale(true).finally(() => {
         setTimeout(() => {
             // 3. Success Feedback State
-            btn.innerHTML = `<i data-lucide="check-circle" style="width: 11px; height: 11px; color: #10b981; display: inline-block;"></i> Analysis Updated!`;
-            btn.style.background = "rgba(16, 185, 129, 0.18)";
-            btn.style.borderColor = "#10b981";
-            btn.style.color = "#10b981";
-            btn.style.boxShadow = "0 0 12px rgba(16, 185, 129, 0.35)";
+            btn.innerHTML = `<i data-lucide="check-circle" style="width: 11px; height: 11px; color: #2ec282; display: inline-block;"></i> Analysis Updated!`;
+            btn.style.background = "rgba(46, 194, 130, 0.18)";
+            btn.style.borderColor = "#2ec282";
+            btn.style.color = "#2ec282";
+            btn.style.boxShadow = "0 0 12px rgba(46, 194, 130, 0.35)";
             if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
 
             // 4. Smoothly revert back to default after 1.8s

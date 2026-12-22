@@ -216,8 +216,8 @@ export function openWhatIfLabModal(customAlloc = null) {
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
                     <div>
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="font-size:11px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.5px;">POST-MVP 1 • What-If Lab</span>
-                            <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:rgba(0,242,254,0.1); color:var(--accent, #00f2fe); border:1px solid rgba(0,242,254,0.3);">
+                            <span style="font-size:11px; font-weight:700; color:var(--accent, #d4a84b); text-transform:uppercase; letter-spacing:0.5px;">POST-MVP 1 • What-If Lab</span>
+                            <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:rgba(212, 168, 75,0.1); color:var(--accent, #d4a84b); border:1px solid rgba(212, 168, 75,0.3);">
                                 Interactive Sandbox
                             </span>
                         </div>
@@ -234,7 +234,7 @@ export function openWhatIfLabModal(customAlloc = null) {
                         <div style="font-size:15px; font-weight:800; color:var(--text-primary, #fff); margin-top:2px;">
                             ${scenario.cagr}%
                         </div>
-                        <div style="font-size:11px; font-weight:700; color:${delta.cagr >= 0 ? '#10b981' : '#ef4444'}; margin-top:2px;">
+                        <div style="font-size:11px; font-weight:700; color:${delta.cagr >= 0 ? '#2ec282' : '#e55661'}; margin-top:2px;">
                             ${delta.cagr >= 0 ? '+' : ''}${delta.cagr}% Δ
                         </div>
                     </div>
@@ -245,7 +245,7 @@ export function openWhatIfLabModal(customAlloc = null) {
                         <div style="font-size:15px; font-weight:800; color:var(--text-primary, #fff); margin-top:2px;">
                             ${scenario.annualizedVol}%
                         </div>
-                        <div style="font-size:11px; font-weight:700; color:${delta.annualizedVol <= 0 ? '#10b981' : '#f59e0b'}; margin-top:2px;">
+                        <div style="font-size:11px; font-weight:700; color:${delta.annualizedVol <= 0 ? '#2ec282' : '#f59e0b'}; margin-top:2px;">
                             ${delta.annualizedVol >= 0 ? '+' : ''}${delta.annualizedVol}% Δ
                         </div>
                     </div>
@@ -256,7 +256,7 @@ export function openWhatIfLabModal(customAlloc = null) {
                         <div style="font-size:15px; font-weight:800; color:var(--text-primary, #fff); margin-top:2px;">
                             ${scenario.sharpe}
                         </div>
-                        <div style="font-size:11px; font-weight:700; color:${delta.sharpe >= 0 ? '#10b981' : '#ef4444'}; margin-top:2px;">
+                        <div style="font-size:11px; font-weight:700; color:${delta.sharpe >= 0 ? '#2ec282' : '#e55661'}; margin-top:2px;">
                             ${delta.sharpe >= 0 ? '+' : ''}${delta.sharpe} Δ
                         </div>
                     </div>
@@ -267,7 +267,7 @@ export function openWhatIfLabModal(customAlloc = null) {
                         <div style="font-size:15px; font-weight:800; color:var(--text-primary, #fff); margin-top:2px;">
                             ${scenario.weightedYield}%
                         </div>
-                        <div style="font-size:11px; font-weight:700; color:${delta.weightedYield >= 0 ? '#10b981' : '#ef4444'}; margin-top:2px;">
+                        <div style="font-size:11px; font-weight:700; color:${delta.weightedYield >= 0 ? '#2ec282' : '#e55661'}; margin-top:2px;">
                             ${delta.weightedYield >= 0 ? '+' : ''}${delta.weightedYield}% Δ
                         </div>
                     </div>
@@ -278,7 +278,7 @@ export function openWhatIfLabModal(customAlloc = null) {
                         <div style="font-size:15px; font-weight:800; color:var(--text-primary, #fff); margin-top:2px;">
                             ${scenario.weightedTer}%
                         </div>
-                        <div style="font-size:11px; font-weight:700; color:${delta.weightedTer <= 0 ? '#10b981' : '#ef4444'}; margin-top:2px;">
+                        <div style="font-size:11px; font-weight:700; color:${delta.weightedTer <= 0 ? '#2ec282' : '#e55661'}; margin-top:2px;">
                             ${delta.weightedTer >= 0 ? '+' : ''}${delta.weightedTer}% Δ
                         </div>
                     </div>
@@ -289,7 +289,7 @@ export function openWhatIfLabModal(customAlloc = null) {
                         <div style="font-size:15px; font-weight:800; color:var(--text-primary, #fff); margin-top:2px;">
                             ${scenario.offshorePct}%
                         </div>
-                        <div style="font-size:11px; font-weight:700; color:var(--accent, #00f2fe); margin-top:2px;">
+                        <div style="font-size:11px; font-weight:700; color:var(--accent, #d4a84b); margin-top:2px;">
                             ${delta.offshorePct >= 0 ? '+' : ''}${delta.offshorePct}% Δ
                         </div>
                     </div>
@@ -297,8 +297,8 @@ export function openWhatIfLabModal(customAlloc = null) {
 
                 <!-- Insights Callout -->
                 ${insights.length > 0 ? `
-                    <div style="background:rgba(0,242,254,0.05); border:1px solid rgba(0,242,254,0.2); border-radius:8px; padding:12px 16px; margin-bottom:20px;">
-                        <div style="font-size:11px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; margin-bottom:6px;">Scenario Delta Insights</div>
+                    <div style="background:rgba(212, 168, 75,0.05); border:1px solid rgba(212, 168, 75,0.2); border-radius:8px; padding:12px 16px; margin-bottom:20px;">
+                        <div style="font-size:11px; font-weight:700; color:var(--accent, #d4a84b); text-transform:uppercase; margin-bottom:6px;">Scenario Delta Insights</div>
                         <ul style="margin:0; padding-left:18px; font-size:12.5px; color:var(--text-primary, #fff); line-height:1.6;">
                             ${insights.map(ins => `<li>${ins.text}</li>`).join('')}
                         </ul>
@@ -327,12 +327,12 @@ export function openWhatIfLabModal(customAlloc = null) {
                             return `
                                 <div style="display:grid; grid-template-columns:100px 1fr 60px 30px; align-items:center; gap:12px; background:rgba(0,0,0,0.25); padding:8px 12px; border-radius:6px;">
                                     <div>
-                                        <b style="color:var(--accent, #00f2fe); font-size:13px;">${t}</b>
+                                        <b style="color:var(--accent, #d4a84b); font-size:13px;">${t}</b>
                                         <div style="font-size:10px; color:var(--text-muted, #9ca3af); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100px;">${etf.name}</div>
                                     </div>
                                     <input type="range" class="whatif-slider" data-ticker="${t}" min="0" max="100" value="${weight}" style="cursor:pointer;" />
                                     <input type="number" class="whatif-num" data-ticker="${t}" min="0" max="100" value="${weight}" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:4px; color:#fff; text-align:center; padding:3px; font-size:12px; font-weight:700; width:55px;" />
-                                    <button class="whatif-remove-btn" data-ticker="${t}" style="background:none; border:none; color:#ef4444; font-size:16px; cursor:pointer;">×</button>
+                                    <button class="whatif-remove-btn" data-ticker="${t}" style="background:none; border:none; color:#e55661; font-size:16px; cursor:pointer;">×</button>
                                 </div>
                             `;
                         }).join('')}
@@ -349,16 +349,16 @@ export function openWhatIfLabModal(customAlloc = null) {
                 <!-- Footer Commit Actions -->
                 <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.08); padding-top:16px;">
                     <div style="font-size:11px; color:var(--text-muted, #9ca3af);">
-                        Allocated Total: <b style="color:${Object.values(scenarioAlloc).reduce((a,b)=>a+b, 0) === 100 ? '#10b981' : '#f59e0b'};">${Object.values(scenarioAlloc).reduce((a,b)=>a+b, 0)}%</b>
+                        Allocated Total: <b style="color:${Object.values(scenarioAlloc).reduce((a,b)=>a+b, 0) === 100 ? '#2ec282' : '#f59e0b'};">${Object.values(scenarioAlloc).reduce((a,b)=>a+b, 0)}%</b>
                     </div>
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         <button id="btn-whatif-normalize" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:12px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">
                             Auto-Normalize 100%
                         </button>
-                        <button id="btn-whatif-optimizer" style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.35); color:#c084fc; font-size:12px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">
+                        <button id="btn-whatif-optimizer" style="background:rgba(212, 168, 75,0.15); border:1px solid rgba(212, 168, 75,0.35); color:#e2bc69; font-size:12px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">
                             Optimize in Optimizer →
                         </button>
-                        <button id="btn-whatif-apply" style="background:var(--accent-gradient, linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)); border:none; color:#000; font-size:12px; font-weight:800; padding:8px 18px; border-radius:6px; cursor:pointer;">
+                        <button id="btn-whatif-apply" style="background:var(--accent-gradient, linear-gradient(135deg, #d4a84b 0%, #b88b31 100%)); border:none; color:#000; font-size:12px; font-weight:800; padding:8px 18px; border-radius:6px; cursor:pointer;">
                             Apply Scenario to Active Portfolio
                         </button>
                     </div>

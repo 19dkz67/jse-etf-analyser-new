@@ -164,7 +164,7 @@ export function openAuditLogModal() {
         <tr style="border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 11.5px;">
             <td style="padding: 8px 10px; color: var(--text-muted); font-family: monospace;">${new Date(l.timestamp).toLocaleString()}</td>
             <td style="padding: 8px 10px;">
-                <span style="padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; background: rgba(0,242,254,0.1); color: var(--accent); font-family: monospace;">
+                <span style="padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; background: rgba(212, 168, 75,0.1); color: var(--accent); font-family: monospace;">
                     ${l.action}
                 </span>
             </td>

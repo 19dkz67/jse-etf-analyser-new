@@ -97,8 +97,8 @@ function renderFrontierChart(result) {
                 {
                     label: "Constrained Efficient Frontier",
                     data: frontierPts,
-                    borderColor: "#00f2fe",
-                    backgroundColor: "rgba(0, 242, 254, 0.15)",
+                    borderColor: "#d4a84b",
+                    backgroundColor: "rgba(212, 168, 75, 0.15)",
                     borderWidth: 2.5,
                     showLine: true,
                     tension: 0.3,
@@ -382,8 +382,8 @@ export function renderMultiModelOptimizer(containerId = "multi-model-optimizer-c
                                 <div><span>Hist. CAGR</span><strong>${selectedModel.metrics.historicalCagrPct}%</strong></div>
                                 <div><span>Volatility</span><strong>${selectedModel.metrics.volatilityPct}%</strong></div>
                                 <div><span>Sharpe / Sortino</span><strong>${selectedModel.metrics.sharpeRatio} / ${selectedModel.metrics.sortinoRatio}</strong></div>
-                                <div><span>Max DD / CVaR</span><strong style="color:#f87171;">${selectedModel.metrics.maxDrawdownPct}% / ${selectedModel.metrics.cvar95DailyPct}%</strong></div>
-                                <div><span>Div Score</span><strong style="color:#34d399;">${selectedModel.metrics.diversificationScore}/100</strong></div>
+                                <div><span>Max DD / CVaR</span><strong style="color:#e55661;">${selectedModel.metrics.maxDrawdownPct}% / ${selectedModel.metrics.cvar95DailyPct}%</strong></div>
+                                <div><span>Div Score</span><strong style="color:#2ec282;">${selectedModel.metrics.diversificationScore}/100</strong></div>
                                 <div><span>Weighted TER</span><strong>${selectedModel.metrics.weightedTerPct}%</strong></div>
                             </div>
 
@@ -461,11 +461,11 @@ export function renderMultiModelOptimizer(containerId = "multi-model-optimizer-c
                                             <td class="num">${m.metrics.expectedReturnPct}%</td>
                                             <td class="num" style="font-weight:700;">${m.metrics.historicalCagrPct}%</td>
                                             <td class="num" style="color:${m.metrics.volatilityPct === lowestVol ? '#38bdf8' : 'inherit'};font-weight:${m.metrics.volatilityPct === lowestVol ? '800' : '500'};">${m.metrics.volatilityPct}%</td>
-                                            <td class="num" style="color:${m.metrics.sharpeRatio === bestSharpe ? '#34d399' : 'inherit'};font-weight:800;">${m.metrics.sharpeRatio}</td>
+                                            <td class="num" style="color:${m.metrics.sharpeRatio === bestSharpe ? '#2ec282' : 'inherit'};font-weight:800;">${m.metrics.sharpeRatio}</td>
                                             <td class="num">${m.metrics.sortinoRatio}</td>
-                                            <td class="num" style="color:#f87171;">${m.metrics.maxDrawdownPct}%</td>
+                                            <td class="num" style="color:#e55661;">${m.metrics.maxDrawdownPct}%</td>
                                             <td class="num" style="color:#fbbf24;">${m.metrics.cvar95DailyPct}%</td>
-                                            <td class="num" style="color:${m.metrics.diversificationScore === highestDiv ? '#34d399' : 'inherit'};">${m.metrics.diversificationScore}</td>
+                                            <td class="num" style="color:${m.metrics.diversificationScore === highestDiv ? '#2ec282' : 'inherit'};">${m.metrics.diversificationScore}</td>
                                             <td class="num">${m.metrics.weightedTerPct}%</td>
                                             <td style="font-size:10.5px;color:var(--text-secondary);">${esc(allocSummary)}</td>
                                             <td>

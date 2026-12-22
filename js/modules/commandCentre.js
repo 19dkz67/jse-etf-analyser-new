@@ -884,14 +884,12 @@ function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
                 <div class="exec-hero-title-row">
                     <h2 class="exec-hero-greeting">${escapeHtml(getExecutiveGreeting())}</h2>
                     <div class="exec-portfolio-picker-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <label for="exec-active-portfolio-select" class="sr-only">Active Portfolio</label>
-                        <select id="exec-active-portfolio-select" onchange="window.selectCommandPortfolio && window.selectCommandPortfolio(this.value)" class="exec-portfolio-select" title="Switch active portfolio">
-                            ${portfolios.map(p => `
-                                <option value="${escapeHtml(p.id)}" ${p.id === active.id ? "selected" : ""}>
-                                    ${escapeHtml(p.name)} (${p.isTfsa ? "TFSA" : "STD"} · ${p.constituentCount} ETFs)
-                                </option>
-                            `).join("")}
-                        </select>
+                        <button type="button" id="exec-active-portfolio-pill" class="pcs-quick-pill active" style="--pcol:${active.isTfsa ? '#2ec282' : '#d4a84b'};" onclick="window.openPortfolioSwitcherModal && window.openPortfolioSwitcherModal('all')" title="Click or press Alt+P to search and switch any portfolio (${portfolios.length} available)">
+                            <span class="pcs-qp-dot" style="background:${active.isTfsa ? '#2ec282' : '#d4a84b'};"></span>
+                            <span class="pcs-qp-name">${escapeHtml(active.name)}</span>
+                            <span class="pcs-qp-tag">${active.isTfsa ? "TFSA" : "STD"} · ${active.constituentCount} ETFs</span>
+                            <span style="font-size: 9.5px; opacity: 0.75; margin-left: 2px;">Switch Alt+P</span>
+                        </button>
                         <button type="button" class="pcs-qs-capture-btn" onclick="window.openPortfolioCaptureStudio && window.openPortfolioCaptureStudio({ defaultWrapper: 'tfsa' })" title="Capture a new Standard, TFSA, or Reg 28 portfolio via Smart Paste, CSV, or Blueprints">
                             ⚡ + Capture Portfolio
                         </button>
@@ -935,13 +933,13 @@ function renderExecutiveKpiStripHtml(execMetrics, summaryData) {
     const active = summaryData.activeSummary;
     const assetAlloc = execMetrics.exposures.assetAllocation || [];
 
-    const unrealCol = k.unrealizedPnlZar >= 0 ? "#10b981" : "#ef4444";
-    const realCol = k.realizedPnlZar > 0 ? "#10b981" : (k.realizedPnlZar < 0 ? "#ef4444" : "var(--text-primary)");
-    const cagrCol = k.cagrPct >= 0 ? "#10b981" : "#ef4444";
+    const unrealCol = k.unrealizedPnlZar >= 0 ? "#2ec282" : "#e55661";
+    const realCol = k.realizedPnlZar > 0 ? "#2ec282" : (k.realizedPnlZar < 0 ? "#e55661" : "var(--text-primary)");
+    const cagrCol = k.cagrPct >= 0 ? "#2ec282" : "#e55661";
     const volCol = k.annualVolatilityPct > 18 ? "#f59e0b" : "#38bdf8";
-    const sharpeCol = k.sharpeRatio >= 0.8 ? "#10b981" : (k.sharpeRatio >= 0.3 ? "#00f2fe" : (k.sharpeRatio >= 0 ? "#f59e0b" : "#ef4444"));
-    const ddCol = Math.abs(k.maxDrawdownPct) >= 15 ? "#ef4444" : "#f59e0b";
-    const terCol = k.weightedTerPct <= 0.35 ? "#10b981" : (k.weightedTerPct <= 0.55 ? "#f59e0b" : "#ef4444");
+    const sharpeCol = k.sharpeRatio >= 0.8 ? "#2ec282" : (k.sharpeRatio >= 0.3 ? "#d4a84b" : (k.sharpeRatio >= 0 ? "#f59e0b" : "#e55661"));
+    const ddCol = Math.abs(k.maxDrawdownPct) >= 15 ? "#e55661" : "#f59e0b";
+    const terCol = k.weightedTerPct <= 0.35 ? "#2ec282" : (k.weightedTerPct <= 0.55 ? "#f59e0b" : "#e55661");
     const estAnnualFeeZar = k.marketValueZar > 0 ? Math.round(k.marketValueZar * (k.weightedTerPct / 100)) : 0;
 
     return `
@@ -1017,7 +1015,7 @@ function renderExecutiveKpiStripHtml(execMetrics, summaryData) {
                 <div id="cmd-ytd-value" class="exec-kpi-val" style="color: ${cagrCol};">${fmtPct(k.cagrPct)}</div>
                 <div id="cmd-ytd-benchmark" class="exec-kpi-sub">
                     <span>Period: <strong>${fmtPct(k.periodReturnPct)}</strong></span>
-                    <span style="color: ${k.excessReturnVsBenchmarkPct >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">(${fmtPct(k.excessReturnVsBenchmarkPct)} vs JSE40)</span>
+                    <span style="color: ${k.excessReturnVsBenchmarkPct >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700;">(${fmtPct(k.excessReturnVsBenchmarkPct)} vs JSE40)</span>
                 </div>
             </div>
 
@@ -1109,7 +1107,7 @@ function renderPrimaryChartWidgetHtml(execMetrics) {
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <button id="cmd-reset-portfolio-chart-btn" type="button" onclick="window.selectCommandMarketIndex && window.selectCommandMarketIndex(null)" style="display: ${activeCommandIndexId ? "inline-flex" : "none"}; background: rgba(0, 242, 254, 0.12); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; align-items: center; gap: 5px;">
+                    <button id="cmd-reset-portfolio-chart-btn" type="button" onclick="window.selectCommandMarketIndex && window.selectCommandMarketIndex(null)" style="display: ${activeCommandIndexId ? "inline-flex" : "none"}; background: rgba(212, 168, 75, 0.12); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; align-items: center; gap: 5px;">
                         <i data-lucide="rotate-ccw" style="width: 12px; height: 12px;"></i> Back to Portfolio
                     </button>
                     <div class="exec-segmented-toggle">
@@ -1188,7 +1186,7 @@ function renderHealthScoreWidgetHtml(execMetrics) {
 
                     <!-- Top Improvement Actions -->
                     <div class="exec-health-recs">
-                        <div style="font-size: 10px; font-weight: 800; color: #10b981; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;">
+                        <div style="font-size: 10px; font-weight: 800; color: #2ec282; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;">
                             Improve Your Portfolio
                         </div>
                         ${(health.recommendations || []).slice(0, 2).map(rec => `
@@ -1214,10 +1212,10 @@ function renderHealthScoreWidgetHtml(execMetrics) {
 }
 
 function renderFactorBar(label, score = 0, valueText = "N/A", weight = null, dataBasis = null) {
-    let barColor = "#10b981";
+    let barColor = "#2ec282";
     const numScore = Number(score) || 0;
     if (numScore <= 0) barColor = "var(--text-muted)";
-    else if (numScore < 60) barColor = "#ef4444";
+    else if (numScore < 60) barColor = "#e55661";
     else if (numScore < 75) barColor = "#f59e0b";
 
     return `
@@ -1276,7 +1274,7 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                         </div>
                         <div class="exec-intel-stat-line">
                             <span>Session Net Impact (${escapeHtml(wc.sessionDate)}):</span>
-                            <strong style="color: ${wc.netReturnPct >= 0 ? "#10b981" : "#ef4444"};">${fmtPct(wc.netReturnPct)} (${fmtZar(wc.netImpactZar, true)})</strong>
+                            <strong style="color: ${wc.netReturnPct >= 0 ? "#2ec282" : "#e55661"};">${fmtPct(wc.netReturnPct)} (${fmtZar(wc.netImpactZar, true)})</strong>
                         </div>
                         <div class="exec-intel-list">
                             ${(wc.highlights || []).map(h => `
@@ -1296,7 +1294,7 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                 ${showGroup("performance") ? `
                     <article class="exec-intel-card">
                         <div class="exec-intel-q-head">
-                            <span class="exec-intel-q-num" style="background: rgba(16,185,129,0.18); color:#10b981;">02</span>
+                            <span class="exec-intel-q-num" style="background: rgba(46, 194, 130,0.18); color:#2ec282;">02</span>
                             <h4>Which ETFs are outperforming?</h4>
                             ${renderProvenanceBadge(intel.outperformers[0]?.provenance || "HISTORICAL")}
                         </div>
@@ -1308,7 +1306,7 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                                         <span class="exec-intel-muted"> · ${escapeHtml(e.name)} (${e.weightPct}%)</span>
                                     </div>
                                     <div style="text-align: right; white-space: nowrap;">
-                                        <strong style="color: ${e.returnPct >= 0 ? "#10b981" : "#ef4444"};">${fmtPct(e.returnPct)}</strong>
+                                        <strong style="color: ${e.returnPct >= 0 ? "#2ec282" : "#e55661"};">${fmtPct(e.returnPct)}</strong>
                                         <div class="exec-intel-muted">${e.contributionBps >= 0 ? "+" : ""}${e.contributionBps} bps contr.</div>
                                     </div>
                                 </div>
@@ -1321,7 +1319,7 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                 ${showGroup("performance") ? `
                     <article class="exec-intel-card">
                         <div class="exec-intel-q-head">
-                            <span class="exec-intel-q-num" style="background: rgba(239,68,68,0.18); color:#f87171;">03</span>
+                            <span class="exec-intel-q-num" style="background: rgba(229, 86, 97,0.18); color:#e55661;">03</span>
                             <h4>Which ETFs are underperforming?</h4>
                             ${renderProvenanceBadge(intel.underperformers[0]?.provenance || "HISTORICAL")}
                         </div>
@@ -1329,11 +1327,11 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                             ${intel.underperformers.length > 0 ? intel.underperformers.map(e => `
                                 <div class="exec-intel-etf-row clickable" onclick="window.inspectEtfFromDashboard && window.inspectEtfFromDashboard('${escapeHtml(e.ticker)}')">
                                     <div>
-                                        <strong style="color: #f87171;">${escapeHtml(e.ticker)}</strong>
+                                        <strong style="color: #e55661;">${escapeHtml(e.ticker)}</strong>
                                         <span class="exec-intel-muted"> · ${escapeHtml(e.name)} (${e.weightPct}%)</span>
                                     </div>
                                     <div style="text-align: right; white-space: nowrap;">
-                                        <strong style="color: ${e.returnPct >= 0 ? "#f59e0b" : "#ef4444"};">${fmtPct(e.returnPct)}</strong>
+                                        <strong style="color: ${e.returnPct >= 0 ? "#f59e0b" : "#e55661"};">${fmtPct(e.returnPct)}</strong>
                                         <div class="exec-intel-muted">${fmtPct(e.vsPortfolio)} vs port.</div>
                                     </div>
                                 </div>
@@ -1368,7 +1366,7 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                 ${showGroup("risks") ? `
                     <article class="exec-intel-card">
                         <div class="exec-intel-q-head">
-                            <span class="exec-intel-q-num" style="background: rgba(168,85,247,0.18); color:#c084fc;">05</span>
+                            <span class="exec-intel-q-num" style="background: rgba(212, 168, 75,0.18); color:#e2bc69;">05</span>
                             <h4>Which funds have excessive underlying overlap?</h4>
                             ${renderProvenanceBadge("HISTORICAL")}
                         </div>
@@ -1390,7 +1388,7 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                 ${showGroup("risks") ? `
                     <article class="exec-intel-card">
                         <div class="exec-intel-q-head">
-                            <span class="exec-intel-q-num" style="background: rgba(239,68,68,0.18); color:#ef4444;">06</span>
+                            <span class="exec-intel-q-num" style="background: rgba(229, 86, 97,0.18); color:#e55661;">06</span>
                             <h4>What are the biggest portfolio risks?</h4>
                             ${renderProvenanceBadge(intel.biggestRisks[0]?.provenance || "HISTORICAL")}
                         </div>
@@ -1412,7 +1410,7 @@ function renderInvestmentIntelligenceHubHtml(intel) {
                 ${showGroup("changes") || showGroup("risks") ? `
                     <article class="exec-intel-card exec-intel-investigate">
                         <div class="exec-intel-q-head">
-                            <span class="exec-intel-q-num" style="background: rgba(0,242,254,0.18); color: var(--accent);">07</span>
+                            <span class="exec-intel-q-num" style="background: rgba(212, 168, 75,0.18); color: var(--accent);">07</span>
                             <h4>What should I investigate next?</h4>
                             ${renderProvenanceBadge("HISTORICAL")}
                         </div>
@@ -1536,7 +1534,7 @@ function renderPortfolioAlertsWidgetHtml(alerts) {
                     <h3 class="exec-panel-title">
                         <i data-lucide="bell-ring" style="width: 16px; height: 16px; color: #f59e0b;"></i>
                         <span>Portfolio Alerts Panel</span>
-                        <span class="exec-count-pill" style="color: ${critCount > 0 ? "#ef4444" : "#f59e0b"}; border-color: ${critCount > 0 ? "rgba(239,68,68,0.35)" : "rgba(245,158,11,0.35)"}; background: ${critCount > 0 ? "rgba(239,68,68,0.12)" : "rgba(245,158,11,0.12)"};">
+                        <span class="exec-count-pill" style="color: ${critCount > 0 ? "#e55661" : "#f59e0b"}; border-color: ${critCount > 0 ? "rgba(229, 86, 97,0.35)" : "rgba(245,158,11,0.35)"}; background: ${critCount > 0 ? "rgba(229, 86, 97,0.12)" : "rgba(245,158,11,0.12)"};">
                             ${alerts.length} Active${critCount > 0 ? ` · ${critCount} Critical` : ""}
                         </span>
                     </h3>
@@ -1556,7 +1554,7 @@ function renderPortfolioAlertsWidgetHtml(alerts) {
 
             <div class="exec-alerts-list">
                 ${filtered.length > 0 ? filtered.map(a => {
-                    const sevCol = a.severity === "critical" ? "#ef4444" : (a.severity === "warning" ? "#f59e0b" : "#38bdf8");
+                    const sevCol = a.severity === "critical" ? "#e55661" : (a.severity === "warning" ? "#f59e0b" : "#38bdf8");
                     return `
                         <div class="exec-alert-row" style="border-left-color: ${sevCol};">
                             <div style="flex: 1; min-width: 220px;">
@@ -1619,7 +1617,7 @@ function renderMultiPortfolioCompareWidgetHtml(summaryData, allEtfs) {
             <div class="exec-panel-head">
                 <div>
                     <h3 class="exec-panel-title">
-                        <i data-lucide="git-compare" style="width: 16px; height: 16px; color: #a855f7;"></i>
+                        <i data-lucide="git-compare" style="width: 16px; height: 16px; color: #d4a84b;"></i>
                         <span>Multi-Portfolio Performance Comparison</span>
                         <span class="exec-count-pill">${selectedItems.length} Selected · ${escapeHtml(cmp.periodLabel)}</span>
                     </h3>
@@ -1674,11 +1672,11 @@ function renderMultiPortfolioCompareWidgetHtml(summaryData, allEtfs) {
                                     <strong style="color: var(--text-primary);">${escapeHtml(r.name)}</strong>
                                     ${r.isTfsa ? `<span class="exec-mini-tag" style="margin-left:5px;">TFSA</span>` : ""}
                                 </td>
-                                <td style="text-align:right; font-weight:700; color:${r.periodReturnPct >= 0 ? "#10b981" : "#ef4444"};">${fmtPct(r.periodReturnPct)}</td>
-                                <td style="text-align:right; font-weight:700; color:${r.cagrPct >= 0 ? "#10b981" : "#ef4444"};">${fmtPct(r.cagrPct)}</td>
+                                <td style="text-align:right; font-weight:700; color:${r.periodReturnPct >= 0 ? "#2ec282" : "#e55661"};">${fmtPct(r.periodReturnPct)}</td>
+                                <td style="text-align:right; font-weight:700; color:${r.cagrPct >= 0 ? "#2ec282" : "#e55661"};">${fmtPct(r.cagrPct)}</td>
                                 <td style="text-align:right;">${r.annualVolatilityPct.toFixed(2)}%</td>
-                                <td style="text-align:right; font-weight:700; color:${r.sharpeRatio >= 0.5 ? "#10b981" : "#f59e0b"};">${r.sharpeRatio.toFixed(2)}</td>
-                                <td style="text-align:right; color:#ef4444;">${r.maxDrawdownPct.toFixed(2)}%</td>
+                                <td style="text-align:right; font-weight:700; color:${r.sharpeRatio >= 0.5 ? "#2ec282" : "#f59e0b"};">${r.sharpeRatio.toFixed(2)}</td>
+                                <td style="text-align:right; color:#e55661;">${r.maxDrawdownPct.toFixed(2)}%</td>
                                 <td style="text-align:right;">${r.weightedTerPct.toFixed(2)}%</td>
                                 <td style="text-align:right; color:#f59e0b;">${r.netYieldPct.toFixed(2)}%</td>
                                 <td style="text-align:center;"><strong style="color: var(--accent);">${r.healthScore}/100</strong> (${r.letterGrade})</td>
@@ -1697,7 +1695,7 @@ function renderPortfolioMatrixWidgetHtml(summaryData) {
     const portfolios = summaryData.portfolios;
     const fmtRet = (val) => {
         const num = Number(val || 0);
-        const col = num > 0 ? "#10b981" : (num < 0 ? "#ef4444" : "var(--text-muted)");
+        const col = num > 0 ? "#2ec282" : (num < 0 ? "#e55661" : "var(--text-muted)");
         return `<span style="color:${col}; font-weight:700;">${num > 0 ? "+" : ""}${num.toFixed(2)}%</span>`;
     };
 
@@ -1742,8 +1740,8 @@ function renderPortfolioMatrixWidgetHtml(summaryData) {
                     </thead>
                     <tbody>
                         ${portfolios.map(p => {
-                            const pGainCol = p.unrealizedGainZar > 0 ? "#10b981" : (p.unrealizedGainZar < 0 ? "#ef4444" : "var(--text-muted)");
-                            const rowBg = p.isActive ? "rgba(0, 242, 254, 0.06)" : "transparent";
+                            const pGainCol = p.unrealizedGainZar > 0 ? "#2ec282" : (p.unrealizedGainZar < 0 ? "#e55661" : "var(--text-muted)");
+                            const rowBg = p.isActive ? "rgba(212, 168, 75, 0.06)" : "transparent";
                             const safePid = String(p.id).replace(/'/g, "\\'");
                             const isExpanded = (typeof window !== "undefined" && window._cmdExpandedPortfolios && window._cmdExpandedPortfolios.has(String(p.id)));
                             const constituents = Array.isArray(p.constituentBreakdown) ? p.constituentBreakdown : [];
@@ -1752,8 +1750,8 @@ function renderPortfolioMatrixWidgetHtml(summaryData) {
                                     <td>
                                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                             <span style="font-weight: 800; color: ${p.isActive ? "var(--accent)" : "var(--text-primary)"};">${escapeHtml(p.name)}</span>
-                                            <span style="font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: ${p.isTfsa ? "rgba(16,185,129,0.14)" : "rgba(56,189,248,0.1)"}; color: ${p.isTfsa ? "#34d399" : "#38bdf8"};">${p.isTfsa ? "TFSA" : "STD"}</span>
-                                            ${p.isActive ? `<span style="font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: rgba(0,242,254,0.18); color: var(--accent);">ACTIVE</span>` : ""}
+                                            <span style="font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: ${p.isTfsa ? "rgba(46, 194, 130,0.14)" : "rgba(56,189,248,0.1)"}; color: ${p.isTfsa ? "#2ec282" : "#38bdf8"};">${p.isTfsa ? "TFSA" : "STD"}</span>
+                                            ${p.isActive ? `<span style="font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: rgba(212, 168, 75,0.18); color: var(--accent);">ACTIVE</span>` : ""}
                                         </div>
                                         <div style="font-size: 9.5px; color: var(--text-muted); margin-top: 2px;">${p.constituentCount} ETFs · ${p.effectiveBets} eff. bets</div>
                                     </td>
@@ -1779,7 +1777,7 @@ function renderPortfolioMatrixWidgetHtml(summaryData) {
                                     </td>
                                     <td style="text-align: center;">
                                         <div style="font-weight: 700; color: var(--text-secondary);">${p.weightedTerPct}% TER</div>
-                                        <div style="font-size: 9px; font-weight: 700; color: ${p.reg28Compliant ? "#10b981" : "#f59e0b"};">${p.reg28Compliant ? "✓ Reg 28" : "⚠ Non-Reg 28"}</div>
+                                        <div style="font-size: 9px; font-weight: 700; color: ${p.reg28Compliant ? "#2ec282" : "#f59e0b"};">${p.reg28Compliant ? "✓ Reg 28" : "⚠ Non-Reg 28"}</div>
                                     </td>
                                     <td style="text-align: center;">
                                         <button type="button" onclick="event.stopPropagation(); window.openHealthScoreModal && window.openHealthScoreModal('${safePid}')" class="exec-mini-btn accent">
@@ -1845,7 +1843,7 @@ function renderPortfolioMatrixWidgetHtml(summaryData) {
                             <tr style="border-top: 2px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.02); font-weight: 800;">
                                 <td style="color: var(--accent);">COMBINED TOTAL (${totals.count})</td>
                                 <td style="text-align: right; font-family: 'Outfit', sans-serif;">${fmtZar(totals.currentValueZar)}</td>
-                                <td style="text-align: right; color: ${totals.unrealizedGainZar >= 0 ? "#10b981" : "#ef4444"};">${totals.costBasis > 0 ? `${fmtZar(totals.unrealizedGainZar, true)} (${fmtPct(totals.unrealizedGainPct)})` : "—"}</td>
+                                <td style="text-align: right; color: ${totals.unrealizedGainZar >= 0 ? "#2ec282" : "#e55661"};">${totals.costBasis > 0 ? `${fmtZar(totals.unrealizedGainZar, true)} (${fmtPct(totals.unrealizedGainPct)})` : "—"}</td>
                                 <td style="text-align: right;">${fmtRet(totals.ret1d)}</td>
                                 <td style="text-align: right;">${fmtRet(totals.ret1w)}</td>
                                 <td style="text-align: right;">${fmtRet(totals.ret1m)}</td>
@@ -1892,37 +1890,37 @@ function renderQuickActionsDockHtml(portfolioValue) {
             <span style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; margin-right: 4px; display: flex; align-items: center; gap: 4px;">
                 <i data-lucide="zap" style="width: 13px; height: 13px; color: var(--accent);"></i> Workstation:
             </span>
-            <button type="button" class="command-action-pill" onclick="window.openOneClickAnalysisModal && window.openOneClickAnalysisModal()" style="background: linear-gradient(135deg, rgba(0, 242, 254, 0.18), rgba(168, 85, 247, 0.18)); border: 1px solid var(--accent); color: #fff; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+            <button type="button" class="command-action-pill" onclick="window.openOneClickAnalysisModal && window.openOneClickAnalysisModal()" style="background: linear-gradient(135deg, rgba(212, 168, 75, 0.18), rgba(212, 168, 75, 0.18)); border: 1px solid var(--accent); color: #fff; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="sparkles" style="width: 12px; height: 12px; color: var(--accent);"></i> Analyse Portfolio
             </button>
-            <button type="button" class="command-action-pill" onclick="window.switchTabTo && window.switchTabTo('portfolios')" style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #10b981; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+            <button type="button" class="command-action-pill" onclick="window.switchTabTo && window.switchTabTo('portfolios')" style="background: rgba(46, 194, 130,0.1); border: 1px solid rgba(46, 194, 130,0.3); color: #2ec282; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Portfolio Builder
             </button>
-            <button type="button" class="command-action-pill" onclick="window.switchTabTo && window.switchTabTo('tracker')" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+            <button type="button" class="command-action-pill" onclick="window.switchTabTo && window.switchTabTo('tracker')" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="wallet" style="width: 12px; height: 12px;"></i> Portfolio Tracker
             </button>
             <button type="button" class="command-action-pill" onclick="window.switchTabTo && window.switchTabTo('explorer')" style="background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); color: #38bdf8; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="compass" style="width: 12px; height: 12px;"></i> ETF Explorer
             </button>
             <button type="button" class="command-action-pill" onclick="window.switchTabTo && window.switchTabTo('xray')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                <i data-lucide="scan-line" style="width: 12px; height: 12px; color: #a855f7;"></i> X-Ray
+                <i data-lucide="scan-line" style="width: 12px; height: 12px; color: #d4a84b;"></i> X-Ray
             </button>
             <button type="button" class="command-action-pill" onclick="window.switchTabTo && window.switchTabTo('overlap')" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                <i data-lucide="layers" style="width: 12px; height: 12px; color: #c084fc;"></i> Overlap Engine
+                <i data-lucide="layers" style="width: 12px; height: 12px; color: #e2bc69;"></i> Overlap Engine
             </button>
-            <button type="button" class="command-action-pill" onclick="window.openRebalancingModal && window.openRebalancingModal()" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.28); color: #34d399; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+            <button type="button" class="command-action-pill" onclick="window.openRebalancingModal && window.openRebalancingModal()" style="background: rgba(46, 194, 130,0.08); border: 1px solid rgba(46, 194, 130,0.28); color: #2ec282; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="git-branch" style="width: 12px; height: 12px;"></i> Rebalance
             </button>
             <button type="button" class="command-action-pill" onclick="window.openCostAnalyserModal && window.openCostAnalyserModal(${portfolioValue})" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                <i data-lucide="percent" style="width: 12px; height: 12px; color: #10b981;"></i> Fee Drag
+                <i data-lucide="percent" style="width: 12px; height: 12px; color: #2ec282;"></i> Fee Drag
             </button>
             <button type="button" class="command-action-pill" onclick="window.openMonteCarloModal && window.openMonteCarloModal({ initialCapital: ${portfolioValue} })" style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="dices" style="width: 12px; height: 12px; color: var(--accent);"></i> Monte Carlo
             </button>
-            <button type="button" class="command-action-pill" onclick="window.openStressTestModal && window.openStressTestModal()" style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.28); color: #f87171; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+            <button type="button" class="command-action-pill" onclick="window.openStressTestModal && window.openStressTestModal()" style="background: rgba(229, 86, 97,0.08); border: 1px solid rgba(229, 86, 97,0.28); color: #e55661; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="shield-alert" style="width: 12px; height: 12px;"></i> Stress Test
             </button>
-            <button type="button" class="command-action-pill" onclick="window.openResearchCopilotModal && window.openResearchCopilotModal()" style="background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); color: #c084fc; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+            <button type="button" class="command-action-pill" onclick="window.openResearchCopilotModal && window.openResearchCopilotModal()" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.3); color: #e2bc69; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 50px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                 <i data-lucide="bot" style="width: 12px; height: 12px;"></i> Research Copilot
             </button>
         </section>
@@ -2037,9 +2035,9 @@ export function renderCommandCentreView() {
     } catch (renderErr) {
         console.error("[CommandCentre] Render error:", renderErr);
         container.innerHTML = `
-            <div style="padding: 30px; text-align: center; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 12px; margin: 20px 0;">
-                <i data-lucide="alert-triangle" style="width: 36px; height: 36px; color: #ef4444; margin-bottom: 12px;"></i>
-                <h3 style="color: #ef4444; margin: 0 0 8px 0; font-size: 18px;">Executive Dashboard Initialization</h3>
+            <div style="padding: 30px; text-align: center; background: rgba(229, 86, 97, 0.05); border: 1px solid rgba(229, 86, 97, 0.2); border-radius: 12px; margin: 20px 0;">
+                <i data-lucide="alert-triangle" style="width: 36px; height: 36px; color: #e55661; margin-bottom: 12px;"></i>
+                <h3 style="color: #e55661; margin: 0 0 8px 0; font-size: 18px;">Executive Dashboard Initialization</h3>
                 <p style="color: var(--text-muted); font-size: 13px; max-width: 500px; margin: 0 auto 16px auto;">
                     We encountered an issue preparing the investment intelligence dashboard.
                 </p>
@@ -2090,8 +2088,8 @@ function renderCommandChart() {
             datasets = [{
                 label: `${lastExecMetrics.portfolioName} Market Value (ZAR)`,
                 data: series.valueOverTimeSeries,
-                borderColor: "#00f2fe",
-                backgroundColor: "rgba(0, 242, 254, 0.12)",
+                borderColor: "#d4a84b",
+                backgroundColor: "rgba(212, 168, 75, 0.12)",
                 borderWidth: 2.8,
                 fill: true,
                 tension: 0.18,
@@ -2101,7 +2099,7 @@ function renderCommandChart() {
         } else {
             const allocs = lastSummaryData?.activeSummary?.allocations || getActiveCommandAllocations();
             const tickers = Object.keys(allocs).filter(t => Number(allocs[t]) > 0);
-            const etfColors = ["#a855f7", "#10b981", "#38bdf8", "#ec4899", "#eab308", "#f97316", "#06b6d4", "#8b5cf6"];
+            const etfColors = ["#d4a84b", "#2ec282", "#38bdf8", "#ec4899", "#eab308", "#f97316", "#06b6d4", "#d4a84b"];
 
             const etfDatasets = showAllConstituentEtfs ? tickers.map((t, idx) => {
                 const b = buildBenchmarkSeries(t, allEtfs, len, baseline);
@@ -2144,8 +2142,8 @@ function renderCommandChart() {
                     {
                         label: `${activeMeta.name} (${activeMeta.symbol})`,
                         data: indexCurve,
-                        borderColor: "#00f2fe",
-                        backgroundColor: "rgba(0, 242, 254, 0.08)",
+                        borderColor: "#d4a84b",
+                        backgroundColor: "rgba(212, 168, 75, 0.08)",
                         borderWidth: 3,
                         fill: true,
                         tension: 0.15,
@@ -2155,7 +2153,7 @@ function renderCommandChart() {
                     {
                         label: lastExecMetrics.portfolioName,
                         data: series.indexedSeries,
-                        borderColor: "#10b981",
+                        borderColor: "#2ec282",
                         borderWidth: 2,
                         borderDash: [5, 4],
                         fill: false,
@@ -2170,8 +2168,8 @@ function renderCommandChart() {
                     {
                         label: `${lastExecMetrics.portfolioName} (Total)`,
                         data: series.indexedSeries,
-                        borderColor: "#00f2fe",
-                        backgroundColor: "rgba(0, 242, 254, 0.06)",
+                        borderColor: "#d4a84b",
+                        backgroundColor: "rgba(212, 168, 75, 0.06)",
                         borderWidth: 2.8,
                         fill: true,
                         tension: 0.15,
@@ -2325,8 +2323,8 @@ function renderExecutiveAnalyticsCharts(execMetrics) {
                 datasets: [{
                     label: "Monthly Return (%)",
                     data: monthlyData.map(m => m.returnPct),
-                    backgroundColor: monthlyData.map(m => m.returnPct >= 0 ? "rgba(16, 185, 129, 0.8)" : "rgba(239, 68, 68, 0.8)"),
-                    borderColor: monthlyData.map(m => m.returnPct >= 0 ? "#10b981" : "#ef4444"),
+                    backgroundColor: monthlyData.map(m => m.returnPct >= 0 ? "rgba(46, 194, 130, 0.8)" : "rgba(229, 86, 97, 0.8)"),
+                    borderColor: monthlyData.map(m => m.returnPct >= 0 ? "#2ec282" : "#e55661"),
                     borderWidth: 1,
                     borderRadius: 3
                 }]
@@ -2371,8 +2369,8 @@ function renderExecutiveAnalyticsCharts(execMetrics) {
             divDatasets.unshift({
                 label: "Received Dividends (Historical)",
                 data: receivedByCalendarMonth,
-                backgroundColor: "rgba(16, 185, 129, 0.85)",
-                borderColor: "#10b981",
+                backgroundColor: "rgba(46, 194, 130, 0.85)",
+                borderColor: "#2ec282",
                 borderWidth: 1,
                 borderRadius: 4
             });
@@ -2479,7 +2477,7 @@ function renderDashboardCustomiserModalHtml(draftLayout) {
                     if (!meta) return "";
                     const isVis = draftLayout.visible[wid] !== false;
                     return `
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid ${isVis ? "rgba(0,242,254,0.22)" : "var(--border-color)"};">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid ${isVis ? "rgba(212, 168, 75,0.22)" : "var(--border-color)"};">
                             <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; flex:1;">
                                 <input type="checkbox" ${isVis ? "checked" : ""} onchange="window.toggleDraftWidgetVisibility && window.toggleDraftWidgetVisibility('${wid}', this.checked)" style="margin-top:3px; accent-color:var(--accent);">
                                 <div>
@@ -2528,7 +2526,7 @@ export function updateCommandChartHeader() {
         const sign = changePct >= 0 ? "+" : "";
 
         titleEl.innerHTML = `<i data-lucide="trending-up" style="width:16px;height:16px;color:var(--accent);"></i><span>${escapeHtml(name)} (${escapeHtml(symbol)}) Trajectory</span>`;
-        subEl.innerHTML = `Current Level: <strong style="color:var(--text-primary);">${escapeHtml(levelStr)}</strong> (<span style="color:${changePct >= 0 ? "#10b981" : "#ef4444"};font-weight:700;">${sign}${changePct.toFixed(2)}%</span>) · Indexed to R10,000`;
+        subEl.innerHTML = `Current Level: <strong style="color:var(--text-primary);">${escapeHtml(levelStr)}</strong> (<span style="color:${changePct >= 0 ? "#2ec282" : "#e55661"};font-weight:700;">${sign}${changePct.toFixed(2)}%</span>) · Indexed to R10,000`;
         if (resetBtn) resetBtn.style.display = "inline-flex";
     } else {
         const isValue = activePrimaryChartMode === "value";
@@ -2569,7 +2567,7 @@ function renderStressTestResults(sim) {
 
     const returnPct = Number(sim.portfolioReturnPct !== undefined ? sim.portfolioReturnPct : (sim.percentageImpact || 0));
     const isPositive = sim.isPositive !== undefined ? sim.isPositive : (returnPct >= 0);
-    const color = isPositive ? "#10b981" : "#ef4444";
+    const color = isPositive ? "#2ec282" : "#e55661";
     const impactZar = Number(sim.totalImpactZar !== undefined ? sim.totalImpactZar : (sim.netImpactZar || 0));
     const postShockVal = Number(sim.projectedValue !== undefined ? sim.projectedValue : (sim.postShockValue || 0));
     const baseVal = Number(sim.portfolioBaseValue !== undefined ? sim.portfolioBaseValue : (sim.baseValue || 500000));
@@ -2600,7 +2598,7 @@ function renderStressTestResults(sim) {
                 return `
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:rgba(0,0,0,0.15); border-radius:4px; font-size:11px;">
                         <div><strong>${escapeHtml(c.ticker)}</strong> <span style="color:var(--text-muted); font-size:10px;">(${Number(c.weight || 0).toFixed(1)}%)</span></div>
-                        <div><strong style="color:${shock >= 0 ? "#10b981" : "#ef4444"};">${shock >= 0 ? "+" : ""}${shock.toFixed(1)}%</strong> <span style="color:var(--text-muted); font-size:10px;">(${fmtZar(zarChange, true)})</span></div>
+                        <div><strong style="color:${shock >= 0 ? "#2ec282" : "#e55661"};">${shock >= 0 ? "+" : ""}${shock.toFixed(1)}%</strong> <span style="color:var(--text-muted); font-size:10px;">(${fmtZar(zarChange, true)})</span></div>
                     </div>
                 `;
             }).join("")}
@@ -2841,7 +2839,7 @@ if (typeof window !== "undefined") {
         const content = `
             <div style="padding: 10px;">
                 <div style="margin-bottom: 14px;">
-                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #ef4444;">Portfolio Stress Test Simulation</h3>
+                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #e55661;">Portfolio Stress Test Simulation</h3>
                     <p style="margin: 3px 0 0 0; font-size: 11px; color: var(--text-muted);">Simulate extreme macroeconomic shocks and historical financial crises.</p>
                 </div>
                 <div style="margin-bottom: 14px;">
@@ -2853,7 +2851,7 @@ if (typeof window !== "undefined") {
                 </div>
                 <div id="stress-test-results-body">${renderStressTestResults(sim)}</div>
                 <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
-                    <button type="button" onclick="try{sessionStorage.setItem('jse_stress_lab_handoff',JSON.stringify({allocations:window.activeStressAllocations||{},portfolioName:'Command Centre Portfolio',capitalZar:500000}));}catch(e){} if(window.closeCommandGlobalModal) window.closeCommandGlobalModal(); if(window.activateTabAndPanel){window.activateTabAndPanel('backtester'); setTimeout(function(){var el=document.getElementById('advanced-stress-lab-container'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'});},240);}else{window.location.href='backtester.html?focus=stress';}" style="background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #f87171; font-size: 11.5px; font-weight: 800; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                    <button type="button" onclick="try{sessionStorage.setItem('jse_stress_lab_handoff',JSON.stringify({allocations:window.activeStressAllocations||{},portfolioName:'Command Centre Portfolio',capitalZar:500000}));}catch(e){} if(window.closeCommandGlobalModal) window.closeCommandGlobalModal(); if(window.activateTabAndPanel){window.activateTabAndPanel('backtester'); setTimeout(function(){var el=document.getElementById('advanced-stress-lab-container'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'});},240);}else{window.location.href='backtester.html?focus=stress';}" style="background: rgba(229, 86, 97,0.14); border: 1px solid rgba(229, 86, 97,0.4); color: #e55661; font-size: 11.5px; font-weight: 800; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
                         Open Full 7-Family Stress Testing Lab &amp; Custom Shocks →
                     </button>
                 </div>

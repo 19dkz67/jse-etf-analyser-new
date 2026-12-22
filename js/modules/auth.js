@@ -438,7 +438,7 @@ export function updateAuthUI() {
             sessionIndicator.title = `Personal Workspace: ${window.currentUser.email}. Click to open workspace summary.`;
             sessionIndicator.innerHTML = `
                 <div class="session-pill-row-top" style="cursor:pointer;" onclick="openWorkspaceDashboardModal()">
-                    <span class="session-pill-dot" style="background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
+                    <span class="session-pill-dot" style="background: #2ec282; box-shadow: 0 0 8px #2ec282;"></span>
                     <span class="session-pill-label" title="${window.currentUser.email}">Welcome, ${firstName}</span>
                 </div>
                 <div class="session-pill-row-bottom">
@@ -471,18 +471,18 @@ export function updateAuthUI() {
     if (btnAuthAction) {
         if (isAuthed) {
             btnAuthAction.textContent = "My Account ▾";
-            btnAuthAction.style.background = "rgba(0, 242, 254, 0.12)";
+            btnAuthAction.style.background = "rgba(212, 168, 75, 0.12)";
             btnAuthAction.style.color = "var(--accent)";
-            btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.35)";
+            btnAuthAction.style.borderColor = "rgba(212, 168, 75, 0.35)";
             btnAuthAction.onclick = (e) => {
                 e.stopPropagation();
                 toggleUserMenuDropdown();
             };
         } else {
             btnAuthAction.textContent = "Sign In";
-            btnAuthAction.style.background = "rgba(0, 242, 254, 0.1)";
+            btnAuthAction.style.background = "rgba(212, 168, 75, 0.1)";
             btnAuthAction.style.color = "var(--accent)";
-            btnAuthAction.style.borderColor = "rgba(0, 242, 254, 0.3)";
+            btnAuthAction.style.borderColor = "rgba(212, 168, 75, 0.3)";
             btnAuthAction.onclick = () => openAuthModal("login");
         }
     }
@@ -531,13 +531,13 @@ function updateSyncIndicatorUI() {
         if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#38bdf8;"><i data-lucide="refresh-cw" class="spin" style="width:8px;height:8px;"></i> Syncing...</span>`;
     } else if (state.workspaceSyncStatus === 'synced') {
         const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
-        if (bottom) bottom.innerHTML = `<span class="session-pill-synced" style="font-size:9px; color:#10b981;"><i data-lucide="cloud-check" style="width:8px;height:8px;"></i> Cloud Synced</span>`;
+        if (bottom) bottom.innerHTML = `<span class="session-pill-synced" style="font-size:9px; color:#2ec282;"><i data-lucide="cloud-check" style="width:8px;height:8px;"></i> Cloud Synced</span>`;
     } else if (state.workspaceSyncStatus === 'local') {
         const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
         if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#f59e0b;" title="Offline: the cloud vault could not be reached. Changes are saved in this browser and will sync once the connection is restored."><i data-lucide="hard-drive" style="width:8px;height:8px;"></i> Offline · Saved Locally</span>`;
     } else if (state.workspaceSyncStatus === 'error') {
         const bottom = sessionIndicator.querySelector(".session-pill-row-bottom");
-        if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#ef4444;"><i data-lucide="alert-circle" style="width:8px;height:8px;"></i> Sync Error</span>`;
+        if (bottom) bottom.innerHTML = `<span style="font-size:9px; color:#e55661;"><i data-lucide="alert-circle" style="width:8px;height:8px;"></i> Sync Error</span>`;
     }
     if (window.lucide) window.lucide.createIcons();
 }
@@ -574,98 +574,21 @@ export function updatePortfolioSwitcherUI() {
     }
 
     switcher.innerHTML = `
-        <button type="button" class="portfolio-switcher-btn" id="btn-portfolio-switcher" title="Switch active investment portfolio" style="${isActiveTfsa ? 'border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.12);' : ''}">
-            <i data-lucide="${isActiveTfsa ? 'shield-check' : 'briefcase'}" style="width:11px; height:11px; color:${isActiveTfsa ? '#34d399' : 'var(--accent)'};"></i>
+        <button type="button" class="portfolio-switcher-btn" id="btn-portfolio-switcher" title="Switch active client or portfolio (Alt+P)" style="${isActiveTfsa ? 'border-color: rgba(46, 194, 130, 0.55); background: rgba(46, 194, 130, 0.12);' : ''}">
+            <i data-lucide="${isActiveTfsa ? 'shield-check' : 'briefcase'}" style="width:11px; height:11px; color:${isActiveTfsa ? '#2ec282' : 'var(--accent)'};"></i>
             <span class="portfolio-switcher-name">${isActiveTfsa ? 'TFSA' : 'Portfolio'}: ${escapeHtml(activeName)}</span>
-            ${isActiveTfsa ? '<span style="font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.22); color:#34d399; border:1px solid rgba(16,185,129,0.4); letter-spacing:0.3px;">TAX-FREE</span>' : ''}
-            <i data-lucide="chevron-down" style="width:10px; height:10px; opacity:0.7;"></i>
+            ${isActiveTfsa ? '<span style="font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(46, 194, 130,0.22); color:#2ec282; border:1px solid rgba(46, 194, 130,0.4); letter-spacing:0.3px;">TAX-FREE</span>' : ''}
+            <kbd style="font-size:9px; padding:1px 4px; border-radius:3px; border:1px solid var(--border-strong); background:var(--surface-subtle); color:var(--text-muted); margin-left:2px;">Alt+P</kbd>
         </button>
-        <div class="portfolio-switcher-dropdown hide" id="portfolio-switcher-dropdown">
-            <div class="portfolio-dropdown-header">
-                <span>My Portfolios</span>
-                <button type="button" class="btn-create-p-mini" id="btn-dropdown-create-p">+ New</button>
-            </div>
-            <div class="portfolio-dropdown-list">
-                ${state.userPortfolios.map(p => {
-                    const pIsTfsa = p.is_tfsa === true || String(p.account_type || "").toUpperCase() === "TFSA" || /\btfsa\b/i.test(p.portfolio_name || p.name || "") || /tax[\s-]*free/i.test(p.portfolio_name || p.name || "");
-                    return `
-                    <div class="portfolio-dropdown-item ${(p.portfolio_id || p.id) === state.activePortfolioId ? 'active' : ''}" data-pid="${p.portfolio_id || p.id}">
-                        <div class="p-item-info">
-                            <span class="p-item-name">${escapeHtml(p.portfolio_name)} ${pIsTfsa ? '<span style="font-size:8.5px; font-weight:800; padding:1px 4px; border-radius:3px; background:rgba(16,185,129,0.18); color:#34d399; margin-left:4px;">TFSA</span>' : ''}</span>
-                            <span class="p-item-meta">${escapeHtml(p.risk_profile || 'Balanced')} &bull; ${Math.max(Object.keys(p.allocations || {}).length, Array.isArray(p.holdings) ? p.holdings.length : 0)} ETFs</span>
-                        </div>
-                        ${(p.portfolio_id || p.id) === state.activePortfolioId ? '<i data-lucide="check" style="width:12px;height:12px;color:#10b981;"></i>' : ''}
-                    </div>
-                `;
-                }).join('')}
-            </div>
-            <div class="portfolio-dropdown-footer">
-                <button type="button" id="btn-open-portfolio-manager"><i data-lucide="settings" style="width:11px;height:11px;"></i> Manage Portfolios</button>
-            </div>
-        </div>
     `;
 
     const triggerBtn = switcher.querySelector("#btn-portfolio-switcher");
-    const dropdown = switcher.querySelector("#portfolio-switcher-dropdown");
-    if (triggerBtn && dropdown) {
+    if (triggerBtn) {
         triggerBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            dropdown.classList.toggle("hide");
-        });
-    }
-
-    switcher.querySelectorAll(".portfolio-dropdown-item").forEach(item => {
-        item.addEventListener("click", () => {
-            const pid = item.dataset.pid;
-            setActiveUserPortfolio(pid);
-            dropdown.classList.add("hide");
-            updatePortfolioSwitcherUI();
-            if (window.renderCustomSliders) window.renderCustomSliders();
-            if (window.setTrackerActivePortfolio) {
-                window.setTrackerActivePortfolio(pid, { syncGlobal: false });
-            } else {
-                if (window.calculateAndRenderTracker) window.calculateAndRenderTracker();
-                if (typeof window.renderPortfolioTrackerView === "function" && document.getElementById("tracker-panel")) {
-                    window.renderPortfolioTrackerView();
-                }
+            if (typeof window !== "undefined" && typeof window.openPortfolioSwitcherModal === "function") {
+                window.openPortfolioSwitcherModal("all");
             }
-            if (window.runPortfolioBacktest) window.runPortfolioBacktest();
-            if (window.renderCommandCentreView) window.renderCommandCentreView();
-            if (window.renderPortfolioXRay) {
-                const xr = document.getElementById("xray-panel");
-                if (xr && !xr.classList.contains("hide")) window.renderPortfolioXRay();
-            }
-            if (window.renderOverlapMatrix) {
-                const ov = document.getElementById("overlap-panel");
-                if (ov && !ov.classList.contains("hide")) window.renderOverlapMatrix();
-            }
-            if (window.renderSensFeedPanel) {
-                const sp = document.getElementById("sens-feed-panel");
-                if (sp && !sp.classList.contains("hide")) window.renderSensFeedPanel();
-            }
-            if (window.setPortfolioPnlSelection) {
-                const pnlP = document.getElementById("portfolio-pnl-panel");
-                if (pnlP && !pnlP.classList.contains("hide")) window.setPortfolioPnlSelection(pid, false);
-            }
-            showToast(`Switched active portfolio to: ${state.activeUserPortfolio?.portfolio_name || 'Selected'}`, 'info');
-        });
-    });
-
-    const createBtn = switcher.querySelector("#btn-dropdown-create-p");
-    if (createBtn) {
-        createBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            dropdown.classList.add("hide");
-            openPortfolioManagerModal('create');
-        });
-    }
-
-    const manageBtn = switcher.querySelector("#btn-open-portfolio-manager");
-    if (manageBtn) {
-        manageBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            dropdown.classList.add("hide");
-            openPortfolioManagerModal('list');
         });
     }
 
@@ -729,8 +652,8 @@ function toggleUserMenuDropdown() {
             <button type="button" class="user-menu-item" id="um-export"><i data-lucide="download" style="width:13px;height:13px;"></i> Export My Data</button>
             <button type="button" class="user-menu-item" id="um-help" onclick="window.location.href='help.html'"><i data-lucide="help-circle" style="width:13px;height:13px;"></i> Help & Tutorials</button>
             <div style="height: 1px; background: var(--border-color); margin: 4px 0;"></div>
-            <button type="button" class="user-menu-item text-danger" id="um-delete-account"><i data-lucide="user-x" style="width:13px;height:13px;color:#ef4444;"></i> Delete My Account</button>
-            <button type="button" class="user-menu-item text-danger" id="um-signout"><i data-lucide="log-out" style="width:13px;height:13px;color:#ef4444;"></i> Sign Out</button>
+            <button type="button" class="user-menu-item text-danger" id="um-delete-account"><i data-lucide="user-x" style="width:13px;height:13px;color:#e55661;"></i> Delete My Account</button>
+            <button type="button" class="user-menu-item text-danger" id="um-signout"><i data-lucide="log-out" style="width:13px;height:13px;color:#e55661;"></i> Sign Out</button>
         </div>
     `;
 
@@ -803,13 +726,13 @@ export function showContextualAuthPrompt(actionName = "save your analysis", deta
         modal.innerHTML = `
             <div class="auth-modal glass-box" style="max-width: 450px; padding: 28px; text-align: center;">
                 <button type="button" class="auth-close-btn" id="btn-close-context-modal">&times;</button>
-                <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
                     <i data-lucide="sparkles" style="width: 26px; height: 26px; color: var(--accent);"></i>
                 </div>
                 <h3 style="font-size: 18px; font-weight: 800; color: #fff; margin: 0 0 6px;" id="ctx-modal-title">Create your free account to continue</h3>
                 <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin: 0 0 20px;" id="ctx-modal-desc">${detail}</p>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
-                    <button type="button" class="auth-submit-btn" id="ctx-btn-signup" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color: #000; font-weight: 800; padding: 12px;">
+                    <button type="button" class="auth-submit-btn" id="ctx-btn-signup" style="background: linear-gradient(135deg, #d4a84b, #b88b31); color: #000; font-weight: 800; padding: 12px;">
                         Create Free Account &rarr;
                     </button>
                     <button type="button" class="action-btn" id="ctx-btn-signin" style="padding: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px;">
@@ -860,8 +783,8 @@ export async function promptGuestDataMigration(userId, userEmail) {
         modal.innerHTML = `
             <div class="auth-modal glass-box" style="max-width: 480px; padding: 26px;">
                 <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:16px;">
-                    <div style="width:42px; height:42px; border-radius:12px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                        <i data-lucide="cloud-upload" style="width:22px;height:22px;color:#10b981;"></i>
+                    <div style="width:42px; height:42px; border-radius:12px; background:rgba(46, 194, 130,0.15); border:1px solid rgba(46, 194, 130,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i data-lucide="cloud-upload" style="width:22px;height:22px;color:#2ec282;"></i>
                     </div>
                     <div>
                         <h3 style="margin:0 0 4px; font-size:17px; font-weight:800; color:#fff;">Save Your Work</h3>
@@ -875,11 +798,11 @@ export async function promptGuestDataMigration(userId, userEmail) {
                     </div>
                     <div style="display:flex; justify-content:space-between;">
                         <span style="color:var(--text-muted);">Recorded Trades:</span>
-                        <strong style="color:#10b981;">${(window.trackerTransactions || []).length} transactions</strong>
+                        <strong style="color:#2ec282;">${(window.trackerTransactions || []).length} transactions</strong>
                     </div>
                 </div>
                 <div style="display: flex; gap: 10px;">
-                    <button type="button" class="auth-submit-btn" id="btn-confirm-migration" style="flex:1; background:linear-gradient(135deg, #10b981, #059669); color:#fff; font-weight:700;">
+                    <button type="button" class="auth-submit-btn" id="btn-confirm-migration" style="flex:1; background:linear-gradient(135deg, #2ec282, #059669); color:#fff; font-weight:700;">
                         Create Account & Save My Work &rarr;
                     </button>
                     <button type="button" class="action-btn" id="btn-skip-migration" style="padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-muted); border-radius:8px;">
@@ -1334,7 +1257,7 @@ function injectWorkspaceModals() {
                         <p style="margin: 0; font-size: 12px; color: var(--text-muted);">Secure multi-portfolio cloud vault synchronized with live JSE market feeds.</p>
                     </div>
                     <div style="display:flex; align-items:center; gap:12px; flex-shrink:0;">
-                        <button type="button" class="action-btn" id="btn-hub-new-portfolio" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color:#000; font-weight:800; padding:8px 14px; border-radius:8px; font-size:12px;">+ Create Portfolio</button>
+                        <button type="button" class="action-btn" id="btn-hub-new-portfolio" style="background: linear-gradient(135deg, #d4a84b, #b88b31); color:#000; font-weight:800; padding:8px 14px; border-radius:8px; font-size:12px;">+ Create Portfolio</button>
                         <button type="button" class="auth-close-btn" onclick="document.getElementById('workspace-hub-modal').classList.add('hide')" style="position:static; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); font-size:18px; line-height:1;">&times;</button>
                     </div>
                 </div>
@@ -1351,15 +1274,15 @@ function injectWorkspaceModals() {
                     </div>
                     <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Unrealised P&L</div>
-                        <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;" id="hub-kpi-pl">+R 15,430</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #2ec282; margin-top: 4px;" id="hub-kpi-pl">+R 15,430</div>
                     </div>
                     <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Dividends</div>
-                        <div style="font-size: 18px; font-weight: 800; color: #a855f7; margin-top: 4px;" id="hub-kpi-div">R 4,280</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #d4a84b; margin-top: 4px;" id="hub-kpi-div">R 4,280</div>
                     </div>
                     <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Portfolio Return</div>
-                        <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 4px;" id="hub-kpi-return">+14.0%</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #2ec282; margin-top: 4px;" id="hub-kpi-return">+14.0%</div>
                     </div>
                     <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
                         <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Cash Available</div>
@@ -1378,7 +1301,7 @@ function injectWorkspaceModals() {
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                         <div style="font-size: 14px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
                             <span>My Watchlist</span>
-                            <span id="hub-wl-count" style="font-size: 11px; font-weight: 600; color: var(--accent); background: rgba(0,242,254,0.1); padding: 2px 8px; border-radius: 10px;">0 tracked</span>
+                            <span id="hub-wl-count" style="font-size: 11px; font-weight: 600; color: var(--accent); background: rgba(212, 168, 75,0.1); padding: 2px 8px; border-radius: 10px;">0 tracked</span>
                         </div>
                         <button type="button" class="action-btn" id="btn-hub-manage-wl" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; padding: 4px 12px; border-radius: 6px; font-size: 11px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
                             <i data-lucide="star" style="width: 12px; height: 12px; fill: #f59e0b;"></i> Manage Full Watchlist
@@ -1458,10 +1381,10 @@ function injectWorkspaceModals() {
                         <label>Portfolio Name *</label>
                         <input type="text" id="pm-input-name" required placeholder="e.g. My TFSA Portfolio, Core Growth, Income Yield">
                     </div>
-                    <div class="form-group" style="background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.28); border-radius: 8px; padding: 10px 12px;">
-                        <label style="color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: space-between;">
+                    <div class="form-group" style="background: rgba(46, 194, 130, 0.06); border: 1px solid rgba(46, 194, 130, 0.28); border-radius: 8px; padding: 10px 12px;">
+                        <label style="color: #2ec282; font-weight: 800; display: flex; align-items: center; justify-content: space-between;">
                             <span>Account Type (Specify if TFSA Portfolio) *</span>
-                            <span style="font-size: 9.5px; background: rgba(16, 185, 129, 0.16); color: #34d399; padding: 1px 6px; border-radius: 4px;">SARS Tax-Free Rules</span>
+                            <span style="font-size: 9.5px; background: rgba(46, 194, 130, 0.16); color: #2ec282; padding: 1px 6px; border-radius: 4px;">SARS Tax-Free Rules</span>
                         </label>
                         <select id="pm-input-account-type" class="auth-input" style="padding-left: 12px; margin-top: 4px; font-weight: 700;">
                             <option value="STANDARD">💼 Standard / Discretionary Portfolio (No Annual Cap)</option>
@@ -1522,7 +1445,7 @@ function injectWorkspaceModals() {
                             <option value="">-- Select an ETF to add to Watchlist --</option>
                         </select>
                     </div>
-                    <button type="button" class="action-btn" id="btn-wl-add-ticker" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color: #000; font-weight: 800; padding: 0 16px; border-radius: 8px; font-size: 12px; height: 38px; white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <button type="button" class="action-btn" id="btn-wl-add-ticker" style="background: linear-gradient(135deg, #d4a84b, #b88b31); color: #000; font-weight: 800; padding: 0 16px; border-radius: 8px; font-size: 12px; height: 38px; white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer;">
                         <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Add ETF
                     </button>
                 </div>
@@ -1599,7 +1522,7 @@ function injectWorkspaceModals() {
                 <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 800; color: var(--text-primary);">Export My Data</h3>
                 <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 16px;">Download your complete personal investment records in CSV/JSON formats.</p>
                 <div style="display:flex; flex-direction:column; gap:10px;">
-                    <button type="button" class="action-btn" id="btn-export-csv-tx" style="padding:12px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                    <button type="button" class="action-btn" id="btn-export-csv-tx" style="padding:12px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); color:var(--accent); font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
                         <i data-lucide="file-spreadsheet" style="width:14px;height:14px;"></i> Export Transactions & Ledger (CSV)
                     </button>
                     <button type="button" class="action-btn" id="btn-export-json-all" style="padding:12px; background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-primary); font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
@@ -1614,20 +1537,20 @@ function injectWorkspaceModals() {
             <div class="auth-modal glass-box" style="max-width: 460px; padding: 26px;">
                 <button type="button" class="auth-close-btn" onclick="document.getElementById('delete-account-modal').classList.add('hide')">&times;</button>
                 <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-                    <div style="width:36px; height:36px; border-radius:8px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); display:flex; align-items:center; justify-content:center;">
-                        <i data-lucide="alert-triangle" style="width:18px;height:18px;color:#ef4444;"></i>
+                    <div style="width:36px; height:36px; border-radius:8px; background:rgba(229, 86, 97,0.15); border:1px solid rgba(229, 86, 97,0.3); display:flex; align-items:center; justify-content:center;">
+                        <i data-lucide="alert-triangle" style="width:18px;height:18px;color:#e55661;"></i>
                     </div>
-                    <h3 style="margin:0; font-size:18px; font-weight:800; color:#ef4444;">Delete My Account</h3>
+                    <h3 style="margin:0; font-size:18px; font-weight:800; color:#e55661;">Delete My Account</h3>
                 </div>
                 <p style="font-size:12px; color:var(--text-muted); line-height:1.5; margin:0 0 16px;">
                     <strong>Warning:</strong> Deleting your account permanently removes your personal portfolios, transactions, watchlists and saved analyses from Supabase cloud storage. Public ETF registry data is unaffected.
                 </p>
                 <div class="form-group" style="margin-bottom:16px;">
-                    <label style="color:#ef4444;">Type <strong>DELETE</strong> to confirm permanent removal:</label>
-                    <input type="text" id="input-delete-confirm" placeholder="DELETE" style="border-color:rgba(239,68,68,0.4);">
+                    <label style="color:#e55661;">Type <strong>DELETE</strong> to confirm permanent removal:</label>
+                    <input type="text" id="input-delete-confirm" placeholder="DELETE" style="border-color:rgba(229, 86, 97,0.4);">
                 </div>
                 <div style="display:flex; gap:10px;">
-                    <button type="button" class="auth-submit-btn" id="btn-execute-delete-account" style="flex:1; background:#ef4444; color:#fff; font-weight:700;">
+                    <button type="button" class="auth-submit-btn" id="btn-execute-delete-account" style="flex:1; background:#e55661; color:#fff; font-weight:700;">
                         Permanently Delete Account
                     </button>
                     <button type="button" class="action-btn" onclick="document.getElementById('delete-account-modal').classList.add('hide')" style="padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px;">
@@ -1925,8 +1848,8 @@ export function openWorkspaceDashboardModal() {
 
     const fmt = (v) => 'R ' + Math.abs(v).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtPct = (v) => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
-    const plColor = unrealisedPL >= 0 ? '#10b981' : '#ef4444';
-    const retColor = totalReturn >= 0 ? '#10b981' : '#ef4444';
+    const plColor = unrealisedPL >= 0 ? '#2ec282' : '#e55661';
+    const retColor = totalReturn >= 0 ? '#2ec282' : '#e55661';
 
     // Has any tracker data at all?
     const hasTrackerData = txs.length > 0 || cashLedger.length > 0;
@@ -1956,7 +1879,7 @@ export function openWorkspaceDashboardModal() {
         if (kpiGrid && !document.getElementById('hub-tracker-cta')) {
             const cta = document.createElement('div');
             cta.id = 'hub-tracker-cta';
-            cta.style.cssText = 'grid-column:1/-1; text-align:center; font-size:11px; color:var(--text-muted); padding:8px; background:rgba(0,242,254,0.04); border:1px dashed rgba(0,242,254,0.15); border-radius:8px; margin-top:4px;';
+            cta.style.cssText = 'grid-column:1/-1; text-align:center; font-size:11px; color:var(--text-muted); padding:8px; background:rgba(212, 168, 75,0.04); border:1px dashed rgba(212, 168, 75,0.15); border-radius:8px; margin-top:4px;';
             cta.innerHTML = '<i style="margin-right:4px;">📊</i> Add transactions in the <a href="tracker.html" style="color:var(--accent);font-weight:700;">Portfolio Tracker</a> to see live portfolio metrics here.';
             kpiGrid.after(cta);
         }
@@ -1991,18 +1914,18 @@ export function openWorkspaceDashboardModal() {
                 }
 
                 const returnStr = totalWeight > 0 ? (portReturn1Y >= 0 ? '+' : '') + portReturn1Y.toFixed(1) + '%' : '—';
-                const returnColor = portReturn1Y >= 0 ? '#10b981' : '#ef4444';
+                const returnColor = portReturn1Y >= 0 ? '#2ec282' : '#e55661';
                 const pid = p.portfolio_id || p.id;
 
                 // Allocation tags (show first 4)
                 const tagHtml = etfTickers.slice(0, 4).map(t => {
                     const w = allocs[t];
-                    return `<span style="font-size:9px;background:rgba(0,242,254,0.08);color:var(--accent);border:1px solid rgba(0,242,254,0.15);border-radius:4px;padding:1px 5px;">${t} ${w}%</span>`;
+                    return `<span style="font-size:9px;background:rgba(212, 168, 75,0.08);color:var(--accent);border:1px solid rgba(212, 168, 75,0.15);border-radius:4px;padding:1px 5px;">${t} ${w}%</span>`;
                 }).join('') + (etfTickers.length > 4 ? `<span style="font-size:9px;color:var(--text-muted);">+${etfTickers.length - 4} more</span>` : '');
 
                 return `
-                    <div style="background:var(--bg-card);border:1px solid ${isActive ? 'rgba(0,242,254,0.4)' : 'var(--border-color)'};border-radius:10px;padding:14px;position:relative;display:flex;flex-direction:column;gap:8px;">
-                        ${isActive ? '<span style="position:absolute;top:10px;right:10px;font-size:9px;background:rgba(0,242,254,0.15);color:var(--accent);padding:2px 7px;border-radius:4px;font-weight:700;letter-spacing:0.3px;">ACTIVE</span>' : ''}
+                    <div style="background:var(--bg-card);border:1px solid ${isActive ? 'rgba(212, 168, 75,0.4)' : 'var(--border-color)'};border-radius:10px;padding:14px;position:relative;display:flex;flex-direction:column;gap:8px;">
+                        ${isActive ? '<span style="position:absolute;top:10px;right:10px;font-size:9px;background:rgba(212, 168, 75,0.15);color:var(--accent);padding:2px 7px;border-radius:4px;font-weight:700;letter-spacing:0.3px;">ACTIVE</span>' : ''}
                         <div>
                             <div style="font-size:14px;font-weight:800;color:var(--text-primary);padding-right:${isActive ? '52px' : '0'};">${p.portfolio_name}</div>
                             <div style="font-size:10px;color:var(--text-muted);margin-top:1px;">${p.risk_profile || 'Balanced'} · ${etfCount} ETF${etfCount !== 1 ? 's' : ''}</div>
@@ -2014,12 +1937,12 @@ export function openWorkspaceDashboardModal() {
                         </div>
                         <div style="display:flex;gap:5px;flex-wrap:wrap;">
                             ${!isActive
-                                ? `<button type="button" class="action-btn btn-hub-activate" data-pid="${pid}" style="flex:1;padding:5px;font-size:10px;background:rgba(0,242,254,0.12);color:var(--accent);border-radius:6px;font-weight:700;min-width:60px;">Activate</button>`
-                                : `<button type="button" disabled style="flex:1;padding:5px;font-size:10px;background:rgba(16,185,129,0.15);color:#10b981;border:none;border-radius:6px;font-weight:700;min-width:60px;">✓ Active</button>`}
-                            <button type="button" class="action-btn btn-hub-backtest" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(168,85,247,0.1);color:#a855f7;border-radius:6px;" title="Run backtest for this portfolio">Backtest</button>
-                            <button type="button" class="action-btn btn-hub-tracker" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(16,185,129,0.1);color:#10b981;border-radius:6px;" title="View in Portfolio Tracker">Tracker</button>
-                            <button type="button" class="action-btn btn-hub-rename" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(0,242,254,0.08);color:var(--accent);border-radius:6px;" title="Rename this portfolio">✎ Rename</button>
-                            <button type="button" class="action-btn btn-hub-delete" data-pid="${pid}" data-name="${p.portfolio_name}" style="padding:5px 8px;font-size:10px;background:rgba(239,68,68,0.08);color:#ef4444;border-radius:6px;" title="Delete this portfolio">✕</button>
+                                ? `<button type="button" class="action-btn btn-hub-activate" data-pid="${pid}" style="flex:1;padding:5px;font-size:10px;background:rgba(212, 168, 75,0.12);color:var(--accent);border-radius:6px;font-weight:700;min-width:60px;">Activate</button>`
+                                : `<button type="button" disabled style="flex:1;padding:5px;font-size:10px;background:rgba(46, 194, 130,0.15);color:#2ec282;border:none;border-radius:6px;font-weight:700;min-width:60px;">✓ Active</button>`}
+                            <button type="button" class="action-btn btn-hub-backtest" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(212, 168, 75,0.1);color:#d4a84b;border-radius:6px;" title="Run backtest for this portfolio">Backtest</button>
+                            <button type="button" class="action-btn btn-hub-tracker" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(46, 194, 130,0.1);color:#2ec282;border-radius:6px;" title="View in Portfolio Tracker">Tracker</button>
+                            <button type="button" class="action-btn btn-hub-rename" data-pid="${pid}" style="padding:5px 8px;font-size:10px;background:rgba(212, 168, 75,0.08);color:var(--accent);border-radius:6px;" title="Rename this portfolio">✎ Rename</button>
+                            <button type="button" class="action-btn btn-hub-delete" data-pid="${pid}" data-name="${p.portfolio_name}" style="padding:5px 8px;font-size:10px;background:rgba(229, 86, 97,0.08);color:#e55661;border-radius:6px;" title="Delete this portfolio">✕</button>
                         </div>
                     </div>`;
             }).join('');
@@ -2146,7 +2069,7 @@ export function openWorkspaceDashboardModal() {
                 const etf = (window.etfs || []).find(e => e.ticker === ticker);
                 const price = etf?.latestPrice ?? etf?.price ?? etf?.nav ?? 0;
                 const r1y = etf?.r250 ?? etf?.return1Y ?? null;
-                const r1yColor = r1y !== null ? (r1y >= 0 ? '#10b981' : '#ef4444') : 'var(--text-muted)';
+                const r1yColor = r1y !== null ? (r1y >= 0 ? '#2ec282' : '#e55661') : 'var(--text-muted)';
                 const r1yStr = r1y !== null ? (r1y >= 0 ? '+' : '') + r1y.toFixed(1) + '%' : '--';
                 const ter = etf?.ter ?? 0;
 
@@ -2157,11 +2080,11 @@ export function openWorkspaceDashboardModal() {
                                 <div style="font-size:14px; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
                                     <i data-lucide="star" style="width:13px; height:13px; fill:#f59e0b; color:#f59e0b;"></i>
                                     <span>${ticker}</span>
-                                    <span style="font-size:9px; background:rgba(0,242,254,0.08); color:var(--accent); border:1px solid rgba(0,242,254,0.2); padding:1px 5px; border-radius:4px;">${etf?.assetClass || 'ETF'}</span>
+                                    <span style="font-size:9px; background:rgba(212, 168, 75,0.08); color:var(--accent); border:1px solid rgba(212, 168, 75,0.2); padding:1px 5px; border-radius:4px;">${etf?.assetClass || 'ETF'}</span>
                                 </div>
                                 <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${etf?.name || ''}">${etf?.name || ''}</div>
                             </div>
-                            <button type="button" class="btn-hub-wl-remove" data-ticker="${ticker}" title="Remove from Watchlist" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:3px; transition:color 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'">
+                            <button type="button" class="btn-hub-wl-remove" data-ticker="${ticker}" title="Remove from Watchlist" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:3px; transition:color 0.2s;" onmouseover="this.style.color='#e55661'" onmouseout="this.style.color='var(--text-muted)'">
                                 <i data-lucide="trash-2" style="width:13px; height:13px;"></i>
                             </button>
                         </div>
@@ -2180,8 +2103,8 @@ export function openWorkspaceDashboardModal() {
                             </div>
                         </div>
                         <div style="display:flex; gap:6px; margin-top:2px;">
-                            <button type="button" class="action-btn btn-hub-wl-profile" data-ticker="${ticker}" style="flex:1; padding:5px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:6px; font-weight:700;">Profile</button>
-                            <button type="button" class="action-btn btn-hub-wl-analytics" data-ticker="${ticker}" style="flex:1; padding:5px; font-size:10px; background:rgba(168,85,247,0.1); color:#a855f7; border-radius:6px; font-weight:700;">Analytics</button>
+                            <button type="button" class="action-btn btn-hub-wl-profile" data-ticker="${ticker}" style="flex:1; padding:5px; font-size:10px; background:rgba(212, 168, 75,0.1); color:var(--accent); border-radius:6px; font-weight:700;">Profile</button>
+                            <button type="button" class="action-btn btn-hub-wl-analytics" data-ticker="${ticker}" style="flex:1; padding:5px; font-size:10px; background:rgba(212, 168, 75,0.1); color:#d4a84b; border-radius:6px; font-weight:700;">Analytics</button>
                         </div>
                     </div>
                 `;
@@ -2239,7 +2162,7 @@ export function openWorkspaceDashboardModal() {
                 ].map(([href, icon, label]) =>
                     `<a href="${href}" onclick="document.getElementById('workspace-hub-modal').classList.add('hide')"
                         style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:var(--text-secondary);background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:5px 10px;text-decoration:none;transition:all 0.2s;"
-                        onmouseover="this.style.background='rgba(0,242,254,0.1)';this.style.color='var(--accent)';this.style.borderColor='rgba(0,242,254,0.3)'"
+                        onmouseover="this.style.background='rgba(212, 168, 75,0.1)';this.style.color='var(--accent)';this.style.borderColor='rgba(212, 168, 75,0.3)'"
                         onmouseout="this.style.background='rgba(255,255,255,0.04)';this.style.color='var(--text-secondary)';this.style.borderColor='rgba(255,255,255,0.08)'"
                     >${icon} ${label}</a>`
                 ).join('')}
@@ -2295,14 +2218,14 @@ export function openPortfolioManagerModal(mode = 'list') {
                 listEl.innerHTML = state.userPortfolios.map(p => `
                     <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
                         <div>
-                            <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${p.portfolio_name} ${p.is_default ? '<span style="font-size:9px; background:rgba(0,242,254,0.15); color:var(--accent); padding:2px 6px; border-radius:4px;">Default</span>' : ''} ${(p.is_tfsa || p.account_type === 'TFSA' || /\btfsa\b/i.test(p.portfolio_name || p.name || '')) ? '<span style="font-size:9px; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); padding:2px 6px; border-radius:4px; font-weight:800;">🛡️ TFSA (R46k Cap)</span>' : '<span style="font-size:9px; background:rgba(255,255,255,0.06); color:var(--text-muted); padding:2px 6px; border-radius:4px;">Standard</span>'}</div>
+                            <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${p.portfolio_name} ${p.is_default ? '<span style="font-size:9px; background:rgba(212, 168, 75,0.15); color:var(--accent); padding:2px 6px; border-radius:4px;">Default</span>' : ''} ${(p.is_tfsa || p.account_type === 'TFSA' || /\btfsa\b/i.test(p.portfolio_name || p.name || '')) ? '<span style="font-size:9px; background:rgba(46, 194, 130,0.16); color:#2ec282; border:1px solid rgba(46, 194, 130,0.35); padding:2px 6px; border-radius:4px; font-weight:800;">🛡️ TFSA (R46k Cap)</span>' : '<span style="font-size:9px; background:rgba(255,255,255,0.06); color:var(--text-muted); padding:2px 6px; border-radius:4px;">Standard</span>'}</div>
                             <div style="font-size:11px; color:var(--text-muted);">${p.risk_profile || 'Balanced'} &bull; ${Object.keys(p.allocations || {}).length} ETFs</div>
                         </div>
                         <div style="display:flex; gap:6px;">
-                            <button type="button" class="action-btn btn-pm-toggle-tfsa" data-pid="${p.portfolio_id || p.id}" title="Specify or unset this portfolio as a TFSA (Tax-Free Savings Account)" style="padding:4px 8px; font-size:10px; background:${(p.is_tfsa || p.account_type === 'TFSA') ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.06)'}; color:${(p.is_tfsa || p.account_type === 'TFSA') ? '#34d399' : 'var(--text-muted)'}; border:1px solid ${(p.is_tfsa || p.account_type === 'TFSA') ? 'rgba(16,185,129,0.4)' : 'var(--border-color)'}; border-radius:4px; font-weight:700;">${(p.is_tfsa || p.account_type === 'TFSA') ? '🛡️ TFSA ✓' : 'Set as TFSA'}</button>
-                            <button type="button" class="action-btn btn-pm-activate" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:4px;">Select</button>
-                            <button type="button" class="action-btn btn-pm-rename" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(168,85,247,0.12); color:#c084fc; border-radius:4px;">Rename</button>
-                            ${!p.is_default ? `<button type="button" class="action-btn btn-pm-delete" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(239,68,68,0.1); color:#ef4444; border-radius:4px;">Delete</button>` : ''}
+                            <button type="button" class="action-btn btn-pm-toggle-tfsa" data-pid="${p.portfolio_id || p.id}" title="Specify or unset this portfolio as a TFSA (Tax-Free Savings Account)" style="padding:4px 8px; font-size:10px; background:${(p.is_tfsa || p.account_type === 'TFSA') ? 'rgba(46, 194, 130,0.2)' : 'rgba(255,255,255,0.06)'}; color:${(p.is_tfsa || p.account_type === 'TFSA') ? '#2ec282' : 'var(--text-muted)'}; border:1px solid ${(p.is_tfsa || p.account_type === 'TFSA') ? 'rgba(46, 194, 130,0.4)' : 'var(--border-color)'}; border-radius:4px; font-weight:700;">${(p.is_tfsa || p.account_type === 'TFSA') ? '🛡️ TFSA ✓' : 'Set as TFSA'}</button>
+                            <button type="button" class="action-btn btn-pm-activate" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(212, 168, 75,0.1); color:var(--accent); border-radius:4px;">Select</button>
+                            <button type="button" class="action-btn btn-pm-rename" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(212, 168, 75,0.12); color:#e2bc69; border-radius:4px;">Rename</button>
+                            ${!p.is_default ? `<button type="button" class="action-btn btn-pm-delete" data-pid="${p.portfolio_id || p.id}" style="padding:4px 8px; font-size:10px; background:rgba(229, 86, 97,0.1); color:#e55661; border-radius:4px;">Delete</button>` : ''}
                         </div>
                     </div>
                 `).join('');
@@ -2450,9 +2373,9 @@ export function openWatchlistModal() {
                 const price = etf?.latestPrice ?? etf?.price ?? etf?.nav ?? 0;
                 const r1y = etf?.r250 ?? etf?.return1Y ?? null;
                 const r1m = etf?.r30 ?? etf?.return1M ?? null;
-                const r1yColor = r1y !== null ? (r1y >= 0 ? '#10b981' : '#ef4444') : 'var(--text-muted)';
+                const r1yColor = r1y !== null ? (r1y >= 0 ? '#2ec282' : '#e55661') : 'var(--text-muted)';
                 const r1yStr = r1y !== null ? (r1y >= 0 ? '+' : '') + r1y.toFixed(1) + '%' : '--';
-                const r1mColor = r1m !== null ? (r1m >= 0 ? '#10b981' : '#ef4444') : 'var(--text-muted)';
+                const r1mColor = r1m !== null ? (r1m >= 0 ? '#2ec282' : '#e55661') : 'var(--text-muted)';
                 const r1mStr = r1m !== null ? (r1m >= 0 ? '+' : '') + r1m.toFixed(1) + '%' : '--';
                 const ter = etf?.ter ?? 0;
 
@@ -2461,7 +2384,7 @@ export function openWatchlistModal() {
                         <div style="flex:1; min-width:0;">
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <div style="font-weight:800; font-size:14px; color:var(--text-primary);">${ticker}</div>
-                                <span style="font-size:9.5px; background:rgba(0,242,254,0.08); color:var(--accent); border:1px solid rgba(0,242,254,0.2); border-radius:4px; padding:1px 6px;">${etf?.assetClass || 'ETF'}</span>
+                                <span style="font-size:9.5px; background:rgba(212, 168, 75,0.08); color:var(--accent); border:1px solid rgba(212, 168, 75,0.2); border-radius:4px; padding:1px 6px;">${etf?.assetClass || 'ETF'}</span>
                                 ${etf?.issuer ? `<span style="font-size:10px; color:var(--text-muted);">${etf.issuer}</span>` : ''}
                             </div>
                             <div style="font-size:11px; color:var(--text-secondary); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${etf?.name || 'JSE Listed Security'}</div>
@@ -2473,9 +2396,9 @@ export function openWatchlistModal() {
                             </div>
                         </div>
                         <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
-                            <button type="button" class="action-btn btn-wl-profile" data-ticker="${ticker}" style="padding:6px 10px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:6px; font-weight:700;">Profile</button>
-                            <button type="button" class="action-btn btn-wl-analytics" data-ticker="${ticker}" style="padding:6px 10px; font-size:10px; background:rgba(168,85,247,0.1); color:#a855f7; border-radius:6px; font-weight:700;">Analytics</button>
-                            <button type="button" class="btn-wl-remove" data-ticker="${ticker}" title="Remove from Watchlist" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:6px; transition:color 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'">
+                            <button type="button" class="action-btn btn-wl-profile" data-ticker="${ticker}" style="padding:6px 10px; font-size:10px; background:rgba(212, 168, 75,0.1); color:var(--accent); border-radius:6px; font-weight:700;">Profile</button>
+                            <button type="button" class="action-btn btn-wl-analytics" data-ticker="${ticker}" style="padding:6px 10px; font-size:10px; background:rgba(212, 168, 75,0.1); color:#d4a84b; border-radius:6px; font-weight:700;">Analytics</button>
+                            <button type="button" class="btn-wl-remove" data-ticker="${ticker}" title="Remove from Watchlist" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:6px; transition:color 0.2s;" onmouseover="this.style.color='#e55661'" onmouseout="this.style.color='var(--text-muted)'">
                                 <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
                             </button>
                         </div>
@@ -2524,12 +2447,12 @@ export function openSavedStrategiesModal() {
             listEl.innerHTML = state.savedAnalyses.map(a => `
                 <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${a.name} <span style="font-size:9px; background:rgba(168,85,247,0.15); color:#a855f7; padding:2px 6px; border-radius:4px; text-transform:uppercase;">${a.analysis_type}</span></div>
+                        <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${a.name} <span style="font-size:9px; background:rgba(212, 168, 75,0.15); color:#d4a84b; padding:2px 6px; border-radius:4px; text-transform:uppercase;">${a.analysis_type}</span></div>
                         <div style="font-size:10px; color:var(--text-muted);">${new Date(a.created_at || Date.now()).toLocaleDateString()}</div>
                     </div>
                     <div style="display:flex; gap:6px;">
-                        <button type="button" class="action-btn btn-strategy-run" data-id="${a.id}" style="padding:4px 8px; font-size:10px; background:rgba(0,242,254,0.1); color:var(--accent); border-radius:4px; font-weight:700;">Load Strategy</button>
-                        <button type="button" class="action-btn btn-strategy-delete" data-id="${a.id}" style="padding:4px 8px; font-size:10px; background:rgba(239,68,68,0.1); color:#ef4444; border-radius:4px;">Delete</button>
+                        <button type="button" class="action-btn btn-strategy-run" data-id="${a.id}" style="padding:4px 8px; font-size:10px; background:rgba(212, 168, 75,0.1); color:var(--accent); border-radius:4px; font-weight:700;">Load Strategy</button>
+                        <button type="button" class="action-btn btn-strategy-delete" data-id="${a.id}" style="padding:4px 8px; font-size:10px; background:rgba(229, 86, 97,0.1); color:#e55661; border-radius:4px;">Delete</button>
                     </div>
                 </div>
             `).join('');

@@ -41,7 +41,7 @@ export const RADAR_AXES = [
     { key: "defensive", label: "Low Risk / Defensive", angle: 300 }
 ];
 
-export const RADAR_COLORS = ["#00f2fe", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#3b82f6"];
+export const RADAR_COLORS = ["#d4a84b", "#2ec282", "#f59e0b", "#ec4899", "#d4a84b", "#3b82f6"];
 
 let activeRadarPresetId = "compare";
 let activeRadarTickers = ["STX40", "SYG500", "GLD"];
@@ -172,7 +172,7 @@ export function renderEtfRadarHtml(tickers = null) {
             <button type="button" 
                     onclick="window.selectRadarPreset('${p.id}')"
                     class="action-btn"
-                    style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:${isActive ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.04)'}; border:1px solid ${isActive ? 'rgba(0,242,254,0.4)' : 'rgba(255,255,255,0.08)'}; color:${isActive ? 'var(--accent, #00f2fe)' : 'var(--text-secondary, #cbd5e1)'}; cursor:pointer; transition:all 0.2s ease;">
+                    style="padding:4px 10px; font-size:11px; font-weight:600; border-radius:6px; background:${isActive ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.04)'}; border:1px solid ${isActive ? 'rgba(212, 168, 75,0.4)' : 'rgba(255,255,255,0.08)'}; color:${isActive ? 'var(--accent, #d4a84b)' : 'var(--text-secondary, #cbd5e1)'}; cursor:pointer; transition:all 0.2s ease;">
                 ${p.label}
             </button>
         `;
@@ -182,7 +182,7 @@ export function renderEtfRadarHtml(tickers = null) {
         <div class="etf-radar-card" style="background:var(--bg-surface, #0f172a); border:1px solid var(--border-color, rgba(255,255,255,0.1)); border-radius:14px; padding:18px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                 <div>
-                    <div style="font-size:10px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.5px;">Multi-Dimensional Analysis &bull; ${activePreset.desc}</div>
+                    <div style="font-size:10px; font-weight:700; color:var(--accent, #d4a84b); text-transform:uppercase; letter-spacing:0.5px;">Multi-Dimensional Analysis &bull; ${activePreset.desc}</div>
                     <h4 style="margin:2px 0 0 0; font-size:16px; font-weight:800;">ETF Multi-Factor Radar</h4>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">

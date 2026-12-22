@@ -161,9 +161,9 @@ export function analyzeHiddenConcentration(customAllocations) {
     if (maxSingleWeight >= CONCENTRATION_THRESHOLDS.SINGLE_STOCK_HIGH || top5Weight >= 50) {
         riskTier = {
             level: "High",
-            color: "#ef4444",
-            bgColor: "rgba(239, 68, 68, 0.12)",
-            borderColor: "rgba(239, 68, 68, 0.35)",
+            color: "#e55661",
+            bgColor: "rgba(229, 86, 97, 0.12)",
+            borderColor: "rgba(229, 86, 97, 0.35)",
             icon: "alert-octagon",
             label: "Critical Concentration",
             description: `Single stock ${sortedHoldings[0]?.name} represents ${maxSingleWeight.toFixed(1)}% of your entire portfolio.`
@@ -191,9 +191,9 @@ export function analyzeHiddenConcentration(customAllocations) {
     } else {
         riskTier = {
             level: "Low",
-            color: "#10b981",
-            bgColor: "rgba(16, 185, 129, 0.12)",
-            borderColor: "rgba(16, 185, 129, 0.35)",
+            color: "#2ec282",
+            bgColor: "rgba(46, 194, 130, 0.12)",
+            borderColor: "rgba(46, 194, 130, 0.35)",
             icon: "check-circle",
             label: "Well Diversified",
             description: `No individual stock exceeds 5.0% look-through weight. Excellent granular distribution.`
@@ -300,7 +300,7 @@ export function renderHiddenConcentrationCard(analysis) {
                 <div>
                     <div style="font-size: 12px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
                         ${item.name}
-                        <span style="font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent);">
+                        <span style="font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent);">
                             In ${item.count} ETFs
                         </span>
                     </div>
@@ -320,7 +320,7 @@ export function renderHiddenConcentrationCard(analysis) {
 
     // Recommendations HTML
     const recsHtml = recommendations.map(rec => {
-        const borderCol = rec.severity === "high" ? "#ef4444" : (rec.severity === "warning" ? "#f59e0b" : "var(--accent)");
+        const borderCol = rec.severity === "high" ? "#e55661" : (rec.severity === "warning" ? "#f59e0b" : "var(--accent)");
         return `
             <div style="padding: 10px 12px; border-left: 3px solid ${borderCol}; background: rgba(255,255,255,0.02); border-radius: 4px; margin-bottom: 8px;">
                 <div style="font-size: 11.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">${rec.title}</div>
@@ -358,7 +358,7 @@ export function renderHiddenConcentrationCard(analysis) {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px;">
                 <div style="padding: 10px 12px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; text-align: center;">
                     <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Max Single Stock</div>
-                    <div style="font-size: 18px; font-weight: 800; color: ${analysis.maxSingleWeight > 10 ? '#ef4444' : 'var(--accent)'}; margin-top: 2px;">
+                    <div style="font-size: 18px; font-weight: 800; color: ${analysis.maxSingleWeight > 10 ? '#e55661' : 'var(--accent)'}; margin-top: 2px;">
                         ${analysis.maxSingleWeight.toFixed(1)}%
                     </div>
                     <div style="font-size: 9px; color: var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
@@ -384,7 +384,7 @@ export function renderHiddenConcentrationCard(analysis) {
 
                 <div style="padding: 10px 12px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; text-align: center;">
                     <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Hidden Overlaps</div>
-                    <div style="font-size: 18px; font-weight: 800; color: ${overlaps.length > 3 ? '#f59e0b' : '#10b981'}; margin-top: 2px;">
+                    <div style="font-size: 18px; font-weight: 800; color: ${overlaps.length > 3 ? '#f59e0b' : '#2ec282'}; margin-top: 2px;">
                         ${overlaps.length}
                     </div>
                     <div style="font-size: 9px; color: var(--text-muted);">companies in 2+ ETFs</div>
@@ -405,7 +405,7 @@ export function renderHiddenConcentrationCard(analysis) {
                 <!-- Column 2: Actionable Insights & Advice -->
                 <div>
                     <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                        <i data-lucide="compass" style="width: 12px; height: 12px; color: #10b981;"></i>
+                        <i data-lucide="compass" style="width: 12px; height: 12px; color: #2ec282;"></i>
                         Actionable Risk Recommendations
                     </div>
                     ${recsHtml}

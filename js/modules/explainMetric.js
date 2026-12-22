@@ -255,7 +255,7 @@ METRIC_KNOWLEDGE_BASE.monte_carlo = METRIC_KNOWLEDGE_BASE.montecarlo;
 export function renderHelpIcon(metricKey, title = null) {
     const k = String(metricKey || "").toLowerCase();
     const label = title || METRIC_KNOWLEDGE_BASE[k]?.title || metricKey;
-    return `<button type="button" class="ctx-metric-help-btn" data-explain-metric="${k}" title="Learn how ${label} works &amp; formula" aria-label="Explain ${label}" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,242,254,0.4);background:rgba(0,242,254,0.1);color:var(--accent,#00f2fe);font-size:9.5px;font-weight:800;cursor:pointer;padding:0;margin-left:4px;vertical-align:middle;line-height:1;">?</button>`;
+    return `<button type="button" class="ctx-metric-help-btn" data-explain-metric="${k}" title="Learn how ${label} works &amp; formula" aria-label="Explain ${label}" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid rgba(212, 168, 75,0.4);background:rgba(212, 168, 75,0.1);color:var(--accent,#d4a84b);font-size:9.5px;font-weight:800;cursor:pointer;padding:0;margin-left:4px;vertical-align:middle;line-height:1;">?</button>`;
 }
 
 /**
@@ -302,7 +302,7 @@ export function openMetricExplainer(metricId) {
             </div>
 
             <!-- Mathematical Formula Box -->
-            <div style="padding: 12px 14px; border-radius: 8px; background: rgba(0, 242, 254, 0.05); border: 1px solid rgba(0, 242, 254, 0.2); margin-bottom: 16px; font-family: monospace; font-size: 11.5px; color: var(--accent);">
+            <div style="padding: 12px 14px; border-radius: 8px; background: rgba(212, 168, 75, 0.05); border: 1px solid rgba(212, 168, 75, 0.2); margin-bottom: 16px; font-family: monospace; font-size: 11.5px; color: var(--accent);">
                 ${metric.formula}
             </div>
 
@@ -315,8 +315,8 @@ export function openMetricExplainer(metricId) {
             </div>
 
             <!-- South African Context -->
-            <div style="margin-bottom: 14px; padding: 10px 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.02); border-left: 3px solid #10b981;">
-                <div style="font-size: 10.5px; font-weight: 700; color: #10b981; text-transform: uppercase; margin-bottom: 4px;">🇿🇦 South African Context</div>
+            <div style="margin-bottom: 14px; padding: 10px 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.02); border-left: 3px solid #2ec282;">
+                <div style="font-size: 10.5px; font-weight: 700; color: #2ec282; text-transform: uppercase; margin-bottom: 4px;">🇿🇦 South African Context</div>
                 <p style="margin: 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.4;">
                     ${metric.saContext}
                 </p>
@@ -333,7 +333,7 @@ export function openMetricExplainer(metricId) {
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 12px; font-size: 10px; color: var(--text-muted);">
                 <span>JSE ETF Intelligence Platform • Methodology Center</span>
                 <div style="display: flex; gap: 8px;">
-                    <button type="button" onclick="document.getElementById('jse-metric-explainer-modal')?.remove(); if(window.switchTabTo){window.switchTabTo('help');}else if(window.activateTabAndPanel){window.activateTabAndPanel('help');}" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); cursor: pointer;">
+                    <button type="button" onclick="document.getElementById('jse-metric-explainer-modal')?.remove(); if(window.switchTabTo){window.switchTabTo('help');}else if(window.activateTabAndPanel){window.activateTabAndPanel('help');}" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); cursor: pointer;">
                         Open Learning Centre &rarr;
                     </button>
                     <button type="button" onclick="document.getElementById('jse-metric-explainer-modal')?.remove();" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer;">

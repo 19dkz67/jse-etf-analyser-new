@@ -12,6 +12,8 @@ import {
     queryPortfolioBook,
     togglePinPortfolioKey,
     recordRecentPortfolioKey,
+    isPortfolioRenameable,
+    renamePortfolioRecord,
     ACCOUNT_WRAPPERS
 } from "./clientBookEngine.js";
 
@@ -70,27 +72,27 @@ export function formatRatio(value, decimals = 2) {
 export const CHART_PALETTE = {
     dark: {
         primary: "#d4a84b",
-        series: ["#d4a84b", "#38bdf8", "#34d399", "#a78bfa", "#f97316", "#ec4899", "#14b8a6", "#f43f5e"],
-        positive: "#34d399",
-        negative: "#f87171",
-        neutral: "#94a3b8",
-        grid: "rgba(255, 255, 255, 0.07)",
-        text: "#a1a8b3",
-        title: "#f1efe9",
-        tooltipBg: "#12161d",
-        tooltipBorder: "rgba(212, 168, 75, 0.35)"
+        series: ["#d4a84b", "#2ec282", "#e2bc69", "#9299a6", "#c7cad1", "#e55661", "#8fb8a8", "#b88b31"],
+        positive: "#2ec282",
+        negative: "#e55661",
+        neutral: "#9299a6",
+        grid: "rgba(35, 41, 51, 0.85)",
+        text: "#9299a6",
+        title: "#f3f1ec",
+        tooltipBg: "#11141a",
+        tooltipBorder: "rgba(212, 168, 75, 0.34)"
     },
     light: {
         primary: "#9a6c14",
-        series: ["#9a6c14", "#0284c7", "#059669", "#7c3aed", "#c2410c", "#be185d", "#0f766e", "#dc2626"],
-        positive: "#166534",
-        negative: "#b91c1c",
-        neutral: "#5b626e",
-        grid: "rgba(21, 24, 29, 0.08)",
-        text: "#4b5563",
-        title: "#15181d",
+        series: ["#9a6c14", "#15803d", "#7d560e", "#585f6d", "#353b47", "#be123c", "#1f7a68", "#b47b19"],
+        positive: "#15803d",
+        negative: "#be123c",
+        neutral: "#585f6d",
+        grid: "rgba(218, 213, 202, 0.85)",
+        text: "#585f6d",
+        title: "#13161c",
         tooltipBg: "#ffffff",
-        tooltipBorder: "rgba(154, 108, 20, 0.35)"
+        tooltipBorder: "rgba(154, 108, 20, 0.30)"
     }
 };
 
@@ -518,6 +520,45 @@ export function syncUnifiedPortfolioSelection(portfolioKey, activeTab = null) {
     return chosen;
 }
 
+export function commitPortfolioRename(portfolioIdOrKey, newName) {
+    const res = renamePortfolioRecord(portfolioIdOrKey, newName);
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("jse-portfolio-renamed", { detail: res }));
+        try {
+            if (typeof window.updatePortfolioSwitcherUI === "function") window.updatePortfolioSwitcherUI();
+            if (typeof window.renderPortfolioTrackerView === "function") {
+                const trPanel = document.getElementById("tracker-panel");
+                if (trPanel && !trPanel.classList.contains("hide")) {
+                    window.renderPortfolioTrackerView();
+                }
+            }
+            if (typeof window.renderClientBookDirectory === "function") {
+                window.renderClientBookDirectory("client-book-directory-root");
+            }
+            if (typeof window.renderMultiClientTfsaDashboard === "function") {
+                window.renderMultiClientTfsaDashboard("multi-client-tfsa-root");
+            }
+            if (typeof window.renderCommandCentreView === "function") {
+                const cmdPanel = document.getElementById("command-centre-panel");
+                if (cmdPanel && !cmdPanel.classList.contains("hide")) {
+                    window.renderCommandCentreView();
+                }
+            }
+            if (typeof window.showTrackerToast === "function") {
+                window.showTrackerToast(`✎ Renamed portfolio to "${res.name}"`, "success");
+            }
+        } catch (e) {
+            console.warn("[uxSystem] Post-rename refresh notice:", e);
+        }
+    }
+    renderUnifiedContextBar(getCurrentActiveTab());
+    return res;
+}
+
+if (typeof window !== "undefined") {
+    window.commitPortfolioRename = commitPortfolioRename;
+}
+
 export function getCurrentActiveTab() {
     if (typeof document === "undefined") return "dashboard";
     const activeLink = document.querySelector("#app-main-nav .nav-tab.active");
@@ -596,6 +637,12 @@ export function openPortfolioSwitcherModal(initialWrapper = "all") {
                 if (target && target.dataset.selectKey) {
                     syncUnifiedPortfolioSelection(target.dataset.selectKey);
                     closePortfolioSwitcherModal();
+                } else if (target && target.dataset.captureClientId) {
+                    const cid = target.dataset.captureClientId;
+                    closePortfolioSwitcherModal();
+                    if (typeof window.openPortfolioCaptureStudio === "function") {
+                        window.openPortfolioCaptureStudio({ defaultClientId: cid, defaultWrapper: "standard" });
+                    }
                 }
             }
         });
@@ -661,11 +708,16 @@ function paintPortfolioSwitcherResults() {
         pageSize: 60
     });
 
+    const unassignedClients = Array.isArray(res.unassignedClients) ? res.unassignedClients : [];
+
     if (countEl) {
-        countEl.textContent = `Showing ${res.items.length} of ${res.totalCount} portfolios across ${res.summary.totalClients} clients (${res.summary.totalTfsaPortfolios} TFSA accounts)`;
+        const emptyNote = res.summary.clientsWithoutPortfolios > 0
+            ? ` · ${res.summary.clientsWithoutPortfolios} awaiting portfolio`
+            : "";
+        countEl.textContent = `Showing ${res.items.length} of ${res.totalCount} portfolios across ${res.summary.totalClients} clients (${res.summary.totalTfsaPortfolios} TFSA accounts${emptyNote})`;
     }
 
-    if (res.items.length === 0) {
+    if (res.items.length === 0 && unassignedClients.length === 0) {
         resultsEl.innerHTML = renderEmptyState({
             title: "No matching clients or portfolios",
             description: "Try searching a different client name, #CL reference, ETF ticker, or clear the wrapper filter."
@@ -673,18 +725,31 @@ function paintPortfolioSwitcherResults() {
         return;
     }
 
-    // Group visible results by Client / Household
+    // Group visible results by Client / Household, keeping real clients ahead of Master Models
     const byClient = new Map();
+    const modelGroups = new Map();
     res.items.forEach(item => {
         const grpKey = `${item.clientName} (${item.clientRef})`;
-        if (!byClient.has(grpKey)) byClient.set(grpKey, []);
-        byClient.get(grpKey).push(item);
+        const targetMap = item.source === "model" ? modelGroups : byClient;
+        if (!targetMap.has(grpKey)) targetMap.set(grpKey, { items: [], emptyClient: null });
+        targetMap.get(grpKey).items.push(item);
     });
 
-    resultsEl.innerHTML = Array.from(byClient.entries()).map(([clientHeading, items]) => `
+    // Also include registered clients that currently have 0 portfolios (e.g. newly added CL-105)
+    unassignedClients.forEach(c => {
+        const grpKey = `${c.name} (${c.refCode})`;
+        if (!byClient.has(grpKey)) {
+            byClient.set(grpKey, { items: [], emptyClient: c });
+        }
+    });
+
+    // Merge real clients first, then Master Models
+    const orderedGroups = [...byClient.entries(), ...modelGroups.entries()];
+
+    resultsEl.innerHTML = orderedGroups.map(([clientHeading, groupData]) => `
         <div class="ux-sw-group">
             <div class="ux-sw-group-title">${escapeHtml(clientHeading)}</div>
-            ${items.map(item => {
+            ${groupData.items.length > 0 ? groupData.items.map(item => {
                 const isSelected = item.key === activeKey;
                 const badgeColor = item.wrapperMeta?.badgeColor || "#38bdf8";
                 let tfsaPill = "";
@@ -697,24 +762,104 @@ function paintPortfolioSwitcherResults() {
                         tfsaPill = `<span class="ux-sw-tfsa-pill ok">FY Left: ${formatZarCompact(item.clientTfsaFyRemainingZar)}</span>`;
                     }
                 }
+                const canRename = isPortfolioRenameable(item.key);
                 return `
                     <div class="ux-sw-row ${isSelected ? "selected" : ""}" data-select-key="${escapeHtml(item.key)}">
                         <div class="ux-sw-row-main">
                             <span class="ux-wrapper-badge" style="border-color:${badgeColor};color:${badgeColor};">${escapeHtml(item.wrapperMeta?.short || "STD")}</span>
                             <div class="ux-sw-row-info">
-                                <div class="ux-sw-row-name">${escapeHtml(item.name)}${isSelected ? ' <span class="ux-sw-active-tag">ACTIVE</span>' : ""}</div>
+                                <div class="ux-sw-row-name" data-sw-name-slot="${escapeHtml(item.key)}">${escapeHtml(item.name)}${isSelected ? ' <span class="ux-sw-active-tag">ACTIVE</span>' : ""}</div>
                                 <div class="ux-sw-row-sub">${item.tickerCount} ETFs${item.tickers.length ? ` · ${escapeHtml(item.tickers.slice(0, 4).join(", "))}` : ""}${item.aumZar > 0 ? ` · ${formatZarCompact(item.aumZar)}` : ""}</div>
                             </div>
                         </div>
                         <div class="ux-sw-row-right">
                             ${tfsaPill}
+                            ${canRename ? `<button type="button" class="ux-sw-rename-btn" data-rename-key="${escapeHtml(item.key)}" data-rename-current="${escapeHtml(item.name)}" title="Rename portfolio">✎</button>` : ""}
                             <button type="button" class="ux-sw-pin-btn ${item.pinned ? "pinned" : ""}" data-pin-key="${escapeHtml(item.key)}" title="${item.pinned ? "Unpin portfolio" : "Pin to top"}">★</button>
                         </div>
                     </div>
                 `;
-            }).join("")}
+            }).join("") : `
+                <div class="ux-sw-row ux-sw-row-empty" data-capture-client-id="${escapeHtml(groupData.emptyClient?.clientId || "")}">
+                    <div class="ux-sw-row-main">
+                        <span class="ux-wrapper-badge" style="border-color:#94a3b8;color:#94a3b8;">CLIENT</span>
+                        <div class="ux-sw-row-info">
+                            <div class="ux-sw-row-name" style="color:var(--text-secondary);">No portfolio captured yet for ${escapeHtml(groupData.emptyClient?.name || clientHeading)}</div>
+                            <div class="ux-sw-row-sub">Ref: ${escapeHtml(groupData.emptyClient?.refCode || "—")} · Risk: ${escapeHtml(groupData.emptyClient?.riskProfile || "Balanced")} · FY TFSA Left: ${formatZarCompact(groupData.emptyClient?.clientTfsaFyRemainingZar ?? 46000)}</div>
+                        </div>
+                    </div>
+                    <div class="ux-sw-row-right">
+                        <button type="button" class="pcs-qs-capture-btn ux-sw-capture-for-client" data-client-id="${escapeHtml(groupData.emptyClient?.clientId || "")}" style="padding:4px 10px;font-size:11px;">⚡ + Capture Portfolio</button>
+                    </div>
+                </div>
+            `}
         </div>
     `).join("");
+
+    resultsEl.querySelectorAll(".ux-sw-capture-for-client").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const cid = btn.dataset.clientId;
+            closePortfolioSwitcherModal();
+            if (typeof window.openPortfolioCaptureStudio === "function") {
+                window.openPortfolioCaptureStudio({ defaultClientId: cid, defaultWrapper: "standard" });
+            }
+        });
+    });
+
+    resultsEl.querySelectorAll(".ux-sw-row-empty").forEach(row => {
+        row.addEventListener("click", () => {
+            const cid = row.dataset.captureClientId;
+            closePortfolioSwitcherModal();
+            if (typeof window.openPortfolioCaptureStudio === "function") {
+                window.openPortfolioCaptureStudio({ defaultClientId: cid, defaultWrapper: "standard" });
+            }
+        });
+    });
+
+    resultsEl.querySelectorAll(".ux-sw-rename-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const key = btn.dataset.renameKey;
+            const currentName = btn.dataset.renameCurrent || "";
+            const row = btn.closest(".ux-sw-row");
+            const nameSlot = row?.querySelector(".ux-sw-row-name");
+            if (!nameSlot || nameSlot.querySelector("input")) return;
+
+            nameSlot.innerHTML = `
+                <form class="ux-inline-rename-form" data-sw-rename-form="true">
+                    <input type="text" class="ux-inline-rename-input" value="${escapeHtml(currentName)}" maxlength="80" aria-label="New portfolio name" />
+                    <button type="submit" class="ux-inline-rename-save">Save</button>
+                    <button type="button" class="ux-inline-rename-cancel">✕</button>
+                </form>
+            `;
+            const form = nameSlot.querySelector("form");
+            const inp = nameSlot.querySelector("input");
+            const cancelBtn = nameSlot.querySelector(".ux-inline-rename-cancel");
+            form?.addEventListener("click", (ev) => ev.stopPropagation());
+            inp?.addEventListener("click", (ev) => ev.stopPropagation());
+            inp?.focus();
+            inp?.select();
+            const cancel = () => paintPortfolioSwitcherResults();
+            cancelBtn?.addEventListener("click", (ev) => { ev.stopPropagation(); cancel(); });
+            inp?.addEventListener("keydown", (ev) => {
+                ev.stopPropagation();
+                if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+            });
+            form?.addEventListener("submit", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const nextName = (inp?.value || "").trim();
+                if (!nextName) return;
+                try {
+                    commitPortfolioRename(key, nextName);
+                    paintPortfolioSwitcherResults();
+                } catch (err) {
+                    alert(err.message || "Could not rename portfolio.");
+                }
+            });
+        });
+    });
 
     resultsEl.querySelectorAll(".ux-sw-pin-btn").forEach(btn => {
         btn.addEventListener("click", (e) => {
@@ -724,7 +869,7 @@ function paintPortfolioSwitcherResults() {
         });
     });
 
-    resultsEl.querySelectorAll(".ux-sw-row").forEach(row => {
+    resultsEl.querySelectorAll(".ux-sw-row[data-select-key]").forEach(row => {
         row.addEventListener("click", () => {
             const key = row.dataset.selectKey;
             syncUnifiedPortfolioSelection(key);
@@ -790,6 +935,15 @@ export function renderUnifiedContextBar(activeTab = null) {
                 ${tfsaBreadcrumbTag}
                 <span class="ux-bc-switch-cta">Switch <kbd>Alt+P</kbd></span>
             </button>
+            ${isPortfolioRenameable(activeItem.key) ? `
+            <button type="button"
+                    id="ux-rename-portfolio-trigger"
+                    class="ux-rename-pill-btn"
+                    title="Rename &ldquo;${escapeHtml(activeItem.name)}&rdquo;"
+                    aria-label="Rename Active Portfolio">
+                ✎ Rename
+            </button>
+            ` : ""}
             <button type="button"
                     id="ux-capture-portfolio-trigger"
                     class="pcs-qs-capture-btn"
@@ -832,6 +986,39 @@ export function renderUnifiedContextBar(activeTab = null) {
 
     document.getElementById("ux-portfolio-switcher-trigger")?.addEventListener("click", () => {
         openPortfolioSwitcherModal(tab === "tfsa" ? "tfsa" : "all");
+    });
+
+    document.getElementById("ux-rename-portfolio-trigger")?.addEventListener("click", () => {
+        const triggerBtn = document.getElementById("ux-rename-portfolio-trigger");
+        if (!triggerBtn || document.getElementById("ux-context-rename-form")) return;
+        const form = document.createElement("form");
+        form.id = "ux-context-rename-form";
+        form.className = "ux-inline-rename-form";
+        form.innerHTML = `
+            <input type="text" class="ux-inline-rename-input" value="${escapeHtml(activeItem.name)}" maxlength="80" aria-label="Rename portfolio" />
+            <button type="submit" class="ux-inline-rename-save">Save</button>
+            <button type="button" class="ux-inline-rename-cancel">✕</button>
+        `;
+        triggerBtn.replaceWith(form);
+        const inp = form.querySelector("input");
+        const cancelBtn = form.querySelector(".ux-inline-rename-cancel");
+        inp?.focus();
+        inp?.select();
+        const restore = () => renderUnifiedContextBar(tab);
+        cancelBtn?.addEventListener("click", restore);
+        inp?.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape") { ev.preventDefault(); restore(); }
+        });
+        form.addEventListener("submit", (ev) => {
+            ev.preventDefault();
+            const nextName = (inp?.value || "").trim();
+            if (!nextName) return;
+            try {
+                commitPortfolioRename(activeItem.key, nextName);
+            } catch (err) {
+                alert(err.message || "Could not rename portfolio.");
+            }
+        });
     });
 
     document.getElementById("ux-capture-portfolio-trigger")?.addEventListener("click", () => {

@@ -50,7 +50,7 @@ function fmtNum(val, decimals = 1) {
 }
 
 function colorForSign(val) {
-    return Number(val) >= 0 ? "#10b981" : "#ef4444";
+    return Number(val) >= 0 ? "#2ec282" : "#e55661";
 }
 
 async function fetchJseAiOverview(refresh = false) {
@@ -123,7 +123,7 @@ function renderShockResultInnerHtml() {
     const cards = (shockResult.sector_sensitivities || []).map(s => {
         const isPos = Number(s.est_impact_pct) >= 0;
         const barWidth = Math.min(100, Math.abs(Number(s.est_impact_pct) || 0) * 4);
-        const color = isPos ? "#10b981" : "#ef4444";
+        const color = isPos ? "#2ec282" : "#e55661";
         return `
             <div style="padding: 12px; border-radius: 10px; background: rgba(0,0,0,0.32); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 6px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -140,7 +140,7 @@ function renderShockResultInnerHtml() {
     }).join("");
 
     return `
-        <div style="padding: 11px 14px; border-radius: 10px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.28); font-size: 12px; color: var(--text-primary); line-height: 1.5;">
+        <div style="padding: 11px 14px; border-radius: 10px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.28); font-size: 12px; color: var(--text-primary); line-height: 1.5;">
             ${escapeHtml(shockResult.tactical_takeaway || "")}
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;">
@@ -223,7 +223,7 @@ function renderMarketOverviewSectionHtml() {
         const active = tab.key === jseAiState.activeBoard;
         return `
             <button type="button" onclick="window.setJseAiLeaderBoard && window.setJseAiLeaderBoard('${tab.key}')"
-                style="padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid ${active ? "rgba(16,185,129,0.5)" : "var(--border-color)"}; background: ${active ? "rgba(16,185,129,0.18)" : "rgba(255,255,255,0.03)"}; color: ${active ? "#34d399" : "var(--text-secondary)"};">
+                style="padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid ${active ? "rgba(46, 194, 130,0.5)" : "var(--border-color)"}; background: ${active ? "rgba(46, 194, 130,0.18)" : "rgba(255,255,255,0.03)"}; color: ${active ? "#2ec282" : "var(--text-secondary)"};">
                 ${escapeHtml(tab.label)}
             </button>
         `;
@@ -254,10 +254,10 @@ function renderMarketOverviewSectionHtml() {
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;">
-                            <i data-lucide="bar-chart-3" style="width: 17px; height: 17px; color: #10b981;"></i>
+                            <i data-lucide="bar-chart-3" style="width: 17px; height: 17px; color: #2ec282;"></i>
                             JSE Market Overview &amp; Breadth
                         </h3>
-                        <span class="badge" style="background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #34d399; font-size: 10px; font-weight: 700;">SOURCED FROM JSE-AI</span>
+                        <span class="badge" style="background: rgba(46, 194, 130,0.14); border: 1px solid rgba(46, 194, 130,0.35); color: #2ec282; font-size: 10px; font-weight: 700;">SOURCED FROM JSE-AI</span>
                     </div>
                     <p style="margin: 4px 0 0 0; font-size: 11px; color: var(--text-muted);">${escapeHtml(data.data_notice || "")}</p>
                 </div>
@@ -292,13 +292,13 @@ function renderMarketOverviewSectionHtml() {
                 </div>
                 <div>
                     <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;">
-                        <span style="color: #10b981; font-weight: 700;">Advancing: ${breadth.advancers || 0} (${breadth.advancing_pct || 0}%)</span>
+                        <span style="color: #2ec282; font-weight: 700;">Advancing: ${breadth.advancers || 0} (${breadth.advancing_pct || 0}%)</span>
                         <span style="color: var(--text-muted);">Unchanged: ${breadth.unchanged || 0}</span>
-                        <span style="color: #ef4444; font-weight: 700;">Declining: ${breadth.decliners || 0}</span>
+                        <span style="color: #e55661; font-weight: 700;">Declining: ${breadth.decliners || 0}</span>
                     </div>
                     <div style="height: 10px; width: 100%; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; display: flex;">
-                        <div style="background: #10b981; height: 100%; width: ${advPct.toFixed(1)}%;"></div>
-                        <div style="background: #ef4444; height: 100%; width: ${decPct.toFixed(1)}%;"></div>
+                        <div style="background: #2ec282; height: 100%; width: ${advPct.toFixed(1)}%;"></div>
+                        <div style="background: #e55661; height: 100%; width: ${decPct.toFixed(1)}%;"></div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px;">
@@ -308,11 +308,11 @@ function renderMarketOverviewSectionHtml() {
                     </div>
                     <div style="background: rgba(0,0,0,0.28); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px;">
                         <div style="font-size: 10px; color: var(--text-muted);">Near 52W Highs</div>
-                        <div style="font-size: 15px; font-weight: 800; font-family: monospace; color: #10b981;">${breadth.new_52w_highs ?? 0}</div>
+                        <div style="font-size: 15px; font-weight: 800; font-family: monospace; color: #2ec282;">${breadth.new_52w_highs ?? 0}</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.28); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px;">
                         <div style="font-size: 10px; color: var(--text-muted);">Near 52W Lows</div>
-                        <div style="font-size: 15px; font-weight: 800; font-family: monospace; color: #ef4444;">${breadth.new_52w_lows ?? 0}</div>
+                        <div style="font-size: 15px; font-weight: 800; font-family: monospace; color: #e55661;">${breadth.new_52w_lows ?? 0}</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.28); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px;">
                         <div style="font-size: 10px; color: var(--text-muted);">Above 50-DMA</div>
@@ -333,7 +333,7 @@ function renderMarketOverviewSectionHtml() {
             <div class="glass-box" style="padding: 16px 18px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                     <h4 style="margin: 0; font-size: 13px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 7px;">
-                        <i data-lucide="trending-up" style="width: 15px; height: 15px; color: #10b981;"></i>
+                        <i data-lucide="trending-up" style="width: 15px; height: 15px; color: #2ec282;"></i>
                         JSE Market Leaders (Top 10 Screen)
                     </h4>
                     <div style="display: flex; flex-wrap: wrap; gap: 6px;">${tabBtns}</div>
@@ -387,7 +387,7 @@ function renderMacroEconomicsSectionHtml() {
             <span style="font-weight: 700; color: var(--text-primary);">${escapeHtml(pt.period)}</span>
             <div style="display: flex; align-items: center; gap: 10px;">
                 <span style="font-size: 10px; color: var(--text-muted);">${escapeHtml(pt.type)}</span>
-                <span style="font-weight: 800; padding: 2px 8px; border-radius: 6px; ${pt.type === "Actual" ? "background: rgba(245,158,11,0.15); color: #f59e0b;" : "background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3);"}">${Number(pt.repo_rate).toFixed(2)}%</span>
+                <span style="font-weight: 800; padding: 2px 8px; border-radius: 6px; ${pt.type === "Actual" ? "background: rgba(245,158,11,0.15); color: #f59e0b;" : "background: rgba(46, 194, 130,0.15); color: #2ec282; border: 1px solid rgba(46, 194, 130,0.3);"}">${Number(pt.repo_rate).toFixed(2)}%</span>
             </div>
         </div>
     `).join("");
@@ -397,12 +397,12 @@ function renderMacroEconomicsSectionHtml() {
             <div>
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-family: monospace; font-weight: 800; color: var(--accent);">${escapeHtml(ev.date)}</span>
-                    <span style="font-size: 10px; font-family: monospace; padding: 1px 6px; border-radius: 4px; ${ev.importance === "High" ? "background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35);" : "background: rgba(255,255,255,0.08); color: var(--text-secondary);"}">${escapeHtml(ev.importance)}</span>
+                    <span style="font-size: 10px; font-family: monospace; padding: 1px 6px; border-radius: 4px; ${ev.importance === "High" ? "background: rgba(229, 86, 97,0.18); color: #e55661; border: 1px solid rgba(229, 86, 97,0.35);" : "background: rgba(255,255,255,0.08); color: var(--text-secondary);"}">${escapeHtml(ev.importance)}</span>
                 </div>
                 <div style="font-weight: 700; color: var(--text-primary); margin-top: 3px;">${escapeHtml(ev.event)}</div>
             </div>
             <div style="font-family: monospace; font-size: 11px; text-align: right;">
-                <div style="color: #34d399;">Consensus: ${escapeHtml(ev.consensus)}</div>
+                <div style="color: #2ec282;">Consensus: ${escapeHtml(ev.consensus)}</div>
                 <div style="color: var(--text-muted);">Previous: ${escapeHtml(ev.previous)}</div>
             </div>
         </div>
@@ -412,7 +412,7 @@ function renderMacroEconomicsSectionHtml() {
         <div style="padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,0.26); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 5px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                 <span style="font-weight: 800; font-size: 12px; font-family: monospace; color: var(--text-primary);">${escapeHtml(sec.sector)}</span>
-                <span style="padding: 2px 8px; border-radius: 6px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); font-size: 10px; font-weight: 700; font-family: monospace;">${escapeHtml(sec.impact)}</span>
+                <span style="padding: 2px 8px; border-radius: 6px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); font-size: 10px; font-weight: 700; font-family: monospace;">${escapeHtml(sec.impact)}</span>
             </div>
             <p style="margin: 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">${escapeHtml(sec.reasoning)}</p>
         </div>
@@ -427,7 +427,7 @@ function renderMacroEconomicsSectionHtml() {
                         <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">
                             South African Macroeconomic &amp; Infrastructure Intelligence
                         </h3>
-                        <span class="badge" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.32); color: var(--accent); font-size: 10px; font-weight: 700;">SOURCED FROM JSE-AI</span>
+                        <span class="badge" style="background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.32); color: var(--accent); font-size: 10px; font-weight: 700;">SOURCED FROM JSE-AI</span>
                     </div>
                     <p style="margin: 4px 0 0 0; font-size: 11px; color: var(--text-muted);">${escapeHtml(macro.data_source || "SARB / StatsSA Institutional Baseline")}</p>
                 </div>
@@ -447,13 +447,13 @@ function renderMacroEconomicsSectionHtml() {
                 </div>
                 <div class="glass-box" style="padding: 14px; border-radius: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); display: block;">HEADLINE CPI</span>
-                    <span style="font-size: 20px; font-weight: 800; color: #10b981;">${mp.cpi_inflation ?? "—"}%</span>
+                    <span style="font-size: 20px; font-weight: 800; color: #2ec282;">${mp.cpi_inflation ?? "—"}%</span>
                     <span style="font-size: 10px; color: var(--text-secondary); display: block; margin-top: 3px;">Band: ${escapeHtml(mp.target_band || "3-6%")} · PPI: ${mp.ppi_inflation ?? "—"}%</span>
                 </div>
                 <div class="glass-box" style="padding: 14px; border-radius: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); display: block;">USD / ZAR</span>
                     <span style="font-size: 20px; font-weight: 800; color: var(--accent);">R${Number(cur.usd_zar || 0).toFixed(2)}</span>
-                    <span style="font-size: 10px; color: #34d399; display: block; margin-top: 3px;">${escapeHtml(cur.zar_trend_1m || "")}</span>
+                    <span style="font-size: 10px; color: #2ec282; display: block; margin-top: 3px;">${escapeHtml(cur.zar_trend_1m || "")}</span>
                 </div>
                 <div class="glass-box" style="padding: 14px; border-radius: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); display: block;">SA 10Y BOND YIELD</span>
@@ -482,7 +482,7 @@ function renderMacroEconomicsSectionHtml() {
                 <div class="glass-box" style="padding: 13px 15px; border-radius: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); display: block;">S&amp;P 500 GLOBAL RISK BENCHMARK</span>
                     <span style="font-size: 14px; font-weight: 800; color: var(--text-primary);">${Number(glob.sp500_level || 0).toLocaleString("en-ZA")}</span>
-                    <span style="font-size: 10px; color: #34d399; display: block; margin-top: 3px;">${escapeHtml(glob.global_rate_cycle || "")}</span>
+                    <span style="font-size: 10px; color: #2ec282; display: block; margin-top: 3px;">${escapeHtml(glob.global_rate_cycle || "")}</span>
                 </div>
                 <div class="glass-box" style="padding: 13px 15px; border-radius: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); display: block;">SA REAL GDP / UNEMPLOYMENT</span>
@@ -499,20 +499,20 @@ function renderMacroEconomicsSectionHtml() {
             <div class="glass-box" style="padding: 16px 18px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--text-primary);">
-                        <i data-lucide="zap" style="width: 15px; height: 15px; color: #10b981;"></i>
+                        <i data-lucide="zap" style="width: 15px; height: 15px; color: #2ec282;"></i>
                         South African Structural &amp; Infrastructure Recovery Tracker
                     </div>
-                    <span style="padding: 3px 8px; border-radius: 6px; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #34d399; font-size: 10px; font-family: monospace; font-weight: 700;">${escapeHtml(infra.status || "")}</span>
+                    <span style="padding: 3px 8px; border-radius: 6px; background: rgba(46, 194, 130,0.14); border: 1px solid rgba(46, 194, 130,0.35); color: #2ec282; font-size: 10px; font-family: monospace; font-weight: 700;">${escapeHtml(infra.status || "")}</span>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-family: monospace;">
                     <div style="padding: 12px; border-radius: 10px; background: rgba(0,0,0,0.28); border: 1px solid var(--border-color);">
                         <span style="font-size: 10px; color: var(--text-muted); display: block;">ESKOM ENERGY AVAILABILITY (EAF)</span>
                         <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 6px 0;">
-                            <span style="font-size: 18px; font-weight: 800; color: #10b981;">${infra.eskom_eaf_pct ?? "—"}%</span>
-                            <span style="font-size: 10px; color: #34d399;">Target: 70%</span>
+                            <span style="font-size: 18px; font-weight: 800; color: #2ec282;">${infra.eskom_eaf_pct ?? "—"}%</span>
+                            <span style="font-size: 10px; color: #2ec282;">Target: 70%</span>
                         </div>
                         <div style="width: 100%; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden;">
-                            <div style="height: 100%; background: #10b981; width: ${Math.min(100, Number(infra.eskom_eaf_pct || 0))}%;"></div>
+                            <div style="height: 100%; background: #2ec282; width: ${Math.min(100, Number(infra.eskom_eaf_pct || 0))}%;"></div>
                         </div>
                     </div>
                     <div style="padding: 12px; border-radius: 10px; background: rgba(0,0,0,0.28); border: 1px solid var(--border-color);">
@@ -533,13 +533,13 @@ function renderMacroEconomicsSectionHtml() {
                     <div style="padding: 12px; border-radius: 10px; background: rgba(0,0,0,0.28); border: 1px solid var(--border-color);">
                         <span style="font-size: 10px; color: var(--text-muted); display: block;">TWO-POT RETAIL LIQUIDITY IMPULSE</span>
                         <span style="font-size: 18px; font-weight: 800; color: var(--text-primary); display: block; margin-top: 4px;">R${infra.two_pot_retail_liquidity_bn_zar ?? "—"}bn</span>
-                        <span style="font-size: 10px; color: #34d399; display: block; margin-top: 3px;">Direct Discretionary Support</span>
+                        <span style="font-size: 10px; color: #2ec282; display: block; margin-top: 3px;">Direct Discretionary Support</span>
                     </div>
                 </div>
             </div>
 
             <!-- 4. Interactive JSE Macro Shock Simulator -->
-            <div class="glass-box" style="padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(0,242,254,0.25); display: flex; flex-direction: column; gap: 14px;">
+            <div class="glass-box" style="padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(212, 168, 75,0.25); display: flex; flex-direction: column; gap: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--text-primary);">
                         <i data-lucide="sliders" style="width: 15px; height: 15px; color: var(--accent);"></i>

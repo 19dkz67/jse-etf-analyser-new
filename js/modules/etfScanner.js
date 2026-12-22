@@ -72,20 +72,20 @@ const CLASSIFICATIONS = [
 ];
 
 const CLASSIFICATION_STYLES = {
-    "Strong Buy Candidate": { bg: "rgba(16,185,129,0.22)", border: "rgba(16,185,129,0.55)", color: "#34d399" },
-    "Buy Candidate":        { bg: "rgba(16,185,129,0.13)", border: "rgba(16,185,129,0.38)", color: "#6ee7b7" },
-    "Accumulate":           { bg: "rgba(0,242,254,0.14)",  border: "rgba(0,242,254,0.40)",  color: "#00f2fe" },
+    "Strong Buy Candidate": { bg: "rgba(46, 194, 130,0.22)", border: "rgba(46, 194, 130,0.55)", color: "#2ec282" },
+    "Buy Candidate":        { bg: "rgba(46, 194, 130,0.13)", border: "rgba(46, 194, 130,0.38)", color: "#6ee7b7" },
+    "Accumulate":           { bg: "rgba(212, 168, 75,0.14)",  border: "rgba(212, 168, 75,0.40)",  color: "#d4a84b" },
     "Watch":                { bg: "rgba(56,189,248,0.14)", border: "rgba(56,189,248,0.35)", color: "#38bdf8" },
     "Neutral":              { bg: "rgba(148,163,184,0.14)",border: "rgba(148,163,184,0.30)",color: "#cbd5e1" },
     "Reduce":               { bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.40)", color: "#fbbf24" },
-    "Avoid":                { bg: "rgba(239,68,68,0.18)",  border: "rgba(239,68,68,0.45)",  color: "#f87171" }
+    "Avoid":                { bg: "rgba(229, 86, 97,0.18)",  border: "rgba(229, 86, 97,0.45)",  color: "#e55661" }
 };
 
 const RISK_STYLES = {
-    "Low":      { bg: "rgba(16,185,129,0.14)", border: "rgba(16,185,129,0.38)", color: "#34d399" },
-    "Moderate": { bg: "rgba(0,242,254,0.12)",  border: "rgba(0,242,254,0.35)",  color: "#38bdf8" },
+    "Low":      { bg: "rgba(46, 194, 130,0.14)", border: "rgba(46, 194, 130,0.38)", color: "#2ec282" },
+    "Moderate": { bg: "rgba(212, 168, 75,0.12)",  border: "rgba(212, 168, 75,0.35)",  color: "#38bdf8" },
     "Elevated": { bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.40)", color: "#fbbf24" },
-    "High":     { bg: "rgba(239,68,68,0.16)",  border: "rgba(239,68,68,0.42)",  color: "#f87171" }
+    "High":     { bg: "rgba(229, 86, 97,0.16)",  border: "rgba(229, 86, 97,0.42)",  color: "#e55661" }
 };
 
 const DEFAULT_FILTERS = {
@@ -264,7 +264,7 @@ function renderExplanationModalHtml(item) {
 
     const oppBars = (item.factor_breakdown || []).map(f => {
         const sc = f.score !== null ? f.score : 0;
-        const barCol = sc >= 72 ? "#34d399" : (sc >= 52 ? "#00f2fe" : (sc >= 38 ? "#fbbf24" : "#f87171"));
+        const barCol = sc >= 72 ? "#2ec282" : (sc >= 52 ? "#d4a84b" : (sc >= 38 ? "#fbbf24" : "#e55661"));
         return `
             <div class="scanner-modal-subcard" style="padding: 8px 10px; border-radius: 7px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11px;">
@@ -284,7 +284,7 @@ function renderExplanationModalHtml(item) {
 
     const riskBars = (item.risk_breakdown || []).map(f => {
         const sc = f.score !== null ? f.score : 0;
-        const barCol = sc < 35 ? "#34d399" : (sc < 55 ? "#38bdf8" : (sc < 72 ? "#fbbf24" : "#f87171"));
+        const barCol = sc < 35 ? "#2ec282" : (sc < 55 ? "#38bdf8" : (sc < 72 ? "#fbbf24" : "#e55661"));
         return `
             <div class="scanner-modal-subcard" style="padding: 8px 10px; border-radius: 7px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11px;">
@@ -318,7 +318,7 @@ function renderExplanationModalHtml(item) {
 
     return `
         <div id="etf-scanner-modal-backdrop" style="position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
-            <div class="scanner-modal-card" style="width: min(1080px, 100%); max-height: 88vh; overflow-y: auto; border: 1px solid rgba(0,242,254,0.38); border-radius: 14px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.72); display: flex; flex-direction: column; gap: 16px;">
+            <div class="scanner-modal-card" style="width: min(1080px, 100%); max-height: 88vh; overflow-y: auto; border: 1px solid rgba(212, 168, 75,0.38); border-radius: 14px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.72); display: flex; flex-direction: column; gap: 16px;">
                 <!-- Modal Header -->
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
                     <div>
@@ -337,7 +337,7 @@ function renderExplanationModalHtml(item) {
 
                 <!-- Technical & Valuation Snapshot Strip -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px;">
-                    <div class="scanner-modal-subcard" style="padding: 8px 10px; border-radius: 8px; border-color: rgba(0,242,254,0.3);">
+                    <div class="scanner-modal-subcard" style="padding: 8px 10px; border-radius: 8px; border-color: rgba(212, 168, 75,0.3);">
                         <div style="font-size: 9.5px; color: var(--text-secondary); text-transform: uppercase;">Opportunity Score</div>
                         <div style="font-size: 17px; font-weight: 900; color: var(--accent); font-family: monospace;">${item.opportunity_score} / 100</div>
                     </div>
@@ -347,7 +347,7 @@ function renderExplanationModalHtml(item) {
                     </div>
                     <div class="scanner-modal-subcard" style="padding: 8px 10px; border-radius: 8px;">
                         <div style="font-size: 9.5px; color: var(--text-secondary); text-transform: uppercase;">1Y Return / Alpha</div>
-                        <div style="font-size: 13px; font-weight: 800; color: ${(item.r1y_pct || 0) >= 0 ? '#34d399' : '#f87171'}; font-family: monospace;">${fmtSigned(item.r1y_pct)} (${fmtSigned(item.rs_1y_vs_top40)})</div>
+                        <div style="font-size: 13px; font-weight: 800; color: ${(item.r1y_pct || 0) >= 0 ? '#2ec282' : '#e55661'}; font-family: monospace;">${fmtSigned(item.r1y_pct)} (${fmtSigned(item.rs_1y_vs_top40)})</div>
                     </div>
                     <div class="scanner-modal-subcard" style="padding: 8px 10px; border-radius: 8px;">
                         <div style="font-size: 9.5px; color: var(--text-secondary); text-transform: uppercase;">Sharpe / Beta</div>
@@ -383,10 +383,10 @@ function renderExplanationModalHtml(item) {
 
                 <!-- Action Handoff Footer -->
                 <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border-color); padding-top: 12px;">
-                    <button type="button" class="btn-modal-scanner-action" data-action="research" data-ticker="${escapeHtml(item.ticker)}" style="padding: 7px 14px; border-radius: 6px; background: rgba(168,85,247,0.16); border: 1px solid rgba(168,85,247,0.42); color: #d8b4fe; font-size: 11.5px; font-weight: 800; cursor: pointer;">Open in AI Research Desk</button>
-                    <button type="button" class="btn-modal-scanner-action" data-action="compare" data-ticker="${escapeHtml(item.ticker)}" style="padding: 7px 14px; border-radius: 6px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); font-size: 11.5px; font-weight: 700; cursor: pointer;">Compare ETF</button>
+                    <button type="button" class="btn-modal-scanner-action" data-action="research" data-ticker="${escapeHtml(item.ticker)}" style="padding: 7px 14px; border-radius: 6px; background: rgba(212, 168, 75,0.16); border: 1px solid rgba(212, 168, 75,0.42); color: #d8b4fe; font-size: 11.5px; font-weight: 800; cursor: pointer;">Open in AI Research Desk</button>
+                    <button type="button" class="btn-modal-scanner-action" data-action="compare" data-ticker="${escapeHtml(item.ticker)}" style="padding: 7px 14px; border-radius: 6px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); font-size: 11.5px; font-weight: 700; cursor: pointer;">Compare ETF</button>
                     <button type="button" class="btn-modal-scanner-action" data-action="analytics" data-ticker="${escapeHtml(item.ticker)}" style="padding: 7px 14px; border-radius: 6px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: #38bdf8; font-size: 11.5px; font-weight: 700; cursor: pointer;">Deep Dive Analytics</button>
-                    <button type="button" class="btn-modal-scanner-action" data-action="builder" data-ticker="${escapeHtml(item.ticker)}" style="padding: 7px 14px; border-radius: 6px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #000; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Add to Portfolio Builder</button>
+                    <button type="button" class="btn-modal-scanner-action" data-action="builder" data-ticker="${escapeHtml(item.ticker)}" style="padding: 7px 14px; border-radius: 6px; background: linear-gradient(135deg, #d4a84b, #b88b31); border: none; color: #000; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Add to Portfolio Builder</button>
                 </div>
             </div>
         </div>
@@ -408,7 +408,7 @@ function renderScannerDom() {
         const active = scannerState.activePresetId === p.id;
         return `
             <button type="button" class="scanner-preset-btn" data-preset="${p.id}"
-                style="padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; background: ${active ? 'rgba(0,242,254,0.16)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${active ? 'rgba(0,242,254,0.5)' : 'var(--border-color)'}; color: ${active ? '#00f2fe' : 'var(--text-secondary)'};">
+                style="padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; background: ${active ? 'rgba(212, 168, 75,0.16)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${active ? 'rgba(212, 168, 75,0.5)' : 'var(--border-color)'}; color: ${active ? '#d4a84b' : 'var(--text-secondary)'};">
                 <i data-lucide="${p.icon}" style="width: 13px; height: 13px;"></i>
                 <span>${p.name}</span>
                 <span style="font-size: 9.5px; opacity: 0.72;">(${p.desc})</span>
@@ -418,19 +418,19 @@ function renderScannerDom() {
 
     const savedScansHtml = savedScans.length > 0
         ? savedScans.map((sc, idx) => `
-            <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); font-size: 10.5px; color: #d8b4fe;">
+            <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.3); font-size: 10.5px; color: #d8b4fe;">
                 <button type="button" class="btn-load-saved-scan" data-idx="${idx}" style="background: none; border: none; color: inherit; font-weight: 700; cursor: pointer; padding: 0;">${escapeHtml(sc.name)}</button>
-                <button type="button" class="btn-del-saved-scan" data-idx="${idx}" style="background: none; border: none; color: #f87171; cursor: pointer; padding: 0 2px; font-size: 10px;" title="Delete saved scan">✕</button>
+                <button type="button" class="btn-del-saved-scan" data-idx="${idx}" style="background: none; border: none; color: #e55661; cursor: pointer; padding: 0 2px; font-size: 10px;" title="Delete saved scan">✕</button>
             </span>
         `).join("")
         : `<span style="font-size: 10.5px; color: var(--text-muted);">No saved custom scans yet — configure filters and click "Save Scan".</span>`;
 
     const weightsPanelHtml = scannerState.showWeights ? `
-        <div style="padding: 16px; border-radius: 10px; border: 1px solid rgba(0,242,254,0.35); background: rgba(0,242,254,0.04); display: flex; flex-direction: column; gap: 12px;">
+        <div style="padding: 16px; border-radius: 10px; border: 1px solid rgba(212, 168, 75,0.35); background: rgba(212, 168, 75,0.04); display: flex; flex-direction: column; gap: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
                 <div>
                     <div style="font-size: 11.5px; font-weight: 800; color: var(--accent); text-transform: uppercase;">Configurable 10-Factor ETF Opportunity Weights (Auto-Normalized to 100%)</div>
-                    <div style="font-size: 10.5px; color: var(--text-muted);">Current slider sum: <strong id="scanner-weight-sum" style="color: ${weightSum === 100 ? '#34d399' : '#fbbf24'};">${weightSum}%</strong> (missing evidence factors are dynamically re-normalized, never zeroed).</div>
+                    <div style="font-size: 10.5px; color: var(--text-muted);">Current slider sum: <strong id="scanner-weight-sum" style="color: ${weightSum === 100 ? '#2ec282' : '#fbbf24'};">${weightSum}%</strong> (missing evidence factors are dynamically re-normalized, never zeroed).</div>
                 </div>
                 <div style="display: flex; gap: 8px;">
                     <button type="button" id="btn-scanner-reset-weights" style="padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; cursor: pointer;">Reset Defaults</button>
@@ -454,12 +454,12 @@ function renderScannerDom() {
     const rowsHtml = sorted.map(item => {
         const clsStyle = CLASSIFICATION_STYLES[item.classification] || CLASSIFICATION_STYLES.Neutral;
         const rskStyle = RISK_STYLES[item.risk_level] || RISK_STYLES.Moderate;
-        const scoreColor = item.opportunity_score >= 70 ? "#34d399" : (item.opportunity_score >= 55 ? "#00f2fe" : (item.opportunity_score >= 42 ? "#fbbf24" : "#f87171"));
+        const scoreColor = item.opportunity_score >= 70 ? "#2ec282" : (item.opportunity_score >= 55 ? "#d4a84b" : (item.opportunity_score >= 42 ? "#fbbf24" : "#e55661"));
         const isWatched = typeof window.isTickerInWatchlist === "function" && window.isTickerInWatchlist(item.ticker);
         const isCompared = Array.isArray(window.selectedEtfs) && window.selectedEtfs.includes(item.ticker);
 
         const chips = [
-            ...(item.catalysts || []).slice(0, 2).map(c => `<span style="font-size: 9px; padding: 1px 6px; border-radius: 4px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.28); white-space: nowrap;">${escapeHtml(c)}</span>`),
+            ...(item.catalysts || []).slice(0, 2).map(c => `<span style="font-size: 9px; padding: 1px 6px; border-radius: 4px; background: rgba(46, 194, 130,0.12); color: #2ec282; border: 1px solid rgba(46, 194, 130,0.28); white-space: nowrap;">${escapeHtml(c)}</span>`),
             ...(item.warnings || []).slice(0, 1).map(w => `<span style="font-size: 9px; padding: 1px 6px; border-radius: 4px; background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.28); white-space: nowrap;">${escapeHtml(w)}</span>`)
         ].join(" ");
 
@@ -479,7 +479,7 @@ function renderScannerDom() {
                 <td style="padding: 10px 10px; max-width: 240px;">
                     <div style="font-weight: 700; color: var(--text-primary); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
                     <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
-                        <span style="font-size: 9px; padding: 1px 6px; border-radius: 4px; background: rgba(0,242,254,0.08); color: var(--accent); border: 1px solid rgba(0,242,254,0.22);">${escapeHtml(item.asset_class)}</span>
+                        <span style="font-size: 9px; padding: 1px 6px; border-radius: 4px; background: rgba(212, 168, 75,0.08); color: var(--accent); border: 1px solid rgba(212, 168, 75,0.22);">${escapeHtml(item.asset_class)}</span>
                         ${chips}
                     </div>
                 </td>
@@ -498,9 +498,9 @@ function renderScannerDom() {
                 <td style="padding: 10px 10px; white-space: nowrap;">
                     <span style="display: inline-block; padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: 800; background: ${rskStyle.bg}; border: 1px solid ${rskStyle.border}; color: ${rskStyle.color}; font-family: monospace;">${item.risk_score.toFixed(0)} · ${escapeHtml(item.risk_level)}</span>
                 </td>
-                <td style="padding: 10px 10px; font-family: monospace; font-weight: 700; color: ${(item.ter_pct ?? 1) <= 0.30 ? '#34d399' : '#fbbf24'}; white-space: nowrap;">${item.ter_pct !== null ? item.ter_pct.toFixed(2) + "%" : "—"}</td>
+                <td style="padding: 10px 10px; font-family: monospace; font-weight: 700; color: ${(item.ter_pct ?? 1) <= 0.30 ? '#2ec282' : '#fbbf24'}; white-space: nowrap;">${item.ter_pct !== null ? item.ter_pct.toFixed(2) + "%" : "—"}</td>
                 <td style="padding: 10px 10px; font-family: monospace; white-space: nowrap;">
-                    <div style="font-weight: 800; color: ${(item.r1y_pct ?? 0) >= 0 ? '#34d399' : '#f87171'};">${fmtSigned(item.r1y_pct)}</div>
+                    <div style="font-weight: 800; color: ${(item.r1y_pct ?? 0) >= 0 ? '#2ec282' : '#e55661'};">${fmtSigned(item.r1y_pct)}</div>
                     <div style="font-size: 9.5px; color: ${(item.rs_1y_vs_top40 ?? 0) >= 0 ? '#38bdf8' : 'var(--text-muted)'};">α ${fmtSigned(item.rs_1y_vs_top40)}</div>
                 </td>
                 <td style="padding: 10px 10px; font-family: monospace; white-space: nowrap;">
@@ -513,8 +513,8 @@ function renderScannerDom() {
                 </td>
                 <td style="padding: 10px 10px; text-align: right; white-space: nowrap;" onclick="event.stopPropagation();">
                     <div style="display: inline-flex; align-items: center; gap: 5px;">
-                        <button type="button" class="btn-scanner-inspect" data-ticker="${escapeHtml(item.ticker)}" style="padding: 4px 8px; border-radius: 5px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); font-size: 10px; font-weight: 700; cursor: pointer;" title="Inspect 10-Factor Opportunity &amp; Risk Breakdown">Inspect</button>
-                        <button type="button" class="btn-scanner-compare" data-ticker="${escapeHtml(item.ticker)}" style="padding: 4px 7px; border-radius: 5px; background: ${isCompared ? 'rgba(0,242,254,0.2)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${isCompared ? '#00f2fe' : 'var(--border-color)'}; color: ${isCompared ? '#00f2fe' : 'var(--text-secondary)'}; font-size: 10px; font-weight: 700; cursor: pointer;" title="Compare ETF"><i data-lucide="${isCompared ? 'check' : 'arrow-left-right'}" style="width: 11px; height: 11px;"></i></button>
+                        <button type="button" class="btn-scanner-inspect" data-ticker="${escapeHtml(item.ticker)}" style="padding: 4px 8px; border-radius: 5px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); font-size: 10px; font-weight: 700; cursor: pointer;" title="Inspect 10-Factor Opportunity &amp; Risk Breakdown">Inspect</button>
+                        <button type="button" class="btn-scanner-compare" data-ticker="${escapeHtml(item.ticker)}" style="padding: 4px 7px; border-radius: 5px; background: ${isCompared ? 'rgba(212, 168, 75,0.2)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${isCompared ? '#d4a84b' : 'var(--border-color)'}; color: ${isCompared ? '#d4a84b' : 'var(--text-secondary)'}; font-size: 10px; font-weight: 700; cursor: pointer;" title="Compare ETF"><i data-lucide="${isCompared ? 'check' : 'arrow-left-right'}" style="width: 11px; height: 11px;"></i></button>
                         <button type="button" class="btn-scanner-builder" data-ticker="${escapeHtml(item.ticker)}" style="padding: 4px 7px; border-radius: 5px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 10px; font-weight: 700; cursor: pointer;" title="Add to Portfolio Builder"><i data-lucide="plus" style="width: 11px; height: 11px;"></i></button>
                     </div>
                 </td>
@@ -535,16 +535,16 @@ function renderScannerDom() {
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <h2 style="margin: 0; font-size: 16px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.4px;">ETF Opportunity Scanner 2.0</h2>
-                            <span class="badge" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); font-size: 10px; font-weight: 800;">10-FACTOR EVIDENCE ENGINE &bull; INDEPENDENT RISK SCORE</span>
+                            <span class="badge" style="background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); font-size: 10px; font-weight: 800;">10-FACTOR EVIDENCE ENGINE &bull; INDEPENDENT RISK SCORE</span>
                         </div>
                         <span style="font-size: 11px; color: var(--text-secondary);">Ranks all JSE ETFs across 10 configurable opportunity factors + 10 independent risk factors with technicals, holdings HHI &amp; live SENS signals</span>
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" id="btn-scanner-toggle-weights" style="padding: 7px 12px; border-radius: 7px; background: ${scannerState.showWeights ? 'rgba(0,242,254,0.18)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${scannerState.showWeights ? 'rgba(0,242,254,0.5)' : 'var(--border-color)'}; color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btn-scanner-toggle-weights" style="padding: 7px 12px; border-radius: 7px; background: ${scannerState.showWeights ? 'rgba(212, 168, 75,0.18)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${scannerState.showWeights ? 'rgba(212, 168, 75,0.5)' : 'var(--border-color)'}; color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                         <i data-lucide="sliders" style="width: 13px; height: 13px;"></i> ${scannerState.showWeights ? "Hide Weights" : "Configure 10 Weights"}
                     </button>
-                    <button type="button" id="btn-scanner-rescan" ${scannerState.loading ? "disabled" : ""} style="padding: 7px 13px; border-radius: 7px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); border: none; color: #03101a; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; opacity: ${scannerState.loading ? '0.6' : '1'};">
+                    <button type="button" id="btn-scanner-rescan" ${scannerState.loading ? "disabled" : ""} style="padding: 7px 13px; border-radius: 7px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); border: none; color: #03101a; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; opacity: ${scannerState.loading ? '0.6' : '1'};">
                         <i data-lucide="refresh-cw" class="${scannerState.loading ? 'loading-icon-pulse' : ''}" style="width: 13px; height: 13px;"></i> ${scannerState.loading ? "Scanning..." : "Rescan Universe"}
                     </button>
                 </div>
@@ -558,7 +558,7 @@ function renderScannerDom() {
                 </div>
                 <div class="scanner-kpi-card">
                     <div style="font-size: 9.5px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Strong Buy / Buy</div>
-                    <div style="font-size: 15px; font-weight: 900; color: #34d399; font-family: monospace;">${(sum.strong_buy_count || 0) + (sum.buy_count || 0)} Candidates</div>
+                    <div style="font-size: 15px; font-weight: 900; color: #2ec282; font-family: monospace;">${(sum.strong_buy_count || 0) + (sum.buy_count || 0)} Candidates</div>
                 </div>
                 <div class="scanner-kpi-card">
                     <div style="font-size: 9.5px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Avg Opportunity / Risk</div>
@@ -570,7 +570,7 @@ function renderScannerDom() {
                 </div>
                 <div class="scanner-kpi-card">
                     <div style="font-size: 9.5px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Live SENS Indexed</div>
-                    <div style="font-size: 15px; font-weight: 900; color: #c084fc; font-family: monospace;">${sum.sens_stories_indexed ?? 0} Filings</div>
+                    <div style="font-size: 15px; font-weight: 900; color: #e2bc69; font-family: monospace;">${sum.sens_stories_indexed ?? 0} Filings</div>
                 </div>
             </div>
 
@@ -580,7 +580,7 @@ function renderScannerDom() {
             <div class="scanner-surface" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                     <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px;">Institutional ETF Scanner Presets</span>
-                    <button type="button" id="btn-scanner-save-screen" style="padding: 4px 10px; border-radius: 5px; background: rgba(168,85,247,0.14); border: 1px solid rgba(168,85,247,0.35); color: #d8b4fe; font-size: 10.5px; font-weight: 700; cursor: pointer;">+ Save Current Scan</button>
+                    <button type="button" id="btn-scanner-save-screen" style="padding: 4px 10px; border-radius: 5px; background: rgba(212, 168, 75,0.14); border: 1px solid rgba(212, 168, 75,0.35); color: #d8b4fe; font-size: 10.5px; font-weight: 700; cursor: pointer;">+ Save Current Scan</button>
                 </div>
                 <div style="display: flex; gap: 7px; flex-wrap: wrap;">${presetsHtml}</div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--border-color);">
@@ -597,7 +597,7 @@ function renderScannerDom() {
                     </span>
                     <div style="display: flex; gap: 8px;">
                         <button type="button" id="btn-scanner-clear-filters" style="padding: 5px 10px; border-radius: 6px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 600; cursor: pointer;">Reset Filters</button>
-                        <button type="button" id="btn-scanner-apply-filters" style="padding: 5px 12px; border-radius: 6px; background: rgba(0,242,254,0.16); border: 1px solid rgba(0,242,254,0.45); color: var(--accent); font-size: 11px; font-weight: 800; cursor: pointer;">Apply Filters</button>
+                        <button type="button" id="btn-scanner-apply-filters" style="padding: 5px 12px; border-radius: 6px; background: rgba(212, 168, 75,0.16); border: 1px solid rgba(212, 168, 75,0.45); color: var(--accent); font-size: 11px; font-weight: 800; cursor: pointer;">Apply Filters</button>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; font-size: 11px;">
@@ -677,19 +677,19 @@ function renderScannerDom() {
             </div>
 
             <!-- Workflow Handoffs Bar -->
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 14px; border-radius: 8px; background: rgba(0,242,254,0.06); border: 1px solid rgba(0,242,254,0.22);">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 14px; border-radius: 8px; background: rgba(212, 168, 75,0.06); border: 1px solid rgba(212, 168, 75,0.22);">
                 <div style="font-size: 11px; color: var(--text-secondary);">
                     <strong style="color: var(--text-primary);">Click any ETF row</strong> to open the full 10-Factor Opportunity &amp; Risk Breakdown drawer.
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" id="btn-scanner-compare-top5" style="padding: 6px 11px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; font-weight: 700; cursor: pointer;">Compare Top 5</button>
-                    <button type="button" id="btn-scanner-build-top5" style="padding: 6px 11px; border-radius: 6px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #03101a; font-size: 11px; font-weight: 800; cursor: pointer;">Build Portfolio (Top 5)</button>
-                    <button type="button" id="btn-scanner-send-opt" style="padding: 6px 11px; border-radius: 6px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;">Send to Optimizer</button>
-                    <button type="button" id="btn-scanner-export-csv" style="padding: 6px 11px; border-radius: 6px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); color: #34d399; font-size: 11px; font-weight: 700; cursor: pointer;">Export CSV</button>
+                    <button type="button" id="btn-scanner-build-top5" style="padding: 6px 11px; border-radius: 6px; background: linear-gradient(135deg, #d4a84b, #b88b31); border: none; color: #03101a; font-size: 11px; font-weight: 800; cursor: pointer;">Build Portfolio (Top 5)</button>
+                    <button type="button" id="btn-scanner-send-opt" style="padding: 6px 11px; border-radius: 6px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;">Send to Optimizer</button>
+                    <button type="button" id="btn-scanner-export-csv" style="padding: 6px 11px; border-radius: 6px; background: rgba(46, 194, 130,0.12); border: 1px solid rgba(46, 194, 130,0.35); color: #2ec282; font-size: 11px; font-weight: 700; cursor: pointer;">Export CSV</button>
                 </div>
             </div>
 
-            ${scannerState.error ? `<div style="padding: 12px; border-radius: 8px; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; font-size: 12px;">Error: ${escapeHtml(scannerState.error)}</div>` : ""}
+            ${scannerState.error ? `<div style="padding: 12px; border-radius: 8px; background: rgba(229, 86, 97,0.14); border: 1px solid rgba(229, 86, 97,0.4); color: #fca5a5; font-size: 12px;">Error: ${escapeHtml(scannerState.error)}</div>` : ""}
 
             <!-- Ranked Results Table -->
             <div class="scanner-surface" style="overflow-x: auto;">
@@ -843,7 +843,7 @@ function attachScannerEvents(container, sorted) {
             if (sumEl) {
                 const s = Object.values(scannerState.weights).reduce((a, b) => a + (Number(b) || 0), 0);
                 sumEl.textContent = `${s}%`;
-                sumEl.style.color = s === 100 ? "#34d399" : "#fbbf24";
+                sumEl.style.color = s === 100 ? "#2ec282" : "#fbbf24";
             }
         });
     });

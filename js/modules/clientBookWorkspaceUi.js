@@ -77,6 +77,7 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
     });
     const activeKey = getActiveUnifiedPortfolioKey();
     const clients = listClients();
+    const unassignedClients = Array.isArray(res.unassignedClients) ? res.unassignedClients : [];
 
     root.innerHTML = `
         <div class="cb-workspace-card glass-box" id="client-book-directory-card">
@@ -96,7 +97,7 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                     <button type="button" class="ux-related-pill" id="cb-btn-open-switcher">
                         <i data-lucide="search" style="width:12px;height:12px;"></i> Quick Switcher (Alt+P)
                     </button>
-                    <button type="button" class="ux-related-pill" id="cb-btn-goto-tfsa" style="border-color:rgba(52,211,153,0.45);color:#34d399;">
+                    <button type="button" class="ux-related-pill" id="cb-btn-goto-tfsa" style="border-color:rgba(46, 194, 130,0.45);color:#2ec282;">
                         <i data-lucide="shield-check" style="width:12px;height:12px;"></i> Multi-Client TFSA Audit
                     </button>
                     <button type="button" class="pcs-qs-capture-btn" id="cb-btn-open-capture-studio">
@@ -109,7 +110,7 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
             </div>
 
             ${_bookUiState.banner ? `
-                <div style="margin-bottom:12px;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600;background:${_bookUiState.banner.type === "error" ? "rgba(239,68,68,0.12)" : "rgba(16,185,129,0.12)"};border:1px solid ${_bookUiState.banner.type === "error" ? "rgba(239,68,68,0.4)" : "rgba(16,185,129,0.4)"};color:${_bookUiState.banner.type === "error" ? "#f87171" : "#34d399"};">
+                <div style="margin-bottom:12px;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600;background:${_bookUiState.banner.type === "error" ? "rgba(229, 86, 97,0.12)" : "rgba(46, 194, 130,0.12)"};border:1px solid ${_bookUiState.banner.type === "error" ? "rgba(229, 86, 97,0.4)" : "rgba(46, 194, 130,0.4)"};color:${_bookUiState.banner.type === "error" ? "#e55661" : "#2ec282"};">
                     ${esc(_bookUiState.banner.text)}
                 </div>
             ` : ""}
@@ -126,7 +127,7 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                 </div>
                 <div class="cb-kpi-box">
                     <div class="cb-kpi-label">TFSA Accounts</div>
-                    <div class="cb-kpi-val" style="color:#34d399;">${res.summary.totalTfsaPortfolios}</div>
+                    <div class="cb-kpi-val" style="color:#2ec282;">${res.summary.totalTfsaPortfolios}</div>
                 </div>
                 <div class="cb-kpi-box">
                     <div class="cb-kpi-label">Tracked Client AUM</div>
@@ -134,7 +135,7 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                 </div>
                 <div class="cb-kpi-box">
                     <div class="cb-kpi-label">Compliance / Drift Alerts</div>
-                    <div class="cb-kpi-val" style="color:${(res.summary.breachCount + res.summary.driftAlertCount) > 0 ? "#f87171" : "#34d399"};">
+                    <div class="cb-kpi-val" style="color:${(res.summary.breachCount + res.summary.driftAlertCount) > 0 ? "#e55661" : "#2ec282"};">
                         ${res.summary.breachCount} TFSA · ${res.summary.driftAlertCount} Drift
                     </div>
                 </div>
@@ -154,7 +155,7 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                         </div>
                     </div>
                     <div>
-                        <div style="font-size:11px;font-weight:800;color:#34d399;text-transform:uppercase;margin-bottom:8px;">2. Add Portfolio / TFSA for Client</div>
+                        <div style="font-size:11px;font-weight:800;color:#2ec282;text-transform:uppercase;margin-bottom:8px;">2. Add Portfolio / TFSA for Client</div>
                         <div style="display:flex;flex-direction:column;gap:7px;">
                             <select id="cb-new-port-client" style="padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-panel);color:var(--text-primary);font-size:12px;">
                                 ${clients.map(c => `<option value="${esc(c.clientId)}">${esc(c.name)} (${esc(c.refCode)})</option>`).join("")}
@@ -173,7 +174,7 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                                 <input type="number" id="cb-new-port-aum" placeholder="Initial AUM (ZAR)" min="0" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-panel);color:var(--text-primary);font-size:12px;">
                                 <input type="number" id="cb-new-port-fy" placeholder="FY TFSA Used (ZAR)" min="0" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-panel);color:var(--text-primary);font-size:12px;">
                             </div>
-                            <button type="button" id="cb-submit-new-port" style="padding:7px 12px;border-radius:7px;border:none;background:#10b981;color:#0b0d11;font-size:12px;font-weight:800;cursor:pointer;">Create Client Portfolio</button>
+                            <button type="button" id="cb-submit-new-port" style="padding:7px 12px;border-radius:7px;border:none;background:#2ec282;color:#0b0d11;font-size:12px;font-weight:800;cursor:pointer;">Create Client Portfolio</button>
                         </div>
                     </div>
                 </div>
@@ -216,7 +217,30 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                         </tr>
                     </thead>
                     <tbody>
-                        ${res.items.length > 0 ? res.items.map(item => {
+                        ${(res.items.length > 0 || unassignedClients.length > 0) ? [
+                            ...unassignedClients.map(c => `
+                                <tr style="background:rgba(212,168,75,0.03);">
+                                    <td style="color:var(--text-muted);text-align:center;">—</td>
+                                    <td>
+                                        <div style="font-weight:700;color:var(--text-primary);">${esc(c.name)}</div>
+                                        <div style="font-size:10.5px;color:var(--accent);font-weight:700;">${esc(c.refCode)}</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight:600;color:var(--text-secondary);">No portfolio captured yet</div>
+                                        <div style="font-size:10.5px;color:var(--text-muted);">Risk Profile: ${esc(c.riskProfile || "Balanced")}</div>
+                                    </td>
+                                    <td>
+                                        <span class="ux-wrapper-badge" style="border-color:#94a3b8;color:#94a3b8;">Awaiting Account</span>
+                                    </td>
+                                    <td style="text-align:right;color:var(--text-muted);">R0</td>
+                                    <td style="text-align:right;color:var(--text-muted);">—</td>
+                                    <td><span class="ux-sw-tfsa-pill ok">FY Left: ${formatZar(c.clientTfsaFyRemainingZar ?? 46000, 0)}</span></td>
+                                    <td style="text-align:right;white-space:nowrap;">
+                                        <button type="button" class="pcs-qs-capture-btn cb-capture-client-btn" data-cb-capture-client="${esc(c.clientId)}" style="padding:4px 10px;font-size:11px;">⚡ + Add Portfolio</button>
+                                    </td>
+                                </tr>
+                            `),
+                            ...res.items.map(item => {
                             const isActive = item.key === activeKey;
                             const bColor = item.wrapperMeta?.badgeColor || "#38bdf8";
                             let tfsaCell = `<span style="color:var(--text-muted);font-size:11px;">—</span>`;
@@ -246,14 +270,15 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                                         <span class="ux-wrapper-badge" style="border-color:${bColor};color:${bColor};">${esc(item.wrapperMeta?.label || item.wrapper)}</span>
                                     </td>
                                     <td style="text-align:right;font-weight:700;color:var(--text-primary);">${item.aumZar > 0 ? formatZar(item.aumZar, 0) : "Model"}</td>
-                                    <td style="text-align:right;font-weight:700;color:${item.driftPct >= 4 ? "#f87171" : "var(--text-secondary)"};">${item.driftPct ? `${item.driftPct.toFixed(1)}%` : "0.0%"}</td>
+                                    <td style="text-align:right;font-weight:700;color:${item.driftPct >= 4 ? "#e55661" : "var(--text-secondary)"};">${item.driftPct ? `${item.driftPct.toFixed(1)}%` : "0.0%"}</td>
                                     <td>${tfsaCell}</td>
                                     <td style="text-align:right;white-space:nowrap;">
                                         <button type="button" class="ux-related-pill cb-select-btn" data-cb-select="${esc(item.key)}">${isActive ? "Active ✓" : "Select"}</button>
                                     </td>
                                 </tr>
                             `;
-                        }).join("") : `<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--text-muted);">No portfolios match your current filter.</td></tr>`}
+                        })
+                        ].join("") : `<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--text-muted);">No portfolios match your current filter.</td></tr>`}
                     </tbody>
                 </table>
             </div>
@@ -312,6 +337,14 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
         btn.addEventListener("click", () => {
             syncUnifiedPortfolioSelection(btn.dataset.cbSelect);
             renderClientBookDirectory(containerId);
+        });
+    });
+    root.querySelectorAll(".cb-capture-client-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const cid = btn.dataset.cbCaptureClient;
+            if (typeof window.openPortfolioCaptureStudio === "function") {
+                window.openPortfolioCaptureStudio({ defaultClientId: cid, defaultWrapper: "standard" });
+            }
         });
     });
     root.querySelector("#cb-pagesize-select")?.addEventListener("change", (e) => {
@@ -385,7 +418,7 @@ export function renderMultiClientTfsaDashboard(containerId = "multi-client-tfsa-
         <div class="cb-workspace-card glass-box" id="multi-client-tfsa-card">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
                 <div>
-                    <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#34d399;">
+                    <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#2ec282;">
                         Multi-Client SARS TFSA Compliance Centre &middot; ${esc(comp.fy.shortLabel)}
                     </div>
                     <h3 style="margin:3px 0 3px 0;font-size:16px;font-weight:800;color:var(--text-primary);">
@@ -398,14 +431,14 @@ export function renderMultiClientTfsaDashboard(containerId = "multi-client-tfsa-
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="ux-related-pill" id="tfsa-cb-open-switcher">Search Client TFSAs (Alt+P)</button>
                     <button type="button" class="pcs-qs-capture-btn" id="tfsa-cb-open-capture">⚡ Smart Capture TFSA</button>
-                    <button type="button" id="tfsa-cb-toggle-add" style="padding:5px 12px;border-radius:999px;border:none;background:#10b981;color:#0b0d11;font-size:11.5px;font-weight:800;cursor:pointer;">
+                    <button type="button" id="tfsa-cb-toggle-add" style="padding:5px 12px;border-radius:999px;border:none;background:#2ec282;color:#0b0d11;font-size:11.5px;font-weight:800;cursor:pointer;">
                         ${_tfsaUiState.showAddForm ? "Close Form" : "+ Add Client TFSA"}
                     </button>
                 </div>
             </div>
 
             ${_tfsaUiState.banner ? `
-                <div style="margin-bottom:12px;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600;background:${_tfsaUiState.banner.type === "error" ? "rgba(239,68,68,0.12)" : "rgba(16,185,129,0.12)"};border:1px solid ${_tfsaUiState.banner.type === "error" ? "rgba(239,68,68,0.4)" : "rgba(16,185,129,0.4)"};color:${_tfsaUiState.banner.type === "error" ? "#f87171" : "#34d399"};">
+                <div style="margin-bottom:12px;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600;background:${_tfsaUiState.banner.type === "error" ? "rgba(229, 86, 97,0.12)" : "rgba(46, 194, 130,0.12)"};border:1px solid ${_tfsaUiState.banner.type === "error" ? "rgba(229, 86, 97,0.4)" : "rgba(46, 194, 130,0.4)"};color:${_tfsaUiState.banner.type === "error" ? "#e55661" : "#2ec282"};">
                     ${esc(_tfsaUiState.banner.text)}
                 </div>
             ` : ""}
@@ -418,7 +451,7 @@ export function renderMultiClientTfsaDashboard(containerId = "multi-client-tfsa-
                 </div>
                 <div class="cb-kpi-box">
                     <div class="cb-kpi-label">Breach Risk (40% Penalty)</div>
-                    <div class="cb-kpi-val" style="color:${comp.summary.breachCount > 0 ? "#f87171" : "#34d399"};">${comp.summary.breachCount}</div>
+                    <div class="cb-kpi-val" style="color:${comp.summary.breachCount > 0 ? "#e55661" : "#2ec282"};">${comp.summary.breachCount}</div>
                 </div>
                 <div class="cb-kpi-box">
                     <div class="cb-kpi-label">Near Cap (&lt; R5k Left)</div>
@@ -426,22 +459,22 @@ export function renderMultiClientTfsaDashboard(containerId = "multi-client-tfsa-
                 </div>
                 <div class="cb-kpi-box">
                     <div class="cb-kpi-label">Unused FY Top-Up Headroom</div>
-                    <div class="cb-kpi-val" style="color:#34d399;">${formatZar(comp.summary.totalUnusedFyOpportunityZar, 0)}</div>
+                    <div class="cb-kpi-val" style="color:#2ec282;">${formatZar(comp.summary.totalUnusedFyOpportunityZar, 0)}</div>
                 </div>
                 <div class="cb-kpi-box">
                     <div class="cb-kpi-label">Est. 40% SARS Penalty Risk</div>
-                    <div class="cb-kpi-val" style="color:${comp.summary.totalPenaltyExposureZar > 0 ? "#f87171" : "var(--text-primary)"};">${formatZar(comp.summary.totalPenaltyExposureZar, 0)}</div>
+                    <div class="cb-kpi-val" style="color:${comp.summary.totalPenaltyExposureZar > 0 ? "#e55661" : "var(--text-primary)"};">${formatZar(comp.summary.totalPenaltyExposureZar, 0)}</div>
                 </div>
             </div>
 
             ${_tfsaUiState.showAddForm ? `
-                <div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;border:1px solid rgba(16,185,129,0.35);background:var(--bg-card);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;border:1px solid rgba(46, 194, 130,0.35);background:var(--bg-card);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                     <select id="tfsa-add-client" style="padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-panel);color:var(--text-primary);font-size:12px;">
                         ${comp.clients.map(c => `<option value="${esc(c.clientId)}">${esc(c.clientName)} (${esc(c.refCode)})</option>`).join("")}
                     </select>
                     <input type="text" id="tfsa-add-name" placeholder="New TFSA account name (e.g. Offshore S&P 500 TFSA)" style="flex:1 1 200px;padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-panel);color:var(--text-primary);font-size:12px;">
                     <input type="number" id="tfsa-add-fy" placeholder="FY Contributed (R)" min="0" style="width:145px;padding:7px 10px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-panel);color:var(--text-primary);font-size:12px;">
-                    <button type="button" id="tfsa-add-submit" style="padding:7px 14px;border-radius:7px;border:none;background:#10b981;color:#0b0d11;font-size:12px;font-weight:800;cursor:pointer;">Save Client TFSA</button>
+                    <button type="button" id="tfsa-add-submit" style="padding:7px 14px;border-radius:7px;border:none;background:#2ec282;color:#0b0d11;font-size:12px;font-weight:800;cursor:pointer;">Save Client TFSA</button>
                 </div>
             ` : ""}
 
@@ -477,7 +510,7 @@ export function renderMultiClientTfsaDashboard(containerId = "multi-client-tfsa-
                     <tbody>
                         ${visibleClients.length > 0 ? visibleClients.map(c => {
                             const expanded = _tfsaUiState.expandedClientIds.has(c.clientId);
-                            const barColor = c.status === "breach" ? "#ef4444" : (c.status === "near_cap" ? "#f59e0b" : "#10b981");
+                            const barColor = c.status === "breach" ? "#e55661" : (c.status === "near_cap" ? "#f59e0b" : "#2ec282");
                             const pillCls = c.status === "breach" ? "breach" : (c.status === "near_cap" ? "near" : "ok");
                             return `
                                 <tr>
@@ -490,7 +523,7 @@ export function renderMultiClientTfsaDashboard(containerId = "multi-client-tfsa-
                                         <div style="font-weight:700;color:var(--text-primary);">${formatZar(c.fyTotalZar, 0)} <span style="font-size:10.5px;color:var(--text-muted);">(${c.fyPct}%)</span></div>
                                         <div class="cb-bar-track"><div class="cb-bar-fill" style="width:${Math.min(100, c.fyPct)}%;background:${barColor};"></div></div>
                                     </td>
-                                    <td style="text-align:right;font-weight:800;color:${c.fyRemainingZar === 0 ? "#f87171" : "#34d399"};">${formatZar(c.fyRemainingZar, 0)}</td>
+                                    <td style="text-align:right;font-weight:800;color:${c.fyRemainingZar === 0 ? "#e55661" : "#2ec282"};">${formatZar(c.fyRemainingZar, 0)}</td>
                                     <td>
                                         <div style="font-weight:700;color:var(--text-primary);">${formatZar(c.lifetimeTotalZar, 0)} <span style="font-size:10.5px;color:var(--text-muted);">(${c.lifetimePct}%)</span></div>
                                         <div class="cb-bar-track"><div class="cb-bar-fill" style="width:${Math.min(100, c.lifetimePct)}%;background:#38bdf8;"></div></div>
@@ -541,7 +574,7 @@ export function renderMultiClientTfsaDashboard(containerId = "multi-client-tfsa-
                     <button type="button" id="tfsa-sim-run-btn" style="padding:6px 12px;border-radius:7px;border:none;background:var(--accent);color:#0b0d11;font-size:12px;font-weight:800;cursor:pointer;">Validate Combined SARS Cap</button>
                 </div>
                 ${_tfsaUiState.simResult ? `
-                    <div id="tfsa-sim-output" style="font-size:12px;font-weight:700;color:${_tfsaUiState.simResult.allowed ? "#34d399" : "#f87171"};flex:1 1 100%;padding-top:6px;">
+                    <div id="tfsa-sim-output" style="font-size:12px;font-weight:700;color:${_tfsaUiState.simResult.allowed ? "#2ec282" : "#e55661"};flex:1 1 100%;padding-top:6px;">
                         ${_tfsaUiState.simResult.allowed ? "✓ COMPLIANT: " : "⚠ BLOCKED (40% SARS PENALTY RISK): "}${esc(_tfsaUiState.simResult.reason)}
                     </div>
                 ` : ""}

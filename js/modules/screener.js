@@ -8,6 +8,7 @@
  */
 
 import { state, saveCustomAllocations, saveCompareList } from "../core/state.js";
+import { enhanceWorkspaceTaxonomyDropdowns } from "../core/taxonomyPicker.js";
 import {
     calculateEtfQualityScore,
     renderQualityScoreBadge,
@@ -215,15 +216,54 @@ export function renderScreenerView() {
     if (!container) return;
 
     const allEtfs = (typeof window !== "undefined" && window.etfs) || state?.etfs || [];
-    const uniqueIssuers = [...new Set(allEtfs.map(e => e.issuer).filter(Boolean))].sort();
     const uniqueClasses = [...new Set(allEtfs.map(e => e.assetClass).filter(Boolean))].sort();
+    const hasAssetClassSelected = Boolean(screenerFilters.assetClass && screenerFilters.assetClass !== "all");
+
+    // Gate dependent dropdowns until Asset Class is selected; clear dependent values when Asset Class is "all"
+    if (!hasAssetClassSelected) {
+        screenerFilters.issuer = "all";
+        screenerFilters.qualityTier = "all";
+        screenerFilters.reg28 = "all";
+    }
+
+    const assetClassPool = hasAssetClassSelected
+        ? allEtfs.filter(e => e.assetClass === screenerFilters.assetClass)
+        : allEtfs;
+
+    // Scoped options strictly from the selected Asset Class pool
+    const uniqueIssuers = [...new Set(assetClassPool.map(e => e.issuer).filter(Boolean))].sort();
+    if (screenerFilters.issuer !== "all" && !uniqueIssuers.includes(screenerFilters.issuer)) {
+        screenerFilters.issuer = "all";
+    }
+
+    const isForeignEtf = (e) => {
+        const ac = String(e?.assetClass || "").toLowerCase();
+        const tk = String(e?.ticker || "").toUpperCase();
+        return ac.includes("global") || tk.includes("500") || tk.includes("WDM") || tk.includes("4IR") || tk.includes("EM") || tk.includes("WORLD");
+    };
+    const scopedForeignCount = assetClassPool.filter(isForeignEtf).length;
+    const scopedDomesticCount = assetClassPool.length - scopedForeignCount;
+    if (screenerFilters.reg28 === "foreign" && scopedForeignCount === 0) screenerFilters.reg28 = "all";
+    if (screenerFilters.reg28 === "compliant" && scopedDomesticCount === 0) screenerFilters.reg28 = "all";
+
+    const scopedTierCounts = { ELITE: 0, STRONG: 0, MODERATE: 0, CAUTION: 0 };
+    assetClassPool.forEach(e => {
+        const q = calculateEtfQualityScore(e, { etfsUniverse: allEtfs });
+        if (q?.rating && Object.prototype.hasOwnProperty.call(scopedTierCounts, q.rating)) {
+            scopedTierCounts[q.rating]++;
+        }
+    });
+    if (screenerFilters.qualityTier !== "all" && (scopedTierCounts[screenerFilters.qualityTier] || 0) === 0) {
+        screenerFilters.qualityTier = "all";
+    }
+
     const activeWeights = getCustomQualityWeights();
 
     const filteredScored = filterAndSortScreenerEtfs(allEtfs, screenerFilters, activeScreenerPreset);
     const filteredEtfs = filteredScored.map(x => x.etf);
 
     const presetsHtml = SCREENER_PRESETS.map(p => `
-        <button type="button" class="screener-preset-btn ${activeScreenerPreset === p.id ? "active" : ""}" data-preset="${p.id}" style="padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease; background: ${activeScreenerPreset === p.id ? "rgba(0, 242, 254, 0.15)" : "rgba(255, 255, 255, 0.04)"}; border: 1px solid ${activeScreenerPreset === p.id ? "rgba(0, 242, 254, 0.4)" : "var(--border-color)"}; color: ${activeScreenerPreset === p.id ? "#00f2fe" : "var(--text-secondary)"};">
+        <button type="button" class="screener-preset-btn ${activeScreenerPreset === p.id ? "active" : ""}" data-preset="${p.id}" style="padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease; background: ${activeScreenerPreset === p.id ? "rgba(212, 168, 75, 0.15)" : "rgba(255, 255, 255, 0.04)"}; border: 1px solid ${activeScreenerPreset === p.id ? "rgba(212, 168, 75, 0.4)" : "var(--border-color)"}; color: ${activeScreenerPreset === p.id ? "#d4a84b" : "var(--text-secondary)"};">
             <span>${p.name}</span>
             <span style="font-size: 9.5px; opacity: 0.7;">(${p.desc})</span>
         </button>
@@ -241,9 +281,9 @@ export function renderScreenerView() {
         const r1y = parseFloat(e.r250 || 0);
         const yld = parseFloat(e.yield || 0);
 
-        const r1mColor = r1m >= 0 ? "#34d399" : "#ef4444";
+        const r1mColor = r1m >= 0 ? "#2ec282" : "#e55661";
         const r1mSign = r1m >= 0 ? "+" : "";
-        const r1yColor = r1y >= 0 ? "#34d399" : "#ef4444";
+        const r1yColor = r1y >= 0 ? "#2ec282" : "#e55661";
         const r1ySign = r1y >= 0 ? "+" : "";
 
         const isCompared = window.selectedEtfs && window.selectedEtfs.includes(e.ticker);
@@ -259,7 +299,7 @@ export function renderScreenerView() {
 
         return `
             <tr data-ticker="${e.ticker}" data-quality-score="${q.total}" class="${isWatched ? "is-watchlist-item" : ""}" style="border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11.5px; transition: background 0.15s ease;">
-                <td style="padding: 10px 10px; font-weight: 800; color: #00f2fe;">
+                <td style="padding: 10px 10px; font-weight: 800; color: #d4a84b;">
                     <div style="display: inline-flex; align-items: center; gap: 6px;">
                         <button type="button" class="btn-watchlist-toggle ${isWatched ? "is-watching" : ""}" data-watchlist-ticker="${e.ticker}" title="${starTitle}" onclick="event.stopPropagation(); window.toggleWatchlist && window.toggleWatchlist('${e.ticker}');">
                             <i data-lucide="star" style="width: 13px; height: 13px; fill: ${starFill}; color: ${starColor};"></i>
@@ -277,22 +317,22 @@ export function renderScreenerView() {
                         <span style="font-size:9px; color:var(--text-muted); font-family:monospace;" title="5 Pillars: Performance / Cost / Risk / Fund Quality / Diversification">P/C/R/Q/D: ${pSummary}</span>
                     </div>
                 </td>
-                <td style="padding: 10px 10px; white-space: nowrap;"><span class="badge" style="background: rgba(0,242,254,0.08); color: var(--accent); border: 1px solid rgba(0,242,254,0.2); font-size: 10px;">${e.assetClass || "Equity"}</span></td>
+                <td style="padding: 10px 10px; white-space: nowrap;"><span class="badge" style="background: rgba(212, 168, 75,0.08); color: var(--accent); border: 1px solid rgba(212, 168, 75,0.2); font-size: 10px;">${e.assetClass || "Equity"}</span></td>
                 <td style="padding: 10px 10px;" title="Daily Volume: ${(e.volume || 0).toLocaleString("en-ZA")} shares (Turnover: ${fmtVolZar})">
                     <span style="font-weight: 700; color: #38bdf8; display: block;">${fmtVol}</span>
                     <span style="font-size: 9.5px; color: var(--text-muted);">${fmtVolZar}</span>
                 </td>
-                <td style="padding: 10px 10px; font-weight: 700; color: ${ter <= 0.35 ? "#10b981" : "#f59e0b"};">${ter.toFixed(2)}%</td>
+                <td style="padding: 10px 10px; font-weight: 700; color: ${ter <= 0.35 ? "#2ec282" : "#f59e0b"};">${ter.toFixed(2)}%</td>
                 <td style="padding: 10px 10px; font-weight: 600; color: ${r1mColor};">${r1mSign}${r1m.toFixed(1)}%</td>
                 <td style="padding: 10px 10px; font-weight: 800; color: ${r1yColor};">${r1ySign}${r1y.toFixed(1)}%</td>
                 <td style="padding: 10px 10px; font-weight: 600; color: #d8b4fe;">${yld.toFixed(1)}%</td>
                 <td style="padding: 10px 10px;"><span class="risk-badge risk-${(e.risk || "medium").toLowerCase()}">${e.risk || "Med"}</span></td>
                 <td style="padding: 10px 10px; text-align: right;">
                     <div style="display: flex; align-items: center; justify-content: flex-end; gap: 5px;">
-                        <button type="button" class="btn-screener-compare" data-ticker="${e.ticker}" style="padding: 4px 8px; background: ${isCompared ? "rgba(0, 242, 254, 0.2)" : "rgba(255,255,255,0.05)"}; border: 1px solid ${isCompared ? "#00f2fe" : "var(--border-color)"}; color: ${isCompared ? "#00f2fe" : "var(--text-secondary)"}; border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Toggle Comparison">
+                        <button type="button" class="btn-screener-compare" data-ticker="${e.ticker}" style="padding: 4px 8px; background: ${isCompared ? "rgba(212, 168, 75, 0.2)" : "rgba(255,255,255,0.05)"}; border: 1px solid ${isCompared ? "#d4a84b" : "var(--border-color)"}; color: ${isCompared ? "#d4a84b" : "var(--text-secondary)"}; border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Toggle Comparison">
                             <i data-lucide="${isCompared ? "check" : "arrow-left-right"}" style="width: 10px; height: 10px;"></i> ${isCompared ? "Compared" : "Compare"}
                         </button>
-                        <button type="button" class="btn-screener-view" data-ticker="${e.ticker}" style="padding: 4px 8px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Open in ETF Explorer">
+                        <button type="button" class="btn-screener-view" data-ticker="${e.ticker}" style="padding: 4px 8px; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: var(--accent); border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Open in ETF Explorer">
                             <i data-lucide="bar-chart-2" style="width: 10px; height: 10px;"></i>
                         </button>
                         <button type="button" class="btn-screener-add-builder" data-ticker="${e.ticker}" style="padding: 4px 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer;" title="Add to Custom Portfolio">
@@ -314,10 +354,10 @@ export function renderScreenerView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <span class="badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-size: 11px; font-weight: 700;">
+                <span class="badge" style="background: rgba(212, 168, 75, 0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-size: 11px; font-weight: 700;">
                     ${filteredEtfs.length} / ${allEtfs.length} ETFs Match
                 </span>
-                <button type="button" onclick="window.openQualityWeightCustomiserModal && window.openQualityWeightCustomiserModal()" style="background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;" title="Customise 5-Pillar Scoring Weights (Perf ${activeWeights.performance}% · Cost ${activeWeights.cost}% · Risk ${activeWeights.risk}% · Qual ${activeWeights.fundQuality}% · Div ${activeWeights.diversification}%)">
+                <button type="button" onclick="window.openQualityWeightCustomiserModal && window.openQualityWeightCustomiserModal()" style="background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;" title="Customise 5-Pillar Scoring Weights (Perf ${activeWeights.performance}% · Cost ${activeWeights.cost}% · Risk ${activeWeights.risk}% · Qual ${activeWeights.fundQuality}% · Div ${activeWeights.diversification}%)">
                     ⚖️ Customise Weights
                 </button>
                 <button type="button" id="btn-screener-reset" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-muted); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
@@ -328,17 +368,17 @@ export function renderScreenerView() {
 
         <!-- Screener Sub-Navigation Switcher -->
         <div class="screener-nav-tabs" style="display: flex; gap: 10px; margin: 14px 0 16px 0; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap;">
-            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === "factors" ? "active" : ""}" id="btn-subnav-factors" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === "factors" ? "rgba(0,242,254,0.4)" : "var(--border-color)"}; background: ${activeScreenerSubTab === "factors" ? "var(--accent)" : "rgba(255,255,255,0.04)"}; color: ${activeScreenerSubTab === "factors" ? "#000" : "var(--text-secondary)"}; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === "factors" ? "active" : ""}" id="btn-subnav-factors" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === "factors" ? "rgba(212, 168, 75,0.4)" : "var(--border-color)"}; background: ${activeScreenerSubTab === "factors" ? "var(--accent)" : "rgba(255,255,255,0.04)"}; color: ${activeScreenerSubTab === "factors" ? "#000" : "var(--text-secondary)"}; cursor: pointer; display: flex; align-items: center; gap: 8px;">
                 <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px;"></i> Multi-Factor Screener
             </button>
-            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === "rankings" ? "active" : ""}" id="btn-subnav-rankings" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === "rankings" ? "rgba(0,242,254,0.4)" : "var(--border-color)"}; background: ${activeScreenerSubTab === "rankings" ? "var(--accent)" : "rgba(255,255,255,0.04)"}; color: ${activeScreenerSubTab === "rankings" ? "#000" : "var(--text-secondary)"}; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === "rankings" ? "active" : ""}" id="btn-subnav-rankings" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === "rankings" ? "rgba(212, 168, 75,0.4)" : "var(--border-color)"}; background: ${activeScreenerSubTab === "rankings" ? "var(--accent)" : "rgba(255,255,255,0.04)"}; color: ${activeScreenerSubTab === "rankings" ? "#000" : "var(--text-secondary)"}; cursor: pointer; display: flex; align-items: center; gap: 8px;">
                 <i data-lucide="trophy" style="width: 14px; height: 14px;"></i> 9 Institutional Rankings
-                <span class="badge" style="background: ${activeScreenerSubTab === "rankings" ? "rgba(0,0,0,0.2)" : "rgba(16,185,129,0.18)"}; color: ${activeScreenerSubTab === "rankings" ? "#000" : "#34d399"}; font-size: 9.5px; padding: 2px 6px; border-radius: 4px; font-weight: 800;">5-Pillar</span>
+                <span class="badge" style="background: ${activeScreenerSubTab === "rankings" ? "rgba(0,0,0,0.2)" : "rgba(46, 194, 130,0.18)"}; color: ${activeScreenerSubTab === "rankings" ? "#000" : "#2ec282"}; font-size: 9.5px; padding: 2px 6px; border-radius: 4px; font-weight: 800;">5-Pillar</span>
             </button>
-            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === "intelligence" ? "active" : ""}" id="btn-subnav-intelligence" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === "intelligence" ? "rgba(0,242,254,0.4)" : "var(--border-color)"}; background: ${activeScreenerSubTab === "intelligence" ? "var(--accent)" : "rgba(255,255,255,0.04)"}; color: ${activeScreenerSubTab === "intelligence" ? "#000" : "var(--text-secondary)"}; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="screener-nav-tab-btn ${activeScreenerSubTab === "intelligence" ? "active" : ""}" id="btn-subnav-intelligence" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid ${activeScreenerSubTab === "intelligence" ? "rgba(212, 168, 75,0.4)" : "var(--border-color)"}; background: ${activeScreenerSubTab === "intelligence" ? "var(--accent)" : "rgba(255,255,255,0.04)"}; color: ${activeScreenerSubTab === "intelligence" ? "#000" : "var(--text-secondary)"}; cursor: pointer; display: flex; align-items: center; gap: 8px;">
                 <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i> ETF Intelligence &amp; Currency Scores
             </button>
-            <button type="button" class="screener-nav-tab-btn" id="btn-subnav-open-scanner" onclick="window.switchTabTo ? window.switchTabTo('scanner') : (window.location.href = 'scanner.html')" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid rgba(0,242,254,0.35); background: rgba(0,242,254,0.08); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="screener-nav-tab-btn" id="btn-subnav-open-scanner" onclick="window.switchTabTo ? window.switchTabTo('scanner') : (window.location.href = 'scanner.html')" style="padding: 8px 16px; font-size: 11.5px; font-weight: 700; border-radius: 6px; border: 1px solid rgba(212, 168, 75,0.35); background: rgba(212, 168, 75,0.08); color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 8px;">
                 <i data-lucide="radar" style="width: 14px; height: 14px;"></i> Opportunity Scanner 2.0
             </button>
         </div>
@@ -362,48 +402,48 @@ export function renderScreenerView() {
                 <div>
                     <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">
                         <span>Min Quality Score</span>
-                        <span style="color: #10b981;" id="screener-min-quality-val">${screenerFilters.minQualityScore}+ / 100</span>
+                        <span style="color: #2ec282;" id="screener-min-quality-val">${screenerFilters.minQualityScore}+ / 100</span>
                     </div>
-                    <input type="range" id="screener-quality-slider" min="0" max="90" step="5" value="${screenerFilters.minQualityScore}" style="width: 100%; accent-color: #10b981;">
+                    <input type="range" id="screener-quality-slider" min="0" max="90" step="5" value="${screenerFilters.minQualityScore}" style="width: 100%; accent-color: #2ec282;">
                 </div>
 
-                <!-- Quality Tier Filter -->
+                <!-- Asset Class (Primary Gate — unlocks dependent filter dropdowns) -->
                 <div>
-                    <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Quality Tier</label>
-                    <select id="screener-quality-tier-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
-                        <option value="all" ${screenerFilters.qualityTier === "all" ? "selected" : ""}>All Quality Tiers</option>
-                        <option value="ELITE" ${screenerFilters.qualityTier === "ELITE" ? "selected" : ""}>🟢 Elite Quality (75–100 · A+)</option>
-                        <option value="STRONG" ${screenerFilters.qualityTier === "STRONG" ? "selected" : ""}>🔵 Strong Quality (65–74 · A)</option>
-                        <option value="MODERATE" ${screenerFilters.qualityTier === "MODERATE" ? "selected" : ""}>🟡 Moderate Quality (55–64 · B)</option>
-                        <option value="CAUTION" ${screenerFilters.qualityTier === "CAUTION" ? "selected" : ""}>🔴 Below Average (&lt;55 · C)</option>
-                    </select>
-                </div>
-
-                <!-- Asset Class -->
-                <div>
-                    <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Asset Class</label>
+                    <label style="font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; display: block; margin-bottom: 4px;">1. Asset Class</label>
                     <select id="screener-class-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
                         <option value="all">All Asset Classes</option>
                         ${uniqueClasses.map(c => `<option value="${c}" ${screenerFilters.assetClass === c ? "selected" : ""}>${c}</option>`).join("")}
                     </select>
                 </div>
 
-                <!-- Issuer -->
+                <!-- Issuer (Unlocked & scoped once Asset Class is selected) -->
                 <div>
                     <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Fund Issuer</label>
-                    <select id="screener-issuer-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
+                    <select id="screener-issuer-select" ${!hasAssetClassSelected ? "disabled" : ""} style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
                         <option value="all">All Issuers</option>
                         ${uniqueIssuers.map(i => `<option value="${i}" ${screenerFilters.issuer === i ? "selected" : ""}>${i}</option>`).join("")}
                     </select>
                 </div>
 
-                <!-- Regulation 28 Status -->
+                <!-- Quality Tier Filter (Unlocked & scoped once Asset Class is selected) -->
+                <div>
+                    <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Quality Tier</label>
+                    <select id="screener-quality-tier-select" ${!hasAssetClassSelected ? "disabled" : ""} style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
+                        <option value="all" ${screenerFilters.qualityTier === "all" ? "selected" : ""}>All Quality Tiers</option>
+                        ${scopedTierCounts.ELITE > 0 ? `<option value="ELITE" ${screenerFilters.qualityTier === "ELITE" ? "selected" : ""}>🟢 Elite Quality (75–100 · A+)</option>` : ""}
+                        ${scopedTierCounts.STRONG > 0 ? `<option value="STRONG" ${screenerFilters.qualityTier === "STRONG" ? "selected" : ""}>🔵 Strong Quality (65–74 · A)</option>` : ""}
+                        ${scopedTierCounts.MODERATE > 0 ? `<option value="MODERATE" ${screenerFilters.qualityTier === "MODERATE" ? "selected" : ""}>🟡 Moderate Quality (55–64 · B)</option>` : ""}
+                        ${scopedTierCounts.CAUTION > 0 ? `<option value="CAUTION" ${screenerFilters.qualityTier === "CAUTION" ? "selected" : ""}>🔴 Below Average (&lt;55 · C)</option>` : ""}
+                    </select>
+                </div>
+
+                <!-- Regulation 28 Status (Unlocked & scoped once Asset Class is selected) -->
                 <div>
                     <label style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">Regulation 28 Status</label>
-                    <select id="screener-reg28-select" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
+                    <select id="screener-reg28-select" ${!hasAssetClassSelected ? "disabled" : ""} style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 11px;">
                         <option value="all" ${screenerFilters.reg28 === "all" ? "selected" : ""}>All Regulations</option>
-                        <option value="compliant" ${screenerFilters.reg28 === "compliant" ? "selected" : ""}>🇿🇦 Reg 28 Domestic Core</option>
-                        <option value="foreign" ${screenerFilters.reg28 === "foreign" ? "selected" : ""}>🌍 Offshore (45% Allowance)</option>
+                        ${scopedDomesticCount > 0 ? `<option value="compliant" ${screenerFilters.reg28 === "compliant" ? "selected" : ""}>🇿🇦 Reg 28 Domestic Core</option>` : ""}
+                        ${scopedForeignCount > 0 ? `<option value="foreign" ${screenerFilters.reg28 === "foreign" ? "selected" : ""}>🌍 Offshore (45% Allowance)</option>` : ""}
                     </select>
                 </div>
 
@@ -411,7 +451,7 @@ export function renderScreenerView() {
                 <div>
                     <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">
                         <span>Max TER Fee</span>
-                        <span style="color: #00f2fe;" id="screener-max-ter-val">${screenerFilters.maxTer.toFixed(2)}%</span>
+                        <span style="color: #d4a84b;" id="screener-max-ter-val">${screenerFilters.maxTer.toFixed(2)}%</span>
                     </div>
                     <input type="range" id="screener-ter-slider" min="0.10" max="1.50" step="0.05" value="${screenerFilters.maxTer}" style="width: 100%; accent-color: var(--accent);">
                 </div>
@@ -420,9 +460,9 @@ export function renderScreenerView() {
                 <div>
                     <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">
                         <span>Min 1Y Return</span>
-                        <span style="color: #34d399;" id="screener-min-ret-val">${screenerFilters.minReturn1y}%</span>
+                        <span style="color: #2ec282;" id="screener-min-ret-val">${screenerFilters.minReturn1y}%</span>
                     </div>
-                    <input type="range" id="screener-return-slider" min="-20" max="40" step="5" value="${screenerFilters.minReturn1y}" style="width: 100%; accent-color: #34d399;">
+                    <input type="range" id="screener-return-slider" min="-20" max="40" step="5" value="${screenerFilters.minReturn1y}" style="width: 100%; accent-color: #2ec282;">
                 </div>
 
                 <!-- Sort By -->
@@ -441,7 +481,7 @@ export function renderScreenerView() {
             </div>
 
             <!-- Institutional Bulk Action Toolbar -->
-            <div class="screener-bulk-actions-bar" style="margin-top: 14px; padding: 10px 14px; background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div class="screener-bulk-actions-bar" style="margin-top: 14px; padding: 10px 14px; background: rgba(212, 168, 75, 0.04); border: 1px solid rgba(212, 168, 75, 0.2); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <i data-lucide="sparkles" style="width: 14px; height: 14px; color: var(--accent);"></i>
                     <span style="font-size: 11.5px; font-weight: 700; color: var(--text-primary);">
@@ -452,10 +492,10 @@ export function renderScreenerView() {
                     <button type="button" id="btn-screener-compare-top" class="action-btn secondary" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                         <i data-lucide="arrow-left-right" style="width: 12px; height: 12px; color: var(--accent);"></i> Compare Top 5
                     </button>
-                    <button type="button" id="btn-screener-build-portfolio" class="action-btn primary" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btn-screener-build-portfolio" class="action-btn primary" style="background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                         <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Build Portfolio (Top 5)
                     </button>
-                    <button type="button" id="btn-screener-send-optimizer" class="action-btn secondary" style="background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btn-screener-send-optimizer" class="action-btn secondary" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: var(--accent); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                         <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Send to Optimizer
                     </button>
                     <button type="button" id="btn-screener-export-csv" class="action-btn secondary" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
@@ -595,6 +635,10 @@ function attachScreenerEventListeners() {
     if (classSelect) {
         classSelect.addEventListener("change", (e) => {
             screenerFilters.assetClass = e.target.value;
+            // Reset dependent filters cleanly whenever Asset Class changes
+            screenerFilters.issuer = "all";
+            screenerFilters.qualityTier = "all";
+            screenerFilters.reg28 = "all";
             renderScreenerView();
         });
     }
@@ -762,6 +806,14 @@ function attachScreenerEventListeners() {
             exportScreenerToCsv(list);
         });
     }
+
+    // Enhance Screener dropdowns with the cascading Taxonomy Popover Picker (scoped to active Asset Class)
+    try {
+        enhanceWorkspaceTaxonomyDropdowns(allEtfs, {
+            screenerScopedPool: assetClassPool,
+            screenerTierCounts: scopedTierCounts
+        });
+    } catch (_) {}
 }
 
 export function exportScreenerToCsv(filteredEtfs) {

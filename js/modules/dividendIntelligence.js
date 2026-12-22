@@ -260,8 +260,8 @@ export function openDividendIntelligenceModal() {
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
                     <div>
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="font-size:11px; font-weight:700; color:#10b981; text-transform:uppercase; letter-spacing:0.5px;">POST-MVP 1 • Income Intelligence</span>
-                            <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.3);">
+                            <span style="font-size:11px; font-weight:700; color:#2ec282; text-transform:uppercase; letter-spacing:0.5px;">POST-MVP 1 • Income Intelligence</span>
+                            <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:rgba(46, 194, 130,0.12); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3);">
                                 Stability: ${intel.stabilityRating} (${intel.stabilityScore}/100)
                             </span>
                         </div>
@@ -272,8 +272,8 @@ export function openDividendIntelligenceModal() {
 
                 <!-- Capital & Summary Cards -->
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:20px;">
-                    <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:8px; padding:12px;">
-                        <div style="font-size:10px; font-weight:700; color:#10b981; text-transform:uppercase;">Portfolio Dividend Yield</div>
+                    <div style="background:rgba(46, 194, 130,0.08); border:1px solid rgba(46, 194, 130,0.25); border-radius:8px; padding:12px;">
+                        <div style="font-size:10px; font-weight:700; color:#2ec282; text-transform:uppercase;">Portfolio Dividend Yield</div>
                         <div style="font-size:24px; font-weight:800; color:var(--text-primary, #fff); margin-top:2px;">
                             ${intel.weightedYield}%
                         </div>
@@ -290,9 +290,9 @@ export function openDividendIntelligenceModal() {
                         <div style="font-size:11px; color:var(--text-muted, #9ca3af); margin-top:2px;">Pre-tax forward 12-month projection</div>
                     </div>
 
-                    <div style="background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.25); border-radius:8px; padding:12px;">
-                        <div style="font-size:10px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase;">Estimated Net Cash (20% DWT)</div>
-                        <div style="font-size:20px; font-weight:800; color:var(--accent, #00f2fe); margin-top:2px;">
+                    <div style="background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.25); border-radius:8px; padding:12px;">
+                        <div style="font-size:10px; font-weight:700; color:var(--accent, #d4a84b); text-transform:uppercase;">Estimated Net Cash (20% DWT)</div>
+                        <div style="font-size:20px; font-weight:800; color:var(--accent, #d4a84b); margin-top:2px;">
                             R ${intel.annualNetIncomeZar.toLocaleString()}
                         </div>
                         <div style="font-size:11px; color:var(--text-muted, #9ca3af); margin-top:2px;">-R ${intel.annualDwtZar.toLocaleString()} SA Withholding Tax</div>
@@ -319,10 +319,10 @@ export function openDividendIntelligenceModal() {
                                 const hasPay = m.grossZar > 0;
                                 return `
                                     <div style="display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end;">
-                                        <div style="font-size:9.5px; font-weight:700; color:${hasPay ? '#10b981' : 'transparent'}; margin-bottom:4px;">
+                                        <div style="font-size:9.5px; font-weight:700; color:${hasPay ? '#2ec282' : 'transparent'}; margin-bottom:4px;">
                                             ${hasPay ? `R${m.grossZar}` : ''}
                                         </div>
-                                        <div style="width:100%; height:${barH}px; background:${hasPay ? 'var(--accent-gradient, linear-gradient(180deg, #10b981, #047857))' : 'rgba(255,255,255,0.04)'}; border-radius:3px 3px 0 0;"></div>
+                                        <div style="width:100%; height:${barH}px; background:${hasPay ? 'var(--accent-gradient, linear-gradient(180deg, #2ec282, #047857))' : 'rgba(255,255,255,0.04)'}; border-radius:3px 3px 0 0;"></div>
                                         <div style="font-size:10px; font-weight:700; color:var(--text-muted, #9ca3af); margin-top:6px;">${m.monthName}</div>
                                     </div>
                                 `;
@@ -349,10 +349,10 @@ export function openDividendIntelligenceModal() {
                         <tbody>
                             ${intel.constituentIncomes.map(c => `
                                 <tr style="border-bottom:1px solid rgba(255,255,255,0.04); color:var(--text-primary, #fff);">
-                                    <td style="padding:8px;"><b style="color:var(--accent, #00f2fe);">${c.ticker}</b></td>
+                                    <td style="padding:8px;"><b style="color:var(--accent, #d4a84b);">${c.ticker}</b></td>
                                     <td style="padding:8px;">${c.weightPct}%</td>
                                     <td style="padding:8px;">R ${c.capitalZar.toLocaleString()}</td>
-                                    <td style="padding:8px; color:#10b981; font-weight:700;">${c.dividendYield}%</td>
+                                    <td style="padding:8px; color:#2ec282; font-weight:700;">${c.dividendYield}%</td>
                                     <td style="padding:8px; font-weight:700;">R ${c.annualGrossZar.toLocaleString()}</td>
                                     <td style="padding:8px; color:var(--text-secondary, #d1d5db);">${c.distributionFrequency}</td>
                                     <td style="padding:8px; color:var(--text-muted, #9ca3af); font-size:11px;">${c.payMonths.join(', ')}</td>

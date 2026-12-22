@@ -736,11 +736,11 @@ function computeCurrencyDimension(etfRecords, capitalZar) {
     const economicHardCurrencyPct = round(effectiveHardCurrencyBeta * 100, 1);
 
     const breakdown = [
-        { code: "ZAR_DIRECT", label: "Direct ZAR (SA Domestic Economy)", pct: directZarPct, zar: Math.round((directZarPct / 100) * capitalZar), color: "#10b981" },
-        { code: "ZAR_RAND_HEDGE", label: "Indirect ZAR (JSE Rand-Hedge Earnings)", pct: indirectZarRandHedgePct, zar: Math.round((indirectZarRandHedgePct / 100) * capitalZar), color: "#34d399" },
-        { code: "USD", label: "US Dollar (USD)", pct: round(fx.USD, 1), zar: Math.round((fx.USD / 100) * capitalZar), color: "#00f2fe" },
+        { code: "ZAR_DIRECT", label: "Direct ZAR (SA Domestic Economy)", pct: directZarPct, zar: Math.round((directZarPct / 100) * capitalZar), color: "#2ec282" },
+        { code: "ZAR_RAND_HEDGE", label: "Indirect ZAR (JSE Rand-Hedge Earnings)", pct: indirectZarRandHedgePct, zar: Math.round((indirectZarRandHedgePct / 100) * capitalZar), color: "#2ec282" },
+        { code: "USD", label: "US Dollar (USD)", pct: round(fx.USD, 1), zar: Math.round((fx.USD / 100) * capitalZar), color: "#d4a84b" },
         { code: "EUR", label: "Euro (EUR)", pct: round(fx.EUR, 1), zar: Math.round((fx.EUR / 100) * capitalZar), color: "#60a5fa" },
-        { code: "GBP", label: "British Pound (GBP)", pct: round(fx.GBP, 1), zar: Math.round((fx.GBP / 100) * capitalZar), color: "#a855f7" },
+        { code: "GBP", label: "British Pound (GBP)", pct: round(fx.GBP, 1), zar: Math.round((fx.GBP / 100) * capitalZar), color: "#d4a84b" },
         { code: "GOLD_USD", label: "Gold / USD Commodities", pct: round(fx.GOLD_USD, 1), zar: Math.round((fx.GOLD_USD / 100) * capitalZar), color: "#f59e0b" },
         { code: "JPY_ASIA", label: "JPY & Asia-Pacific FX", pct: round(fx.JPY_ASIA, 1), zar: Math.round((fx.JPY_ASIA / 100) * capitalZar), color: "#f472b6" },
         { code: "OTHER_FX", label: "Other Hard / EM Currencies", pct: round(fx.OTHER_FX, 1), zar: Math.round((fx.OTHER_FX / 100) * capitalZar), color: "#94a3b8" }

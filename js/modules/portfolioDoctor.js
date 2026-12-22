@@ -13,7 +13,7 @@
  *   renderPortfolioDoctorModalHtml
  */
 
-import { state } from "../core/state.js";
+import { state, subscribe } from "../core/state.js";
 import {
     DOCTOR_REGULATORY_DISCLAIMER,
     DOCTOR_SIMULATIONS_STORAGE_KEY,
@@ -35,10 +35,10 @@ export {
 };
 
 export const DOCTOR_SEVERITY = {
-    HIGH: { label: "High Attention", color: "#ef4444", bg: "rgba(239, 68, 68, 0.12)", border: "rgba(239, 68, 68, 0.35)" },
+    HIGH: { label: "High Attention", color: "#e55661", bg: "rgba(229, 86, 97, 0.12)", border: "rgba(229, 86, 97, 0.35)" },
     MEDIUM: { label: "Moderate Note", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)", border: "rgba(245, 158, 11, 0.35)" },
     LOW: { label: "Minor Observation", color: "#0ea5e9", bg: "rgba(14, 165, 233, 0.12)", border: "rgba(14, 165, 233, 0.35)" },
-    HEALTHY: { label: "Well Balanced", color: "#10b981", bg: "rgba(16, 185, 129, 0.12)", border: "rgba(16, 185, 129, 0.35)" }
+    HEALTHY: { label: "Well Balanced", color: "#2ec282", bg: "rgba(46, 194, 130, 0.12)", border: "rgba(46, 194, 130, 0.35)" }
 };
 
 // Module UI state (isolated from live Builder/Tracker allocations)
@@ -77,9 +77,9 @@ function fmtSigned(num, suffix = "%", decimals = 2) {
 function provenancePill(tag) {
     const key = String(tag || "ESTIMATE").toUpperCase();
     const map = {
-        HISTORICAL: { label: "Historical Data", color: "#10b981", bg: "rgba(16, 185, 129, 0.12)", border: "rgba(16, 185, 129, 0.3)" },
+        HISTORICAL: { label: "Historical Data", color: "#2ec282", bg: "rgba(46, 194, 130, 0.12)", border: "rgba(46, 194, 130, 0.3)" },
         ESTIMATE: { label: "Disclosure Estimate", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)", border: "rgba(245, 158, 11, 0.3)" },
-        MODEL: { label: "Model Simulation", color: "#a855f7", bg: "rgba(168, 85, 247, 0.12)", border: "rgba(168, 85, 247, 0.3)" }
+        MODEL: { label: "Model Simulation", color: "#d4a84b", bg: "rgba(212, 168, 75, 0.12)", border: "rgba(212, 168, 75, 0.3)" }
     };
     const p = map[key] || map.ESTIMATE;
     return `<span class="doc-prov-pill" style="color:${p.color};background:${p.bg};border:1px solid ${p.border};">${p.label}</span>`;
@@ -87,13 +87,13 @@ function provenancePill(tag) {
 
 function statusBadge(text) {
     const lower = String(text || "").toLowerCase();
-    let color = "#00f2fe", bg = "rgba(0,242,254,0.12)", border = "rgba(0,242,254,0.3)";
+    let color = "#d4a84b", bg = "rgba(212, 168, 75,0.12)", border = "rgba(212, 168, 75,0.3)";
     if (lower.includes("high") || lower.includes("breach") || lower.includes("lag") || lower.includes("action") || lower.includes("elevated")) {
-        color = "#f87171"; bg = "rgba(239,68,68,0.14)"; border = "rgba(239,68,68,0.35)";
+        color = "#e55661"; bg = "rgba(229, 86, 97,0.14)"; border = "rgba(229, 86, 97,0.35)";
     } else if (lower.includes("moderate") || lower.includes("attention")) {
         color = "#fbbf24"; bg = "rgba(245,158,11,0.14)"; border = "rgba(245,158,11,0.35)";
     } else if (lower.includes("healthy") || lower.includes("well") || lower.includes("low") || lower.includes("efficient") || lower.includes("balanced") || lower.includes("solid")) {
-        color = "#34d399"; bg = "rgba(16,185,129,0.14)"; border = "rgba(16,185,129,0.35)";
+        color = "#2ec282"; bg = "rgba(46, 194, 130,0.14)"; border = "rgba(46, 194, 130,0.35)";
     }
     return `<span class="doc-status-badge" style="color:${color};background:${bg};border:1px solid ${border};">${esc(text)}</span>`;
 }
@@ -102,14 +102,14 @@ function deltaColor(val, lowerIsBetter = false) {
     const n = Number(val) || 0;
     if (Math.abs(n) < 0.005) return "var(--text-secondary)";
     const good = lowerIsBetter ? n < 0 : n > 0;
-    return good ? "#34d399" : "#f87171";
+    return good ? "#2ec282" : "#e55661";
 }
 
 function correlationCellColor(rho) {
-    if (rho >= 0.85) return "rgba(239, 68, 68, 0.35)";
+    if (rho >= 0.85) return "rgba(229, 86, 97, 0.35)";
     if (rho >= 0.65) return "rgba(245, 158, 11, 0.28)";
-    if (rho >= 0.35) return "rgba(0, 242, 254, 0.16)";
-    return "rgba(16, 185, 129, 0.25)";
+    if (rho >= 0.35) return "rgba(212, 168, 75, 0.16)";
+    return "rgba(46, 194, 130, 0.25)";
 }
 
 /**
@@ -180,6 +180,24 @@ function resolveActiveDoctorTarget(customAllocations, options = {}) {
         };
     }
 
+    // Always prefer active global workspace portfolio when set via Alt+P switcher
+    const activeGlobal = state && state.activeUserPortfolio;
+    if (activeGlobal && activeGlobal.allocations && Object.keys(activeGlobal.allocations).filter(t => Number(activeGlobal.allocations[t]) > 0).length > 0 && !doctorUiState.overrideAllocations) {
+        const gName = activeGlobal.portfolio_name || activeGlobal.name || "Active Portfolio";
+        const isTfsa = String(activeGlobal.account_type || activeGlobal.wrapper || "").toLowerCase().includes("tfsa");
+        return {
+            available,
+            selectedId: activeGlobal.portfolio_id || activeGlobal.id || "active_global",
+            allocations: { ...activeGlobal.allocations },
+            meta: {
+                portfolioId: activeGlobal.portfolio_id || activeGlobal.id || "active_global",
+                portfolioName: gName,
+                portfolioSource: isTfsa ? "tfsa" : "builder",
+                capitalZar: doctorUiState.capitalZar || Number(activeGlobal.initialCapital || activeGlobal.capital || 250000)
+            }
+        };
+    }
+
     // Default to passed allocations from X-Ray / caller
     const fallbackAlloc = (customAllocations && Object.keys(customAllocations).filter(t => Number(customAllocations[t]) > 0).length > 0)
         ? customAllocations
@@ -246,7 +264,7 @@ function renderScenarioCardHtml(sc, capitalZar) {
                                     <td><strong>${esc(d.ticker)}</strong> <span class="doc-action-chip doc-act-${d.action.toLowerCase()}">${d.action}</span></td>
                                     <td class="num">${d.existingPct.toFixed(1)}%</td>
                                     <td class="num" style="font-weight:700;color:var(--text-primary);">${d.proposedPct.toFixed(1)}%</td>
-                                    <td class="num" style="font-weight:700;color:${d.deltaPct > 0 ? '#34d399' : (d.deltaPct < 0 ? '#f87171' : 'var(--text-muted)')};">${fmtSigned(d.deltaPct, "%", 1)}</td>
+                                    <td class="num" style="font-weight:700;color:${d.deltaPct > 0 ? '#2ec282' : (d.deltaPct < 0 ? '#e55661' : 'var(--text-muted)')};">${fmtSigned(d.deltaPct, "%", 1)}</td>
                                 </tr>
                             `).join("")}
                         </tbody>
@@ -305,7 +323,7 @@ function renderScenarioCardHtml(sc, capitalZar) {
                             <div style="display:flex;flex-wrap:wrap;gap:6px;">
                                 ${co.topCompanyChanges.slice(0, 5).map(c => `
                                     <span class="doc-co-shift-chip">
-                                        ${esc(c.name)}: ${c.existingPct}% → ${c.proposedPct}% (<strong style="color:${c.deltaPct < 0 ? '#34d399' : '#60a5fa'};">${fmtSigned(c.deltaPct, "%", 1)}</strong>)
+                                        ${esc(c.name)}: ${c.existingPct}% → ${c.proposedPct}% (<strong style="color:${c.deltaPct < 0 ? '#2ec282' : '#60a5fa'};">${fmtSigned(c.deltaPct, "%", 1)}</strong>)
                                     </span>
                                 `).join("")}
                             </div>
@@ -324,7 +342,7 @@ function renderOverviewTab(report) {
             <!-- Strengths -->
             <div class="doc-card">
                 <div class="doc-card-head">
-                    <h4 style="color:#34d399;"><i data-lucide="check-circle-2" style="width:15px;height:15px;"></i> Portfolio Strengths (${rec.strengths.length})</h4>
+                    <h4 style="color:#2ec282;"><i data-lucide="check-circle-2" style="width:15px;height:15px;"></i> Portfolio Strengths (${rec.strengths.length})</h4>
                 </div>
                 <div class="doc-list">
                     ${rec.strengths.map(s => `
@@ -342,7 +360,7 @@ function renderOverviewTab(report) {
             <!-- Weaknesses -->
             <div class="doc-card">
                 <div class="doc-card-head">
-                    <h4 style="color:#f87171;"><i data-lucide="alert-triangle" style="width:15px;height:15px;"></i> Portfolio Weaknesses (${rec.weaknesses.length})</h4>
+                    <h4 style="color:#e55661;"><i data-lucide="alert-triangle" style="width:15px;height:15px;"></i> Portfolio Weaknesses (${rec.weaknesses.length})</h4>
                 </div>
                 <div class="doc-list">
                     ${rec.weaknesses.length === 0
@@ -381,7 +399,7 @@ function renderOverviewTab(report) {
 
             <div class="doc-card">
                 <div class="doc-card-head">
-                    <h4><i data-lucide="coins" style="width:14px;height:14px;color:#10b981;"></i> Cost-Saving Opportunities</h4>
+                    <h4><i data-lucide="coins" style="width:14px;height:14px;color:#2ec282;"></i> Cost-Saving Opportunities</h4>
                 </div>
                 <div class="doc-list">
                     ${rec.costSavingOpportunities.length === 0
@@ -398,7 +416,7 @@ function renderOverviewTab(report) {
 
             <div class="doc-card">
                 <div class="doc-card-head">
-                    <h4><i data-lucide="network" style="width:14px;height:14px;color:#00f2fe;"></i> Diversification &amp; Alternatives</h4>
+                    <h4><i data-lucide="network" style="width:14px;height:14px;color:#d4a84b;"></i> Diversification &amp; Alternatives</h4>
                 </div>
                 <div class="doc-list">
                     ${rec.diversificationOpportunities.slice(0, 3).map(d => `
@@ -462,7 +480,7 @@ function renderConcentrationTab(report) {
                             <tr>
                                 <td><strong>${esc(e.ticker)}</strong><div class="doc-subtext">${esc(e.name)}</div></td>
                                 <td>${esc(e.mandate)}</td>
-                                <td class="num" style="font-weight:700;color:${e.isConcentrated ? '#f87171' : 'var(--text-primary)'};">${e.weightPct.toFixed(1)}%</td>
+                                <td class="num" style="font-weight:700;color:${e.isConcentrated ? '#e55661' : 'var(--text-primary)'};">${e.weightPct.toFixed(1)}%</td>
                                 <td class="num">${fmtZar(e.capitalZar)}</td>
                                 <td>${e.isConcentrated ? statusBadge("Concentrated") : statusBadge("Balanced")}</td>
                             </tr>
@@ -477,11 +495,11 @@ function renderConcentrationTab(report) {
                     ${c.sectors.map(s => `
                         <div>
                             <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-                                <span><strong>${esc(s.sector)}</strong> ${s.isConcentrated ? '<span style="color:#f87171;font-size:10px;font-weight:700;">(Over 35%)</span>' : ''}</span>
+                                <span><strong>${esc(s.sector)}</strong> ${s.isConcentrated ? '<span style="color:#e55661;font-size:10px;font-weight:700;">(Over 35%)</span>' : ''}</span>
                                 <strong>${s.weightPct.toFixed(1)}%</strong>
                             </div>
                             <div class="doc-bar-track">
-                                <div class="doc-bar-fill" style="width:${Math.min(100, s.weightPct)}%;background:${s.isConcentrated ? '#ef4444' : 'var(--accent)'};"></div>
+                                <div class="doc-bar-fill" style="width:${Math.min(100, s.weightPct)}%;background:${s.isConcentrated ? '#e55661' : 'var(--accent)'};"></div>
                             </div>
                         </div>
                     `).join("")}
@@ -497,7 +515,7 @@ function renderConcentrationTab(report) {
                     ${c.topCompanies.map(co => `
                         <tr>
                             <td><strong>${esc(co.name)}</strong></td>
-                            <td class="num" style="font-weight:800;color:${co.totalWeight >= 10 ? '#f87171' : (co.totalWeight >= 6 ? '#fbbf24' : '#00f2fe')};">${co.totalWeight.toFixed(2)}%</td>
+                            <td class="num" style="font-weight:800;color:${co.totalWeight >= 10 ? '#e55661' : (co.totalWeight >= 6 ? '#fbbf24' : '#d4a84b')};">${co.totalWeight.toFixed(2)}%</td>
                             <td class="num">${fmtZar(co.effectiveZar)}</td>
                             <td>${co.sources.map(s => `<span class="doc-chip">${esc(s.ticker)} (${s.contrib}%)</span>`).join(" ")}</td>
                             <td>${statusBadge(co.severity === "HIGH" ? "High (>10%)" : (co.severity === "MEDIUM" ? "Elevated (6-10%)" : "Healthy"))}</td>
@@ -518,7 +536,7 @@ function renderDuplicationTab(report) {
                 <p class="doc-dim-reason">${esc(d.reasoning)}</p>
             </div>
             <div class="doc-dim-stats">
-                <div class="doc-stat-box"><span>Effective Duplication</span><strong style="color:${d.effectiveDuplicatedPct >= 25 ? '#f87171' : '#34d399'};">${d.effectiveDuplicatedPct}%</strong><small>${fmtZar(d.duplicatedCapitalZar)} capital</small></div>
+                <div class="doc-stat-box"><span>Effective Duplication</span><strong style="color:${d.effectiveDuplicatedPct >= 25 ? '#e55661' : '#2ec282'};">${d.effectiveDuplicatedPct}%</strong><small>${fmtZar(d.duplicatedCapitalZar)} capital</small></div>
                 <div class="doc-stat-box"><span>Overlapping Pairs</span><strong>${d.overlappingPairs.length}</strong><small>&ge;10% shared holdings</small></div>
                 <div class="doc-stat-box"><span>Shared Companies</span><strong>${d.duplicatedCompanies.length}</strong><small>held by &ge;2 ETFs</small></div>
             </div>
@@ -535,7 +553,7 @@ function renderDuplicationTab(report) {
                             ${d.overlappingPairs.map(p => `
                                 <tr>
                                     <td><strong>${esc(p.etfA)}</strong> &amp; <strong>${esc(p.etfB)}</strong><div class="doc-subtext">Combined ${p.combinedPortfolioWeight}% weight</div></td>
-                                    <td class="num" style="font-weight:800;color:${p.overlapPct >= 50 ? '#f87171' : '#fbbf24'};">${p.overlapPct}%</td>
+                                    <td class="num" style="font-weight:800;color:${p.overlapPct >= 50 ? '#e55661' : '#fbbf24'};">${p.overlapPct}%</td>
                                     <td class="num">${p.terA}% vs ${p.terB}% (${p.feeSpreadBps} bps)</td>
                                     <td>${p.sharedCompanies.length > 0 ? p.sharedCompanies.map(s => `<span class="doc-chip">${esc(s)}</span>`).join(" ") : `<span class="doc-subtext">Index-level overlap</span>`}</td>
                                 </tr>
@@ -579,7 +597,7 @@ function renderDuplicationTab(report) {
                         ${d.duplicatedCompanies.map(c => `
                             <tr>
                                 <td><strong>${esc(c.name)}</strong></td>
-                                <td class="num" style="font-weight:800;color:#00f2fe;">${c.combinedWeight.toFixed(2)}%</td>
+                                <td class="num" style="font-weight:800;color:#d4a84b;">${c.combinedWeight.toFixed(2)}%</td>
                                 <td class="num">${fmtZar(c.effectiveZar)}</td>
                                 <td>${c.contributingEtfs.map(s => `<span class="doc-chip">${esc(s.ticker)} (${s.contrib}%)</span>`).join(" ")}</td>
                             </tr>
@@ -631,8 +649,8 @@ function renderCurrencyTab(report) {
                         ${fx.randShockScenarios.map(s => `
                             <tr>
                                 <td><strong>${esc(s.label)}</strong><div class="doc-subtext">${esc(s.mechanism)}</div></td>
-                                <td class="num" style="font-weight:800;color:${s.estimatedPortfolioImpactPct >= 0 ? '#34d399' : '#f87171'};">${fmtSigned(s.estimatedPortfolioImpactPct, "%")}</td>
-                                <td class="num" style="font-weight:700;color:${s.estimatedZarDelta >= 0 ? '#34d399' : '#f87171'};">${s.estimatedZarDelta >= 0 ? '+' : ''}${fmtZar(s.estimatedZarDelta)}</td>
+                                <td class="num" style="font-weight:800;color:${s.estimatedPortfolioImpactPct >= 0 ? '#2ec282' : '#e55661'};">${fmtSigned(s.estimatedPortfolioImpactPct, "%")}</td>
+                                <td class="num" style="font-weight:700;color:${s.estimatedZarDelta >= 0 ? '#2ec282' : '#e55661'};">${s.estimatedZarDelta >= 0 ? '+' : ''}${fmtZar(s.estimatedZarDelta)}</td>
                                 <td class="num">${fmtZar(s.postShockValueZar)}</td>
                             </tr>
                         `).join("")}
@@ -654,7 +672,7 @@ function renderCostTab(report) {
             <div class="doc-dim-stats">
                 <div class="doc-stat-box"><span>Weighted TER</span><strong>${cost.weightedTerPct.toFixed(2)}%</strong><small>Peer median: ${cost.benchmarkMedianTerPct}%</small></div>
                 <div class="doc-stat-box"><span>Annual Fee (ZAR)</span><strong>${fmtZar(cost.annualCostZar)}/yr</strong><small>10Y drag: ${fmtZar(cost.tenYearCostDragZar)}</small></div>
-                <div class="doc-stat-box"><span>Optimisable Savings</span><strong style="color:#34d399;">${fmtZar(cost.totalAnnualSavingsZar)}/yr</strong><small>-${cost.totalBpsSavings} bps potential</small></div>
+                <div class="doc-stat-box"><span>Optimisable Savings</span><strong style="color:#2ec282;">${fmtZar(cost.totalAnnualSavingsZar)}/yr</strong><small>-${cost.totalBpsSavings} bps potential</small></div>
             </div>
         </div>
 
@@ -668,7 +686,7 @@ function renderCostTab(report) {
                             <tr>
                                 <td><strong>${esc(e.ticker)}</strong><div class="doc-subtext">${esc(e.mandate)}</div></td>
                                 <td class="num">${e.weightPct.toFixed(1)}%</td>
-                                <td class="num" style="font-weight:700;color:${e.isHighCost ? '#f87171' : '#34d399'};">${e.ter.toFixed(2)}%</td>
+                                <td class="num" style="font-weight:700;color:${e.isHighCost ? '#e55661' : '#2ec282'};">${e.ter.toFixed(2)}%</td>
                                 <td class="num">${fmtZar(e.annualZar)}/yr</td>
                             </tr>
                         `).join("")}
@@ -685,9 +703,9 @@ function renderCostTab(report) {
                         <tbody>
                             ${cost.alternativeComparisons.map(a => `
                                 <tr>
-                                    <td><strong>${esc(a.currentTicker)}</strong> → <strong style="color:#34d399;">${esc(a.alternativeTicker)}</strong><div class="doc-subtext">${esc(a.mandate)} &bull; Quality Score ${a.alternativeQualityScore}/100</div></td>
-                                    <td class="num">${a.currentTer}% → ${a.alternativeTer}% (<strong style="color:#34d399;">-${a.terSavingsBps} bps</strong>)</td>
-                                    <td class="num" style="font-weight:800;color:#34d399;">${fmtZar(a.annualSavingsZar)}/yr</td>
+                                    <td><strong>${esc(a.currentTicker)}</strong> → <strong style="color:#2ec282;">${esc(a.alternativeTicker)}</strong><div class="doc-subtext">${esc(a.mandate)} &bull; Quality Score ${a.alternativeQualityScore}/100</div></td>
+                                    <td class="num">${a.currentTer}% → ${a.alternativeTer}% (<strong style="color:#2ec282;">-${a.terSavingsBps} bps</strong>)</td>
+                                    <td class="num" style="font-weight:800;color:#2ec282;">${fmtZar(a.annualSavingsZar)}/yr</td>
                                 </tr>
                             `).join("")}
                         </tbody>
@@ -709,7 +727,7 @@ function renderPerformanceTab(report) {
             <div class="doc-dim-stats">
                 <div class="doc-stat-box"><span>Historical CAGR</span><strong>${p.portfolioHistorical.cagrPct}%</strong><small>${p.portfolioHistorical.observationDays} trading days</small></div>
                 <div class="doc-stat-box"><span>Rolling 12M Median</span><strong>${r12.medianPct !== null ? `${r12.medianPct}%` : "N/A"}</strong><small>${r12.positiveWindowsPct !== null ? `${r12.positiveWindowsPct}% positive` : "Short history"}</small></div>
-                <div class="doc-stat-box"><span>Consistent Laggards</span><strong style="color:${p.consistentlyUnderperforming.length > 0 ? '#f87171' : '#34d399'};">${p.consistentlyUnderperforming.length}</strong><small>vs category benchmark</small></div>
+                <div class="doc-stat-box"><span>Consistent Laggards</span><strong style="color:${p.consistentlyUnderperforming.length > 0 ? '#e55661' : '#2ec282'};">${p.consistentlyUnderperforming.length}</strong><small>vs category benchmark</small></div>
             </div>
         </div>
 
@@ -734,9 +752,9 @@ function renderPerformanceTab(report) {
                             <td><strong>${esc(b.ticker)}</strong><div class="doc-subtext">${esc(b.mandate)} (${b.weightPct}%)</div></td>
                             <td><strong>${esc(b.benchmarkTicker)}</strong></td>
                             <td class="num">${b.return1Y.toFixed(1)}%</td>
-                            <td class="num" style="font-weight:700;color:${b.excess1Y >= 0 ? '#34d399' : '#f87171'};">${fmtSigned(b.excess1Y, "%", 1)}</td>
+                            <td class="num" style="font-weight:700;color:${b.excess1Y >= 0 ? '#2ec282' : '#e55661'};">${fmtSigned(b.excess1Y, "%", 1)}</td>
                             <td class="num">${b.return3Y.toFixed(1)}%</td>
-                            <td class="num" style="font-weight:700;color:${b.excess3Y >= 0 ? '#34d399' : '#f87171'};">${fmtSigned(b.excess3Y, "%", 1)}</td>
+                            <td class="num" style="font-weight:700;color:${b.excess3Y >= 0 ? '#2ec282' : '#e55661'};">${fmtSigned(b.excess3Y, "%", 1)}</td>
                             <td class="num">${b.etfVolatility.toFixed(1)}%</td>
                             <td>${statusBadge(b.status)}</td>
                         </tr>
@@ -752,8 +770,8 @@ function renderPerformanceTab(report) {
                 : `<div class="doc-rolling-grid">
                     <div class="doc-stat-box"><span>Latest Rolling 12M</span><strong>${fmtSigned(r12.latestPct, "%", 1)}</strong></div>
                     <div class="doc-stat-box"><span>Median Rolling 12M</span><strong>${fmtSigned(r12.medianPct, "%", 1)}</strong></div>
-                    <div class="doc-stat-box"><span>Best 12M Window</span><strong style="color:#34d399;">${fmtSigned(r12.bestPct, "%", 1)}</strong></div>
-                    <div class="doc-stat-box"><span>Worst 12M Window</span><strong style="color:#f87171;">${fmtSigned(r12.worstPct, "%", 1)}</strong></div>
+                    <div class="doc-stat-box"><span>Best 12M Window</span><strong style="color:#2ec282;">${fmtSigned(r12.bestPct, "%", 1)}</strong></div>
+                    <div class="doc-stat-box"><span>Worst 12M Window</span><strong style="color:#e55661;">${fmtSigned(r12.worstPct, "%", 1)}</strong></div>
                     <div class="doc-stat-box"><span>Positive 12M Periods</span><strong>${r12.positiveWindowsPct}%</strong><small>${r12.windowCount} windows</small></div>
                 </div>`}
         </div>
@@ -772,7 +790,7 @@ function renderRiskTab(report) {
             <div class="doc-dim-stats">
                 <div class="doc-stat-box"><span>Volatility / Downside Dev</span><strong>${r.annualizedVolatilityPct}%</strong><small>Downside: ${r.downsideDeviationPct}%</small></div>
                 <div class="doc-stat-box"><span>Sharpe / Sortino</span><strong>${r.sharpeRatio} / ${r.sortinoRatio}</strong><small>SARB 7.5% Rf</small></div>
-                <div class="doc-stat-box"><span>Max Drawdown</span><strong style="color:#f87171;">${r.maxDrawdownPct}%</strong><small>95% 1D VaR: ${r.var95DailyPct}%</small></div>
+                <div class="doc-stat-box"><span>Max Drawdown</span><strong style="color:#e55661;">${r.maxDrawdownPct}%</strong><small>95% 1D VaR: ${r.var95DailyPct}%</small></div>
             </div>
         </div>
 
@@ -782,7 +800,7 @@ function renderRiskTab(report) {
                 <div class="doc-delta-metrics">
                     <div class="doc-delta-row"><span>Annualised Volatility</span><strong>${r.annualizedVolatilityPct}%</strong></div>
                     <div class="doc-delta-row"><span>Downside Deviation (MAR 0%)</span><strong>${r.downsideDeviationPct}%</strong></div>
-                    <div class="doc-delta-row"><span>Historical Max Drawdown</span><strong style="color:#f87171;">${r.maxDrawdownPct}%</strong></div>
+                    <div class="doc-delta-row"><span>Historical Max Drawdown</span><strong style="color:#e55661;">${r.maxDrawdownPct}%</strong></div>
                     <div class="doc-delta-row"><span>95% 1-Day Value at Risk (VaR)</span><strong>${r.var95DailyPct}% (${fmtZar(r.var95DailyZar)})</strong></div>
                     <div class="doc-delta-row"><span>95% 1-Day Expected Shortfall (CVaR)</span><strong>${r.cvar95DailyPct}% (${fmtZar(r.cvar95DailyZar)})</strong></div>
                     <div class="doc-delta-row"><span>Average Pairwise Correlation</span><strong>ρ = ${cc.averagePairwiseCorrelation} (${cc.correlationRiskLevel})</strong></div>
@@ -817,7 +835,7 @@ function renderRiskTab(report) {
                         <strong>High-Correlation Pairs (&rho; &ge; 0.75):</strong>
                         ${cc.highCorrelationPairs.map(p => `${esc(p.etfA)}–${esc(p.etfB)} (${p.correlation})`).join(", ")}
                     </div>
-                ` : `<div style="margin-top:10px;font-size:11px;color:#34d399;">No ETF pairs show excessive return correlation (&rho; &ge; 0.75).</div>`}
+                ` : `<div style="margin-top:10px;font-size:11px;color:#2ec282;">No ETF pairs show excessive return correlation (&rho; &ge; 0.75).</div>`}
             </div>
         </div>
     `;
@@ -829,7 +847,7 @@ function renderSimulationTab(report) {
 
     return `
         <div class="doc-sim-guardrail-banner">
-            <i data-lucide="shield-check" style="width:18px;height:18px;color:#34d399;flex-shrink:0;"></i>
+            <i data-lucide="shield-check" style="width:18px;height:18px;color:#2ec282;flex-shrink:0;"></i>
             <div>
                 <strong>Isolated Non-Destructive Simulation Sandbox:</strong>
                 Applying any scenario creates a separate simulation record only. Your actual <strong>Portfolio Builder</strong> and <strong>Portfolio Tracker</strong> portfolios remain completely untouched.
@@ -887,25 +905,14 @@ export function renderPortfolioDoctor(containerId = "xray-portfolio-doctor-conta
 
     const sims = getDoctorSimulations();
 
-    // Group selectable portfolios by source (Tracker, Builder, Reference)
-    const trackerPorts = target.available.filter(p => p.source === "tracker");
-    const builderPorts = target.available.filter(p => p.source === "builder");
-    const presetPorts = target.available.filter(p => p.source === "preset");
-
+    const isTfsaTarget = String(report.meta?.portfolioSource || "").toLowerCase().includes("tfsa");
     const sourceSelectHtml = `
-        <select id="doc-portfolio-select" class="doc-select" aria-label="Select Portfolio to Diagnose">
-            ${target.selectedId === "__current_xray__" ? `<option value="__current_xray__" selected>Current X-Ray View (${esc(target.meta.portfolioName)})</option>` : ""}
-            ${target.selectedId === "__handoff__" ? `<option value="__handoff__" selected>${esc(target.meta.portfolioName)} (${esc(target.meta.portfolioSource.toUpperCase())})</option>` : ""}
-            ${trackerPorts.length > 0 ? `<optgroup label="Portfolio Tracker (Imported / Live Holdings)">
-                ${trackerPorts.map(p => `<option value="${esc(p.id)}" ${target.selectedId === p.id ? "selected" : ""}>${esc(p.name)} (${fmtZar(p.capitalZar)})</option>`).join("")}
-            </optgroup>` : ""}
-            ${builderPorts.length > 0 ? `<optgroup label="Portfolio Builder (Custom &amp; Saved)">
-                ${builderPorts.map(p => `<option value="${esc(p.id)}" ${target.selectedId === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
-            </optgroup>` : ""}
-            <optgroup label="JSE Reference Models">
-                ${presetPorts.map(p => `<option value="${esc(p.id)}" ${target.selectedId === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
-            </optgroup>
-        </select>
+        <button type="button" id="doc-portfolio-switcher-pill" class="pcs-quick-pill active" style="--pcol:${isTfsaTarget ? '#2ec282' : '#d4a84b'};" title="Click or press Alt+P to switch active portfolio">
+            <span class="pcs-qp-dot" style="background:${isTfsaTarget ? '#2ec282' : '#d4a84b'};"></span>
+            <span class="pcs-qp-name">${esc(target.meta.portfolioName || "Active Portfolio")}</span>
+            <span class="pcs-qp-tag">${esc(String(target.meta.portfolioSource || "STD").toUpperCase())}</span>
+            <span style="font-size: 9.5px; opacity: 0.75; margin-left: 2px;">Switch Alt+P</span>
+        </button>
     `;
 
     if (report.isEmpty) {
@@ -926,7 +933,7 @@ export function renderPortfolioDoctor(containerId = "xray-portfolio-doctor-conta
     }
 
     const d = report.dimensions;
-    const scoreColor = report.overallScore >= 80 ? "#34d399" : (report.overallScore >= 62 ? "#fbbf24" : "#f87171");
+    const scoreColor = report.overallScore >= 80 ? "#2ec282" : (report.overallScore >= 62 ? "#fbbf24" : "#e55661");
 
     const tabs = [
         { id: "overview", label: "Diagnostic Report & Scenarios", icon: "sparkles" },
@@ -973,7 +980,7 @@ export function renderPortfolioDoctor(containerId = "xray-portfolio-doctor-conta
 
                 <div class="doc-controls">
                     <div class="doc-control-group">
-                        <label for="doc-portfolio-select">Diagnose Portfolio</label>
+                        <label>Active Portfolio</label>
                         ${sourceSelectHtml}
                     </div>
                     <div class="doc-control-group">
@@ -996,7 +1003,7 @@ export function renderPortfolioDoctor(containerId = "xray-portfolio-doctor-conta
                 </div>
                 <div class="doc-kpi" data-jump-tab="duplication">
                     <span>Duplication</span>
-                    <strong style="color:${d.duplication.effectiveDuplicatedPct >= 25 ? '#f87171' : '#34d399'};">${d.duplication.effectiveDuplicatedPct}%</strong>
+                    <strong style="color:${d.duplication.effectiveDuplicatedPct >= 25 ? '#e55661' : '#2ec282'};">${d.duplication.effectiveDuplicatedPct}%</strong>
                     <small>${d.duplication.duplicatedCompanies.length} shared companies</small>
                 </div>
                 <div class="doc-kpi" data-jump-tab="currency">
@@ -1057,14 +1064,14 @@ export function renderPortfolioDoctor(containerId = "xray-portfolio-doctor-conta
 function bindDoctorEvents(container, customAllocations, options) {
     const rerender = () => renderPortfolioDoctor(doctorUiState.lastContainerId, customAllocations, options);
 
-    const sel = container.querySelector("#doc-portfolio-select");
-    if (sel) {
-        sel.addEventListener("change", (e) => {
-            doctorUiState.selectedPortfolioId = e.target.value;
-            const avail = collectDiagnosablePortfolios();
-            const found = avail.find(p => p.id === e.target.value);
-            if (found && found.capitalZar) doctorUiState.capitalZar = found.capitalZar;
-            rerender();
+    const switchPill = container.querySelector("#doc-portfolio-switcher-pill");
+    if (switchPill) {
+        switchPill.addEventListener("click", () => {
+            doctorUiState.overrideAllocations = null;
+            doctorUiState.selectedPortfolioId = null;
+            if (typeof window !== "undefined" && typeof window.openPortfolioSwitcherModal === "function") {
+                window.openPortfolioSwitcherModal("all");
+            }
         });
     }
 
@@ -1216,7 +1223,7 @@ export function renderPortfolioDoctorModalHtml(customAllocations, options = {}) 
                 </div>
                 <div style="background:rgba(0,0,0,0.22);padding:8px 10px;border-radius:6px;border:1px solid var(--border-color);">
                     <div style="font-size:9.5px;color:var(--text-muted);text-transform:uppercase;">Duplication</div>
-                    <strong style="font-size:14px;color:${d.duplication.effectiveDuplicatedPct >= 25 ? '#f87171' : '#34d399'};">${d.duplication.effectiveDuplicatedPct}%</strong>
+                    <strong style="font-size:14px;color:${d.duplication.effectiveDuplicatedPct >= 25 ? '#e55661' : '#2ec282'};">${d.duplication.effectiveDuplicatedPct}%</strong>
                 </div>
                 <div style="background:rgba(0,0,0,0.22);padding:8px 10px;border-radius:6px;border:1px solid var(--border-color);">
                     <div style="font-size:9.5px;color:var(--text-muted);text-transform:uppercase;">Direct FX / ZAR</div>
@@ -1232,7 +1239,7 @@ export function renderPortfolioDoctorModalHtml(customAllocations, options = {}) 
                 </div>
                 <div style="background:rgba(0,0,0,0.22);padding:8px 10px;border-radius:6px;border:1px solid var(--border-color);">
                     <div style="font-size:9.5px;color:var(--text-muted);text-transform:uppercase;">Max Drawdown</div>
-                    <strong style="font-size:14px;color:#f87171;">${d.risk.maxDrawdownPct}%</strong>
+                    <strong style="font-size:14px;color:#e55661;">${d.risk.maxDrawdownPct}%</strong>
                 </div>
             </div>
 
@@ -1254,7 +1261,7 @@ export function renderPortfolioDoctorModalHtml(customAllocations, options = {}) 
                 }).join("")}
 
                 ${topScenario ? `
-                    <div style="background:rgba(0,242,254,0.05);border:1px solid rgba(0,242,254,0.28);border-radius:8px;padding:12px;">
+                    <div style="background:rgba(212, 168, 75,0.05);border:1px solid rgba(212, 168, 75,0.28);border-radius:8px;padding:12px;">
                         <div style="font-size:10px;font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:4px;">Top Improvement Scenario (Non-Destructive Simulation Available)</div>
                         <strong style="font-size:12.5px;color:var(--text-primary);">${esc(topScenario.title)}</strong>
                         <p style="font-size:11px;color:var(--text-secondary);margin:4px 0;">${esc(topScenario.reasoning)}</p>
@@ -1271,12 +1278,25 @@ export function renderPortfolioDoctorModalHtml(customAllocations, options = {}) 
                 <div style="font-size:10px;color:var(--text-muted);max-width:440px;line-height:1.35;">
                     <strong>FAIS Notice:</strong> Analytical diagnostics &amp; historical backtests only — not guaranteed returns or regulated financial advice.
                 </div>
-                <button type="button" onclick="window.launchPortfolioDoctorFromModal && window.launchPortfolioDoctorFromModal()" style="background:rgba(0,242,254,0.14);border:1px solid rgba(0,242,254,0.38);color:var(--accent);font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:6px;cursor:pointer;">
+                <button type="button" onclick="window.launchPortfolioDoctorFromModal && window.launchPortfolioDoctorFromModal()" style="background:rgba(212, 168, 75,0.14);border:1px solid rgba(212, 168, 75,0.38);color:var(--accent);font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:6px;cursor:pointer;">
                     Open Full 7-Dimension Portfolio Doctor &amp; Simulator →
                 </button>
             </div>
         </div>
     `;
+}
+
+// Keep Portfolio Doctor automatically synced when user switches portfolios via Alt+P switcher
+if (typeof subscribe === "function") {
+    try {
+        subscribe("activeUserPortfolio", () => {
+            doctorUiState.overrideAllocations = null;
+            doctorUiState.selectedPortfolioId = null;
+            if (typeof document !== "undefined" && document.getElementById(doctorUiState.lastContainerId)) {
+                renderPortfolioDoctor(doctorUiState.lastContainerId);
+            }
+        });
+    } catch (_) {}
 }
 
 // Global window registration

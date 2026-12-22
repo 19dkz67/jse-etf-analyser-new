@@ -66,12 +66,12 @@ export function generateRebalancingPlan(targetAllocations, actualAllocations = n
         if (Math.abs(item.driftPct) > 0.5 && absDiffZar > 250) {
             if (diffZar > 0) {
                 action = "BUY";
-                actionColor = "#10b981";
-                actionBg = "rgba(16, 185, 129, 0.15)";
+                actionColor = "#2ec282";
+                actionBg = "rgba(46, 194, 130, 0.15)";
             } else {
                 action = "SELL";
-                actionColor = "#ef4444";
-                actionBg = "rgba(239, 68, 68, 0.15)";
+                actionColor = "#e55661";
+                actionBg = "rgba(229, 86, 97, 0.15)";
             }
         }
 
@@ -222,7 +222,7 @@ export function openRebalancingModal(targetAllocations = null, actualAllocations
                 <span style="font-size: 10px; color: var(--text-muted); margin-left: 6px;">${d.name}</span>
             </div>
             <div style="text-align: right;">
-                <strong style="color: #10b981;">+ R ${d.addZar.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}</strong>
+                <strong style="color: #2ec282;">+ R ${d.addZar.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}</strong>
                 <div style="font-size: 9.5px; color: var(--text-muted);">${d.addPctOfDeposit.toFixed(1)}% of deposit</div>
             </div>
         </div>
@@ -266,7 +266,7 @@ export function openRebalancingModal(targetAllocations = null, actualAllocations
 
             <!-- Tab Switcher: Full Rebalance vs Cash-Flow Rebalance -->
             <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-                <button type="button" id="tab-btn-full-rebalance" class="active" style="padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; background: rgba(0, 242, 254, 0.15); border: 1px solid var(--accent); color: var(--accent);">
+                <button type="button" id="tab-btn-full-rebalance" class="active" style="padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; background: rgba(212, 168, 75, 0.15); border: 1px solid var(--accent); color: var(--accent);">
                     Mode A: Full Rebalance (Buy/Sell)
                 </button>
                 <button type="button" id="tab-btn-deposit-rebalance" style="padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color); color: var(--text-secondary);">
@@ -298,8 +298,8 @@ export function openRebalancingModal(targetAllocations = null, actualAllocations
 
             <!-- Content Area B: Cash-Flow / Deposit Plan (hidden by default) -->
             <div id="reb-view-deposit" style="display: none; margin-bottom: 16px;">
-                <div style="padding: 14px 16px; border-radius: 10px; background: rgba(16, 185, 129, 0.08); border-left: 3px solid #10b981; margin-bottom: 16px;">
-                    <div style="font-size: 13px; font-weight: 800; color: #10b981; margin-bottom: 4px;">
+                <div style="padding: 14px 16px; border-radius: 10px; background: rgba(46, 194, 130, 0.08); border-left: 3px solid #2ec282; margin-bottom: 16px;">
+                    <div style="font-size: 13px; font-weight: 800; color: #2ec282; margin-bottom: 4px;">
                         Tax-Efficient Cash Injection Plan
                     </div>
                     <p style="margin: 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.4;">
@@ -336,7 +336,7 @@ export function openRebalancingModal(targetAllocations = null, actualAllocations
     const viewDep = modal.querySelector("#reb-view-deposit");
 
     fullTabBtn?.addEventListener("click", () => {
-        fullTabBtn.style.background = "rgba(0, 242, 254, 0.15)";
+        fullTabBtn.style.background = "rgba(212, 168, 75, 0.15)";
         fullTabBtn.style.borderColor = "var(--accent)";
         fullTabBtn.style.color = "var(--accent)";
 
@@ -349,9 +349,9 @@ export function openRebalancingModal(targetAllocations = null, actualAllocations
     });
 
     depTabBtn?.addEventListener("click", () => {
-        depTabBtn.style.background = "rgba(16, 185, 129, 0.15)";
-        depTabBtn.style.borderColor = "#10b981";
-        depTabBtn.style.color = "#10b981";
+        depTabBtn.style.background = "rgba(46, 194, 130, 0.15)";
+        depTabBtn.style.borderColor = "#2ec282";
+        depTabBtn.style.color = "#2ec282";
 
         fullTabBtn.style.background = "rgba(255, 255, 255, 0.04)";
         fullTabBtn.style.borderColor = "var(--border-color)";
@@ -370,7 +370,7 @@ export function openRebalancingModal(targetAllocations = null, actualAllocations
         const slip = generateCopyableTradeSlip(plan);
         navigator.clipboard.writeText(slip).then(() => {
             const btn = modal.querySelector("#btn-copy-trade-slip");
-            if (btn) btn.innerHTML = `<i data-lucide="check" style="width: 14px; height: 14px; color: #10b981;"></i> Copied!`;
+            if (btn) btn.innerHTML = `<i data-lucide="check" style="width: 14px; height: 14px; color: #2ec282;"></i> Copied!`;
             if (window.lucide) window.lucide.createIcons();
             setTimeout(() => {
                 if (btn) btn.innerHTML = `<i data-lucide="copy" style="width: 14px; height: 14px;"></i> Copy Broker Trade Slip`;

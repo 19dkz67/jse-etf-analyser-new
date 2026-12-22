@@ -183,11 +183,11 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
         backdrop-filter: blur(10px);
     `;
 
-    const healthBadgeColor = report.health.overallScore >= 75 ? "#10b981" : (report.health.overallScore >= 50 ? "#f59e0b" : "#ef4444");
+    const healthBadgeColor = report.health.overallScore >= 75 ? "#2ec282" : (report.health.overallScore >= 50 ? "#f59e0b" : "#e55661");
 
     const stressRowsHtml = report.stressShocks.map(s => {
         const isPos = s.impactPct >= 0;
-        const col = isPos ? "#10b981" : "#ef4444";
+        const col = isPos ? "#2ec282" : "#e55661";
         return `
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 6px; margin-bottom: 6px; font-size: 11.5px;">
                 <div>
@@ -210,7 +210,7 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
                 <div>
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-                        <span style="font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px; background: rgba(0, 242, 254, 0.15); border: 1px solid var(--accent); color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px;">
+                        <span style="font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px; background: rgba(212, 168, 75, 0.15); border: 1px solid var(--accent); color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px;">
                             Portfolio Intelligence 2.0
                         </span>
                         <span style="font-size: 11px; color: var(--text-muted);">Institutional Look-Through Diagnostic</span>
@@ -257,7 +257,7 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
 
                 <div style="padding: 12px; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 10px; text-align: center;">
                     <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Weighted TER</div>
-                    <div style="font-size: 24px; font-weight: 900; color: #34d399; margin-top: 2px;">
+                    <div style="font-size: 24px; font-weight: 900; color: #2ec282; margin-top: 2px;">
                         ${report.quant.weightedTer.toFixed(2)}%
                     </div>
                     <div style="font-size: 9.5px; color: var(--text-muted);">R ${report.cost.annualFeeZar.toFixed(0)} / yr</div>
@@ -284,10 +284,10 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
                         <div style="margin-bottom: 8px;">
                             <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
                                 <span style="font-weight: 600; color: var(--text-secondary);">${c.name}</span>
-                                <span style="font-weight: 700; color: ${c.score >= 75 ? '#10b981' : (c.score >= 50 ? '#f59e0b' : '#ef4444')};">${c.score}/100</span>
+                                <span style="font-weight: 700; color: ${c.score >= 75 ? '#2ec282' : (c.score >= 50 ? '#f59e0b' : '#e55661')};">${c.score}/100</span>
                             </div>
                             <div style="height: 5px; border-radius: 3px; background: rgba(255,255,255,0.06); overflow: hidden;">
-                                <div style="width: ${c.score}%; height: 100%; border-radius: 3px; background: ${c.score >= 75 ? '#10b981' : (c.score >= 50 ? '#f59e0b' : '#ef4444')};"></div>
+                                <div style="width: ${c.score}%; height: 100%; border-radius: 3px; background: ${c.score >= 75 ? '#2ec282' : (c.score >= 50 ? '#f59e0b' : '#e55661')};"></div>
                             </div>
                         </div>
                     `).join("")}
@@ -297,7 +297,7 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
                 <div style="padding: 16px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 10px;">
                     <div style="font-size: 12px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
                         <span style="display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="layers" style="width: 14px; height: 14px; color: #a855f7;"></i>
+                            <i data-lucide="layers" style="width: 14px; height: 14px; color: #d4a84b;"></i>
                             Top Look-Through Securities
                         </span>
                         <span style="font-size: 10px; color: ${report.concentration.riskTier.color}; font-weight: 700;">
@@ -308,7 +308,7 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: rgba(255,255,255,0.02); border-radius: 6px; margin-bottom: 6px; font-size: 11.5px;">
                             <div>
                                 <strong style="color: var(--text-primary);">${h.name}</strong>
-                                ${h.count > 1 ? `<span style="font-size: 9px; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: rgba(0,242,254,0.1); color: var(--accent);">Held in ${h.count} ETFs</span>` : ''}
+                                ${h.count > 1 ? `<span style="font-size: 9px; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: rgba(212, 168, 75,0.1); color: var(--accent);">Held in ${h.count} ETFs</span>` : ''}
                             </div>
                             <div style="text-align: right;">
                                 <strong style="color: ${h.totalWeight > 8 ? '#f59e0b' : 'var(--text-primary)'};">${h.totalWeight.toFixed(1)}%</strong>
@@ -341,17 +341,17 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
                 <div style="padding: 16px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 10px;">
                     <div style="font-size: 12px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
                         <span style="display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="sliders" style="width: 14px; height: 14px; color: #10b981;"></i>
+                            <i data-lucide="sliders" style="width: 14px; height: 14px; color: #2ec282;"></i>
                             Drift &amp; Rebalancing Plan
                         </span>
-                        <button type="button" id="btn-open-full-rebalance-from-oneclick" style="padding: 3px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(0,242,254,0.1); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
+                        <button type="button" id="btn-open-full-rebalance-from-oneclick" style="padding: 3px 8px; font-size: 10px; font-weight: 700; border-radius: 4px; background: rgba(212, 168, 75,0.1); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
                             Open Planner
                         </button>
                     </div>
                     <div style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 10px;">
                         ${report.drift.hasDriftAlert 
                             ? `<span style="color: #f59e0b; font-weight: 700;">⚠️ Drift Detected:</span> Max asset drift is ${(report.drift.maxDrift || 0).toFixed(1)}%. Rebalancing recommended.` 
-                            : `<span style="color: #10b981; font-weight: 700;">✅ In Corridor:</span> All assets are within target tolerance bands.`
+                            : `<span style="color: #2ec282; font-weight: 700;">✅ In Corridor:</span> All assets are within target tolerance bands.`
                         }
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
@@ -380,7 +380,7 @@ export function openOneClickAnalysisModal(customAllocations = null, portfolioVal
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="color: var(--text-muted); font-size: 10px;">PROVENANCE:</span>
-                    <span style="padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #10b981; font-weight: 800; font-size: 9.5px;">
+                    <span style="padding: 2px 8px; border-radius: 4px; background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; font-weight: 800; font-size: 9.5px;">
                         ● LIVE QUANT CALIBRATION
                     </span>
                 </div>

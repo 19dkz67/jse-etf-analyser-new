@@ -142,26 +142,26 @@ export function renderEtfInvestmentThesisHtml(etf) {
     if (!thesis) return "";
 
     const roleBadges = thesis.portfolioRoles.map(r => `
-        <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:6px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.25); color:var(--accent, #00f2fe); font-size:11px; font-weight:700;">
+        <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:6px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.25); color:var(--accent, #d4a84b); font-size:11px; font-weight:700;">
             ${r}
         </span>
     `).join(" ");
 
     const strengthsList = thesis.strengths.map(s => `
         <li style="margin-bottom:6px; color:var(--text-secondary, #cbd5e1); font-size:12px; line-height:1.4;">
-            <strong style="color:#10b981;">✓</strong> ${s}
+            <strong style="color:#2ec282;">✓</strong> ${s}
         </li>
     `).join("");
 
     const risksList = thesis.risks.map(r => `
         <li style="margin-bottom:6px; color:var(--text-secondary, #cbd5e1); font-size:12px; line-height:1.4;">
-            <strong style="color:#ef4444;">⚠</strong> ${r}
+            <strong style="color:#e55661;">⚠</strong> ${r}
         </li>
     `).join("");
 
     const whyList = thesis.whyConsider.map(w => `
         <li style="margin-bottom:6px; color:var(--text-secondary, #cbd5e1); font-size:12px; line-height:1.4;">
-            <strong style="color:var(--accent, #00f2fe);">•</strong> ${w}
+            <strong style="color:var(--accent, #d4a84b);">•</strong> ${w}
         </li>
     `).join("");
 
@@ -169,7 +169,7 @@ export function renderEtfInvestmentThesisHtml(etf) {
         <div class="etf-investment-thesis-panel" style="background:var(--bg-surface-elevated, rgba(255,255,255,0.02)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:12px; padding:18px; margin-top:16px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
                 <div>
-                    <div style="font-size:10px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.5px;">Institutional Research Summary</div>
+                    <div style="font-size:10px; font-weight:700; color:var(--accent, #d4a84b); text-transform:uppercase; letter-spacing:0.5px;">Institutional Research Summary</div>
                     <h4 style="margin:2px 0 0 0; font-size:16px; font-weight:800;">Investment Thesis: ${thesis.ticker}</h4>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -177,20 +177,20 @@ export function renderEtfInvestmentThesisHtml(etf) {
                 </div>
             </div>
 
-            <div style="font-size:13px; color:var(--text-secondary, #cbd5e1); line-height:1.5; margin-bottom:14px; background:rgba(255,255,255,0.02); padding:10px 12px; border-radius:8px; border-left:3px solid var(--accent, #00f2fe);">
+            <div style="font-size:13px; color:var(--text-secondary, #cbd5e1); line-height:1.5; margin-bottom:14px; background:rgba(255,255,255,0.02); padding:10px 12px; border-radius:8px; border-left:3px solid var(--accent, #d4a84b);">
                 ${thesis.whatItDoes}
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
-                <div style="background:rgba(16,185,129,0.04); border:1px solid rgba(16,185,129,0.15); border-radius:8px; padding:12px;">
-                    <div style="font-size:11px; font-weight:700; color:#10b981; text-transform:uppercase; margin-bottom:6px;">Analytical Strengths</div>
+                <div style="background:rgba(46, 194, 130,0.04); border:1px solid rgba(46, 194, 130,0.15); border-radius:8px; padding:12px;">
+                    <div style="font-size:11px; font-weight:700; color:#2ec282; text-transform:uppercase; margin-bottom:6px;">Analytical Strengths</div>
                     <ul style="margin:0; padding-left:16px; list-style-type:none;">
                         ${strengthsList}
                     </ul>
                 </div>
 
-                <div style="background:rgba(239,68,68,0.04); border:1px solid rgba(239,68,68,0.15); border-radius:8px; padding:12px;">
-                    <div style="font-size:11px; font-weight:700; color:#ef4444; text-transform:uppercase; margin-bottom:6px;">Key Risks & Vulnerabilities</div>
+                <div style="background:rgba(229, 86, 97,0.04); border:1px solid rgba(229, 86, 97,0.15); border-radius:8px; padding:12px;">
+                    <div style="font-size:11px; font-weight:700; color:#e55661; text-transform:uppercase; margin-bottom:6px;">Key Risks & Vulnerabilities</div>
                     <ul style="margin:0; padding-left:16px; list-style-type:none;">
                         ${risksList}
                     </ul>
@@ -198,7 +198,7 @@ export function renderEtfInvestmentThesisHtml(etf) {
             </div>
 
             <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:12px;">
-                <div style="font-size:11px; font-weight:700; color:var(--accent, #00f2fe); text-transform:uppercase; margin-bottom:6px;">Why Investors Consider It</div>
+                <div style="font-size:11px; font-weight:700; color:var(--accent, #d4a84b); text-transform:uppercase; margin-bottom:6px;">Why Investors Consider It</div>
                 <ul style="margin:0; padding-left:16px; list-style-type:none;">
                     ${whyList}
                 </ul>

@@ -293,7 +293,7 @@ function renderNetworkGraphHtml(activeEtfs) {
                 y2: nodes[j].y,
                 overlapPct,
                 strokeWidth: Math.max(1, Math.round(overlapPct / 12)),
-                color: overlapPct > 50 ? "#ef4444" : (overlapPct > 20 ? "#f59e0b" : "rgba(255,255,255,0.15)"),
+                color: overlapPct > 50 ? "#e55661" : (overlapPct > 20 ? "#f59e0b" : "rgba(255,255,255,0.15)"),
                 opacity: highlightedGraphNode ? (isConnectedToHighlighted ? 1.0 : 0.1) : (overlapPct > 0 ? 0.75 : 0.1)
             });
         }
@@ -316,7 +316,7 @@ function renderNetworkGraphHtml(activeEtfs) {
         return `
             <g class="graph-etf-node" data-ticker="${n.ticker}" style="cursor:pointer;" opacity="${isFaded ? 0.35 : 1.0}">
                 <circle cx="${n.x}" cy="${n.y}" r="${isSelected ? 26 : 22}" 
-                        fill="#0d121f" stroke="${isSelected ? '#00f2fe' : 'rgba(0, 242, 254, 0.4)'}" stroke-width="${isSelected ? 3 : 1.5}" />
+                        fill="#0d121f" stroke="${isSelected ? '#d4a84b' : 'rgba(212, 168, 75, 0.4)'}" stroke-width="${isSelected ? 3 : 1.5}" />
                 <text x="${n.x}" y="${n.y - 2}" fill="#ffffff" font-size="10.5" font-weight="800" text-anchor="middle" dominant-baseline="middle">
                     ${n.ticker}
                 </text>
@@ -367,7 +367,7 @@ export function renderOverlapView() {
 
     // Active ETF Pills HTML
     const activePillsHtml = activeEtfs.map(e => `
-        <div style="display: flex; align-items: center; gap: 6px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 6px; padding: 4px 10px; font-size: 11px;">
+        <div style="display: flex; align-items: center; gap: 6px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); border-radius: 6px; padding: 4px 10px; font-size: 11px;">
             <strong style="color: #d8b4fe;">${e.ticker}</strong>
             <span style="color: var(--text-muted); font-size: 10px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.name}</span>
             <button type="button" class="btn-remove-overlap-ticker" data-ticker="${e.ticker}" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: flex; align-items: center;" title="Remove from overlap">
@@ -390,11 +390,11 @@ export function renderOverlapView() {
                 return `<td style="padding: 10px 14px; text-align: center; font-weight: 800; color: var(--text-muted); background: rgba(255,255,255,0.02);">100%</td>`;
             }
             const overlapPct = calculatePairwiseOverlap(etfA, etfB);
-            let color = "#34d399";
-            let bg = "rgba(16, 185, 129, 0.08)";
+            let color = "#2ec282";
+            let bg = "rgba(46, 194, 130, 0.08)";
             if (overlapPct > 50) {
-                color = "#ef4444";
-                bg = "rgba(239, 68, 68, 0.12)";
+                color = "#e55661";
+                bg = "rgba(229, 86, 97, 0.12)";
             } else if (overlapPct > 20) {
                 color = "#f59e0b";
                 bg = "rgba(245, 158, 11, 0.1)";
@@ -411,7 +411,7 @@ export function renderOverlapView() {
 
         return `
             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                <td style="padding: 12px 14px; font-weight: 800; color: #00f2fe;">
+                <td style="padding: 12px 14px; font-weight: 800; color: #d4a84b;">
                     ${etfA.ticker}
                     <div style="font-size: 10px; color: var(--text-muted); font-weight: normal;">${etfA.name}</div>
                 </td>
@@ -427,9 +427,9 @@ export function renderOverlapView() {
     // Fee Redundancy Audit
     const redundantPairs = calculateFeeRedundancy(activeEtfs);
     const feeRedundancyHtml = `
-        <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 20px; border-left: 3px solid ${redundantPairs.length > 0 ? '#f59e0b' : '#34d399'};">
+        <div class="glass-box" style="padding: 18px; border-radius: 10px; margin-bottom: 20px; border-left: 3px solid ${redundantPairs.length > 0 ? '#f59e0b' : '#2ec282'};">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-                <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: ${redundantPairs.length > 0 ? '#f59e0b' : '#34d399'}; display: flex; align-items: center; gap: 6px;">
+                <h4 style="margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; color: ${redundantPairs.length > 0 ? '#f59e0b' : '#2ec282'}; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="${redundantPairs.length > 0 ? 'scale' : 'check-circle'}" style="width: 14px; height: 14px;"></i> Fee Redundancy &amp; Cost Efficiency Analysis
                 </h4>
                 <span style="font-size: 10.5px; color: var(--text-muted);">${redundantPairs.length} Overlapping Pair(s) with &ge; 25% Intersection</span>
@@ -437,8 +437,8 @@ export function renderOverlapView() {
 
             ${redundantPairs.length === 0 ? `
                 <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 11.5px;">
-                    <i data-lucide="shield-check" style="width: 28px; height: 28px; color: #34d399; margin-bottom: 6px;"></i>
-                    <p style="margin: 0; color: #34d399; font-weight: 600;">Zero Redundant Fee Drag Detected</p>
+                    <i data-lucide="shield-check" style="width: 28px; height: 28px; color: #2ec282; margin-bottom: 6px;"></i>
+                    <p style="margin: 0; color: #2ec282; font-weight: 600;">Zero Redundant Fee Drag Detected</p>
                     <p style="margin: 4px 0 0 0; font-size: 10.5px;">No selected ETF pairs exhibit &ge; 25% constituent overlap. Your active basket maintains clean exposure demarcation without paying double management fees for identical holdings.</p>
                 </div>
             ` : `
@@ -448,7 +448,7 @@ export function renderOverlapView() {
                             <div style="flex: 1; min-width: 260px;">
                                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
                                     <span style="font-weight: 800; color: #fff; font-size: 13px;">${p.etfA.ticker} &harr; ${p.etfB.ticker}</span>
-                                    <span class="badge" style="background: ${p.overlap > 50 ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)'}; color: ${p.overlap > 50 ? '#ef4444' : '#f59e0b'}; border: 1px solid ${p.overlap > 50 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.3)'}; font-size: 10px; font-weight: 700;">
+                                    <span class="badge" style="background: ${p.overlap > 50 ? 'rgba(229, 86, 97, 0.15)' : 'rgba(245, 158, 11, 0.15)'}; color: ${p.overlap > 50 ? '#e55661' : '#f59e0b'}; border: 1px solid ${p.overlap > 50 ? 'rgba(229, 86, 97, 0.3)' : 'rgba(245, 158, 11, 0.3)'}; font-size: 10px; font-weight: 700;">
                                         ${p.overlap.toFixed(1)}% Overlap
                                     </span>
                                 </div>
@@ -456,14 +456,14 @@ export function renderOverlapView() {
                                     ${p.recommendation}
                                 </div>
                                 <div style="display: flex; gap: 8px; font-size: 10.5px;">
-                                    <span style="color: var(--text-muted);">${p.lowerEtf.ticker} TER: <strong style="color: #34d399;">${p.lowerTer.toFixed(2)}%</strong></span>
+                                    <span style="color: var(--text-muted);">${p.lowerEtf.ticker} TER: <strong style="color: #2ec282;">${p.lowerTer.toFixed(2)}%</strong></span>
                                     <span style="color: var(--text-muted);">&bull;</span>
-                                    <span style="color: var(--text-muted);">${p.higherEtf.ticker} TER: <strong style="color: #f87171;">${p.higherTer.toFixed(2)}%</strong></span>
+                                    <span style="color: var(--text-muted);">${p.higherEtf.ticker} TER: <strong style="color: #e55661;">${p.higherTer.toFixed(2)}%</strong></span>
                                 </div>
                             </div>
                             <div style="text-align: right; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
                                 <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Fee Spread</div>
-                                <div style="font-size: 14px; font-weight: 800; color: ${p.feeSpreadBps > 20 ? '#ef4444' : '#f59e0b'};">${p.feeSpreadBps} bps</div>
+                                <div style="font-size: 14px; font-weight: 800; color: ${p.feeSpreadBps > 20 ? '#e55661' : '#f59e0b'};">${p.feeSpreadBps} bps</div>
                                 <div style="font-size: 9px; color: var(--text-muted); margin-top: 2px;">~R${p.annualExcessFeeRands}/yr drag per R100k</div>
                             </div>
                         </div>
@@ -484,19 +484,19 @@ export function renderOverlapView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <button type="button" id="btn-overlap-load-portfolio" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-overlap-load-portfolio" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Load Active Portfolio
                 </button>
-                <button type="button" id="btn-overlap-send-builder" style="padding: 6px 12px; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-overlap-send-builder" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="wrench" style="width: 12px; height: 12px;"></i> Send to Builder
                 </button>
-                <button type="button" id="btn-overlap-goto-optimizer" style="padding: 6px 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-overlap-goto-optimizer" style="padding: 6px 12px; background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> Optimize Selection
                 </button>
                 <button type="button" id="btn-overlap-goto-xray" style="padding: 6px 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="scan" style="width: 12px; height: 12px;"></i> View Full X-Ray
                 </button>
-                <button type="button" id="btn-overlap-export-csv" style="padding: 6px 12px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btn-overlap-export-csv" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Overlap CSV
                 </button>
             </div>
@@ -568,7 +568,7 @@ export function renderOverlapView() {
 
             ${duplicatedConstituents.length === 0 ? `
                 <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 11.5px;">
-                    <i data-lucide="shield-check" style="width: 28px; height: 28px; color: #34d399; margin-bottom: 6px;"></i>
+                    <i data-lucide="shield-check" style="width: 28px; height: 28px; color: #2ec282; margin-bottom: 6px;"></i>
                     <p style="margin: 0;">Zero duplicated underlying company holdings detected! The selected funds provide completely disjoint exposure.</p>
                 </div>
             ` : `
@@ -582,7 +582,7 @@ export function renderOverlapView() {
                                 </div>
                                 <div style="display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
                                     ${Object.entries(c.etfWeights).map(([ticker, w]) => `
-                                        <span class="badge" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); color: #00f2fe; font-size: 9.5px;">
+                                        <span class="badge" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.2); color: #d4a84b; font-size: 9.5px;">
                                             ${ticker}: ${w.toFixed(1)}%
                                         </span>
                                     `).join("")}
@@ -628,7 +628,7 @@ export function renderOverlapView() {
                                 <td style="padding: 10px; font-weight: 700; color: ${c.count > 1 ? '#f59e0b' : 'var(--text-muted)'};">
                                     ${c.count} ETF${c.count > 1 ? 's' : ''}
                                 </td>
-                                <td style="padding: 10px; font-weight: 800; color: ${c.isDuplicated ? '#00f2fe' : 'var(--text-secondary)'};">
+                                <td style="padding: 10px; font-weight: 800; color: ${c.isDuplicated ? '#d4a84b' : 'var(--text-secondary)'};">
                                     ${c.combinedExposurePct}%
                                 </td>
                                 <td style="padding: 10px;">
@@ -641,7 +641,7 @@ export function renderOverlapView() {
                                     </div>
                                 </td>
                                 <td style="padding: 10px; text-align: right;">
-                                    <button type="button" class="btn-overlap-view-etf" data-first-etf="${Object.keys(c.etfWeights)[0]}" style="padding: 3px 8px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;">
+                                    <button type="button" class="btn-overlap-view-etf" data-first-etf="${Object.keys(c.etfWeights)[0]}" style="padding: 3px 8px; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: var(--accent); border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;">
                                         Inspect
                                     </button>
                                 </td>

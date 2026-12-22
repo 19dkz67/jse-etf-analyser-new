@@ -134,24 +134,24 @@ function generateCompareSynthesis(activeEtfs) {
     const winFit = winSharpe;
 
     const categories = [
-        { label: "Cost (TER)", winner: winCost.ticker, value: `${formatPct(winCost.ter)}`, icon: "percent", color: "#10b981" },
-        { label: "1Y Return", winner: winRet.ticker, value: `+${parseFloat(winRet.r250 || 0).toFixed(1)}%`, icon: "trending-up", color: "#00f2fe" },
+        { label: "Cost (TER)", winner: winCost.ticker, value: `${formatPct(winCost.ter)}`, icon: "percent", color: "#2ec282" },
+        { label: "1Y Return", winner: winRet.ticker, value: `+${parseFloat(winRet.r250 || 0).toFixed(1)}%`, icon: "trending-up", color: "#d4a84b" },
         { label: "Low Volatility", winner: winVol.ticker, value: `${parseFloat(winVol.volatility || 0).toFixed(1)}%`, icon: "shield", color: "#38bdf8" },
         { label: "Sharpe Ratio", winner: winSharpe.ticker, value: `${parseFloat(winSharpe.sharpe || 0).toFixed(2)}`, icon: "award", color: "#f59e0b" },
-        { label: "Drawdown Buffer", winner: winDd.ticker, value: `-${parseFloat(winDd.maxDrawdown || 12).toFixed(1)}%`, icon: "anchor", color: "#10b981" },
+        { label: "Drawdown Buffer", winner: winDd.ticker, value: `-${parseFloat(winDd.maxDrawdown || 12).toFixed(1)}%`, icon: "anchor", color: "#2ec282" },
         { label: "Liquidity (Daily Vol)", winner: winLiq.ticker, value: `${(typeof window.formatVolume === 'function') ? window.formatVolume(winLiq.volume || winLiq.dailyVolume) : (winLiq.volume || 0).toLocaleString()} / day`, icon: "activity", color: "#6366f1" },
-        { label: "Distribution Yield", winner: winInc.ticker, value: `${parseFloat(winInc.yield || 0).toFixed(1)}%`, icon: "coins", color: "#10b981" },
-        { label: "Diversification", winner: winDiv.ticker, value: "Broadest Holdings", icon: "pie-chart", color: "#a855f7" },
+        { label: "Distribution Yield", winner: winInc.ticker, value: `${parseFloat(winInc.yield || 0).toFixed(1)}%`, icon: "coins", color: "#2ec282" },
+        { label: "Diversification", winner: winDiv.ticker, value: "Broadest Holdings", icon: "pie-chart", color: "#d4a84b" },
         { label: "Global Hedge", winner: winGlobal.ticker, value: "Offshore Bias", icon: "globe", color: "#3b82f6" },
-        { label: "Tracking Quality", winner: winTrack.ticker, value: "Tight Tracking", icon: "crosshair", color: "#00f2fe" },
-        { label: "Risk-Adjusted Fit", winner: winFit.ticker, value: "Optimal Sharpe", icon: "check-circle", color: "#10b981" }
+        { label: "Tracking Quality", winner: winTrack.ticker, value: "Tight Tracking", icon: "crosshair", color: "#d4a84b" },
+        { label: "Risk-Adjusted Fit", winner: winFit.ticker, value: "Optimal Sharpe", icon: "check-circle", color: "#2ec282" }
     ];
 
     const categoryCardsHtml = categories.map(cat => `
         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; justify-content:space-between;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                 <span style="font-size:10px; font-weight:700; color:var(--text-muted, #94a3b8); text-transform:uppercase;">${cat.label}</span>
-                <span style="font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(0,242,254,0.12); color:${cat.color};">WINNER</span>
+                <span style="font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(212, 168, 75,0.12); color:${cat.color};">WINNER</span>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:baseline;">
                 <span style="font-size:14px; font-weight:800; color:#ffffff;">${cat.winner}</span>
@@ -167,7 +167,7 @@ function generateCompareSynthesis(activeEtfs) {
         <div class="etf-battle-card-container" style="background:var(--bg-surface, #0f172a); border:1px solid var(--border-color, rgba(255,255,255,0.12)); border-radius:14px; padding:20px; margin-bottom:24px; box-shadow:0 10px 25px -5px rgba(0,0,0,0.4);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:12px; flex-wrap:wrap; gap:8px;">
                 <div>
-                    <div style="display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:800; text-transform:uppercase; color:var(--accent, #00f2fe); letter-spacing:0.5px; background:rgba(0,242,254,0.1); padding:2px 8px; border-radius:9999px; margin-bottom:4px;">
+                    <div style="display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:800; text-transform:uppercase; color:var(--accent, #d4a84b); letter-spacing:0.5px; background:rgba(212, 168, 75,0.1); padding:2px 8px; border-radius:9999px; margin-bottom:4px;">
                         <span>⚔️ HEAD-TO-HEAD BATTLE CARD</span>
                     </div>
                     <h3 style="margin:0; font-size:18px; font-weight:800; color:#ffffff;">11-Pillar Analytical Category Winners</h3>
@@ -185,7 +185,7 @@ function generateCompareSynthesis(activeEtfs) {
             <!-- Analytical Verdict & Trade-off Synthesis -->
             <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:16px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-                    <i data-lucide="scale" style="width:16px; height:16px; color:var(--accent, #00f2fe);"></i>
+                    <i data-lucide="scale" style="width:16px; height:16px; color:var(--accent, #d4a84b);"></i>
                     <h4 style="margin:0; font-size:13px; font-weight:800; text-transform:uppercase; color:#ffffff; letter-spacing:0.5px;">Analytical Trade-Off Verdict</h4>
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; font-size:12px; line-height:1.5; color:var(--text-secondary, #cbd5e1);">
@@ -351,21 +351,21 @@ export function renderCompareView() {
             const highestYieldEtf = [...activeEtfs].sort((a, b) => parseFloat(b.yield || 0) - parseFloat(a.yield || 0))[0];
 
             awardsSummaryHtml = `
-                <div class="compare-awards-summary glass-box" style="padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; border: 1px solid rgba(0, 242, 254, 0.25); background: rgba(0, 242, 254, 0.02);">
-                    <div style="padding: 10px 14px; background: rgba(16,185,129,0.08); border-radius: 8px; border: 1px solid rgba(16,185,129,0.25);">
+                <div class="compare-awards-summary glass-box" style="padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; border: 1px solid rgba(212, 168, 75, 0.25); background: rgba(212, 168, 75, 0.02);">
+                    <div style="padding: 10px 14px; background: rgba(46, 194, 130,0.08); border-radius: 8px; border: 1px solid rgba(46, 194, 130,0.25);">
                         <span class="battlecard-badge badge-lowest-cost" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px;">
                             <i data-lucide="award" style="width: 12px; height: 12px;"></i> Lowest Cost
                         </span>
                         <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
-                            ${lowestCostEtf.ticker} <span style="font-size: 11px; color: #10b981;">(${parseFloat(lowestCostEtf.ter || 0).toFixed(2)}% TER)</span>
+                            ${lowestCostEtf.ticker} <span style="font-size: 11px; color: #2ec282;">(${parseFloat(lowestCostEtf.ter || 0).toFixed(2)}% TER)</span>
                         </div>
                     </div>
-                    <div style="padding: 10px 14px; background: rgba(0,242,254,0.08); border-radius: 8px; border: 1px solid rgba(0,242,254,0.25);">
+                    <div style="padding: 10px 14px; background: rgba(212, 168, 75,0.08); border-radius: 8px; border: 1px solid rgba(212, 168, 75,0.25);">
                         <span class="battlecard-badge badge-highest-return" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px;">
                             <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> 1Y Return Leader
                         </span>
                         <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
-                            ${highestReturnEtf.ticker} <span style="font-size: 11px; color: #00f2fe;">(+${parseFloat(highestReturnEtf.r250 || 0).toFixed(1)}%)</span>
+                            ${highestReturnEtf.ticker} <span style="font-size: 11px; color: #d4a84b;">(+${parseFloat(highestReturnEtf.r250 || 0).toFixed(1)}%)</span>
                         </div>
                     </div>
                     <div style="padding: 10px 14px; background: rgba(245,158,11,0.08); border-radius: 8px; border: 1px solid rgba(245,158,11,0.25);">
@@ -376,12 +376,12 @@ export function renderCompareView() {
                             ${highestSharpeEtf.ticker} <span style="font-size: 11px; color: #f59e0b;">(${parseFloat(highestSharpeEtf.sharpe || 0).toFixed(2)})</span>
                         </div>
                     </div>
-                    <div style="padding: 10px 14px; background: rgba(168,85,247,0.08); border-radius: 8px; border: 1px solid rgba(168,85,247,0.25);">
+                    <div style="padding: 10px 14px; background: rgba(212, 168, 75,0.08); border-radius: 8px; border: 1px solid rgba(212, 168, 75,0.25);">
                         <span class="battlecard-badge badge-highest-yield" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 4px;">
                             <i data-lucide="coins" style="width: 12px; height: 12px;"></i> Highest Yield
                         </span>
                         <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family:'Outfit';">
-                            ${highestYieldEtf.ticker} <span style="font-size: 11px; color: #c084fc;">(${parseFloat(highestYieldEtf.yield || 0).toFixed(1)}%)</span>
+                            ${highestYieldEtf.ticker} <span style="font-size: 11px; color: #e2bc69;">(${parseFloat(highestYieldEtf.yield || 0).toFixed(1)}%)</span>
                         </div>
                     </div>
                 </div>
@@ -445,7 +445,7 @@ export function renderCompareView() {
                         </tr>
                         <tr>
                             <td class="metric-label-cell">Asset Class</td>
-                            ${activeEtfs.map(e => `<td><span class="badge" style="background: rgba(0,242,254,0.1); color: var(--accent); border: 1px solid rgba(0,242,254,0.25); font-size: 10px; font-weight: 700;">${e.assetClass || 'Equity'}</span></td>`).join("")}
+                            ${activeEtfs.map(e => `<td><span class="badge" style="background: rgba(212, 168, 75,0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75,0.25); font-size: 10px; font-weight: 700;">${e.assetClass || 'Equity'}</span></td>`).join("")}
                         </tr>
                         <tr>
                             <td class="metric-label-cell">Fund Issuer</td>
@@ -465,7 +465,7 @@ export function renderCompareView() {
                             ${activeEtfs.map(e => {
                                 const ter = parseFloat(e.ter || 0);
                                 const isLow = ter <= 0.35;
-                                return `<td><strong style="color: ${isLow ? '#10b981' : '#f59e0b'}; font-size: 13px; font-weight: 800;">${ter.toFixed(2)}%</strong></td>`;
+                                return `<td><strong style="color: ${isLow ? '#2ec282' : '#f59e0b'}; font-size: 13px; font-weight: 800;">${ter.toFixed(2)}%</strong></td>`;
                             }).join("")}
                         </tr>
                         <tr>
@@ -494,7 +494,7 @@ export function renderCompareView() {
                         </tr>
                         <tr>
                             <td class="metric-label-cell">Dividend Yield (TTM)</td>
-                            ${activeEtfs.map(e => `<td style="font-weight: 700; color: #a78bfa; font-size: 12px;">${(parseFloat(e.yield || 0)).toFixed(1)}%</td>`).join("")}
+                            ${activeEtfs.map(e => `<td style="font-weight: 700; color: #e2bc69; font-size: 12px;">${(parseFloat(e.yield || 0)).toFixed(1)}%</td>`).join("")}
                         </tr>
 
                         <!-- SECTION: SCALE, LIQUIDITY & VOLUME -->
@@ -512,7 +512,7 @@ export function renderCompareView() {
                             <td class="metric-label-cell">Daily Traded Turnover (ZAR)</td>
                             ${activeEtfs.map(e => {
                                 const vz = (typeof window.formatVolumeZar === 'function') ? window.formatVolumeZar(e.dailyVolumeZar || e.adtvZar) : `R ${(e.dailyVolumeZar || 0).toLocaleString('en-ZA')}`;
-                                return `<td style="font-weight: 700; color: #34d399; font-size: 12px;">${vz}</td>`;
+                                return `<td style="font-weight: 700; color: #2ec282; font-size: 12px;">${vz}</td>`;
                             }).join("")}
                         </tr>
                         <tr>
@@ -527,7 +527,7 @@ export function renderCompareView() {
                             ${activeEtfs.map(e => {
                                 const vol = e.volume || e.dailyVolume || 0;
                                 const tier = vol >= 200000 ? 'Tier 1 (High Depth)' : vol >= 50000 ? 'Tier 2 (Moderate)' : 'Tier 3 (Emerging)';
-                                const color = vol >= 200000 ? '#10b981' : vol >= 50000 ? '#38bdf8' : '#f59e0b';
+                                const color = vol >= 200000 ? '#2ec282' : vol >= 50000 ? '#38bdf8' : '#f59e0b';
                                 return `<td style="font-weight: 700; color: ${color}; font-size: 11px;">${tier}</td>`;
                             }).join("")}
                         </tr>
@@ -574,7 +574,7 @@ export function renderCompareView() {
                             ${activeEtfs.map(e => {
                                 const sh = parseFloat(e.sharpe);
                                 if (isNaN(sh)) return `<td style="font-weight: 600; color: var(--text-muted); font-size: 12px;">–</td>`;
-                                const color = sh >= 1.0 ? '#10b981' : sh >= 0 ? '#34d399' : '#ef4444';
+                                const color = sh >= 1.0 ? '#2ec282' : sh >= 0 ? '#2ec282' : '#e55661';
                                 return `<td style="font-weight: 700; color: ${color}; font-size: 12px;">${sh.toFixed(2)}</td>`;
                             }).join("")}
                         </tr>
@@ -583,7 +583,7 @@ export function renderCompareView() {
                             ${activeEtfs.map(e => {
                                 const dd = parseFloat(e.maxDrawdown);
                                 const displayDd = (!isNaN(dd) && dd > 0) ? `-${dd.toFixed(1)}%` : '–';
-                                return `<td style="font-weight: 600; color: #ef4444; font-size: 12px;">${displayDd}</td>`;
+                                return `<td style="font-weight: 600; color: #e55661; font-size: 12px;">${displayDd}</td>`;
                             }).join("")}
                         </tr>
                         <tr>
@@ -600,7 +600,7 @@ export function renderCompareView() {
                                                   e.ticker.includes('500') || e.ticker.includes('WDM') ||
                                                   e.ticker.includes('4IR') || e.ticker.includes('EM') || e.ticker.includes('WORLD');
                                 const label = isForeign ? "Offshore (45% Bucket)" : "Domestic Core (Compliant)";
-                                const color = isForeign ? "#38bdf8" : "#10b981";
+                                const color = isForeign ? "#38bdf8" : "#2ec282";
                                 return `<td style="font-weight: 700; color: ${color}; font-size: 11px;">${label}</td>`;
                             }).join("")}
                         </tr>
@@ -609,7 +609,7 @@ export function renderCompareView() {
                             ${activeEtfs.map(e => {
                                 const isPending = e.holdingsStatus === "PENDING_DISCLOSURE" || (e.holdings && e.holdings.length === 0 && e.fundType === 'AMETF');
                                 const label = isPending ? "CISCA Sec 90 Pending" : "Verified Look-Through";
-                                const color = isPending ? "#f59e0b" : "#10b981";
+                                const color = isPending ? "#f59e0b" : "#2ec282";
                                 const icon = isPending ? "clock" : "shield-check";
                                 return `<td style="font-weight: 700; color: ${color}; font-size: 11px;"><i data-lucide="${icon}" style="width: 11px; height: 11px; vertical-align: middle; margin-right: 3px;"></i>${label}</td>`;
                             }).join("")}
@@ -619,7 +619,7 @@ export function renderCompareView() {
                             ${activeEtfs.map(e => {
                                 const isShort = (e.dataQualityStatus && e.dataQualityStatus.includes("<250D")) || ((e.history || []).length < 250);
                                 const label = isShort ? "Recent IPO (<250D)" : "Mature History (≥250D)";
-                                const color = isShort ? "#f59e0b" : "#34d399";
+                                const color = isShort ? "#f59e0b" : "#2ec282";
                                 return `<td style="font-weight: 600; color: ${color}; font-size: 11px;">${label}</td>`;
                             }).join("")}
                         </tr>
@@ -636,7 +636,7 @@ export function renderCompareView() {
                                             <i data-lucide="star" style="width: 12px; height: 12px; fill: ${isWatched ? '#f59e0b' : 'none'}; color: ${isWatched ? '#f59e0b' : 'inherit'};"></i>
                                             <span>${isWatched ? '★ In Watchlist' : '+ Add to Watchlist'}</span>
                                         </button>
-                                        <button type="button" class="btn-compare-view-analytics" data-ticker="${e.ticker}" style="padding: 7px 10px; background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s ease;">
+                                        <button type="button" class="btn-compare-view-analytics" data-ticker="${e.ticker}" style="padding: 7px 10px; background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s ease;">
                                             <i data-lucide="bar-chart-2" style="width: 12px; height: 12px;"></i> View Analytics
                                         </button>
                                         <button type="button" class="btn-compare-add-builder" data-ticker="${e.ticker}" style="padding: 7px 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s ease;">
@@ -665,13 +665,13 @@ export function renderCompareView() {
                 <button type="button" id="btn-compare-export-csv" class="action-btn secondary" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Export side-by-side comparison metrics to CSV spreadsheet">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export CSV
                 </button>
-                <button type="button" id="btn-compare-load-all-builder" class="action-btn primary" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(0, 242, 254, 0.25);">
+                <button type="button" id="btn-compare-load-all-builder" class="action-btn primary" style="background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; border: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(212, 168, 75, 0.25);">
                     <i data-lucide="pie-chart" style="width: 12px; height: 12px;"></i> Build Portfolio with These Funds
                 </button>
-                <button type="button" id="btn-compare-send-optimizer" class="action-btn secondary" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.35); color: var(--accent); padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Send active comparison funds to Quant Optimizer">
+                <button type="button" id="btn-compare-send-optimizer" class="action-btn secondary" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.35); color: var(--accent); padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Send active comparison funds to Quant Optimizer">
                     <i data-lucide="sliders" style="width: 12px; height: 12px;"></i> Send to Optimizer
                 </button>
-                <button type="button" id="btn-compare-analyze-overlap" class="action-btn secondary" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Analyze underlying holding overlap across these funds">
+                <button type="button" id="btn-compare-analyze-overlap" class="action-btn secondary" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.35); color: #e2bc69; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Analyze underlying holding overlap across these funds">
                     <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Overlap &amp; Exposure
                 </button>
                 <button type="button" id="btn-compare-clear-all" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-muted); padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
@@ -721,7 +721,7 @@ function formatReturnCell(val, isLarge = false) {
     }
     const num = parseFloat(val);
     const isPos = num >= 0;
-    const color = isPos ? "#34d399" : "#ef4444";
+    const color = isPos ? "#2ec282" : "#e55661";
     const sign = isPos ? "+" : "";
     const weight = isLarge ? "800" : "600";
     const size = isLarge ? "12.5px" : "11.5px";

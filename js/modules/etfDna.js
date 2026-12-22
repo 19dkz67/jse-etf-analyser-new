@@ -25,7 +25,7 @@ export const DNA_BIPOLAR_AXES = [
         leftIcon: "trending-up",
         rightIcon: "coins",
         desc: "Capital appreciation focus vs. cash distribution yield generation.",
-        color: "#00f2fe"
+        color: "#d4a84b"
     },
     {
         key: "sa_global",
@@ -34,7 +34,7 @@ export const DNA_BIPOLAR_AXES = [
         leftIcon: "map-pin",
         rightIcon: "globe",
         desc: "Exposure to domestic South African economy vs. offshore foreign assets.",
-        color: "#10b981"
+        color: "#2ec282"
     },
     {
         key: "equity_bonds",
@@ -52,7 +52,7 @@ export const DNA_BIPOLAR_AXES = [
         leftIcon: "shield-check",
         rightIcon: "alert-triangle",
         desc: "Volatility, beta, and historical peak-to-trough drawdown magnitude.",
-        color: "#ef4444"
+        color: "#e55661"
     },
     {
         key: "passive_active",
@@ -61,7 +61,7 @@ export const DNA_BIPOLAR_AXES = [
         leftIcon: "cpu",
         rightIcon: "zap",
         desc: "Pure market-cap indexing vs. active management or factor weighting.",
-        color: "#a855f7"
+        color: "#d4a84b"
     },
     {
         key: "cost_spectrum",
@@ -84,14 +84,14 @@ export const DNA_BIPOLAR_AXES = [
 ];
 
 export const DNA_DIMENSIONS = [
-    { key: "growth", label: "Growth", icon: "trending-up", color: "#00f2fe", desc: "Propensity for capital appreciation." },
-    { key: "income", label: "Income", icon: "coins", color: "#10b981", desc: "Yield generation and dividend sustainability." },
-    { key: "risk", label: "Risk", icon: "alert-triangle", color: "#ef4444", desc: "Historical price volatility and drawdown range." },
+    { key: "growth", label: "Growth", icon: "trending-up", color: "#d4a84b", desc: "Propensity for capital appreciation." },
+    { key: "income", label: "Income", icon: "coins", color: "#2ec282", desc: "Yield generation and dividend sustainability." },
+    { key: "risk", label: "Risk", icon: "alert-triangle", color: "#e55661", desc: "Historical price volatility and drawdown range." },
     { key: "costEfficiency", label: "Cost Efficiency", icon: "percent", color: "#38bdf8", desc: "Expense ratio competitiveness vs peers." },
     { key: "liquidity", label: "Liquidity", icon: "activity", color: "#6366f1", desc: "Market depth and bid-ask tightness." },
-    { key: "diversification", label: "Diversification", icon: "pie-chart", color: "#a855f7", desc: "Constituent breadth and concentration safety." },
+    { key: "diversification", label: "Diversification", icon: "pie-chart", color: "#d4a84b", desc: "Constituent breadth and concentration safety." },
     { key: "globalExposure", label: "Global Exposure", icon: "globe", color: "#3b82f6", desc: "Offshore international economic exposure." },
-    { key: "saExposure", label: "SA Exposure", icon: "map-pin", color: "#10b981", desc: "Domestic South African economy linkage." },
+    { key: "saExposure", label: "SA Exposure", icon: "map-pin", color: "#2ec282", desc: "Domestic South African economy linkage." },
     { key: "momentum", label: "Momentum", icon: "zap", color: "#f59e0b", desc: "6-12 month price velocity and trend strength." },
     { key: "defensive", label: "Defensive", icon: "shield", color: "#22c55e", desc: "Resilience during equity market drawdowns." }
 ];
@@ -260,14 +260,14 @@ export function renderBipolarDnaHtml(etf) {
         return `
             <div class="dna-bipolar-row" style="margin-bottom: 12px;" title="${axis.desc}">
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; margin-bottom:4px; font-weight:600;">
-                    <span style="color:${val <= 40 ? 'var(--accent, #00f2fe)' : 'var(--text-secondary, #94a3b8)'}; display:flex; align-items:center; gap:4px;">
+                    <span style="color:${val <= 40 ? 'var(--accent, #d4a84b)' : 'var(--text-secondary, #94a3b8)'}; display:flex; align-items:center; gap:4px;">
                         <i data-lucide="${axis.leftIcon}" style="width:12px; height:12px;"></i>
                         ${axis.leftLabel}
                     </span>
                     <span style="font-size:10px; color:var(--text-muted, #64748b); font-variant-numeric:tabular-nums;">
                         ${100 - val}% : ${val}%
                     </span>
-                    <span style="color:${val >= 60 ? 'var(--accent, #00f2fe)' : 'var(--text-secondary, #94a3b8)'}; display:flex; align-items:center; gap:4px;">
+                    <span style="color:${val >= 60 ? 'var(--accent, #d4a84b)' : 'var(--text-secondary, #94a3b8)'}; display:flex; align-items:center; gap:4px;">
                         ${axis.rightLabel}
                         <i data-lucide="${axis.rightIcon}" style="width:12px; height:12px;"></i>
                     </span>
@@ -276,7 +276,7 @@ export function renderBipolarDnaHtml(etf) {
                     <!-- Centre marker -->
                     <div style="position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.2); z-index:1;"></div>
                     <!-- Indicator pin/fill -->
-                    <div style="position:absolute; left:0; top:0; bottom:0; width:${val}%; background:linear-gradient(90deg, rgba(0,242,254,0.3), ${axis.color}); border-radius:3px; transition:width 0.4s ease;"></div>
+                    <div style="position:absolute; left:0; top:0; bottom:0; width:${val}%; background:linear-gradient(90deg, rgba(212, 168, 75,0.3), ${axis.color}); border-radius:3px; transition:width 0.4s ease;"></div>
                 </div>
             </div>
         `;
@@ -286,7 +286,7 @@ export function renderBipolarDnaHtml(etf) {
         <div class="etf-dna-bipolar-panel" style="background:var(--bg-surface-elevated, rgba(255,255,255,0.02)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:12px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <i data-lucide="dna" style="width:16px; height:16px; color:var(--accent, #00f2fe);"></i>
+                    <i data-lucide="dna" style="width:16px; height:16px; color:var(--accent, #d4a84b);"></i>
                     <h4 style="margin:0; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">ETF DNA Spectrum</h4>
                 </div>
                 <span style="font-size:10px; color:var(--text-muted, #94a3b8);">7 Bipolar Axes</span>
@@ -333,7 +333,7 @@ export function renderEtfDnaComponentHtml(etf, mode = "bipolar") {
         <div class="etf-dna-panel" style="background:var(--bg-surface-elevated, rgba(255,255,255,0.02)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:12px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <i data-lucide="dna" style="width:16px; height:16px; color:var(--accent, #00f2fe);"></i>
+                    <i data-lucide="dna" style="width:16px; height:16px; color:var(--accent, #d4a84b);"></i>
                     <h4 style="margin:0; font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">ETF DNA Profile</h4>
                 </div>
                 <span style="font-size:11px; color:var(--text-muted, #94a3b8);">10 Multi-Factor Vectors</span>

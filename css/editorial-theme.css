@@ -6,6 +6,20 @@
  */
 
 :root {
+    /* Canonical jse-ai-agents Tokens — Sandton Obsidian & Sovereign Gold */
+    --surface-canvas: #0b0d10;
+    --surface-panel: #11141a;
+    --surface-subtle: #171b23;
+    --surface-hover: #1d222c;
+    --border-hairline: #232933;
+    --border-strong: #313947;
+    --ink-primary: #f3f1ec;
+    --ink-secondary: #c7cad1;
+    --ink-muted: #9299a6;
+    --accent-border: rgba(212, 168, 75, 0.34);
+    --gain: #2ec282;
+    --loss: #e55661;
+
     /* Surfaces — Sandton Obsidian */
     --bg-main: #0b0d10;
     --bg-panel: #11141a;
@@ -68,6 +82,20 @@
 }
 
 [data-theme="light"] {
+    /* Canonical jse-ai-agents Light Tokens — Highveld Broadsheet Paper & Heritage Brass */
+    --surface-canvas: #f5f3ee;
+    --surface-panel: #ffffff;
+    --surface-subtle: #ece9e1;
+    --surface-hover: #e4e0d5;
+    --border-hairline: #dad5ca;
+    --border-strong: #c4bdb0;
+    --ink-primary: #13161c;
+    --ink-secondary: #353b47;
+    --ink-muted: #585f6d;
+    --accent-border: rgba(154, 108, 20, 0.30);
+    --gain: #15803d;
+    --loss: #be123c;
+
     /* Highveld Broadsheet Paper & Heritage Brass */
     --bg-main: #f5f3ee;
     --bg-panel: #ffffff;
@@ -178,9 +206,68 @@ table, th, td,
 [style*="color:#f59e0b"],
 [style*="color: #c084fc"],
 [style*="color:#c084fc"],
+[style*="color: #a855f7"],
+[style*="color:#a855f7"],
+[style*="color: #a78bfa"],
+[style*="color:#a78bfa"],
+[style*="color: #8b5cf6"],
+[style*="color:#8b5cf6"],
 [style*="color: rgb(245, 158, 11)"],
-[style*="color: rgb(192, 132, 252)"] {
+[style*="color: rgb(192, 132, 252)"],
+[style*="color: rgb(168, 85, 247)"],
+[style*="color: rgb(167, 139, 250)"] {
     color: var(--accent) !important;
+}
+
+/* Harmonize legacy inline neon cyan & purple backgrounds/borders to Sandton Obsidian & Sovereign Gold */
+[style*="rgba(0, 242, 254"],
+[style*="rgba(0,242,254"],
+[style*="rgba(56, 189, 248"],
+[style*="rgba(56,189,248"],
+[style*="rgba(168, 85, 247"],
+[style*="rgba(168,85,247"],
+[style*="rgba(139, 92, 246"],
+[style*="rgba(139,92,246"] {
+    border-color: var(--accent-border) !important;
+}
+
+[style*="background: rgba(0, 242, 254"],
+[style*="background:rgba(0, 242, 254"],
+[style*="background: rgba(0,242,254"],
+[style*="background:rgba(0,242,254"],
+[style*="background: rgba(168, 85, 247"],
+[style*="background:rgba(168, 85, 247"],
+[style*="background: rgba(168,85,247"],
+[style*="background:rgba(168,85,247"],
+[style*="background: rgba(139, 92, 246"],
+[style*="background:rgba(139, 92, 246"],
+[style*="background: rgba(139,92,246"],
+[style*="background:rgba(139,92,246"] {
+    background: var(--accent-soft) !important;
+}
+
+[style*="background: #a855f7"],
+[style*="background:#a855f7"],
+[style*="background: #8b5cf6"],
+[style*="background:#8b5cf6"],
+[style*="background: #7c3aed"],
+[style*="background:#7c3aed"],
+[style*="background: linear-gradient(135deg, #00f2fe"],
+[style*="background:linear-gradient(135deg, #00f2fe"] {
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+}
+
+/* Harmonize Explorer Currency & TER segmented toggles to Sovereign Gold */
+.currency-toggle-group,
+.ter-toggle-group {
+    background: var(--surface-subtle) !important;
+    border: 1px solid var(--border-hairline) !important;
+}
+.currency-toggle-btn.active,
+.ter-toggle-btn.active {
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
 }
 
 /* Harmonize legacy badge & freshness status tag font colors */

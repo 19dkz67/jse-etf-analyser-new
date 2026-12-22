@@ -294,7 +294,7 @@ export function openPortfolioVersionHistoryModal(portfolioId = null) {
                 </div>
             </div>
             <div style="display: flex; gap: 8px;">
-                <button type="button" class="btn-restore-ver" data-id="${v.id}" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(0,242,254,0.1); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
+                <button type="button" class="btn-restore-ver" data-id="${v.id}" style="padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 4px; background: rgba(212, 168, 75,0.1); border: 1px solid var(--accent); color: var(--accent); cursor: pointer;">
                     Restore
                 </button>
             </div>

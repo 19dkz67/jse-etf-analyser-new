@@ -13,7 +13,7 @@
  * - Institutional PDF Research Report export (single answer or full conversation)
  */
 
-import { state, saveCompareList } from "../core/state.js";
+import { state, saveCompareList, subscribe } from "../core/state.js";
 import { getSupabaseClient } from "../core/db.js";
 import { collectDiagnosablePortfolios } from "./portfolioDoctorEngine.js";
 
@@ -100,12 +100,21 @@ async function getAuthContext() {
 
 function getSelectedPortfolioContext() {
     const portfolios = collectDiagnosablePortfolios();
-    let chosen = analystState.selectedPortfolioId
-        ? portfolios.find(p => p.id === analystState.selectedPortfolioId)
-        : null;
-    if (!chosen) {
-        chosen = portfolios.find(p => p.source === "tracker") || portfolios.find(p => p.source === "builder") || portfolios[0];
+    const activeGlobal = state && state.activeUserPortfolio;
+    if (activeGlobal && activeGlobal.allocations && Object.keys(activeGlobal.allocations).filter(t => Number(activeGlobal.allocations[t]) > 0).length > 0) {
+        const isTfsa = String(activeGlobal.account_type || activeGlobal.wrapper || "").toLowerCase().includes("tfsa");
+        return {
+            portfolios,
+            chosen: {
+                id: activeGlobal.portfolio_id || activeGlobal.id || "active_global",
+                name: activeGlobal.portfolio_name || activeGlobal.name || "Active Portfolio",
+                source: isTfsa ? "tfsa" : "builder",
+                allocations: { ...activeGlobal.allocations },
+                capitalZar: Number(activeGlobal.initialCapital || activeGlobal.capital || 250000)
+            }
+        };
     }
+    const chosen = portfolios.find(p => p.source === "builder") || portfolios.find(p => p.source === "tracker") || portfolios[0];
     return {
         portfolios,
         chosen: chosen || {
@@ -373,7 +382,7 @@ function renderAnalystMessageHtml(msg, index) {
                 <!-- BLOCK 1: VERIFIED PLATFORM DATA (STRICTLY FACTUAL) -->
                 <div class="aira-block aira-block-facts">
                     <div class="aira-block-label">
-                        <i data-lucide="database" style="width:13px;height:13px;color:#34d399;"></i>
+                        <i data-lucide="database" style="width:13px;height:13px;color:#2ec282;"></i>
                         <span>Verified Platform Data &amp; Supporting Metrics</span>
                         <span class="aira-tag-factual">FACTUAL &bull; DETERMINISTIC</span>
                     </div>
@@ -420,7 +429,7 @@ function renderAnalystMessageHtml(msg, index) {
                 <!-- BLOCK 2: AI INTERPRETATION (CLEARLY SEPARATED FROM RAW FACTS) -->
                 <div class="aira-block aira-block-ai">
                     <div class="aira-block-label">
-                        <i data-lucide="sparkles" style="width:13px;height:13px;color:#c084fc;"></i>
+                        <i data-lucide="sparkles" style="width:13px;height:13px;color:#e2bc69;"></i>
                         <span>AI Analytical Interpretation</span>
                         <span class="aira-tag-ai">AI INTERPRETATION &bull; ${esc(interp.model || "RAG Grounded")}</span>
                     </div>
@@ -516,10 +525,14 @@ export function renderAiResearchAnalyst(containerId = "ai-research-analyst-conta
                 </div>
 
                 <div class="aira-context-box">
-                    <label for="aira-portfolio-context-select">Active Portfolio Context</label>
-                    <select id="aira-portfolio-context-select" class="aira-select">
-                        ${portfolios.map(p => `<option value="${esc(p.id)}" ${chosen.id === p.id ? "selected" : ""}>${esc(p.name)} (${p.source.toUpperCase()})</option>`).join("")}
-                    </select>
+                    <label>Active Portfolio Context</label>
+                    <button type="button" id="aira-portfolio-switcher-pill" class="pcs-quick-pill active" style="width:100%;justify-content:space-between;--pcol:${chosen.source === 'tfsa' ? '#2ec282' : '#d4a84b'};" title="Click or press Alt+P to switch active portfolio">
+                        <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
+                            <span class="pcs-qp-dot" style="background:${chosen.source === 'tfsa' ? '#2ec282' : '#d4a84b'};flex-shrink:0;"></span>
+                            <span class="pcs-qp-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(chosen.name)}</span>
+                        </span>
+                        <span style="font-size:9px;opacity:0.75;flex-shrink:0;">Alt+P</span>
+                    </button>
                     <div class="aira-context-meta">
                         ${Object.entries(chosen.allocations || {}).slice(0, 5).map(([t, w]) => `<span class="aira-mini-chip">${esc(t)} ${Number(w).toFixed(0)}%</span>`).join("")}
                     </div>
@@ -540,7 +553,7 @@ export function renderAiResearchAnalyst(containerId = "ai-research-analyst-conta
                 </div>
 
                 <div class="aira-usage-box">
-                    <div style="font-size:10px;font-weight:800;color:#34d399;display:flex;align-items:center;gap:5px;">
+                    <div style="font-size:10px;font-weight:800;color:#2ec282;display:flex;align-items:center;gap:5px;">
                         <i data-lucide="shield-check" style="width:12px;height:12px;"></i> Server-Side Key Isolation
                     </div>
                     <div style="font-size:10.5px;color:var(--text-secondary);margin-top:3px;">${esc(ragModeLabel)}</div>
@@ -656,11 +669,12 @@ function bindAnalystEvents(container) {
         });
     }
 
-    const ctxSel = container.querySelector("#aira-portfolio-context-select");
-    if (ctxSel) {
-        ctxSel.addEventListener("change", (e) => {
-            analystState.selectedPortfolioId = e.target.value;
-            renderAiResearchAnalyst(analystState.containerId);
+    const switchPill = container.querySelector("#aira-portfolio-switcher-pill");
+    if (switchPill) {
+        switchPill.addEventListener("click", () => {
+            if (typeof window !== "undefined" && typeof window.openPortfolioSwitcherModal === "function") {
+                window.openPortfolioSwitcherModal("all");
+            }
         });
     }
 
@@ -755,6 +769,16 @@ function bindAnalystEvents(container) {
             }
         });
     });
+}
+
+if (typeof subscribe === "function") {
+    try {
+        subscribe("activeUserPortfolio", () => {
+            if (typeof document !== "undefined" && document.getElementById(analystState.containerId)) {
+                renderAiResearchAnalyst(analystState.containerId);
+            }
+        });
+    } catch (_) {}
 }
 
 if (typeof window !== "undefined") {

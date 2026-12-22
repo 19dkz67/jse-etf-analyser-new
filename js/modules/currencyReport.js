@@ -284,12 +284,12 @@ export function renderCurrencyScoreReport() {
 
     // ── 3. Render HTML ───────────────────────────────────────
     container.innerHTML = `
-        <div class="glass-box currency-score-report-card" style="padding: 22px; border-radius: var(--radius-lg, 16px); display: flex; flex-direction: column; gap: 18px; border: 1px solid rgba(0, 242, 254, 0.2); background: rgba(10, 16, 32, 0.75); margin-top: 10px;">
+        <div class="glass-box currency-score-report-card" style="padding: 22px; border-radius: var(--radius-lg, 16px); display: flex; flex-direction: column; gap: 18px; border: 1px solid rgba(212, 168, 75, 0.2); background: rgba(10, 16, 32, 0.75); margin-top: 10px;">
             
             <!-- Section Header -->
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 16px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <i data-lucide="award" style="color: var(--accent); width: 22px; height: 22px;"></i>
                     </div>
                     <div>
@@ -297,7 +297,7 @@ export function renderCurrencyScoreReport() {
                             <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">
                                 ETF Intelligence &amp; Currency Score Report
                             </h3>
-                            <span class="badge" style="background: rgba(0,242,254,0.12); color: var(--accent); border: 1px solid rgba(0,242,254,0.3); font-size: 10px; font-weight: 700; padding: 2px 8px;">
+                            <span class="badge" style="background: rgba(212, 168, 75,0.12); color: var(--accent); border: 1px solid rgba(212, 168, 75,0.3); font-size: 10px; font-weight: 700; padding: 2px 8px;">
                                 Unified 10-Factor Score (0–100)
                             </span>
                         </div>
@@ -309,7 +309,7 @@ export function renderCurrencyScoreReport() {
 
                 <!-- Export & Quick Actions -->
                 <div style="display: flex; gap: 8px; align-items: center;">
-                    <button type="button" id="btn-export-currency-scores-csv" class="action-btn" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export filtered scores to CSV">
+                    <button type="button" id="btn-export-currency-scores-csv" class="action-btn" style="background: rgba(46, 194, 130, 0.1); border: 1px solid rgba(46, 194, 130, 0.3); color: #2ec282; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Export filtered scores to CSV">
                         <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export CSV
                     </button>
                     <button type="button" id="btn-print-currency-scores" class="action-btn" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary); padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Print or save as PDF">
@@ -331,9 +331,9 @@ export function renderCurrencyScoreReport() {
                 <div class="stat-bubble" style="background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <span style="display: block; font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Universe Avg Score</span>
-                        <span style="font-size: 16px; font-weight: 800; color: #00f2fe;">${avgScore} <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">/ 100</span></span>
+                        <span style="font-size: 16px; font-weight: 800; color: #d4a84b;">${avgScore} <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">/ 100</span></span>
                     </div>
-                    <i data-lucide="gauge" style="width: 20px; height: 20px; color: #00f2fe; opacity: 0.8;"></i>
+                    <i data-lucide="gauge" style="width: 20px; height: 20px; color: #d4a84b; opacity: 0.8;"></i>
                 </div>
 
                 <div class="stat-bubble" style="background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
@@ -343,15 +343,15 @@ export function renderCurrencyScoreReport() {
                             ${zarPct}% <span style="font-size: 10px; color: var(--text-muted);">ZAR</span> · ${offshorePct}% <span style="font-size: 10px; color: var(--accent);">Offshore</span>
                         </span>
                     </div>
-                    <i data-lucide="globe" style="width: 20px; height: 20px; color: #a855f7; opacity: 0.8;"></i>
+                    <i data-lucide="globe" style="width: 20px; height: 20px; color: #d4a84b; opacity: 0.8;"></i>
                 </div>
 
                 <div class="stat-bubble" style="background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <span style="display: block; font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Top Ranked ETF</span>
-                        <span style="font-size: 14px; font-weight: 800; color: #10b981;">${topEtf ? topEtf.ticker : "--"} (${topEtf ? topEtf.score : "--"}/100)</span>
+                        <span style="font-size: 14px; font-weight: 800; color: #2ec282;">${topEtf ? topEtf.ticker : "--"} (${topEtf ? topEtf.score : "--"}/100)</span>
                     </div>
-                    <i data-lucide="trending-up" style="width: 20px; height: 20px; color: #10b981; opacity: 0.8;"></i>
+                    <i data-lucide="trending-up" style="width: 20px; height: 20px; color: #2ec282; opacity: 0.8;"></i>
                 </div>
             </div>
 
@@ -441,14 +441,14 @@ export function renderCurrencyScoreReport() {
                         ` : pageItems.map((item, idx) => {
                             const globalRank = startIndex + idx + 1;
                             const r250Display = item.r250 !== null ? `${item.r250 >= 0 ? '+' : ''}${item.r250.toFixed(1)}%` : "N/A";
-                            const r250Color = item.r250 !== null ? (item.r250 >= 0 ? "#34d399" : "#ef4444") : "var(--text-muted)";
+                            const r250Color = item.r250 !== null ? (item.r250 >= 0 ? "#2ec282" : "#e55661") : "var(--text-muted)";
                             const scoreBarWidth = Math.max(10, Math.min(100, item.score));
 
                             return `
                                 <tr class="currency-score-row" data-ticker="${item.ticker}" onclick="window.openScoreBreakdownModal('${item.ticker}')" style="border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s ease; cursor: pointer;">
                                     <td style="padding: 10px 12px; font-weight: 700; color: var(--text-muted); font-size: 11px;">#${globalRank}</td>
                                     <td style="padding: 10px 12px;">
-                                        <button type="button" class="btn-inspect-score" onclick="event.stopPropagation(); window.openScoreBreakdownModal('${item.ticker}');" data-ticker="${item.ticker}" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); font-weight: 800; font-size: 11.5px; padding: 2px 7px; border-radius: 4px; cursor: pointer;" title="Inspect Intelligence Score">
+                                        <button type="button" class="btn-inspect-score" onclick="event.stopPropagation(); window.openScoreBreakdownModal('${item.ticker}');" data-ticker="${item.ticker}" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: var(--accent); font-weight: 800; font-size: 11.5px; padding: 2px 7px; border-radius: 4px; cursor: pointer;" title="Inspect Intelligence Score">
                                             ${item.ticker}
                                         </button>
                                     </td>
@@ -487,7 +487,7 @@ export function renderCurrencyScoreReport() {
                                         ${item.currencyProfile.fxSensitivity}
                                     </td>
                                     <td style="padding: 10px 12px; text-align: right; white-space: nowrap;">
-                                        <button type="button" class="btn-inspect-score" onclick="event.stopPropagation(); window.openScoreBreakdownModal('${item.ticker}');" data-ticker="${item.ticker}" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); padding: 4px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 700; cursor: pointer; margin-right: 4px;" title="View 9-pillar score breakdown">
+                                        <button type="button" class="btn-inspect-score" onclick="event.stopPropagation(); window.openScoreBreakdownModal('${item.ticker}');" data-ticker="${item.ticker}" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); padding: 4px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 700; cursor: pointer; margin-right: 4px;" title="View 9-pillar score breakdown">
                                             Breakdown
                                         </button>
                                         <a href="explorer.html?ticker=${item.ticker}" onclick="event.stopPropagation();" style="display: inline-block; text-decoration: none; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 4px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer;" title="Open full profile in ETF Explorer">
@@ -725,7 +725,7 @@ export function openScoreBreakdownModal(ticker, allScored = null) {
     const pillarsList = Object.keys(p).map(k => p[k]);
 
     modal.innerHTML = `
-        <div class="command-palette-modal glass-box" style="width: 100%; max-width: 580px; padding: 24px; border-radius: 16px; border: 1px solid rgba(0,242,254,0.35); background: #0d1527; box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(0,242,254,0.15); position: relative; max-height: 88vh; overflow-y: auto;">
+        <div class="command-palette-modal glass-box" style="width: 100%; max-width: 580px; padding: 24px; border-radius: 16px; border: 1px solid rgba(212, 168, 75,0.35); background: #0d1527; box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(212, 168, 75,0.15); position: relative; max-height: 88vh; overflow-y: auto;">
             <button type="button" id="btn-close-score-modal" onclick="window.closeScoreBreakdownModal();" style="position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Close Modal (Esc)">
                 <i data-lucide="x" style="width: 18px; height: 18px;"></i>
             </button>
@@ -749,7 +749,7 @@ export function openScoreBreakdownModal(ticker, allScored = null) {
             </div>
 
             <!-- Currency Sensitivity Card -->
-            <div style="background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 10px; padding: 12px; margin-bottom: 16px;">
+            <div style="background: rgba(212, 168, 75, 0.04); border: 1px solid rgba(212, 168, 75, 0.2); border-radius: 10px; padding: 12px; margin-bottom: 16px;">
                 <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="globe" style="width: 13px; height: 13px;"></i> Currency Sensitivity &amp; Macro Role
                 </div>
@@ -766,7 +766,7 @@ export function openScoreBreakdownModal(ticker, allScored = null) {
                 </h4>
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 10px;">
                     ${item.riskScore != null ? `<span style="padding: 2px 7px; border-radius: 4px; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); color: #fbbf24; font-weight: 700;">Independent Risk: ${item.riskScore}/100 (${item.riskLevel || 'Moderate'})</span>` : ''}
-                    ${item.evidenceCoveragePct != null ? `<span style="padding: 2px 7px; border-radius: 4px; background: rgba(0,242,254,0.10); border: 1px solid rgba(0,242,254,0.28); color: var(--accent); font-weight: 700;">Evidence: ${item.evidenceCoveragePct}%</span>` : ''}
+                    ${item.evidenceCoveragePct != null ? `<span style="padding: 2px 7px; border-radius: 4px; background: rgba(212, 168, 75,0.10); border: 1px solid rgba(212, 168, 75,0.28); color: var(--accent); font-weight: 700;">Evidence: ${item.evidenceCoveragePct}%</span>` : ''}
                 </div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px;">
@@ -783,7 +783,7 @@ export function openScoreBreakdownModal(ticker, allScored = null) {
                                 <span style="font-weight: 800; color: var(--accent);">${valLabel}</span>
                             </div>
                             <div style="height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; margin-bottom: 4px;">
-                                <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #00f2fe, #a855f7); border-radius: 3px;"></div>
+                                <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #d4a84b, #d4a84b); border-radius: 3px;"></div>
                             </div>
                             <div style="font-size: 10px; color: var(--text-muted);">${pillar.desc || ''}</div>
                         </div>
@@ -796,10 +796,10 @@ export function openScoreBreakdownModal(ticker, allScored = null) {
                 <button type="button" onclick="window.closeScoreBreakdownModal();" style="padding: 7px 12px; font-size: 11.5px; font-weight: 600; border-radius: 6px; background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer;">
                     Close
                 </button>
-                <a href="compare.html?ticker=${item.ticker}" style="display: inline-flex; align-items: center; gap: 4px; padding: 7px 13px; font-size: 11.5px; font-weight: 700; border-radius: 6px; background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); text-decoration: none; cursor: pointer;">
+                <a href="compare.html?ticker=${item.ticker}" style="display: inline-flex; align-items: center; gap: 4px; padding: 7px 13px; font-size: 11.5px; font-weight: 700; border-radius: 6px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); text-decoration: none; cursor: pointer;">
                     Compare ETF
                 </a>
-                <a href="explorer.html?ticker=${item.ticker}" style="display: inline-flex; align-items: center; gap: 4px; padding: 7px 13px; font-size: 11.5px; font-weight: 700; border-radius: 6px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; text-decoration: none; cursor: pointer;">
+                <a href="explorer.html?ticker=${item.ticker}" style="display: inline-flex; align-items: center; gap: 4px; padding: 7px 13px; font-size: 11.5px; font-weight: 700; border-radius: 6px; background: rgba(46, 194, 130, 0.15); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; text-decoration: none; cursor: pointer;">
                     Open in Explorer ↗
                 </a>
             </div>

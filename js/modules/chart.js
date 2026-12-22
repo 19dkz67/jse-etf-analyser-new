@@ -189,23 +189,23 @@ export function drawComparisonChart() {
     const activeIndex = (typeof window !== "undefined" && window.activeCommandIndexId) ? window.activeCommandIndexId : (state && state.activeCommandIndexId);
 
     const BENCHMARK_METADATA = {
-        "alsi": { name: "FTSE/JSE All Share Index (ALSI)", ticker: "ALSI", color: "#00f2fe" },
-        "top40": { name: "FTSE/JSE Top 40 Index (STX40)", ticker: "JSE40", color: "#00f2fe" },
-        "midcap": { name: "FTSE/JSE Mid Cap Index", ticker: "MIDCAP", color: "#a855f7" },
+        "alsi": { name: "FTSE/JSE All Share Index (ALSI)", ticker: "ALSI", color: "#d4a84b" },
+        "top40": { name: "FTSE/JSE Top 40 Index (STX40)", ticker: "JSE40", color: "#d4a84b" },
+        "midcap": { name: "FTSE/JSE Mid Cap Index", ticker: "MIDCAP", color: "#d4a84b" },
         "smallcap": { name: "FTSE/JSE Small Cap Index", ticker: "SMALLCAP", color: "#38bdf8" },
         "property": { name: "SA Listed Property Index (SAPY)", ticker: "PROPERTY", color: "#f59e0b" },
         "gold": { name: "Gold Bullion Spot (1oz)", ticker: "GOLD", color: "#eab308" },
-        "usdzar": { name: "USD / ZAR Exchange Rate", ticker: "USD/ZAR", color: "#10b981" },
-        "eurzar": { name: "EUR / ZAR Exchange Rate", ticker: "EUR/ZAR", color: "#34d399" },
+        "usdzar": { name: "USD / ZAR Exchange Rate", ticker: "USD/ZAR", color: "#2ec282" },
+        "eurzar": { name: "EUR / ZAR Exchange Rate", ticker: "EUR/ZAR", color: "#2ec282" },
         "global-eq": { name: "Global Equity Benchmark (MSCI World)", ticker: "GLOBALEQ", color: "#3b82f6" },
         "globaleq": { name: "Global Equity Benchmark (MSCI World)", ticker: "GLOBALEQ", color: "#3b82f6" },
         "global-bond": { name: "SA Sovereign Bond Index (STXGVI)", ticker: "GLOBALBOND", color: "#06b6d4" },
         "globalbond": { name: "SA Sovereign Bond Index (STXGVI)", ticker: "GLOBALBOND", color: "#06b6d4" },
-        "nasdaq": { name: "NASDAQ Composite Index", ticker: "NASDAQ", color: "#a855f7" },
+        "nasdaq": { name: "NASDAQ Composite Index", ticker: "NASDAQ", color: "#d4a84b" },
         "dow": { name: "Dow Jones Industrial Average", ticker: "DOW", color: "#60a5fa" },
         "eurusd": { name: "EUR / USD Cross Rate", ticker: "EUR/USD", color: "#14b8a6" },
-        "gbpzar": { name: "GBP / ZAR Exchange Rate", ticker: "GBP/ZAR", color: "#8b5cf6" },
-        "silver": { name: "Silver Bullion Spot (XAG/USD)", ticker: "SILVER", color: "#00f2fe" },
+        "gbpzar": { name: "GBP / ZAR Exchange Rate", ticker: "GBP/ZAR", color: "#d4a84b" },
+        "silver": { name: "Silver Bullion Spot (XAG/USD)", ticker: "SILVER", color: "#d4a84b" },
         "sacpi": { name: "SA CPI Headline Inflation Rate", ticker: "SACPI", color: "#f97316" }
     };
 
@@ -381,8 +381,8 @@ export function drawEfficientFrontier(frontierPoints, optimalPoint, currentPoint
         datasets.push({ 
             label: "Simulated Portfolios", 
             data: frontierPoints, 
-            backgroundColor: "rgba(0, 242, 254, 0.45)", 
-            borderColor: "rgba(0, 242, 254, 0.65)", 
+            backgroundColor: "rgba(212, 168, 75, 0.45)", 
+            borderColor: "rgba(212, 168, 75, 0.65)", 
             borderWidth: 0.6, 
             pointRadius: 3, 
             pointHoverRadius: 5, 
@@ -393,8 +393,8 @@ export function drawEfficientFrontier(frontierPoints, optimalPoint, currentPoint
         datasets.push({ 
             label: "Max Sharpe Ratio Optimal", 
             data: [optimalPoint], 
-            backgroundColor: "#a855f7", 
-            borderColor: "#00f2fe", 
+            backgroundColor: "#d4a84b", 
+            borderColor: "#d4a84b", 
             borderWidth: 2.5, 
             pointRadius: 9, 
             pointHoverRadius: 11, 
@@ -405,7 +405,7 @@ export function drawEfficientFrontier(frontierPoints, optimalPoint, currentPoint
         datasets.push({ 
             label: "Minimum Risk (Min Vol)", 
             data: [minVolPoint], 
-            backgroundColor: "#10b981", 
+            backgroundColor: "#2ec282", 
             borderColor: "#ffffff", 
             borderWidth: 2.5, 
             pointRadius: 9, 
@@ -794,7 +794,7 @@ export function drawComparisonRadarChart(tickersToPlot) {
                 `Size/Turnover: R${Math.round(sizeOrTurnover).toLocaleString()}M`
             ],
             borderColor: color,
-            backgroundColor: color.startsWith("#") ? `${color}28` : "rgba(0, 242, 254, 0.15)",
+            backgroundColor: color.startsWith("#") ? `${color}28` : "rgba(212, 168, 75, 0.15)",
             pointBackgroundColor: color,
             pointBorderColor: "#ffffff",
             pointHoverBackgroundColor: "#ffffff",
@@ -879,7 +879,7 @@ export function drawComparisonScatterChart(tickersToPlot) {
                 { x: bestSharpeEtf.vol, y: bestSharpeEtf.ret },
                 { x: calEndVol, y: calEndRet }
             ],
-            borderColor: "rgba(0, 242, 254, 0.4)",
+            borderColor: "rgba(212, 168, 75, 0.4)",
             borderWidth: 1.5,
             borderDash: [5, 5],
             pointRadius: 0,
@@ -936,7 +936,7 @@ export function drawComparisonDrawdownChart(tickersToPlot) {
             ticker: etf.ticker,
             data: paddedDds,
             borderColor: color,
-            backgroundColor: color.startsWith("#") ? `${color}20` : "rgba(0, 242, 254, 0.12)",
+            backgroundColor: color.startsWith("#") ? `${color}20` : "rgba(212, 168, 75, 0.12)",
             borderWidth: 2,
             pointRadius: 0,
             pointHoverRadius: 4,
@@ -1080,15 +1080,15 @@ export function renderCorrelationMatrixHtml(container, activeFunds, matrix) {
     const divScore = Math.max(0, Math.min(100, Math.round((1 - avgCorr) * 100)));
 
     let scoreStatus = "";
-    let scoreColor = "#10b981";
-    let scoreBadgeBg = "rgba(16, 185, 129, 0.15)";
-    let scoreBadgeBorder = "rgba(16, 185, 129, 0.35)";
+    let scoreColor = "#2ec282";
+    let scoreBadgeBg = "rgba(46, 194, 130, 0.15)";
+    let scoreBadgeBorder = "rgba(46, 194, 130, 0.35)";
 
     if (divScore >= 65) {
         scoreStatus = "Optimal Diversification - Low systematic overlap";
-        scoreColor = "#34d399";
-        scoreBadgeBg = "rgba(16, 185, 129, 0.15)";
-        scoreBadgeBorder = "rgba(16, 185, 129, 0.35)";
+        scoreColor = "#2ec282";
+        scoreBadgeBg = "rgba(46, 194, 130, 0.15)";
+        scoreBadgeBorder = "rgba(46, 194, 130, 0.35)";
     } else if (divScore >= 40) {
         scoreStatus = "Moderate Diversification - Balanced exposure with some co-movement";
         scoreColor = "#fbbf24";
@@ -1096,9 +1096,9 @@ export function renderCorrelationMatrixHtml(container, activeFunds, matrix) {
         scoreBadgeBorder = "rgba(245, 158, 11, 0.35)";
     } else {
         scoreStatus = "High Concentration Risk - Assets move closely in tandem";
-        scoreColor = "#f87171";
-        scoreBadgeBg = "rgba(239, 68, 68, 0.15)";
-        scoreBadgeBorder = "rgba(239, 68, 68, 0.35)";
+        scoreColor = "#e55661";
+        scoreBadgeBg = "rgba(229, 86, 97, 0.15)";
+        scoreBadgeBorder = "rgba(229, 86, 97, 0.35)";
     }
 
     let tableHtml = `
@@ -1158,8 +1158,8 @@ export function renderCorrelationMatrixHtml(container, activeFunds, matrix) {
                 </div>
             </div>
             <div style="display: flex; gap: 14px; font-size: 11px; color: var(--text-secondary); flex-wrap: wrap;">
-                ${minPair ? `<div>🌱 <strong>Best Diversifiers:</strong> <span style="color: #34d399; font-weight: 700;">${minPair[0]} & ${minPair[1]}</span> (r = ${minCorr.toFixed(2)})</div>` : ""}
-                ${maxPair ? `<div>⚠️ <strong>Highest Overlap:</strong> <span style="color: #f87171; font-weight: 700;">${maxPair[0]} & ${maxPair[1]}</span> (r = ${maxCorr.toFixed(2)})</div>` : ""}
+                ${minPair ? `<div>🌱 <strong>Best Diversifiers:</strong> <span style="color: #2ec282; font-weight: 700;">${minPair[0]} & ${minPair[1]}</span> (r = ${minCorr.toFixed(2)})</div>` : ""}
+                ${maxPair ? `<div>⚠️ <strong>Highest Overlap:</strong> <span style="color: #e55661; font-weight: 700;">${maxPair[0]} & ${maxPair[1]}</span> (r = ${maxCorr.toFixed(2)})</div>` : ""}
             </div>
         </div>
     `;
@@ -1259,7 +1259,7 @@ export function updateFloatingCompareDock() {
             const etf = state.etfs.find(e => e.ticker === ticker);
             const ret = etf && etf.r250 !== undefined ? etf.r250 : null;
             const retText = ret !== null ? `${ret >= 0 ? "+" : ""}${ret.toFixed(1)}%` : "";
-            const retColor = ret !== null && ret >= 0 ? "#34d399" : "#f87171";
+            const retColor = ret !== null && ret >= 0 ? "#2ec282" : "#e55661";
             const color = chartColors[idx % chartColors.length];
 
             const chip = document.createElement("div");

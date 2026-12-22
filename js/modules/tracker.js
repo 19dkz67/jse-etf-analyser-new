@@ -11,9 +11,9 @@ import { filterPriceOutliers, calculateYtdReturn, generateTradingDates, hexToRgb
 import { TFSA_ANNUAL_CAP_ZAR, TFSA_LIFETIME_CAP_ZAR, isTfsaPortfolioObj, getSaTaxYearInfo, computeTfsaFyPurchaseSummary, validateTfsaAllowance } from "./tracker/tfsa.js";
 import { calculateJseTradeCosts, solveMaxUnitsForNetBudget, calculateBasketJseCosts, renderJseCostReceiptHtml, formatReceiptZar } from "./tracker/executionCosts.js";
 import { renderAdvancedTrackerWorkspace } from "./tracker/advancedTrackerWorkspaceUi.js";
-import { listBookPortfoliosRaw, listClients } from "../core/clientBookEngine.js";
+import { listBookPortfoliosRaw, listClients, isPortfolioRenameable, getRawPortfolioName } from "../core/clientBookEngine.js";
 import { buildPortfolioQuickStripHtml, bindPortfolioQuickStripEvents, openPortfolioCaptureStudio } from "./portfolioCaptureStudio.js";
-import { renderUnifiedContextBar } from "../core/uxSystem.js";
+import { renderUnifiedContextBar, openPortfolioSwitcherModal, commitPortfolioRename } from "../core/uxSystem.js";
 
 
 // Helper to guarantee a valid UUID format for PostgreSQL/Supabase database tables,
@@ -255,7 +255,7 @@ function initTrackerEventListeners() {
                 if (btnAddTrade) {
                     btnAddTrade.disabled = true;
                     btnAddTrade.innerHTML = `✓ Trade Logged!`;
-                    btnAddTrade.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
+                    btnAddTrade.style.background = "linear-gradient(135deg, #2ec282 0%, #059669 100%)";
                     btnAddTrade.style.color = "#fff";
                 }
 
@@ -345,7 +345,7 @@ function initTrackerEventListeners() {
                 if (btnAddCash) {
                     btnAddCash.disabled = true;
                     btnAddCash.style.background = type === 'DEPOSIT' 
-                        ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
+                        ? 'linear-gradient(135deg, #2ec282 0%, #059669 100%)' 
                         : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
                     btnAddCash.innerHTML = `<i data-lucide="check-circle" style="width:14px; height:14px;"></i> ${type === 'DEPOSIT' ? 'Deposit Recorded (+'+formatZar(amount)+')' : 'Withdrawal Recorded (-'+formatZar(amount)+')'}`;
                     if (window.lucide) window.lucide.createIcons();
@@ -376,7 +376,7 @@ function initTrackerEventListeners() {
                 setTimeout(() => {
                     if (btnAddCash) {
                         btnAddCash.disabled = false;
-                        btnAddCash.style.background = 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)';
+                        btnAddCash.style.background = 'linear-gradient(135deg, #d4a84b 0%, #b88b31 100%)';
                         btnAddCash.innerHTML = `<i data-lucide="check" style="width:14px; height:14px;"></i> Log Cash Event`;
                         if (window.lucide) window.lucide.createIcons();
                     }
@@ -1590,9 +1590,9 @@ function initTrackerEventListeners() {
             return {
                 kind: "ETF",
                 badge: "ETF",
-                color: "#00f2fe",
-                bg: "rgba(0, 242, 254, 0.12)",
-                border: "rgba(0, 242, 254, 0.35)",
+                color: "#d4a84b",
+                bg: "rgba(212, 168, 75, 0.12)",
+                border: "rgba(212, 168, 75, 0.35)",
                 name: etfMatch.name || entry?.company_name || clean,
                 price: etfMatch.price || (etfMatch.history && etfMatch.history.length > 0 ? etfMatch.history[etfMatch.history.length - 1] : 80),
                 assetClass: etfMatch.assetClass || "ETF",
@@ -1608,9 +1608,9 @@ function initTrackerEventListeners() {
             return {
                 kind: isReit ? "REIT" : "Equity",
                 badge: isReit ? "REIT" : "EQUITY",
-                color: isReit ? "#f59e0b" : "#34d399",
-                bg: isReit ? "rgba(245, 158, 11, 0.14)" : "rgba(16, 185, 129, 0.14)",
-                border: isReit ? "rgba(245, 158, 11, 0.35)" : "rgba(16, 185, 129, 0.35)",
+                color: isReit ? "#f59e0b" : "#2ec282",
+                bg: isReit ? "rgba(245, 158, 11, 0.14)" : "rgba(46, 194, 130, 0.14)",
+                border: isReit ? "rgba(245, 158, 11, 0.35)" : "rgba(46, 194, 130, 0.35)",
                 name: eqMatch.name || entry?.company_name || clean,
                 price: eqMatch.price || 100,
                 assetClass: eqMatch.assetClass,
@@ -1627,9 +1627,9 @@ function initTrackerEventListeners() {
             return {
                 kind: "ETF",
                 badge: "ETF",
-                color: "#00f2fe",
-                bg: "rgba(0, 242, 254, 0.12)",
-                border: "rgba(0, 242, 254, 0.35)",
+                color: "#d4a84b",
+                bg: "rgba(212, 168, 75, 0.12)",
+                border: "rgba(212, 168, 75, 0.35)",
                 name: hintName || clean,
                 price: 85,
                 assetClass: "ETF",
@@ -1656,9 +1656,9 @@ function initTrackerEventListeners() {
         return {
             kind: "Equity",
             badge: "EQUITY",
-            color: "#34d399",
-            bg: "rgba(16, 185, 129, 0.14)",
-            border: "rgba(16, 185, 129, 0.35)",
+            color: "#2ec282",
+            bg: "rgba(46, 194, 130, 0.14)",
+            border: "rgba(46, 194, 130, 0.35)",
             name: hintName || clean,
             price: 100,
             assetClass: "JSE Equity",
@@ -2444,16 +2444,16 @@ function initTrackerEventListeners() {
                 divActionBar.id = "div-action-bar-container";
                 divActionBar.style.cssText = "display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; width: 100%; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);";
                 divActionBar.innerHTML = `
-                    <button type="button" class="action-btn" id="btn-div-goto-tracker" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Audit active dividend receipts against portfolio holdings in Tracker">
+                    <button type="button" class="action-btn" id="btn-div-goto-tracker" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Audit active dividend receipts against portfolio holdings in Tracker">
                         <i data-lucide="wallet" style="width: 12px; height: 12px;"></i> Audit in Tracker
                     </button>
-                    <button type="button" class="action-btn" id="btn-div-send-builder" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send high-yield dividend basket (STXDIV, STXPRO, STXGVI, STX40) to Portfolio Builder">
+                    <button type="button" class="action-btn" id="btn-div-send-builder" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: #e2bc69; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send high-yield dividend basket (STXDIV, STXPRO, STXGVI, STX40) to Portfolio Builder">
                         <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Income Basket to Builder
                     </button>
                     <button type="button" class="action-btn" id="btn-div-simulate-drip" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Simulate 5-year DRIP compounding vs cash distribution payout">
                         <i data-lucide="repeat" style="width: 12px; height: 12px;"></i> Simulate DRIP
                     </button>
-                    <button type="button" class="action-btn" id="btn-div-export-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export complete JSE dividend distribution calendar as RFC 4180 CSV">
+                    <button type="button" class="action-btn" id="btn-div-export-csv" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export complete JSE dividend distribution calendar as RFC 4180 CSV">
                         <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Dividend CSV
                     </button>
                 `;
@@ -2524,7 +2524,7 @@ function initTrackerEventListeners() {
             universeToolbar.innerHTML = `
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;" id="div-asset-scope-pills">
                     <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-right: 4px;">Universe:</span>
-                    <button type="button" class="div-scope-pill active" data-scope="all" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid rgba(0, 242, 254, 0.4); background: rgba(0, 242, 254, 0.15); color: var(--accent); cursor: pointer;">All JSE Dividends</button>
+                    <button type="button" class="div-scope-pill active" data-scope="all" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid rgba(212, 168, 75, 0.4); background: rgba(212, 168, 75, 0.15); color: var(--accent); cursor: pointer;">All JSE Dividends</button>
                     <button type="button" class="div-scope-pill" data-scope="Equity" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">JSE Equities</button>
                     <button type="button" class="div-scope-pill" data-scope="REIT" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">SA REITs</button>
                     <button type="button" class="div-scope-pill" data-scope="ETF" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">ETFs &amp; AMETFs</button>
@@ -2567,8 +2567,8 @@ function initTrackerEventListeners() {
                 const sc = pill.getAttribute("data-scope");
                 const isActive = sc === activeDividendAssetScope;
                 pill.textContent = labelMap[sc] || sc;
-                pill.style.background = isActive ? "rgba(0, 242, 254, 0.16)" : "transparent";
-                pill.style.borderColor = isActive ? "rgba(0, 242, 254, 0.45)" : "var(--border-color)";
+                pill.style.background = isActive ? "rgba(212, 168, 75, 0.16)" : "transparent";
+                pill.style.borderColor = isActive ? "rgba(212, 168, 75, 0.45)" : "var(--border-color)";
                 pill.style.color = isActive ? "var(--accent)" : "var(--text-secondary)";
             });
         }
@@ -2698,9 +2698,9 @@ function initTrackerEventListeners() {
                 <td>${d.record_date || '-'}</td>
                 <td>${d.payment_date || '-'}</td>
                 <td class="div-reg-rate-cell" title="Click to edit declared dividend amount · Gross: ${rateDisplay} | Net after 20% SA DWT: ${netDisplay}">
-                    <button type="button" class="div-reg-edit-btn" style="background: rgba(0,242,254,0.07); border: 1px dashed rgba(0,242,254,0.35); border-radius: 5px; padding: 3px 7px; text-align: left; cursor: pointer; display: inline-flex; flex-direction: column; gap: 1px;">
+                    <button type="button" class="div-reg-edit-btn" style="background: rgba(212, 168, 75,0.07); border: 1px dashed rgba(212, 168, 75,0.35); border-radius: 5px; padding: 3px 7px; text-align: left; cursor: pointer; display: inline-flex; flex-direction: column; gap: 1px;">
                         <span style="font-weight: 700; color: var(--text-primary); font-family: monospace;">${rateDisplay} <span style="color: var(--accent); font-size: 10px;">✎</span></span>
-                        <span style="font-size: 9.5px; color: #34d399; font-family: monospace;">Net ${netDisplay}</span>
+                        <span style="font-size: 9.5px; color: #2ec282; font-family: monospace;">Net ${netDisplay}</span>
                     </button>
                 </td>
                 <td>${statusTagHtml}</td>
@@ -2727,8 +2727,8 @@ function initTrackerEventListeners() {
                     <div style="display: flex; flex-direction: column; gap: 3px;">
                         <div style="display: inline-flex; align-items: center; gap: 4px;">
                             <input type="number" class="div-inline-input" step="0.01" min="0" value="${Number(origCents.toFixed(4))}" style="width: 78px; padding: 3px 6px; font-size: 11px; font-family: monospace; font-weight: 700; text-align: right; background: rgba(0,0,0,0.55); border: 1px solid var(--accent); border-radius: 5px; color: var(--text-primary); outline: none;">
-                            <button type="button" class="div-inline-unit" title="Switch cents (c) / Rand (R)" style="padding: 3px 6px; font-size: 10px; font-weight: 800; border-radius: 4px; border: 1px solid rgba(168,85,247,0.45); background: rgba(168,85,247,0.18); color: #e9d5ff; cursor: pointer;">c</button>
-                            <button type="button" class="div-inline-save" title="Save & recalculate payouts" style="padding: 3px 7px; font-size: 10.5px; font-weight: 800; border-radius: 4px; border: none; background: #10b981; color: #000; cursor: pointer;">✓</button>
+                            <button type="button" class="div-inline-unit" title="Switch cents (c) / Rand (R)" style="padding: 3px 6px; font-size: 10px; font-weight: 800; border-radius: 4px; border: 1px solid rgba(212, 168, 75,0.45); background: rgba(212, 168, 75,0.18); color: #e9d5ff; cursor: pointer;">c</button>
+                            <button type="button" class="div-inline-save" title="Save & recalculate payouts" style="padding: 3px 7px; font-size: 10.5px; font-weight: 800; border-radius: 4px; border: none; background: #2ec282; color: #000; cursor: pointer;">✓</button>
                             <button type="button" class="div-inline-cancel" title="Cancel" style="padding: 3px 6px; font-size: 10.5px; font-weight: 800; border-radius: 4px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">✕</button>
                         </div>
                         <div class="div-inline-preview" style="font-size: 9.5px; font-family: monospace; color: var(--accent);"></div>
@@ -2828,7 +2828,7 @@ function initTrackerEventListeners() {
             
             if (typeof trackerSyncStatus !== "undefined" && trackerSyncStatus) {
                 trackerSyncStatus.innerHTML = `
-                    <span class="status-indicator synced" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                    <span class="status-indicator synced" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(212, 168, 75, 0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
                         <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.5s infinite;"></span> Cloud Synced (Supabase)
                     </span>
                 `;
@@ -2850,7 +2850,7 @@ function initTrackerEventListeners() {
         if (divSyncStatus) {
             if (window.dividendSyncMode === "supabase") {
                 divSyncStatus.innerHTML = `
-                    <span class="status-indicator synced" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                    <span class="status-indicator synced" style="font-size: 9px; padding: 2px 8px; border-radius: 50px; background: rgba(212, 168, 75, 0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
                         <span class="pulse-dot" style="width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.5s infinite;"></span> Cloud Synced (Supabase)
                     </span>
                 `;
@@ -3472,13 +3472,13 @@ function initTrackerEventListeners() {
             const annualPct = Math.min(100, (currentYearBuys / annualLimit) * 100);
             const lifetimePct = Math.min(100, (lifetimeBuys / lifetimeLimit) * 100);
             tfsaEl.innerHTML = `
-                <div class="glass-box" style="padding: 12px 16px; border-radius: 8px; margin-top: 14px; margin-bottom: 14px; background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.2); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+                <div class="glass-box" style="padding: 12px 16px; border-radius: 8px; margin-top: 14px; margin-bottom: 14px; background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.2); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <i data-lucide="piggy-bank" style="width: 20px; height: 20px; color: var(--accent);"></i>
                         <div>
                             <div style="display: flex; align-items: center; gap: 6px;">
                                 <strong style="font-size: 12.5px; color: var(--text-primary);">TFSA Tax-Free Allowance Tracker</strong>
-                                <span class="badge" style="background: rgba(0, 242, 254, 0.1); color: var(--accent); font-size: 9.5px; padding: 1px 6px;">SARS Compliant</span>
+                                <span class="badge" style="background: rgba(212, 168, 75, 0.1); color: var(--accent); font-size: 9.5px; padding: 1px 6px;">SARS Compliant</span>
                             </div>
                             <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
                                 ${currentYear} Used: <strong>${formatZar(currentYearBuys)}</strong> / R36,000 (${annualPct.toFixed(0)}%) &middot; Lifetime: <strong>${formatZar(lifetimeBuys)}</strong> / R500,000 (${lifetimePct.toFixed(0)}%)
@@ -3488,9 +3488,9 @@ function initTrackerEventListeners() {
                     <div style="display: flex; align-items: center; gap: 10px; min-width: 220px;">
                         <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Annual:</span>
                         <div style="flex: 1; height: 7px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden;">
-                            <div style="width: ${annualPct}%; height: 100%; background: linear-gradient(90deg, #00f2fe, #10b981); border-radius: 4px;"></div>
+                            <div style="width: ${annualPct}%; height: 100%; background: linear-gradient(90deg, #d4a84b, #2ec282); border-radius: 4px;"></div>
                         </div>
-                        <span style="font-size: 10px; font-weight: 700; color: #10b981;">${annualPct.toFixed(0)}%</span>
+                        <span style="font-size: 10px; font-weight: 700; color: #2ec282;">${annualPct.toFixed(0)}%</span>
                     </div>
                 </div>
             `;
@@ -3524,18 +3524,18 @@ function initTrackerEventListeners() {
         statusArea.style.opacity = "1";
 
         if (statusType === 'success') {
-            statusArea.style.background = "rgba(16, 185, 129, 0.12)";
-            statusArea.style.borderColor = "rgba(16, 185, 129, 0.4)";
-            statusArea.style.color = "#34d399";
+            statusArea.style.background = "rgba(46, 194, 130, 0.12)";
+            statusArea.style.borderColor = "rgba(46, 194, 130, 0.4)";
+            statusArea.style.color = "#2ec282";
             statusIcon.setAttribute("data-lucide", "check-circle");
         } else if (statusType === 'error') {
-            statusArea.style.background = "rgba(239, 68, 68, 0.12)";
-            statusArea.style.borderColor = "rgba(239, 68, 68, 0.4)";
-            statusArea.style.color = "#f87171";
+            statusArea.style.background = "rgba(229, 86, 97, 0.12)";
+            statusArea.style.borderColor = "rgba(229, 86, 97, 0.4)";
+            statusArea.style.color = "#e55661";
             statusIcon.setAttribute("data-lucide", "alert-triangle");
         } else {
-            statusArea.style.background = "rgba(0, 242, 254, 0.08)";
-            statusArea.style.borderColor = "rgba(0, 242, 254, 0.3)";
+            statusArea.style.background = "rgba(212, 168, 75, 0.08)";
+            statusArea.style.borderColor = "rgba(212, 168, 75, 0.3)";
             statusArea.style.color = "var(--accent)";
             statusIcon.setAttribute("data-lucide", "info");
         }
@@ -3671,12 +3671,12 @@ function initTrackerEventListeners() {
                 // Total     = sharesHeld * divRate  (= total dividend payout)
                 const totalValue = t.dividendAmount; // sharesHeld * divRate
                 const reinvestPrice = t.price > 0 ? formatZar(t.price) : 'est.';
-                row.style.background = 'rgba(0, 242, 254, 0.025)';
+                row.style.background = 'rgba(212, 168, 75, 0.025)';
                 row.innerHTML = `
                     <td style="padding: 8px 10px; color: var(--text-secondary);">${t.date}</td>
                     <td style="padding: 8px 10px; font-weight: 700; color: var(--accent);">${t.ticker}</td>
                     <td style="padding: 8px 10px;">
-                        <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,242,254,0.35); background:rgba(0,242,254,0.1); color:var(--accent); display:inline-flex; align-items:center; gap:4px;">
+                        <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(212, 168, 75,0.35); background:rgba(212, 168, 75,0.1); color:var(--accent); display:inline-flex; align-items:center; gap:4px;">
                             <svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='23 4 23 10 17 10'/><polyline points='1 20 1 14 7 14'/><path d='M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'/></svg>
                             DRIP
                         </span>
@@ -3706,7 +3706,7 @@ function initTrackerEventListeners() {
                     <td style="padding: 8px 10px; color: var(--text-secondary);">${t.date}</td>
                     <td style="padding: 8px 10px; font-weight: 700; color: var(--text-primary);">${t.ticker}</td>
                     <td style="padding: 8px 10px;">
-                        <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${t.type === 'BUY' ? 'background:rgba(16,185,129,0.1); color:#10b981; border-color:rgba(16,185,129,0.2);' : 'background:rgba(239,68,68,0.1); color:#ef4444; border-color:rgba(239,68,68,0.2);'}">${t.type}</span>
+                        <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${t.type === 'BUY' ? 'background:rgba(46, 194, 130,0.1); color:#2ec282; border-color:rgba(46, 194, 130,0.2);' : 'background:rgba(229, 86, 97,0.1); color:#e55661; border-color:rgba(229, 86, 97,0.2);'}">${t.type}</span>
                     </td>
                     <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${t.quantity.toLocaleString(undefined, {maximumFractionDigits: 4})}</td>
                     <td style="padding: 8px 10px; text-align: right; color: var(--text-primary);">${formatZar(t.price)}</td>
@@ -3757,7 +3757,7 @@ function initTrackerEventListeners() {
             row.innerHTML = `
                 <td style="padding: 8px 10px; color: var(--text-secondary);">${c.entry_date}</td>
                 <td style="padding: 8px 10px;">
-                    <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${c.type === 'DEPOSIT' ? 'background:rgba(16,185,129,0.1); color:#10b981; border-color:rgba(16,185,129,0.2);' : 'background:rgba(239,68,68,0.1); color:#ef4444; border-color:rgba(239,68,68,0.2);'}">${c.type}</span>
+                    <span style="font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid; ${c.type === 'DEPOSIT' ? 'background:rgba(46, 194, 130,0.1); color:#2ec282; border-color:rgba(46, 194, 130,0.2);' : 'background:rgba(229, 86, 97,0.1); color:#e55661; border-color:rgba(229, 86, 97,0.2);'}">${c.type}</span>
                 </td>
                 <td style="padding: 8px 10px; text-align: right; color: var(--text-primary); font-weight: 600;">${formatZar(amount)}</td>
                 <td style="padding: 8px 10px; text-align: center;">
@@ -4260,6 +4260,254 @@ function validateTfsaPurchaseAllowance(portfolioId, tradeDateStr, purchaseAmount
     return validateTfsaAllowance(summary, purchaseAmountZar, formatZar);
 }
 
+function computeAvailableCashForPortfolio(portfolioId) {
+    const pid = String(portfolioId || activeTrackerPortfolioId || "ledger");
+    let cash = 0;
+    const cashLogs = [...(window.trackerCashLedger || trackerCashLedger || [])].filter(c => doesEntryBelongToTrackerPortfolio(c, pid));
+    cashLogs.forEach(c => {
+        const val = parseFloat(c.amount) || 0;
+        if (c.type === "DEPOSIT" || c.type === "DIVIDEND") cash += val;
+        else if (c.type === "WITHDRAW") cash -= val;
+    });
+    const txs = [...(window.trackerTransactions || trackerTransactions || [])].filter(t => doesEntryBelongToTrackerPortfolio(t, pid));
+    txs.forEach(t => {
+        const qty = parseFloat(t.quantity) || 0;
+        const price = parseFloat(t.price_per_share) || 0;
+        const fees = parseFloat(t.brokerage_fees || 0);
+        if (t.type === "BUY") cash -= ((qty * price) + fees);
+        else if (t.type === "SELL") cash += ((qty * price) - fees);
+    });
+    return cash;
+}
+
+function renderRecentCashEntriesHtml(targetPid) {
+    const pid = String(targetPid || activeTrackerPortfolioId || "ledger");
+    const entries = (window.trackerCashLedger || trackerCashLedger || [])
+        .filter(c => doesEntryBelongToTrackerPortfolio(c, pid))
+        .slice(-6)
+        .reverse();
+    if (entries.length === 0) {
+        return `<div style="font-size: 10.5px; color: var(--text-muted); text-align: center; padding: 10px 4px;">No cash entries logged for <strong>${escapeHtml(resolveTrackerPortfolioDisplayName(pid))}</strong> yet. Record a deposit above to fund trades.</div>`;
+    }
+    return entries.map(c => {
+        const typeKey = String(c.type || c.entry_type || "DEPOSIT").toUpperCase();
+        const badgeColor = typeKey === "DEPOSIT" ? "#2ec282" : (typeKey === "WITHDRAW" ? "#fbbf24" : "#e2bc69");
+        const sign = typeKey === "WITHDRAW" ? "-" : "+";
+        const noteHtml = c.description ? `<span style="color: var(--text-muted); font-size: 9.5px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(c.description)}">· ${escapeHtml(c.description)}</span>` : "";
+        return `
+            <div class="txs-ledger-row">
+                <div style="display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden;">
+                    <span style="font-weight: 800; font-size: 9.5px; color: ${badgeColor}; background: ${badgeColor}18; border: 1px solid ${badgeColor}40; padding: 1px 6px; border-radius: 999px; flex-shrink: 0;">${escapeHtml(typeKey)}</span>
+                    <span style="color: var(--text-muted); font-size: 9.5px; flex-shrink: 0;">${escapeHtml(c.entry_date || "")}</span>
+                    ${noteHtml}
+                </div>
+                <div style="display: flex; align-items: center; gap: 7px; flex-shrink: 0;">
+                    <strong style="color: ${badgeColor}; font-variant-numeric: tabular-nums;">${sign}${formatZar(c.amount)}</strong>
+                    <button type="button" class="pt-del-cash-btn" data-id="${escapeHtml(c.ledger_id || c.id)}" title="Delete cash entry" style="background: transparent; border: none; color: #e55661; cursor: pointer; padding: 0 3px; font-size: 12px; line-height: 1;">&times;</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function buildInlineTrackerPortfolioItems(savedUserPortfolios, selectedPid, {
+    isTfsaMode = false,
+    includeAll = false,
+    includeLedger = true,
+    includeModels = true
+} = {}) {
+    const selStr = String(selectedPid || "");
+    const items = [];
+    const seen = new Set();
+    const pushItem = (item) => {
+        const idStr = String(item.id || "");
+        if (!idStr || seen.has(idStr)) return;
+        seen.add(idStr);
+        items.push({ ...item, id: idStr });
+    };
+
+    if (includeAll && !isTfsaMode) {
+        pushItem({
+            id: "all",
+            name: "All Portfolios",
+            tag: "ALL",
+            color: "#2ec282",
+            title: "Combined sum across all portfolios"
+        });
+    }
+
+    const saved = Array.isArray(savedUserPortfolios) ? savedUserPortfolios : [];
+    const tfsaSaved = saved.filter(p => isTfsaPortfolioObj(p));
+    const stdSaved = saved.filter(p => !isTfsaPortfolioObj(p));
+
+    if (isTfsaMode) {
+        tfsaSaved.forEach(p => {
+            const pid = String(p.portfolio_id || p.id);
+            const count = Math.max(Object.keys(p.allocations || {}).length, Array.isArray(p.holdings) ? p.holdings.length : 0);
+            pushItem({
+                id: pid,
+                name: p.portfolio_name || p.name || "TFSA Portfolio",
+                tag: "TFSA",
+                color: "#2ec282",
+                etfCount: count,
+                title: `${p.portfolio_name || p.name || "TFSA"} · Tax-Free Account (R46k/yr cap)`
+            });
+        });
+        if (tfsaSaved.length === 0 || selStr.toLowerCase() === "tfsa") {
+            pushItem({
+                id: "tfsa",
+                name: "My TFSA Portfolio",
+                tag: "TFSA",
+                color: "#2ec282",
+                title: "Tax-Free Savings Account · R46k annual cap"
+            });
+        }
+    } else {
+        stdSaved.forEach(p => {
+            const pid = String(p.portfolio_id || p.id);
+            const wrapper = String(p.wrapper || p.account_type || "standard").toLowerCase();
+            const isRa = wrapper.includes("ra") || wrapper.includes("reg28");
+            const count = Math.max(Object.keys(p.allocations || {}).length, Array.isArray(p.holdings) ? p.holdings.length : 0);
+            pushItem({
+                id: pid,
+                name: p.portfolio_name || p.name || "Saved Portfolio",
+                tag: isRa ? "RA" : "STD",
+                color: isRa ? "#d4a84b" : "#d4a84b",
+                etfCount: count,
+                title: `${p.portfolio_name || p.name || "Portfolio"} · ${count} ETFs`
+            });
+        });
+        tfsaSaved.forEach(p => {
+            const pid = String(p.portfolio_id || p.id);
+            const count = Math.max(Object.keys(p.allocations || {}).length, Array.isArray(p.holdings) ? p.holdings.length : 0);
+            pushItem({
+                id: pid,
+                name: p.portfolio_name || p.name || "TFSA Portfolio",
+                tag: "TFSA",
+                color: "#2ec282",
+                etfCount: count,
+                title: `${p.portfolio_name || p.name || "TFSA"} · Tax-Free (R46k/yr)`
+            });
+        });
+        if (includeLedger) {
+            pushItem({
+                id: "ledger",
+                name: "Active Ledger",
+                tag: "LEDGER",
+                color: "#38bdf8",
+                title: "Personal trades ledger"
+            });
+        }
+        if (includeModels) {
+            const models = [
+                { id: "custom", name: "Custom Builder", tag: "BUILDER", color: "#60a5fa" },
+                { id: "growth", name: "Growth", tag: "MODEL", color: "#60a5fa" },
+                { id: "aggressive", name: "Aggressive", tag: "MODEL", color: "#f97316" },
+                { id: "stable", name: "Stable", tag: "MODEL", color: "#2ec282" },
+                { id: "income", name: "Income", tag: "MODEL", color: "#e2bc69" },
+                { id: "ai", name: "AI Architect", tag: "AI", color: "#d4a84b" }
+            ];
+            models.forEach(m => {
+                if (items.length < 6 || m.id === selStr) {
+                    pushItem({ ...m, title: `${m.name} Portfolio` });
+                }
+            });
+        }
+    }
+
+    if (selStr && !seen.has(selStr)) {
+        const isSelTfsa = isTfsaPortfolioId(selStr);
+        items.unshift({
+            id: selStr,
+            name: resolveTrackerPortfolioDisplayName(selStr),
+            tag: isSelTfsa ? "TFSA" : "PORT",
+            color: isSelTfsa ? "#2ec282" : "#d4a84b",
+            title: resolveTrackerPortfolioDisplayName(selStr)
+        });
+    }
+
+    const maxVisible = 6;
+    if (items.length > maxVisible) {
+        const activeIdx = items.findIndex(it => it.id === selStr);
+        const sliced = items.slice(0, maxVisible);
+        if (activeIdx >= maxVisible) {
+            sliced[maxVisible - 1] = items[activeIdx];
+        }
+        return { visible: sliced, totalCount: items.length };
+    }
+
+    return { visible: items, totalCount: items.length };
+}
+
+function buildInlinePortfolioSelectorHtml({
+    inputId,
+    extraHiddenIds = [],
+    stripId,
+    selectedId,
+    savedUserPortfolios,
+    isTfsaMode = false,
+    label = "Target Portfolio",
+    metaId = "",
+    metaHtml = "",
+    includeAll = false,
+    includeLedger = true,
+    includeModels = true,
+    showCaptureBtn = true
+} = {}) {
+    const selStr = String(selectedId || (isTfsaMode ? "tfsa" : "ledger"));
+    const { visible, totalCount } = buildInlineTrackerPortfolioItems(savedUserPortfolios, selStr, {
+        isTfsaMode,
+        includeAll,
+        includeLedger,
+        includeModels
+    });
+
+    const pillsHtml = visible.map(it => {
+        const isAct = it.id === selStr;
+        return `
+            <button type="button"
+                    class="pcs-quick-pill ${isAct ? "active" : ""}"
+                    data-inline-port-id="${escapeHtml(it.id)}"
+                    style="--pcol:${it.color};"
+                    title="${escapeHtml(it.title || it.name)}">
+                <span class="pcs-qp-dot" style="background:${it.color};"></span>
+                <span class="pcs-qp-name">${escapeHtml(it.name)}</span>
+                <span class="pcs-qp-tag">${escapeHtml(it.tag)}</span>
+            </button>
+        `;
+    }).join("");
+
+    const hiddenInputs = [inputId, ...extraHiddenIds]
+        .filter(Boolean)
+        .map(id => `<input type="hidden" id="${escapeHtml(id)}" value="${escapeHtml(selStr)}">`)
+        .join("");
+
+    return `
+        <div class="txs-inline-port-wrap" id="${escapeHtml(stripId)}" data-inline-port-selector="${escapeHtml(inputId)}">
+            ${hiddenInputs}
+            <div class="txs-inline-port-head">
+                <span class="txs-section-label">${escapeHtml(label)}</span>
+                <span class="txs-inline-port-meta" ${metaId ? `id="${escapeHtml(metaId)}"` : ""}>${metaHtml}</span>
+            </div>
+            <div class="txs-inline-port-pills">
+                ${pillsHtml}
+                <button type="button" class="pcs-qs-action-btn" data-inline-open-switcher="${isTfsaMode ? "tfsa" : "all"}" title="Search all portfolios (Alt+P)">
+                    🔍 All${totalCount > visible.length ? ` (${totalCount}+)` : ""}
+                </button>
+                <button type="button" class="ux-rename-pill-btn" data-inline-rename-port="true" style="display:${isPortfolioRenameable(selStr) ? "inline-flex" : "none"};" title="Rename selected portfolio">
+                    ✎ Rename
+                </button>
+                ${showCaptureBtn ? `
+                <button type="button" class="pcs-qs-capture-btn" data-inline-open-capture="${isTfsaMode ? "tfsa" : "standard"}" title="Capture a new portfolio">
+                    ⚡ + New
+                </button>
+                ` : ""}
+            </div>
+            <div class="txs-inline-rename-slot" style="display:none;"></div>
+        </div>
+    `;
+}
+
 function buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, selectedPid, mode = "all") {
     const selStr = String(selectedPid || "");
     const tfsaSaved = (savedUserPortfolios || []).filter(p => isTfsaPortfolioObj(p));
@@ -4268,7 +4516,7 @@ function buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, selectedP
 
     const tfsaOptions = [];
     if (!hasCustomTfsaId) {
-        tfsaOptions.push(`<option value="tfsa" style="background: var(--bg-card); color: #34d399; font-weight: 700;" ${selStr === "tfsa" ? "selected" : ""}>🛡️ My TFSA Portfolio (Tax-Free Account · R46k Cap)</option>`);
+        tfsaOptions.push(`<option value="tfsa" style="background: var(--bg-card); color: #2ec282; font-weight: 700;" ${selStr === "tfsa" ? "selected" : ""}>🛡️ My TFSA Portfolio (Tax-Free Account · R46k Cap)</option>`);
     }
     tfsaSaved.forEach(p => {
         const pid = String(p.portfolio_id || p.id);
@@ -4277,7 +4525,7 @@ function buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, selectedP
         const holdingsCount = Array.isArray(p.holdings) ? p.holdings.filter(h => (h.ticker || h.symbol)).length : 0;
         const count = Math.max(allocCount, holdingsCount);
         const isSel = selStr === pid;
-        tfsaOptions.push(`<option value="${pid}" style="background: var(--bg-card); color: #34d399; font-weight: 700;" ${isSel ? "selected" : ""}>🛡️ ${pName} [TFSA · R46k Cap]${count > 0 ? ` (${count} ETF${count === 1 ? "" : "s"})` : ""}</option>`);
+        tfsaOptions.push(`<option value="${pid}" style="background: var(--bg-card); color: #2ec282; font-weight: 700;" ${isSel ? "selected" : ""}>🛡️ ${pName} [TFSA · R46k Cap]${count > 0 ? ` (${count} ETF${count === 1 ? "" : "s"})` : ""}</option>`);
     });
 
     const stdOptions = stdSaved.map(p => {
@@ -4295,7 +4543,7 @@ function buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, selectedP
 
     return `
         ${includeTfsa ? `
-        <optgroup label="🛡️ TFSA — Tax-Free Savings Portfolios (1 Mar – 28 Feb | Max R46,000)" style="background: var(--bg-card); color: #34d399;">
+        <optgroup label="🛡️ TFSA — Tax-Free Savings Portfolios (1 Mar – 28 Feb | Max R46,000)" style="background: var(--bg-card); color: #2ec282;">
             ${tfsaOptions.join("")}
         </optgroup>
         ` : ""}
@@ -4793,16 +5041,16 @@ function renderPortfolioTrackerView() {
             assetMap[grp] = (assetMap[grp] || 0) + h.marketValue;
         });
         const colors = {
-            "Equity": "linear-gradient(90deg, #00f2fe, #4facfe)",
-            "Fixed Income": "linear-gradient(90deg, #10b981, #059669)",
+            "Equity": "linear-gradient(90deg, #d4a84b, #b88b31)",
+            "Fixed Income": "linear-gradient(90deg, #2ec282, #059669)",
             "Commodity": "linear-gradient(90deg, #f59e0b, #d97706)",
             "Real Estate": "linear-gradient(90deg, #ec4899, #db2777)",
-            "Cash": "linear-gradient(90deg, #a855f7, #7c3aed)"
+            "Cash": "linear-gradient(90deg, #d4a84b, #b88b31)"
         };
         allocationItems = Object.entries(assetMap).map(([name, val]) => ({
             name,
             weight: totalPortfolioVal > 0 ? (val / totalPortfolioVal) * 100 : 0,
-            color: colors[name] || "linear-gradient(90deg, #00f2fe, #4facfe)"
+            color: colors[name] || "linear-gradient(90deg, #d4a84b, #b88b31)"
         })).sort((a, b) => b.weight - a.weight);
     } else if (activeAllocationView === "sector") {
         const sectorMap = {};
@@ -4811,9 +5059,9 @@ function renderPortfolioTrackerView() {
             sectorMap[grp] = (sectorMap[grp] || 0) + h.marketValue;
         });
         const sectorColors = [
-            "linear-gradient(90deg, #a855f7, #6366f1)",
-            "linear-gradient(90deg, #00f2fe, #4facfe)",
-            "linear-gradient(90deg, #10b981, #059669)",
+            "linear-gradient(90deg, #d4a84b, #6366f1)",
+            "linear-gradient(90deg, #d4a84b, #b88b31)",
+            "linear-gradient(90deg, #2ec282, #059669)",
             "linear-gradient(90deg, #f59e0b, #d97706)",
             "linear-gradient(90deg, #ec4899, #db2777)"
         ];
@@ -4828,7 +5076,7 @@ function renderPortfolioTrackerView() {
         allocationItems = holdingsData.map(h => ({
             name: `${h.ticker} — ${h.name.length > 20 ? h.name.substring(0, 18) + '...' : h.name}`,
             weight: h.weight,
-            color: "linear-gradient(90deg, #00f2fe, #4facfe)"
+            color: "linear-gradient(90deg, #d4a84b, #b88b31)"
         }));
     }
 
@@ -4966,8 +5214,8 @@ function renderPortfolioTrackerView() {
                         txEvents.push({
                             date: tx.trade_date,
                             action: "INITIAL BUY",
-                            badgeColor: "#00f2fe",
-                            badgeBg: "rgba(0,242,254,0.14)",
+                            badgeColor: "#d4a84b",
+                            badgeBg: "rgba(212, 168, 75,0.14)",
                             ticker: h.ticker,
                             qty: q,
                             price: p,
@@ -4983,8 +5231,8 @@ function renderPortfolioTrackerView() {
                         txEvents.push({
                             date: tx.trade_date,
                             action: "INITIAL BUY",
-                            badgeColor: "#00f2fe",
-                            badgeBg: "rgba(0,242,254,0.14)",
+                            badgeColor: "#d4a84b",
+                            badgeBg: "rgba(212, 168, 75,0.14)",
                             ticker: h.ticker,
                             qty: q,
                             price: p,
@@ -5000,8 +5248,8 @@ function renderPortfolioTrackerView() {
                         txEvents.push({
                             date: tx.trade_date,
                             action: "TOP-UP BUY",
-                            badgeColor: "#34d399",
-                            badgeBg: "rgba(16,185,129,0.14)",
+                            badgeColor: "#2ec282",
+                            badgeBg: "rgba(46, 194, 130,0.14)",
                             ticker: h.ticker,
                             qty: q,
                             price: p,
@@ -5027,8 +5275,8 @@ function renderPortfolioTrackerView() {
                     txEvents.push({
                         date: tx.trade_date,
                         action: "PARTIAL SELL",
-                        badgeColor: "#f87171",
-                        badgeBg: "rgba(239,68,68,0.14)",
+                        badgeColor: "#e55661",
+                        badgeBg: "rgba(229, 86, 97,0.14)",
                         ticker: h.ticker,
                         qty: q,
                         price: p,
@@ -5065,8 +5313,8 @@ function renderPortfolioTrackerView() {
                     txEvents.push({
                         date: div.payment_date,
                         action: "DIVIDEND PAID",
-                        badgeColor: "#c084fc",
-                        badgeBg: "rgba(168,85,247,0.14)",
+                        badgeColor: "#e2bc69",
+                        badgeBg: "rgba(212, 168, 75,0.14)",
                         ticker: h.ticker,
                         qty: shOnPayDate,
                         price: rateZar,
@@ -5096,8 +5344,8 @@ function renderPortfolioTrackerView() {
                 txEvents.push({
                     date: div.payment_date,
                     action: "DIVIDEND PAID",
-                    badgeColor: "#c084fc",
-                    badgeBg: "rgba(168,85,247,0.14)",
+                    badgeColor: "#e2bc69",
+                    badgeBg: "rgba(212, 168, 75,0.14)",
                     ticker: h.ticker,
                     qty: h.units,
                     price: rateZar,
@@ -5112,8 +5360,8 @@ function renderPortfolioTrackerView() {
             txEvents.unshift({
                 date: firstBuyDate,
                 action: "INITIAL ALLOCATION",
-                badgeColor: "#00f2fe",
-                badgeBg: "rgba(0,242,254,0.14)",
+                badgeColor: "#d4a84b",
+                badgeBg: "rgba(212, 168, 75,0.14)",
                 ticker: h.ticker,
                 qty: h.units,
                 price: h.avgPrice,
@@ -5244,8 +5492,8 @@ function renderPortfolioTrackerView() {
             date: c.entry_date || stmtEarliestDate,
             sortOrder: 1,
             action: c.type === "DEPOSIT" ? "CASH DEPOSIT" : (c.type === "WITHDRAW" ? "CASH WITHDRAWAL" : "CASH DIVIDEND"),
-            badgeColor: c.type === "DEPOSIT" ? "#34d399" : (c.type === "WITHDRAW" ? "#f87171" : "#c084fc"),
-            badgeBg: c.type === "DEPOSIT" ? "rgba(16,185,129,0.14)" : (c.type === "WITHDRAW" ? "rgba(239,68,68,0.14)" : "rgba(168,85,247,0.14)"),
+            badgeColor: c.type === "DEPOSIT" ? "#2ec282" : (c.type === "WITHDRAW" ? "#e55661" : "#e2bc69"),
+            badgeBg: c.type === "DEPOSIT" ? "rgba(46, 194, 130,0.14)" : (c.type === "WITHDRAW" ? "rgba(229, 86, 97,0.14)" : "rgba(212, 168, 75,0.14)"),
             ticker: "CASH",
             portfolio: c.portfolio_name || resolveTrackerPortfolioDisplayName(c.portfolio_id || "ledger"),
             details: c.type === "DEPOSIT" ? `Capital deposit (+${formatZar(amt)}) funded into cash reserves` : (c.type === "WITHDRAW" ? `Capital withdrawal (-${formatZar(amt)}) from cash reserves` : `Direct cash dividend recorded (+${formatZar(amt)})`),
@@ -5435,7 +5683,7 @@ function renderPortfolioTrackerView() {
                     Portfolio Tracker
                 </button>
                 <button type="button" id="btn-tracker-mode-tfsa" onclick="if(window.switchTabTo){window.switchTabTo('tfsa');}else if(window.setTrackerViewMode){window.setTrackerViewMode('tfsa');}"
-                    style="padding: 7px 14px; border-radius: 7px; border: none; cursor: pointer; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; background: ${isTfsaMode ? '#10b981' : 'transparent'}; color: ${isTfsaMode ? '#000' : '#34d399'}; transition: all 0.15s ease;">
+                    style="padding: 7px 14px; border-radius: 7px; border: none; cursor: pointer; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; background: ${isTfsaMode ? '#2ec282' : 'transparent'}; color: ${isTfsaMode ? '#000' : '#2ec282'}; transition: all 0.15s ease;">
                     <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i>
                     TFSA (Tax-Free · R46k/yr)
                 </button>
@@ -5448,13 +5696,13 @@ function renderPortfolioTrackerView() {
         <!-- Header & Portfolio Selector -->
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; width: 100%; box-sizing: border-box;">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="width: 36px; height: 36px; border-radius: 8px; background: ${isTfsaMode ? 'rgba(16, 185, 129, 0.14)' : 'rgba(0, 242, 254, 0.1)'}; border: 1px solid ${isTfsaMode ? 'rgba(16, 185, 129, 0.35)' : 'rgba(0, 242, 254, 0.25)'}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <i data-lucide="${isTfsaMode ? 'shield-check' : 'wallet'}" style="color: ${isTfsaMode ? '#34d399' : 'var(--accent)'}; width: 20px; height: 20px;"></i>
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: ${isTfsaMode ? 'rgba(46, 194, 130, 0.14)' : 'rgba(212, 168, 75, 0.1)'}; border: 1px solid ${isTfsaMode ? 'rgba(46, 194, 130, 0.35)' : 'rgba(212, 168, 75, 0.25)'}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="${isTfsaMode ? 'shield-check' : 'wallet'}" style="color: ${isTfsaMode ? '#2ec282' : 'var(--accent)'}; width: 20px; height: 20px;"></i>
                 </div>
                 <div>
                     <h2 style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                         ${isTfsaMode ? 'TFSA Tracker' : 'Portfolio Tracker'}
-                        <span style="font-size: 9.5px; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 12px;">${isTfsaMode ? 'Tax-Free · SARS Compliant' : 'Live Positions'}</span>
+                        <span style="font-size: 9.5px; font-weight: 700; background: rgba(46, 194, 130, 0.15); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.3); padding: 2px 8px; border-radius: 12px;">${isTfsaMode ? 'Tax-Free · SARS Compliant' : 'Live Positions'}</span>
                     </h2>
                     <span style="font-size: 11px; color: var(--text-secondary);">${isTfsaMode ? 'Tax-Free Savings Account audit, R46k annual / R500k lifetime cap tracking &amp; tax-free ETF holdings' : 'Real-time valuation, compounding performance, and asset allocation breakdown'}</span>
                 </div>
@@ -5462,30 +5710,23 @@ function renderPortfolioTrackerView() {
 
             <!-- Portfolio Switcher & Institutional Action Bar -->
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; background: var(--bg-panel); border: 1px solid ${isTfsaMode ? 'rgba(16, 185, 129, 0.35)' : 'var(--border-color)'}; border-radius: 8px; padding: 4px 10px; gap: 8px;">
-                    <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${isTfsaMode ? 'TFSA Account:' : 'Portfolio:'}</span>
-                    <select id="pt-portfolio-select" style="background: transparent; border: none; color: ${isTfsaMode ? '#34d399' : 'var(--accent)'}; font-size: 11.5px; font-weight: 700; cursor: pointer; outline: none;">
-                        ${!isTfsaMode ? `
-                        <option value="all" style="background: var(--bg-card); color: #34d399; font-weight: 800;" ${activeTrackerPortfolioId==='all'?'selected':''}>📊 All Portfolios (Combined Sum)</option>
-                        <option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
-                        ` : ""}
-                        ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId, trackerDropdownMode)}
-                        ${!isTfsaMode ? `
-                        <option value="aggressive" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio (Capital Maximiser)</option>
-                        <option value="growth" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio (Balanced Index)</option>
-                        <option value="stable" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio (Defensive Yield)</option>
-                        <option value="income" ${activeTrackerPortfolioId==='income'?'selected':''}>Income Portfolio (Cashflow Maximiser)</option>
-                        <option value="ai" ${activeTrackerPortfolioId==='ai'?'selected':''}>AI Architect Portfolio (Bayesian Multi-Factor)</option>
-                        <option value="custom" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
-                        ` : ""}
-                    </select>
-                </div>
+                <button type="button" id="pt-active-portfolio-pill" class="pcs-quick-pill active" style="--pcol:${isTfsaMode ? '#2ec282' : '#d4a84b'};" title="Click to search or switch any portfolio (Alt+P)">
+                    <span class="pcs-qp-dot" style="background:${isTfsaMode ? '#2ec282' : '#d4a84b'};"></span>
+                    <span class="pcs-qp-name">${escapeHtml(portfolioName)}</span>
+                    <span class="pcs-qp-tag">${isTfsaMode ? 'TFSA' : (activeTrackerPortfolioId === 'all' ? 'ALL' : 'ACTIVE')}</span>
+                    <span style="font-size: 9.5px; opacity: 0.75; margin-left: 2px;">Alt+P</span>
+                </button>
+                ${isPortfolioRenameable(activeTrackerPortfolioId) ? `
+                <button type="button" id="pt-header-rename-btn" class="ux-rename-pill-btn" title="Rename &ldquo;${escapeHtml(portfolioName)}&rdquo;">
+                    ✎ Rename
+                </button>
+                ` : ""}
 
                 <!-- Institutional Cross-Module Action Bar -->
-                <button type="button" class="action-btn" id="btn-pt-load-builder" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Load active custom allocations from Portfolio Builder">
+                <button type="button" class="action-btn" id="btn-pt-load-builder" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Load active custom allocations from Portfolio Builder">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Load Builder
                 </button>
-                <button type="button" class="action-btn" id="btn-pt-send-builder" style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send active tracker portfolio weights to Portfolio Builder">
+                <button type="button" class="action-btn" id="btn-pt-send-builder" style="background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.35); color: #e2bc69; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send active tracker portfolio weights to Portfolio Builder">
                     <i data-lucide="layers" style="width: 12px; height: 12px;"></i> To Builder
                 </button>
                 <button type="button" class="action-btn" id="btn-pt-goto-optimizer" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Send tracker holdings to Optimizer to find optimal Sharpe / Min Vol weights">
@@ -5497,10 +5738,10 @@ function renderPortfolioTrackerView() {
                 <button type="button" class="action-btn" id="btn-pt-goto-overlap" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Check constituent overlap across held funds">
                     <i data-lucide="git-merge" style="width: 12px; height: 12px;"></i> Overlap
                 </button>
-                <button type="button" class="action-btn" id="btn-pt-goto-scenarios" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Stress test portfolio against macro crises (GFC, COVID, Inflation Shock)">
+                <button type="button" class="action-btn" id="btn-pt-goto-scenarios" style="background: rgba(229, 86, 97, 0.1); border: 1px solid rgba(229, 86, 97, 0.3); color: #e55661; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Stress test portfolio against macro crises (GFC, COVID, Inflation Shock)">
                     <i data-lucide="activity" style="width: 12px; height: 12px;"></i> Stress Test
                 </button>
-                <button type="button" class="action-btn" id="btn-pt-export-positions-csv" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export active portfolio holdings, valuations &amp; P&L as RFC 4180 CSV">
+                <button type="button" class="action-btn" id="btn-pt-export-positions-csv" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export active portfolio holdings, valuations &amp; P&L as RFC 4180 CSV">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Export Positions CSV
                 </button>
                 <button type="button" class="action-btn" id="btn-pt-export-trades-csv" style="background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Export all logged trades and cash movements as RFC 4180 CSV">
@@ -5520,7 +5761,7 @@ function renderPortfolioTrackerView() {
         <div class="tracker-kpi-banner-single-line" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: 100%; box-sizing: border-box; margin-bottom: 16px;">
             
             <!-- Card 1: Portfolio Value -->
-            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid #00f2fe; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid #d4a84b; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                     <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Portfolio Value</span>
                     <i data-lucide="help-circle" style="width: 10px; height: 10px; color: var(--text-muted); cursor: help; flex-shrink: 0;" title="Current market value of all held ETF shares at latest closing prices"></i>
@@ -5530,24 +5771,24 @@ function renderPortfolioTrackerView() {
             </div>
 
             <!-- Card 2: Today's Change -->
-            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid ${todayChangeZar >= 0 ? '#10b981' : '#ef4444'}; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid ${todayChangeZar >= 0 ? '#2ec282' : '#e55661'}; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                     <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Today's Move</span>
-                    <span style="font-size: 8px; font-weight: 800; color: ${todayChangeZar >= 0 ? '#10b981' : '#ef4444'}; background: ${todayChangeZar >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;">${todayChangePct >= 0 ? '+' : ''}${todayChangePct.toFixed(2)}%</span>
+                    <span style="font-size: 8px; font-weight: 800; color: ${todayChangeZar >= 0 ? '#2ec282' : '#e55661'}; background: ${todayChangeZar >= 0 ? 'rgba(46, 194, 130,0.12)' : 'rgba(229, 86, 97,0.12)'}; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;">${todayChangePct >= 0 ? '+' : ''}${todayChangePct.toFixed(2)}%</span>
                 </div>
-                <div style="font-size: 13px; font-weight: 800; color: ${todayChangeZar >= 0 ? '#10b981' : '#ef4444'}; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${todayChangeZar >= 0 ? '+' : ''}${formatZar(todayChangeZar)}</div>
+                <div style="font-size: 13px; font-weight: 800; color: ${todayChangeZar >= 0 ? '#2ec282' : '#e55661'}; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${todayChangeZar >= 0 ? '+' : ''}${formatZar(todayChangeZar)}</div>
                 <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Weighted session move</span>
             </div>
 
             <!-- Card 3: Total P&L -->
-            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
+            <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; border-left: 3px solid ${totalPnl >= 0 ? '#2ec282' : '#e55661'}; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                     <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Total P&amp;L</span>
-                    <span style="font-size: 8px; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; background: ${totalPnl >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;">
+                    <span style="font-size: 8px; font-weight: 800; color: ${totalPnl >= 0 ? '#2ec282' : '#e55661'}; background: ${totalPnl >= 0 ? 'rgba(46, 194, 130,0.12)' : 'rgba(229, 86, 97,0.12)'}; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;">
                         ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(1)}%
                     </span>
                 </div>
-                <div style="font-size: 13px; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">
+                <div style="font-size: 13px; font-weight: 800; color: ${totalPnl >= 0 ? '#2ec282' : '#e55661'}; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">
                     ${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)}
                 </div>
                 <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Unrealized gain</span>
@@ -5567,9 +5808,9 @@ function renderPortfolioTrackerView() {
             <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                     <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cash Balance</span>
-                    <i data-lucide="wallet" style="width: 10px; height: 10px; color: #a855f7; flex-shrink: 0;"></i>
+                    <i data-lucide="wallet" style="width: 10px; height: 10px; color: #d4a84b; flex-shrink: 0;"></i>
                 </div>
-                <div style="font-size: 13px; font-weight: 800; color: #c084fc; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${formatZar(availableCash)}</div>
+                <div style="font-size: 13px; font-weight: 800; color: #e2bc69; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${formatZar(availableCash)}</div>
                 <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Ready to invest</span>
             </div>
 
@@ -5577,9 +5818,9 @@ function renderPortfolioTrackerView() {
             <div class="glass-box kpi-card-compact" style="padding: 8px 10px; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                     <span style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Income</span>
-                    <i data-lucide="coins" style="width: 10px; height: 10px; color: #34d399; flex-shrink: 0;"></i>
+                    <i data-lucide="coins" style="width: 10px; height: 10px; color: #2ec282; flex-shrink: 0;"></i>
                 </div>
-                <div style="font-size: 13px; font-weight: 800; color: #34d399; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">+${formatZar(totalDividendsReceived)}</div>
+                <div style="font-size: 13px; font-weight: 800; color: #2ec282; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">+${formatZar(totalDividendsReceived)}</div>
                 <span style="font-size: 8.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Dividends paid</span>
             </div>
 
@@ -5783,34 +6024,34 @@ function renderPortfolioTrackerView() {
             const isViewingTfsa = isTfsaPortfolioId(activeTrackerPortfolioId);
 
             return `
-            <div class="glass-box" style="padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; background: rgba(16, 185, 129, 0.04); border: 1px solid ${isViewingTfsa ? 'rgba(16, 185, 129, 0.55)' : 'rgba(16, 185, 129, 0.28)'}; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;">
+            <div class="glass-box" style="padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; background: rgba(46, 194, 130, 0.04); border: 1px solid ${isViewingTfsa ? 'rgba(46, 194, 130, 0.55)' : 'rgba(46, 194, 130, 0.28)'}; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;">
                 <!-- Top Header Row -->
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 10px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                            <i data-lucide="shield" style="width: 18px; height: 18px; color: #34d399;"></i>
+                        <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(46, 194, 130, 0.15); border: 1px solid rgba(46, 194, 130, 0.35); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i data-lucide="shield" style="width: 18px; height: 18px; color: #2ec282;"></i>
                         </div>
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <strong style="font-size: 13.5px; color: var(--text-primary);">🛡️ TFSA Portfolio Breakdown &amp; Financial Year Audit</strong>
-                                <span style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">1 March – 28 Feb Financial Year · Max R 46,000 / yr</span>
-                                <span style="background: rgba(0, 242, 254, 0.1); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.25); font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px;">Separate from Standard Portfolios (${allTfsaPortfolios.length} TFSA Portfolio${allTfsaPortfolios.length === 1 ? '' : 's'})</span>
+                                <span style="background: rgba(46, 194, 130, 0.16); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.35); font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">1 March – 28 Feb Financial Year · Max R 46,000 / yr</span>
+                                <span style="background: rgba(212, 168, 75, 0.1); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.25); font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px;">Separate from Standard Portfolios (${allTfsaPortfolios.length} TFSA Portfolio${allTfsaPortfolios.length === 1 ? '' : 's'})</span>
                             </div>
                             <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
-                                Active Tax Year Window: <strong style="color: #34d399;">${activeFyInfo.fullLabel}</strong> &middot; TFSA portfolios are tracked independently from discretionary portfolios (such as Portfolio A) and capped at <strong>R 46,000.00</strong> per financial year.
+                                Active Tax Year Window: <strong style="color: #2ec282;">${activeFyInfo.fullLabel}</strong> &middot; TFSA portfolios are tracked independently from discretionary portfolios (such as Portfolio A) and capped at <strong>R 46,000.00</strong> per financial year.
                             </div>
                         </div>
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <select id="pt-tfsa-fy-select" title="Filter TFSA Breakdown by South African Financial Year (1 March – 28 February)" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(16,185,129,0.35); border-radius: 6px; padding: 5px 8px; font-size: 10.5px; color: #34d399; font-weight: 700; cursor: pointer;">
+                        <select id="pt-tfsa-fy-select" title="Filter TFSA Breakdown by South African Financial Year (1 March – 28 February)" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(46, 194, 130,0.35); border-radius: 6px; padding: 5px 8px; font-size: 10.5px; color: #2ec282; font-weight: 700; cursor: pointer;">
                             ${allFyList.map(f => `<option value="${f.fyKey}" style="background: var(--bg-card); color: var(--text-primary);" ${selectedFyKey === f.fyKey ? 'selected' : ''}>📅 ${f.shortLabel}</option>`).join("")}
                             <option value="all" style="background: var(--bg-card); color: var(--accent);" ${selectedFyKey === 'all' ? 'selected' : ''}>📊 All Financial Years (${allTfsaTxs.length} trades)</option>
                         </select>
-                        <button type="button" id="btn-pt-quick-log-tfsa" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; border-radius: 6px; padding: 6px 11px; font-size: 10.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Select TFSA Portfolio in Log Investment Trade form to record a tax-free purchase">
+                        <button type="button" id="btn-pt-quick-log-tfsa" style="background: linear-gradient(135deg, #2ec282, #059669); color: #fff; border: none; border-radius: 6px; padding: 6px 11px; font-size: 10.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Select TFSA Portfolio in Log Investment Trade form to record a tax-free purchase">
                             ⚡ Log TFSA Purchase
                         </button>
-                        <button type="button" id="btn-pt-create-tfsa-portfolio" style="background: rgba(0, 242, 254, 0.12); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 6px; padding: 6px 11px; font-size: 10.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Create a new portfolio explicitly specified as a TFSA (Tax-Free Savings Account)">
+                        <button type="button" id="btn-pt-create-tfsa-portfolio" style="background: rgba(212, 168, 75, 0.12); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.35); border-radius: 6px; padding: 6px 11px; font-size: 10.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Create a new portfolio explicitly specified as a TFSA (Tax-Free Savings Account)">
                             + Create TFSA Portfolio
                         </button>
                     </div>
@@ -5818,22 +6059,22 @@ function renderPortfolioTrackerView() {
 
                 <!-- 4 KPI Strip for TFSA Allowance & Valuation -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; width: 100%; box-sizing: border-box;">
-                    <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(16,185,129,0.25); border-radius: 8px; padding: 10px 12px; min-width: 0; box-sizing: border-box;">
+                    <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(46, 194, 130,0.25); border-radius: 8px; padding: 10px 12px; min-width: 0; box-sizing: border-box;">
                         <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">
                             <span>${activeFyInfo.fyKey} Contributions (1 Mar – ${activeFyInfo.endDay} Feb)</span>
-                            <span style="color: ${selectedFyPct >= 100 ? '#ef4444' : '#34d399'}; font-weight: 800;">${selectedFyPct.toFixed(1)}% of R46k</span>
+                            <span style="color: ${selectedFyPct >= 100 ? '#e55661' : '#2ec282'}; font-weight: 800;">${selectedFyPct.toFixed(1)}% of R46k</span>
                         </div>
                         <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-top: 3px; font-family: monospace;">
                             ${formatZar(selectedFyUsedZar)} <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">/ R 46,000.00</span>
                         </div>
                         <div style="height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; margin-top: 6px;">
-                            <div style="width: ${selectedFyPct}%; height: 100%; background: ${selectedFyPct > 95 ? 'linear-gradient(90deg, #f59e0b, #ef4444)' : 'linear-gradient(90deg, #00f2fe, #10b981)'}; border-radius: 3px;"></div>
+                            <div style="width: ${selectedFyPct}%; height: 100%; background: ${selectedFyPct > 95 ? 'linear-gradient(90deg, #f59e0b, #e55661)' : 'linear-gradient(90deg, #d4a84b, #2ec282)'}; border-radius: 3px;"></div>
                         </div>
                     </div>
 
                     <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px 12px;">
                         <div style="font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Remaining ${activeFyInfo.fyKey} Allowance</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #34d399; margin-top: 3px; font-family: monospace;">${formatZar(selectedFyRemZar)}</div>
+                        <div style="font-size: 14px; font-weight: 800; color: #2ec282; margin-top: 3px; font-family: monospace;">${formatZar(selectedFyRemZar)}</div>
                         <div style="font-size: 10px; color: var(--text-secondary); margin-top: 3px;">Available until <strong>${activeFyInfo.endDay} Feb ${activeFyInfo.endYear}</strong></div>
                     </div>
 
@@ -5852,16 +6093,16 @@ function renderPortfolioTrackerView() {
                         <div style="font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">TFSA Market Value &amp; Tax-Free P&amp;L</div>
                         <div style="font-size: 14px; font-weight: 800; color: var(--accent); margin-top: 3px; font-family: monospace;">
                             ${formatZar(tfsaTotalMktVal)}
-                            <span style="font-size: 11px; color: ${tfsaTotalPnl >= 0 ? '#10b981' : '#ef4444'}; margin-left: 6px;">(${tfsaTotalPnl >= 0 ? '+' : ''}${formatZar(tfsaTotalPnl)})</span>
+                            <span style="font-size: 11px; color: ${tfsaTotalPnl >= 0 ? '#2ec282' : '#e55661'}; margin-left: 6px;">(${tfsaTotalPnl >= 0 ? '+' : ''}${formatZar(tfsaTotalPnl)})</span>
                         </div>
                         <div style="font-size: 10px; color: var(--text-secondary); margin-top: 3px;">${tfsaHoldingsRows.length} TFSA ETF position${tfsaHoldingsRows.length === 1 ? '' : 's'} &middot; 0% CGT / 0% DWT</div>
                     </div>
 
-                    <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(168,85,247,0.3); border-radius: 8px; padding: 9px 12px;">
+                    <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(212, 168, 75,0.3); border-radius: 8px; padding: 9px 12px;">
                         <div style="font-size: 9.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">TFSA Dividends (Units &times; Declared)</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #c084fc; margin-top: 3px; font-family: monospace;">
+                        <div style="font-size: 14px; font-weight: 800; color: #e2bc69; margin-top: 3px; font-family: monospace;">
                             +${formatZar(tfsaTotalPaidDivsZar)}
-                            <span style="font-size: 10px; color: #34d399; margin-left: 4px;">Paid</span>
+                            <span style="font-size: 10px; color: #2ec282; margin-left: 4px;">Paid</span>
                         </div>
                         <div style="font-size: 10px; color: var(--text-secondary); margin-top: 3px;">Upcoming: <strong style="color: #f59e0b;">${formatZar(tfsaTotalUpcomingDivsZar)}</strong> &middot; 0% DWT Tax-Free</div>
                     </div>
@@ -5874,7 +6115,7 @@ function renderPortfolioTrackerView() {
                     <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; overflow-x: auto; min-width: 0; max-width: 100%; box-sizing: border-box;">
                         <div style="font-size: 10.5px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                             <span>📊 TFSA Portfolio Holdings Breakdown (With Dates)</span>
-                            <span style="color: #34d399; font-size: 9.5px;">Cost: ${formatZar(tfsaTotalBookCost)} &rarr; Value: ${formatZar(tfsaTotalMktVal)}</span>
+                            <span style="color: #2ec282; font-size: 9.5px;">Cost: ${formatZar(tfsaTotalBookCost)} &rarr; Value: ${formatZar(tfsaTotalMktVal)}</span>
                         </div>
                         <table style="width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: left;">
                             <thead>
@@ -5893,16 +6134,16 @@ function renderPortfolioTrackerView() {
                                 ${tfsaHoldingsRows.map(r => `
                                     <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
                                         <td style="padding: 6px 4px; font-weight: 800; color: var(--text-primary); font-family: monospace;">${r.ticker}</td>
-                                        <td style="padding: 6px 4px;"><span style="font-size: 9px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.3); padding: 1px 5px; border-radius: 4px; font-weight: 700;">🛡️ ${r.portfolioNames}</span></td>
+                                        <td style="padding: 6px 4px;"><span style="font-size: 9px; background: rgba(46, 194, 130,0.12); color: #2ec282; border: 1px solid rgba(46, 194, 130,0.3); padding: 1px 5px; border-radius: 4px; font-weight: 700;">🛡️ ${r.portfolioNames}</span></td>
                                         <td style="padding: 6px 4px; font-family: monospace; color: var(--accent);">
                                             📅 ${r.firstDate === r.lastDate ? r.lastDate : `${r.firstDate} → ${r.lastDate}`}
                                             <span style="font-size: 9px; color: var(--text-muted);">(${r.tradeCount})</span>
                                         </td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-primary);">${r.qty.toLocaleString(undefined, {maximumFractionDigits: 2})}</td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-secondary);">${formatZar(r.totalCost)}</td>
-                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: #34d399;">${formatZar(r.mktVal)}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: #2ec282;">${formatZar(r.mktVal)}</td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace;">
-                                            ${r.paidDivZar > 0 ? `<strong style="color: #c084fc;">+${formatZar(r.paidDivZar)}</strong>` : `<span style="color: var(--text-muted);">R 0.00</span>`}
+                                            ${r.paidDivZar > 0 ? `<strong style="color: #e2bc69;">+${formatZar(r.paidDivZar)}</strong>` : `<span style="color: var(--text-muted);">R 0.00</span>`}
                                             ${r.upcomingDivZar > 0 ? `<span style="display: block; font-size: 8.5px; color: #f59e0b;">Next: +${formatZar(r.upcomingDivZar)}</span>` : ''}
                                         </td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: var(--accent);">${r.capSharePct.toFixed(1)}%</td>
@@ -5935,10 +6176,10 @@ function renderPortfolioTrackerView() {
                                     <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
                                         <td style="padding: 6px 4px; font-family: monospace; font-weight: 700; color: var(--accent);">📅 ${row.tDate}</td>
                                         <td style="padding: 6px 4px; font-size: 9.5px; color: var(--text-secondary);">1 Mar ${row.fy.startYear} – ${row.fy.endDay} Feb ${row.fy.endYear}</td>
-                                        <td style="padding: 6px 4px;"><span style="font-size: 9px; background: rgba(16,185,129,0.12); color: #34d399; padding: 1px 5px; border-radius: 4px; font-weight: 700;">🛡️ ${row.pName}</span></td>
-                                        <td style="padding: 6px 4px; font-weight: 800; color: var(--text-primary); font-family: monospace;">${row.ticker} <span style="font-size: 8.5px; color: ${row.tType === 'BUY' ? '#34d399' : '#f87171'};">(${row.tType})</span></td>
+                                        <td style="padding: 6px 4px;"><span style="font-size: 9px; background: rgba(46, 194, 130,0.12); color: #2ec282; padding: 1px 5px; border-radius: 4px; font-weight: 700;">🛡️ ${row.pName}</span></td>
+                                        <td style="padding: 6px 4px; font-weight: 800; color: var(--text-primary); font-family: monospace;">${row.ticker} <span style="font-size: 8.5px; color: ${row.tType === 'BUY' ? '#2ec282' : '#e55661'};">(${row.tType})</span></td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-secondary);">${row.qty.toLocaleString(undefined, {maximumFractionDigits: 2})} @ ${formatZar(row.price)}</td>
-                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: #34d399;">${formatZar(row.amountZar)}</td>
+                                        <td style="padding: 6px 4px; text-align: right; font-family: monospace; font-weight: 700; color: #2ec282;">${formatZar(row.amountZar)}</td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-primary);">${formatZar(row.remFyAfter)}</td>
                                     </tr>
                                 `).join("")}
@@ -5947,10 +6188,10 @@ function renderPortfolioTrackerView() {
                     </div>
                 </div>
                 ${tfsaDivScheduleRows.length > 0 ? `
-                <div style="background: rgba(168,85,247,0.05); border: 1px solid rgba(168,85,247,0.28); border-radius: 8px; padding: 10px 12px; overflow-x: auto;">
-                    <div style="font-size: 10.5px; font-weight: 800; color: #c084fc; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                <div style="background: rgba(212, 168, 75,0.05); border: 1px solid rgba(212, 168, 75,0.28); border-radius: 8px; padding: 10px 12px; overflow-x: auto;">
+                    <div style="font-size: 10.5px; font-weight: 800; color: #e2bc69; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                         <span>💰 TFSA Declared Dividend Payouts on Payment Date (Units &times; Declared Rate &middot; 0% DWT Tax-Free)</span>
-                        <span style="font-size: 10px; color: #34d399;">Paid: +${formatZar(tfsaTotalPaidDivsZar)} &middot; Upcoming: +${formatZar(tfsaTotalUpcomingDivsZar)}</span>
+                        <span style="font-size: 10px; color: #2ec282;">Paid: +${formatZar(tfsaTotalPaidDivsZar)} &middot; Upcoming: +${formatZar(tfsaTotalUpcomingDivsZar)}</span>
                     </div>
                     <table style="width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: left;">
                         <thead>
@@ -5972,14 +6213,14 @@ function renderPortfolioTrackerView() {
                                     <td style="padding: 6px; font-family: monospace; font-weight: 700; color: var(--accent);">${d.payDate}</td>
                                     <td style="padding: 6px; text-align: right; font-family: monospace; color: var(--text-primary);">${d.unitsOnPay.toLocaleString(undefined, {maximumFractionDigits: 2})}</td>
                                     <td class="pt-inline-rate-cell" style="padding: 6px; text-align: right; font-family: monospace; color: var(--text-secondary);">
-                                        <button type="button" class="pt-inline-edit-div-btn" title="Click to edit declared dividend &amp; recalculate tax-free payout" style="background: rgba(0,242,254,0.07); border: 1px dashed rgba(0,242,254,0.35); border-radius: 5px; padding: 2px 6px; color: var(--text-primary); font-family: monospace; font-size: 10.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                        <button type="button" class="pt-inline-edit-div-btn" title="Click to edit declared dividend &amp; recalculate tax-free payout" style="background: rgba(212, 168, 75,0.07); border: 1px dashed rgba(212, 168, 75,0.35); border-radius: 5px; padding: 2px 6px; color: var(--text-primary); font-family: monospace; font-size: 10.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                                             <span>${d.rateZar < 1 ? `R ${d.rateZar.toFixed(4)} (${(d.rateZar * 100).toFixed(2)}c)` : `R ${d.rateZar.toFixed(2)}`}</span>
                                             <span style="color: var(--accent); font-size: 9.5px;">✎</span>
                                         </button>
                                     </td>
-                                    <td class="pt-inline-payout-cell" style="padding: 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${d.isPaid ? '#34d399' : '#f59e0b'};">${d.unitsOnPay.toLocaleString(undefined, {maximumFractionDigits: 2})} &times; ${d.rateZar < 1 ? `R ${d.rateZar.toFixed(4)}` : `R ${d.rateZar.toFixed(2)}`} = ${formatZar(d.payoutZar)}</td>
+                                    <td class="pt-inline-payout-cell" style="padding: 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${d.isPaid ? '#2ec282' : '#f59e0b'};">${d.unitsOnPay.toLocaleString(undefined, {maximumFractionDigits: 2})} &times; ${d.rateZar < 1 ? `R ${d.rateZar.toFixed(4)}` : `R ${d.rateZar.toFixed(2)}`} = ${formatZar(d.payoutZar)}</td>
                                     <td style="padding: 6px; text-align: right;">
-                                        <span style="font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; ${d.isPaid ? 'background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35);' : 'background: rgba(245,158,11,0.16); color: #f59e0b; border: 1px solid rgba(245,158,11,0.35);'}">${d.isPaid ? 'Paid (0% DWT)' : 'Upcoming (0% DWT)'}</span>
+                                        <span style="font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; ${d.isPaid ? 'background: rgba(46, 194, 130,0.16); color: #2ec282; border: 1px solid rgba(46, 194, 130,0.35);' : 'background: rgba(245,158,11,0.16); color: #f59e0b; border: 1px solid rgba(245,158,11,0.35);'}">${d.isPaid ? 'Paid (0% DWT)' : 'Upcoming (0% DWT)'}</span>
                                     </td>
                                 </tr>
                             `).join("")}
@@ -5988,387 +6229,436 @@ function renderPortfolioTrackerView() {
                 </div>
                 ` : ''}
                 ` : `
-                <div style="background: rgba(0,0,0,0.18); border: 1px dashed rgba(16,185,129,0.3); border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="background: rgba(0,0,0,0.18); border: 1px dashed rgba(46, 194, 130,0.3); border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                     <div style="font-size: 11px; color: var(--text-secondary);">
-                        <strong style="color: #34d399;">No TFSA purchases logged yet.</strong> Select <strong style="color: #34d399;">🛡️ My TFSA Portfolio</strong> (or click <strong>"+ Create TFSA Portfolio"</strong> to create a named TFSA portfolio) and log an ETF purchase. Purchases between <strong>1 March ${activeFyInfo.startYear} and ${activeFyInfo.endDay} February ${activeFyInfo.endYear}</strong> are capped at <strong>R 46,000.00</strong>.
+                        <strong style="color: #2ec282;">No TFSA purchases logged yet.</strong> Select <strong style="color: #2ec282;">🛡️ My TFSA Portfolio</strong> (or click <strong>"+ Create TFSA Portfolio"</strong> to create a named TFSA portfolio) and log an ETF purchase. Purchases between <strong>1 March ${activeFyInfo.startYear} and ${activeFyInfo.endDay} February ${activeFyInfo.endYear}</strong> are capped at <strong>R 46,000.00</strong>.
                     </div>
                 </div>
                 `}
             </div>
             `;
         })() : ""}
-        <!-- 2. Action Cards: Log Investment Trade & Cash Ledger Side-by-Side (Full Responsive Width) -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; margin-bottom: 18px; align-items: stretch; width: 100%; max-width: 100%; box-sizing: border-box;">
-            
-            <!-- LEFT CARD: Log Investment Trade (Single / Basket / Portion) -->
-            <div class="glass-box" style="border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%; min-width: 0; overflow: hidden;">
-                
-                <!-- Card Header with Scope Tabs -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <div style="width: 28px; height: 28px; border-radius: 7px; background: rgba(0, 242, 254, 0.15); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(0, 242, 254, 0.3);">
-                            <i data-lucide="plus-circle" style="color: var(--accent); width: 16px; height: 16px;"></i>
+        <!-- 2. Re-Imagined Action Cards: Trade Execution Studio & Cash Ledger (Zero-Dropdown Inline UX) -->
+        ${(() => {
+            const defaultFormPortId = activeTrackerPortfolioId === "all"
+                ? (savedUserPortfolios[0] ? String(savedUserPortfolios[0].portfolio_id || savedUserPortfolios[0].id) : (isTfsaMode ? "tfsa" : "ledger"))
+                : String(activeTrackerPortfolioId || (isTfsaMode ? "tfsa" : "ledger"));
+            const defaultFormCash = computeAvailableCashForPortfolio(defaultFormPortId);
+            const defaultIsTfsa = isTfsaPortfolioId(defaultFormPortId);
+            const defaultFySum = defaultIsTfsa ? getTfsaFyPurchaseSummary(new Date().toISOString().split('T')[0]) : null;
+            const defaultMetaHtml = defaultIsTfsa
+                ? `<span style="color:#2ec282;">🛡️ TFSA · ${formatZar(defaultFySum ? defaultFySum.fyRemainingZar : TFSA_ANNUAL_CAP_ZAR)} FY left</span>`
+                : `<span>${holdingsData.length} ETF${holdingsData.length === 1 ? "" : "s"} · Cash <strong style="color:#e2bc69;">${formatZar(defaultFormCash)}</strong></span>`;
+            const defaultConstituents = holdingsData.filter(h => !JSE_EQUITIES_CATALOG.some(c => c.ticker === h.ticker));
+            const initialTicker = defaultConstituents[0]?.ticker || "";
+            const todayIsoCard = new Date().toISOString().split('T')[0];
+            const recentCashCount = (window.trackerCashLedger || []).filter(c => doesEntryBelongToTrackerPortfolio(c, defaultFormPortId)).length;
+            return `
+        <div class="txs-studio-grid">
+
+            <!-- LEFT CARD: Re-Imagined Log Investment Trade -->
+            <div class="txs-card txs-card-trade" id="pt-trade-card">
+                <div class="txs-card-head">
+                    <div class="txs-head-title-group">
+                        <div class="txs-head-icon trade">
+                            <i data-lucide="plus-circle" style="width: 17px; height: 17px;"></i>
                         </div>
                         <div>
-                            <h3 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.4px;">Log Investment Trade</h3>
+                            <h3 class="txs-card-title">Log Investment Trade</h3>
+                            <span class="txs-card-sub">Select portfolio inline · live JSE fees &amp; cash impact</span>
                         </div>
-                    </div>
-
-                    <!-- Scope Mode Selector Tabs -->
-                    <div style="display: flex; flex-wrap: wrap; background: rgba(0,0,0,0.15); padding: 2px; border-radius: 6px; border: 1px solid var(--border-color); gap: 3px; max-width: 100%;">
-                        <button type="button" class="pt-trade-mode-tab active" data-mode="single" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: var(--accent); color: #000; cursor: pointer; transition: all 0.15s;">
-                            Single ETF (For Portfolio)
-                        </button>
-                        <button type="button" class="pt-trade-mode-tab" data-mode="portfolio" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.15s;">
-                            Portfolio Weights (Basket)
-                        </button>
-                        <button type="button" class="pt-trade-mode-tab" data-mode="portion" style="padding: 4px 8px; font-size: 10px; font-weight: 700; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.15s;">
-                            Portion Slice (%)
-                        </button>
                     </div>
                 </div>
 
-                <!-- Live Cash HUD -->
-                <div id="pt-modal-cash-hud" style="background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 8px; padding: 6px 10px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; font-size: 10.5px;">
-                    <div>
-                        <span style="color: var(--text-muted); font-size: 9px; text-transform: uppercase; font-weight: 700; display: block;">Available Cash</span>
-                        <strong id="pt-hud-avail-cash" style="color: #c084fc; font-size: 12px;">${formatZar(availableCash)}</strong>
+                <!-- Shared Inline Portfolio Selector (Replaces All Portfolio Dropdowns) -->
+                ${buildInlinePortfolioSelectorHtml({
+                    inputId: "pt-single-portfolio",
+                    extraHiddenIds: ["pt-basket-portfolio"],
+                    stripId: "pt-trade-portfolio-strip",
+                    selectedId: defaultFormPortId,
+                    savedUserPortfolios,
+                    isTfsaMode,
+                    label: "Portfolio",
+                    metaId: "pt-trade-portfolio-meta",
+                    metaHtml: defaultMetaHtml,
+                    includeLedger: !isTfsaMode,
+                    includeModels: !isTfsaMode,
+                    showCaptureBtn: true
+                })}
+
+                <!-- Trade Mode Segmented Switch -->
+                <div class="txs-segmented" role="tablist" aria-label="Trade execution mode">
+                    <button type="button" class="txs-seg-btn pt-trade-mode-tab active" data-mode="single">
+                        Single ETF
+                    </button>
+                    <button type="button" class="txs-seg-btn pt-trade-mode-tab" data-mode="portfolio">
+                        Portfolio Basket
+                    </button>
+                    <button type="button" class="txs-seg-btn pt-trade-mode-tab" data-mode="portion">
+                        Rebalance Slice %
+                    </button>
+                </div>
+
+                <!-- Live Cash Impact Flow HUD + 1-Click Deficit Helper -->
+                <div id="pt-modal-cash-hud" class="txs-cash-hud">
+                    <div class="txs-cash-hud-row">
+                        <div class="txs-hud-cell">
+                            <span>Available Cash</span>
+                            <strong id="pt-hud-avail-cash" style="color: #e2bc69;">${formatZar(defaultFormCash)}</strong>
+                        </div>
+                        <div class="txs-hud-arrow">&rarr;</div>
+                        <div class="txs-hud-cell">
+                            <span id="pt-hud-trade-action-label">Trade Impact</span>
+                            <strong id="pt-hud-trade-cost" style="color: var(--text-primary);">R 0.00</strong>
+                        </div>
+                        <div class="txs-hud-arrow">=</div>
+                        <div class="txs-hud-cell" style="text-align: right;">
+                            <span>Projected Cash</span>
+                            <strong id="pt-hud-post-cash" style="color: #2ec282;">${formatZar(defaultFormCash)}</strong>
+                        </div>
                     </div>
-                    <div>
-                        <span id="pt-hud-trade-action-label" style="color: var(--text-muted); font-size: 9px; text-transform: uppercase; font-weight: 700; display: block;">Trade Total</span>
-                        <strong id="pt-hud-trade-cost" style="color: var(--text-primary); font-size: 12px; font-weight: 800;">R 0.00</strong>
-                    </div>
-                    <div>
-                        <span style="color: var(--text-muted); font-size: 9px; text-transform: uppercase; font-weight: 700; display: block;">Post-Trade Cash</span>
-                        <strong id="pt-hud-post-cash" style="color: #10b981; font-size: 12px; font-weight: 800;">${formatZar(availableCash)}</strong>
+                    <div id="pt-hud-deficit-bar" class="txs-deficit-bar" style="display: none;">
+                        <span id="pt-hud-deficit-text">Insufficient cash for this order</span>
+                        <button type="button" id="btn-pt-fund-shortfall" class="txs-deficit-cta">⚡ Fund Shortfall &rarr;</button>
                     </div>
                 </div>
 
                 <!-- ─── TAB 1: SINGLE ETF TRADE FORM ─── -->
-                <form id="pt-trade-form-single" style="display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;">
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Target Portfolio</label>
-                        <select id="pt-single-portfolio" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--accent); font-weight: 700; box-sizing: border-box;">
-                            ${!isTfsaMode ? `<option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>` : ""}
-                            ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId, trackerDropdownMode)}
-                            ${!isTfsaMode ? `
-                            <optgroup label="🏛️ Model &amp; Builder Strategies" style="background: var(--bg-card); color: var(--text-secondary);">
-                                <option value="custom" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
-                                <option value="aggressive" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio</option>
-                                <option value="growth" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio</option>
-                                <option value="stable" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio</option>
-                                <option value="income" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='income'?'selected':''}>Income Portfolio</option>
-                                <option value="ai" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ai'?'selected':''}>AI Architect Portfolio</option>
-                            </optgroup>
-                            ` : ""}
-                        </select>
+                <form id="pt-trade-form-single" style="display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
+                    <!-- Tactile BUY / SELL Switch -->
+                    <div class="txs-segmented">
+                        <label class="txs-seg-btn side-buy active" data-side-toggle="pt-single-type" data-side-val="BUY">
+                            <input type="radio" name="pt-single-type" value="BUY" checked style="display:none;">
+                            ↗ BUY (Invest)
+                        </label>
+                        <label class="txs-seg-btn side-sell" data-side-toggle="pt-single-type" data-side-val="SELL">
+                            <input type="radio" name="pt-single-type" value="SELL" style="display:none;">
+                            ↘ SELL (Exit)
+                        </label>
                     </div>
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary); width: 48px;">Action:</label>
-                        <div style="display: flex; gap: 6px; flex: 1;">
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; font-size: 10.5px; cursor: pointer;">
-                                <input type="radio" name="pt-single-type" value="BUY" checked style="accent-color: #10b981;"> BUY
-                            </label>
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 10.5px; cursor: pointer;">
-                                <input type="radio" name="pt-single-type" value="SELL" style="accent-color: #ef4444;"> SELL
-                            </label>
+
+                    <!-- Inline ETF Picker: Constituent 1-Click Chips + Search-As-You-Type (Zero Dropdown!) -->
+                    <div class="txs-etf-picker">
+                        <input type="hidden" id="pt-form-ticker" value="${escapeHtml(initialTicker)}">
+                        <div class="txs-field-head">
+                            <span class="txs-section-label">JSE ETF Security</span>
+                            <span id="pt-single-holding-info" style="font-size: 10px; color: var(--text-muted);">
+                                Selected: <strong id="pt-single-selected-etf-badge" style="color: var(--accent);">${escapeHtml(initialTicker || "Pick an ETF")}</strong>
+                                &nbsp;·&nbsp;Owned: <strong id="pt-single-held-units" style="color: #2ec282;">0 units</strong>
+                            </span>
+                        </div>
+                        <div id="pt-single-constituent-chips" class="txs-etf-chips">
+                            ${defaultConstituents.map(h => `
+                                <button type="button" class="txs-etf-chip ${h.ticker === initialTicker ? "active" : ""}" data-etf-ticker="${escapeHtml(h.ticker)}">
+                                    <span>${escapeHtml(h.ticker)}</span>
+                                    <span class="txs-etf-chip-w">${Number(h.weight || 0).toFixed(0)}%</span>
+                                </button>
+                            `).join("")}
+                        </div>
+                        <div class="txs-etf-search-box">
+                            <input type="text" id="pt-etf-search-input" class="txs-etf-search-input" autocomplete="off" placeholder="Search any JSE ETF by ticker or name (e.g. SYG500, STX40, GLD, Bond)...">
+                            <div id="pt-etf-search-results" class="txs-etf-results" style="display: none;"></div>
                         </div>
                     </div>
 
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Select JSE ETF</label>
-                            <span id="pt-single-holding-info" style="font-size: 9.5px; color: var(--text-muted);">Owned: <strong id="pt-single-held-units" style="color: var(--accent);">0 units</strong></span>
+                    <!-- Quick Capital Chips -> Auto-calculates exact shares at live JSE price -->
+                    <div class="txs-field-group">
+                        <div class="txs-field-head">
+                            <span class="txs-section-label">Quick Invest Size (Auto-Shares)</span>
                         </div>
-                        <select id="pt-form-ticker" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
-                            <option value="" disabled selected>Select from Portfolio Constituents or JSE Listed ETFs...</option>
-                            ${holdingsData.length > 0 ? `
-                            <optgroup label="🎯 Preselected Portfolio Constituents (${portfolioName})">
-                                ${holdingsData.filter(h => !JSE_EQUITIES_CATALOG.some(c => c.ticker === h.ticker)).map(h => `<option value="${h.ticker}">${h.ticker} — ${h.name || ''} (Weight: ${h.weight.toFixed(1)}%)</option>`).join("")}
-                            </optgroup>
-                            ` : ''}
-                            <!--
+                        <div class="txs-chip-row" id="pt-single-quick-capital">
+                            <button type="button" class="txs-chip pt-single-cap-chip" data-zar="2500">R2.5k</button>
+                            <button type="button" class="txs-chip pt-single-cap-chip" data-zar="5000">R5k</button>
+                            <button type="button" class="txs-chip pt-single-cap-chip" data-zar="10000">R10k</button>
+                            <button type="button" class="txs-chip pt-single-cap-chip" data-zar="25000">R25k</button>
+                            <button type="button" class="txs-chip accent pt-single-cap-chip" data-zar="max-cash">Max Cash</button>
+                            <button type="button" class="txs-chip accent pt-single-cap-chip" id="pt-single-cap-tfsa" data-zar="max-tfsa" style="display:${defaultIsTfsa ? 'inline-flex' : 'none'};">Max TFSA</button>
+                        </div>
+                    </div>
 
-                            </optgroup>
-                            --><optgroup label="JSE Listed ETFs &amp; AMETFs">
-                                ${(window.etfs || []).map(e => `<option value="${e.ticker}">${e.ticker} — ${e.name||''}</option>`).join("")}
-                            </optgroup>
-                        </select>
+                    <div style="display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px;">
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-form-qty">Shares (Units)</label>
+                            <input type="number" id="pt-form-qty" class="txs-input" min="0.0001" step="any" placeholder="e.g. 100" required>
+                        </div>
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-form-price">Share Price (ZAR)</label>
+                            <div style="position: relative; display: flex; width: 100%;">
+                                <input type="number" id="pt-form-price" class="txs-input" min="0.01" step="0.01" placeholder="R 0.00" required style="padding-right: 62px;">
+                                <button type="button" id="btn-pt-autofetch-price" style="position: absolute; right: 3px; top: 3px; bottom: 3px; font-size: 9px; font-weight: 800; background: rgba(212, 168, 75, 0.16); border: 1px solid rgba(212, 168, 75, 0.4); color: var(--accent); border-radius: 5px; padding: 0 7px; cursor: pointer;">Live</button>
+                            </div>
+                        </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
-                            <input type="date" id="pt-form-date" value="${new Date().toISOString().split('T')[0]}" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary); box-sizing: border-box;">
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-form-date">Trade Date</label>
+                            <input type="date" id="pt-form-date" class="txs-input" value="${todayIsoCard}" required>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Shares (Units)</label>
-                            <input type="number" id="pt-form-qty" min="0.0001" step="any" placeholder="e.g. 100" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 8px;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Share Price (ZAR)</label>
-                            <div style="position: relative; display: flex; width: 100%; box-sizing: border-box;">
-                                <input type="number" id="pt-form-price" min="0.01" step="0.01" placeholder="R 75.00" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 68px 5px 7px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
-                                <button type="button" id="btn-pt-autofetch-price" style="position: absolute; right: 2px; top: 2px; bottom: 2px; font-size: 8.5px; font-weight: 700; background: rgba(0,242,254,0.18); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); border-radius: 4px; padding: 0 6px; cursor: pointer;">Auto Price</button>
-                            </div>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Auto JSE Fees (ZAR)</label>
-                            <input type="number" id="pt-form-fees" min="0" step="0.01" value="0.00" title="Auto-calculated: STT 0.25% + Brokerage (0.20%, min R50) + Strate (R13.50) + 15% VAT. Edit to override manually." style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-form-fees">Auto JSE Fees (ZAR)</label>
+                            <input type="number" id="pt-form-fees" class="txs-input" min="0" step="0.01" value="0.00" title="Auto-calculated: STT 0.25% + Brokerage (0.20%, min R50) + Strate (R13.50) + 15% VAT. Edit to override manually.">
                         </div>
                     </div>
 
-                    <!-- Recurring Monthly Auto-Invest Checkbox -->
-                    <div id="pt-single-recurring-group" style="margin-top: 2px; padding: 6px 10px; border-radius: 6px; background: rgba(0, 242, 254, 0.06); border: 1px dashed rgba(0, 242, 254, 0.35); display: flex; align-items: center; justify-content: space-between;">
-                        <label style="display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 700; color: var(--accent); cursor: pointer; margin: 0;">
+                    <div id="pt-single-recurring-group" class="txs-recurring-toggle">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: var(--text-primary); cursor: pointer; margin: 0;">
                             <input type="checkbox" id="pt-single-recurring-check" style="width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer;">
-                            <span>Auto-Invest Monthly (Recurring Debit Order)</span>
+                            <span>Auto-Invest Monthly (Debit Order)</span>
                         </label>
-                        <span style="font-size: 8.5px; font-weight: 800; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px;">Monthly DCA</span>
+                        <span style="font-size: 9px; font-weight: 800; color: #2ec282; background: rgba(46, 194, 130, 0.15); padding: 2px 7px; border-radius: 999px;">Monthly DCA</span>
                     </div>
 
-                    <!-- Live Institutional JSE Execution Cost Breakdown Receipt -->
                     <div id="pt-single-summary-box" style="width: 100%; box-sizing: border-box;">
                         <strong id="pt-single-summary-total" style="display: none;">R 0.00</strong>
                     </div>
 
-                    <button type="submit" style="margin-top: 2px; width: 100%; padding: 8px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #000; cursor: pointer; letter-spacing: 0.3px; transition: all 0.2s;">
+                    <button type="submit" id="pt-single-submit-btn" class="txs-cta-btn cta-buy">
                         Record Single Trade
                     </button>
                 </form>
 
                 <!-- ─── TAB 2: PORTFOLIO BASKET FORM ─── -->
-                <form id="pt-trade-form-portfolio" style="display: none; flex-direction: column; gap: 8px; box-sizing: border-box;">
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary); width: 48px;">Action:</label>
-                        <div style="display: flex; gap: 6px; flex: 1;">
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 800; font-size: 10.5px; cursor: pointer;">
-                                <input type="radio" name="pt-basket-type" value="BUY" checked style="accent-color: #10b981;"> BUY (Invest)
-                            </label>
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 10.5px; cursor: pointer;">
-                                <input type="radio" name="pt-basket-type" value="SELL" style="accent-color: #ef4444;"> SELL (Exit)
-                            </label>
-                        </div>
+                <form id="pt-trade-form-portfolio" style="display: none; flex-direction: column; gap: 10px; box-sizing: border-box;">
+                    <div class="txs-segmented">
+                        <label class="txs-seg-btn side-buy active" data-side-toggle="pt-basket-type" data-side-val="BUY">
+                            <input type="radio" name="pt-basket-type" value="BUY" checked style="display:none;">
+                            ↗ BUY Basket (Invest)
+                        </label>
+                        <label class="txs-seg-btn side-sell" data-side-toggle="pt-basket-type" data-side-val="SELL">
+                            <input type="radio" name="pt-basket-type" value="SELL" style="display:none;">
+                            ↘ SELL Basket (Exit)
+                        </label>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Preselected / Target Portfolio</label>
-                            <select id="pt-basket-portfolio" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--text-primary); box-sizing: border-box;">
-                                ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId, trackerDropdownMode)}
-                                ${!isTfsaMode ? `
-                                <option value="aggressive" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive (70 Eq / 20 Bd / 10 Gld)</option>
-                                <option value="growth" ${(!savedUserPortfolios.some(p => String(p.portfolio_id || p.id) === String(activeTrackerPortfolioId)) && !['tfsa','aggressive','stable','income','ai','custom'].includes(String(activeTrackerPortfolioId).toLowerCase())) ? 'selected' : ''}>Growth (60 Eq / 30 Bd / 10 Gld)</option>
-                                <option value="stable">Stable (40 Eq / 50 Bd / 10 Gld)</option>
-                                <option value="income">Income Yield (40 Div / 40 Bd / 20 Prop)</option>
-                                <option value="ai">AI Architect (Multi-Asset)</option>
-                                <option value="custom" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Allocations</option>
-                                ` : ""}
-                            </select>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
-                            <input type="date" id="pt-basket-date" value="${new Date().toISOString().split('T')[0]}" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary); box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <div style="display: flex; flex-direction: column; gap: 3px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Total Capital Amount (ZAR)</label>
-                            <div style="display: flex; gap: 4px; align-items: center;">
-                                <button type="button" class="pt-basket-quick-amount" data-amount="10000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R10k</button>
-                                <button type="button" class="pt-basket-quick-amount" data-amount="25000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R25k</button>
-                                <button type="button" class="pt-basket-quick-amount" data-amount="50000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R50k</button>
-                                <button type="button" class="pt-basket-quick-amount" data-amount="100000" style="padding: 2px 6px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">R100k</button>
-                                ${availableCash > 0 ? `<button type="button" class="pt-basket-quick-amount" data-amount="${Math.floor(availableCash)}" style="padding: 2px 6px; font-size: 9.5px; font-weight: 800; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); border-radius: 4px; cursor: pointer;" title="Invest all available cash (${formatZar(availableCash)}) across portfolio weights">All Cash</button>` : ''}
+                    <div style="display: grid; grid-template-columns: 1.45fr 1fr; gap: 8px; align-items: end;">
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-basket-amount">Capital to Allocate (ZAR)</label>
+                            <div class="txs-amount-wrap">
+                                <span class="txs-amount-prefix">R</span>
+                                <input type="number" id="pt-basket-amount" class="txs-amount-input" min="100" step="100" placeholder="50000" value="50000" required>
                             </div>
                         </div>
-                        <input type="number" id="pt-basket-amount" min="100" step="100" placeholder="e.g. R 50,000" value="50000" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 700; color: var(--accent); box-sizing: border-box;">
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-basket-date">Trade Date</label>
+                            <input type="date" id="pt-basket-date" class="txs-input" value="${todayIsoCard}" required style="padding: 9px 9px;">
+                        </div>
                     </div>
 
-                    <!-- Recurring Monthly Auto-Invest Checkbox -->
-                    <div id="pt-basket-recurring-group" style="margin-top: 2px; padding: 6px 10px; border-radius: 6px; background: rgba(168, 85, 247, 0.06); border: 1px dashed rgba(168, 85, 247, 0.35); display: flex; align-items: center; justify-content: space-between;">
-                        <label style="display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 700; color: #c084fc; cursor: pointer; margin: 0;">
-                            <input type="checkbox" id="pt-basket-recurring-check" style="width: 14px; height: 14px; accent-color: #a855f7; cursor: pointer;">
-                            <span>Auto-Invest Basket Monthly (Recurring DCA)</span>
+                    <div class="txs-chip-row" id="pt-basket-quick-chips">
+                        <button type="button" class="txs-chip pt-basket-quick-amount" data-amount="5000">R5k</button>
+                        <button type="button" class="txs-chip pt-basket-quick-amount" data-amount="10000">R10k</button>
+                        <button type="button" class="txs-chip pt-basket-quick-amount" data-amount="25000">R25k</button>
+                        <button type="button" class="txs-chip pt-basket-quick-amount active" data-amount="50000">R50k</button>
+                        <button type="button" class="txs-chip pt-basket-quick-amount" data-amount="100000">R100k</button>
+                        <button type="button" class="txs-chip accent pt-basket-quick-amount" id="pt-basket-all-cash-chip" data-amount="all-cash" style="display:${defaultFormCash > 0 ? 'inline-flex' : 'none'};">All Cash</button>
+                        <button type="button" class="txs-chip accent pt-basket-quick-amount" id="pt-basket-tfsa-chip" data-amount="tfsa-rem" style="display:${defaultIsTfsa ? 'inline-flex' : 'none'};">TFSA Cap</button>
+                    </div>
+
+                    <div id="pt-basket-recurring-group" class="txs-recurring-toggle">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: #e2bc69; cursor: pointer; margin: 0;">
+                            <input type="checkbox" id="pt-basket-recurring-check" style="width: 14px; height: 14px; accent-color: #d4a84b; cursor: pointer;">
+                            <span>Auto-Invest Basket Monthly (Recurring SIP)</span>
                         </label>
-                        <span style="font-size: 8.5px; font-weight: 800; color: #a855f7; background: rgba(168, 85, 247, 0.15); padding: 2px 6px; border-radius: 4px;">Monthly SIP</span>
+                        <span style="font-size: 9px; font-weight: 800; color: #e2bc69; background: rgba(212, 168, 75, 0.16); padding: 2px 7px; border-radius: 999px;">Monthly SIP</span>
                     </div>
 
-                    <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px;">
-                        <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Constituent Allocation Slices:</div>
-                        <div id="pt-basket-preview-list" style="display: flex; flex-direction: column; gap: 2px; max-height: 85px; overflow-y: auto;"></div>
+                    <div class="txs-alloc-box">
+                        <div class="txs-field-head" style="margin-bottom: 5px;">
+                            <span class="txs-section-label">Constituent Allocation Slices</span>
+                            <span id="pt-basket-leg-count" style="font-size: 10px; font-weight: 700; color: var(--accent);">Auto-weighted</span>
+                        </div>
+                        <div id="pt-basket-preview-list" style="display: flex; flex-direction: column; gap: 4px; max-height: 115px; overflow-y: auto;"></div>
                     </div>
 
-                    <!-- Basket Aggregated JSE Execution Cost Breakdown -->
                     <div id="pt-basket-cost-receipt" style="width: 100%; box-sizing: border-box;"></div>
 
-                    <button type="submit" style="margin-top: 2px; width: 100%; padding: 8px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; transition: all 0.2s;">
+                    <button type="submit" id="pt-basket-submit-btn" class="txs-cta-btn cta-basket">
                         Log All Portfolio Basket Trades
                     </button>
                 </form>
 
-                <!-- ─── TAB 3: PORTION / SLICE FORM ─── -->
-                <form id="pt-trade-form-portion" style="display: none; flex-direction: column; gap: 8px; box-sizing: border-box;">
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary); width: 48px;">Action:</label>
-                        <div style="display: flex; gap: 6px; flex: 1;">
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 800; font-size: 10.5px; cursor: pointer;">
-                                <input type="radio" name="pt-portion-type" value="SELL" checked style="accent-color: #ef4444;"> SELL (Partial Exit)
-                            </label>
-                            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 5px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-weight: 800; font-size: 10.5px; cursor: pointer;">
-                                <input type="radio" name="pt-portion-type" value="BUY" style="accent-color: #a855f7;"> BUY (Top-Up)
-                            </label>
-                        </div>
+                <!-- ─── TAB 3: REBALANCE / PORTION SLICE FORM ─── -->
+                <form id="pt-trade-form-portion" style="display: none; flex-direction: column; gap: 10px; box-sizing: border-box;">
+                    <div class="txs-segmented">
+                        <label class="txs-seg-btn side-sell active" data-side-toggle="pt-portion-type" data-side-val="SELL">
+                            <input type="radio" name="pt-portion-type" value="SELL" checked style="display:none;">
+                            ↘ SELL (Partial Exit)
+                        </label>
+                        <label class="txs-seg-btn side-buy" data-side-toggle="pt-portion-type" data-side-val="BUY">
+                            <input type="radio" name="pt-portion-type" value="BUY" style="display:none;">
+                            ↗ BUY (Top-Up Slice)
+                        </label>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Portion of Current Holdings</label>
-                            <div style="display: flex; gap: 3px;">
-                                <button type="button" class="pt-portion-chip active" data-pct="25" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: var(--accent); color: #000; border: none; border-radius: 4px; cursor: pointer;">25%</button>
-                                <button type="button" class="pt-portion-chip" data-pct="50" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">50%</button>
-                                <button type="button" class="pt-portion-chip" data-pct="75" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">75%</button>
-                                <button type="button" class="pt-portion-chip" data-pct="100" style="flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">100%</button>
+                    <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; align-items: end;">
+                        <div class="txs-field-group">
+                            <span class="txs-section-label">Portion of Holdings</span>
+                            <div class="txs-chip-row" style="gap: 4px;">
+                                <button type="button" class="txs-chip pt-portion-chip active" data-pct="25" style="flex:1;text-align:center;padding:6px 4px;">25%</button>
+                                <button type="button" class="txs-chip pt-portion-chip" data-pct="50" style="flex:1;text-align:center;padding:6px 4px;">50%</button>
+                                <button type="button" class="txs-chip pt-portion-chip" data-pct="75" style="flex:1;text-align:center;padding:6px 4px;">75%</button>
+                                <button type="button" class="txs-chip pt-portion-chip" data-pct="100" style="flex:1;text-align:center;padding:6px 4px;">100%</button>
                             </div>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Trade Date</label>
-                            <input type="date" id="pt-portion-date" value="${new Date().toISOString().split('T')[0]}" required style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary); box-sizing: border-box;">
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-portion-date">Trade Date</label>
+                            <input type="date" id="pt-portion-date" class="txs-input" value="${todayIsoCard}" required>
                         </div>
                     </div>
 
-                    <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px;">
-                        <div style="display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">
-                            <span>Positions to be Traded:</span>
-                            <span id="pt-portion-summary-val" style="color: #34d399;">Total: R 0.00</span>
+                    <div class="txs-alloc-box">
+                        <div class="txs-field-head" style="margin-bottom: 5px;">
+                            <span class="txs-section-label">Positions to Trade</span>
+                            <span id="pt-portion-summary-val" style="font-size: 10.5px; font-weight: 800; color: #2ec282;">Gross: R 0.00</span>
                         </div>
-                        <div id="pt-portion-preview-list" style="display: flex; flex-direction: column; gap: 2px; max-height: 85px; overflow-y: auto;"></div>
+                        <div id="pt-portion-preview-list" style="display: flex; flex-direction: column; gap: 3px; max-height: 105px; overflow-y: auto;"></div>
                     </div>
 
-                    <!-- Portion Aggregated JSE Execution Cost Breakdown -->
                     <div id="pt-portion-cost-receipt" style="width: 100%; box-sizing: border-box;"></div>
 
-                    <button type="submit" style="margin-top: 2px; width: 100%; padding: 8px; background: linear-gradient(135deg, #10b981, #059669); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; transition: all 0.2s;">
-                        Execute Portfolio Portion Trades
+                    <button type="submit" id="pt-portion-submit-btn" class="txs-cta-btn cta-sell">
+                        Execute 25% Portfolio Slice
                     </button>
                 </form>
-
             </div>
 
-            <!-- RIGHT CARD: Manage Cash Ledger & Recurring Orders (Visible Card) -->
-            <div class="glass-box" style="border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%; min-width: 0; overflow: hidden;">
-                
-                <!-- Card Header -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <div style="width: 28px; height: 28px; border-radius: 7px; background: rgba(168, 85, 247, 0.15); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(168, 85, 247, 0.3);">
-                            <i data-lucide="wallet" style="color: #c084fc; width: 16px; height: 16px;"></i>
+            <!-- RIGHT CARD: Re-Imagined Cash Ledger & Funding -->
+            <div class="txs-card txs-card-cash" id="pt-cash-card">
+                <div class="txs-card-head">
+                    <div class="txs-head-title-group">
+                        <div class="txs-head-icon cash">
+                            <i data-lucide="wallet" style="width: 17px; height: 17px;"></i>
                         </div>
                         <div>
-                            <h3 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.4px;">Manage Cash Ledger</h3>
+                            <h3 class="txs-card-title">Cash Ledger &amp; Funding</h3>
+                            <span class="txs-card-sub">Deposits, dividend income &amp; withdrawals</span>
                         </div>
                     </div>
-                    <div style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px;">
-                        <span style="color: var(--text-muted);">Available:</span> <strong style="color: #c084fc; font-size: 11.5px;">${formatZar(availableCash)}</strong>
+                    <div class="txs-avail-pill">
+                        <span>Available Cash</span>
+                        <strong id="pt-cash-avail-hero">${formatZar(defaultFormCash)}</strong>
                     </div>
                 </div>
 
                 <!-- Cash Form -->
-                <form id="pt-cash-form" style="display: flex; flex-direction: column; gap: 8px;">
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Linked Portfolio</label>
-                        <select id="pt-cash-form-portfolio" required style="width: 100%; max-width: 100%; min-width: 0; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: var(--accent); font-weight: 700; box-sizing: border-box;">
-                            ${!isTfsaMode ? `<option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>` : ""}
-                            ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId, trackerDropdownMode)}
-                            ${!isTfsaMode ? `
-                            <optgroup label="🏛️ Model &amp; Builder Strategies" style="background: var(--bg-card); color: var(--text-secondary);">
-                                <option value="custom" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
-                                <option value="aggressive" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio</option>
-                                <option value="growth" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio</option>
-                                <option value="stable" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio</option>
-                                <option value="income" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='income'?'selected':''}>Income Portfolio</option>
-                                <option value="ai" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ai'?'selected':''}>AI Architect Portfolio</option>
-                            </optgroup>
-                            ` : ""}
-                        </select>
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Transaction Operation</label>
-                        <select id="pt-cash-form-type" required style="width: 100%; max-width: 100%; min-width: 0; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; font-size: 11px; color: #c084fc; font-weight: 700; box-sizing: border-box;">
-                            <option value="DEPOSIT">Deposit Cash (Funds In)</option>
-                            <option value="DIVIDEND">Record Cash Dividend Receipt (Income In)</option>
-                            <option value="WITHDRAW">Withdraw Cash (Funds Out)</option>
-                        </select>
-                    </div>
+                <form id="pt-cash-form" style="display: flex; flex-direction: column; gap: 11px;">
+                    <!-- Inline Portfolio Pill Selector (Zero Dropdown!) -->
+                    ${buildInlinePortfolioSelectorHtml({
+                        inputId: "pt-cash-form-portfolio",
+                        stripId: "pt-cash-portfolio-strip",
+                        selectedId: defaultFormPortId,
+                        savedUserPortfolios,
+                        isTfsaMode,
+                        label: "Portfolio Account",
+                        metaId: "pt-cash-portfolio-meta",
+                        metaHtml: `<span style="color:var(--text-muted);">${escapeHtml(resolveTrackerPortfolioDisplayName(defaultFormPortId))}</span>`,
+                        includeLedger: !isTfsaMode,
+                        includeModels: !isTfsaMode,
+                        showCaptureBtn: false
+                    })}
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Date</label>
-                            <input type="date" id="pt-cash-form-date" value="${new Date().toISOString().split('T')[0]}" required style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--text-primary);">
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <label style="font-size: 10px; font-weight: 700; color: var(--text-secondary);">Amount (ZAR)</label>
-                            <input type="number" id="pt-cash-form-amount" min="0.01" step="0.01" placeholder="e.g. 10000" required style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 7px; font-size: 11px; color: var(--text-primary);">
+                    <!-- 3-Tile Visual Cash Operation Selector (Zero Dropdown!) -->
+                    <div class="txs-field-group">
+                        <span class="txs-section-label">Cash Event Type</span>
+                        <input type="hidden" id="pt-cash-form-type" value="DEPOSIT">
+                        <div class="txs-op-grid" id="pt-cash-op-tiles">
+                            <button type="button" class="txs-op-tile op-deposit active" data-cash-op="DEPOSIT">
+                                <span class="txs-op-tile-title">↓ Deposit</span>
+                                <span class="txs-op-tile-sub">Funds in</span>
+                            </button>
+                            <button type="button" class="txs-op-tile op-dividend" data-cash-op="DIVIDEND">
+                                <span class="txs-op-tile-title">% Dividend</span>
+                                <span class="txs-op-tile-sub">Cash income</span>
+                            </button>
+                            <button type="button" class="txs-op-tile op-withdraw" data-cash-op="WITHDRAW">
+                                <span class="txs-op-tile-title">↑ Withdraw</span>
+                                <span class="txs-op-tile-sub">Funds out</span>
+                            </button>
                         </div>
                     </div>
 
-                    <button type="submit" id="btn-submit-cash-event" style="margin-top: 4px; width: 100%; padding: 8px; background: linear-gradient(135deg, #a855f7, #7c3aed); border: none; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s;">
-                        <i data-lucide="check" style="width: 13px; height: 13px;"></i> Record Cash Event
+                    <!-- Hero Amount Input + Context-Aware Quick Chips -->
+                    <div class="txs-field-group">
+                        <div class="txs-field-head">
+                            <label class="txs-section-label" for="pt-cash-form-amount">Amount (ZAR)</label>
+                            <span style="font-size: 9.5px; color: var(--text-muted);" id="pt-cash-amount-hint">Tap a preset or type any amount</span>
+                        </div>
+                        <div class="txs-amount-wrap">
+                            <span class="txs-amount-prefix">R</span>
+                            <input type="number" id="pt-cash-form-amount" class="txs-amount-input" min="0.01" step="0.01" placeholder="10000" required>
+                        </div>
+                        <div class="txs-chip-row" id="pt-cash-quick-chips">
+                            <button type="button" class="txs-chip pt-cash-quick-amt" data-cash-amt="2500">R2.5k</button>
+                            <button type="button" class="txs-chip pt-cash-quick-amt" data-cash-amt="5000">R5k</button>
+                            <button type="button" class="txs-chip pt-cash-quick-amt" data-cash-amt="10000">R10k</button>
+                            <button type="button" class="txs-chip pt-cash-quick-amt" data-cash-amt="25000">R25k</button>
+                            <button type="button" class="txs-chip accent pt-cash-quick-amt" data-cash-amt="46000">R46k TFSA</button>
+                            <button type="button" class="txs-chip pt-cash-quick-amt" id="pt-cash-max-chip" data-cash-amt="max-avail" style="display:none;">Max Cash</button>
+                        </div>
+                    </div>
+
+                    <!-- Live Before -> After Balance Preview -->
+                    <div id="pt-cash-balance-preview" class="txs-balance-preview">
+                        <span style="color: var(--text-muted);">Current <strong id="pt-cash-prev-before" style="color: var(--text-primary);">${formatZar(defaultFormCash)}</strong></span>
+                        <span id="pt-cash-prev-delta" style="font-weight: 800; color: #2ec282;">+R 0.00</span>
+                        <span style="color: var(--text-muted);">New <strong id="pt-cash-prev-after" style="color: #2ec282;">${formatZar(defaultFormCash)}</strong></span>
+                    </div>
+
+                    <!-- Date + Optional Reference Note -->
+                    <div style="display: grid; grid-template-columns: 0.95fr 1.25fr; gap: 8px;">
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-cash-form-date">Event Date</label>
+                            <input type="date" id="pt-cash-form-date" class="txs-input" value="${todayIsoCard}" required>
+                        </div>
+                        <div class="txs-field-group">
+                            <label class="txs-section-label" for="pt-cash-form-note">Reference / Note (Optional)</label>
+                            <input type="text" id="pt-cash-form-note" class="txs-input" maxlength="80" placeholder="e.g. Monthly EFT or Q4 Div">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-cash-event" class="txs-cta-btn cta-deposit">
+                        <i data-lucide="check" style="width: 14px; height: 14px;"></i>
+                        <span id="pt-cash-submit-label">Record Deposit</span>
                     </button>
                 </form>
 
-                <!-- Recent Cash Events List inside Card -->
-                <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px; margin-top: 2px;">
-                    <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Recent Cash Entries (${portfolioName}):</div>
-                    <div style="display: flex; flex-direction: column; gap: 3px; max-height: 65px; overflow-y: auto;">
-                        ${(window.trackerCashLedger || []).filter(c => doesEntryBelongToTrackerPortfolio(c, activeTrackerPortfolioId)).slice(-5).reverse().map(c => `
-                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; padding: 3px 6px; background: rgba(255,255,255,0.02); border-radius: 4px;">
-                                <div style="display: flex; align-items: center; gap: 6px;">
-                                    <span style="font-weight: 700; color: ${c.type==='DEPOSIT'?'#34d399':c.type==='WITHDRAW'?'#f87171':'#c084fc'};">${c.type}</span>
-                                    <span style="color: var(--text-muted); font-size: 9px;">${c.entry_date}</span>
-                                    <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.2); padding: 1px 5px; border-radius: 4px; font-weight: 700;">💼 ${c.portfolio_name || resolveTrackerPortfolioDisplayName(c.portfolio_id || 'ledger')}</span>
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 6px;">
-                                    <strong style="color: var(--text-primary);">${formatZar(c.amount)}</strong>
-                                    <button type="button" class="pt-del-cash-btn" data-id="${c.ledger_id || c.id}" title="Delete cash entry" style="background: transparent; border: none; color: #f87171; cursor: pointer; padding: 0 2px; font-size: 11px;">&times;</button>
-                                </div>
-                            </div>
-                        `).join("") || `<div style="font-size: 10px; color: var(--text-muted); text-align: center; padding: 4px 0;">No cash records logged yet</div>`}
+                <!-- Tabbed Compact Activity Panel (Recent Cash + Monthly Recurring DCA) -->
+                <div class="txs-ledger-panel">
+                    <div class="txs-ledger-tabs">
+                        <button type="button" class="txs-ledger-tab active" data-cash-tab="recent">
+                            Recent Cash (<span id="pt-cash-recent-count">${recentCashCount}</span>)
+                        </button>
+                        <button type="button" class="txs-ledger-tab" data-cash-tab="recurring">
+                            Recurring DCA (${recurringPlans.length})
+                        </button>
                     </div>
-                </div>
-
-                <!-- Monthly Recurring Auto-Invest Plans List inside Cash Card -->
-                <div style="background: rgba(168, 85, 247, 0.05); border: 1px dashed rgba(168, 85, 247, 0.3); border-radius: 6px; padding: 6px 8px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <span style="font-size: 9.5px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Active Monthly Recurring Debit Orders:</span>
-                        <span style="font-size: 9px; color: var(--text-muted); font-weight: 700;">${recurringPlans.length} Active</span>
+                    <div id="pt-cash-recent-list" style="display: flex; flex-direction: column; gap: 4px; max-height: 118px; overflow-y: auto;">
+                        ${renderRecentCashEntriesHtml(defaultFormPortId)}
                     </div>
-                    <div style="display: flex; flex-direction: column; gap: 3px; max-height: 75px; overflow-y: auto;">
+                    <div id="pt-cash-recurring-list" style="display: none; flex-direction: column; gap: 4px; max-height: 118px; overflow-y: auto;">
                         ${recurringPlans.length > 0 ? recurringPlans.map(p => `
-                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; padding: 3px 6px; background: rgba(0,0,0,0.25); border-radius: 4px;">
-                                <div style="display: flex; align-items: center; gap: 6px;">
-                                    <span style="color: #34d399; font-weight: 800;">🔄 Monthly</span>
-                                    <span style="color: var(--text-primary); font-weight: 700;">${p.type==='single' ? (p.ticker + ' (' + p.qty + ' sh)') : ('Basket (' + (p.portfolioId||'Growth').toUpperCase() + ')')}</span>
+                            <div class="txs-ledger-row">
+                                <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                                    <span style="color: #2ec282; font-weight: 800; font-size: 9.5px;">🔄 Monthly</span>
+                                    <span style="color: var(--text-primary); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.type==='single' ? (p.ticker + ' (' + p.qty + ' sh)') : ('Basket · ' + resolveTrackerPortfolioDisplayName(p.portfolioId || 'growth'))}</span>
                                     <span style="color: var(--text-muted); font-size: 9px;">Day ${p.dateDay || 1}</span>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 4px;">
+                                <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
                                     <strong style="color: var(--accent);">${p.amount ? formatZar(p.amount) : formatZar((p.qty||0)*(p.price||0))}</strong>
-                                    <button type="button" class="pt-del-recurring-btn" data-id="${p.id}" title="Cancel recurring plan" style="background: transparent; border: none; color: #f87171; cursor: pointer; padding: 0 2px; font-size: 11px;">&times;</button>
+                                    <button type="button" class="pt-del-recurring-btn" data-id="${p.id}" title="Cancel recurring plan" style="background: transparent; border: none; color: #e55661; cursor: pointer; padding: 0 2px; font-size: 12px;">&times;</button>
                                 </div>
                             </div>
                         `).join("") : `
-                            <div style="font-size: 9.5px; color: var(--text-muted); text-align: center; padding: 2px 0;">No active monthly debit orders. Check "Auto-Invest Monthly" when logging a buy trade.</div>
+                            <div style="font-size: 10.5px; color: var(--text-muted); text-align: center; padding: 10px 4px;">No active monthly debit orders. Enable "Auto-Invest Monthly" when logging a buy trade.</div>
                         `}
                     </div>
                 </div>
-
             </div>
 
         </div>
+        `;
+        })()}
 
         <!-- Performance Chart Section -->
         <div class="glass-box" style="padding: 18px; border-radius: 12px; margin-bottom: 18px;">
@@ -6404,21 +6694,21 @@ function renderPortfolioTrackerView() {
         </div>
 
         <!-- ALL JSE DIVIDENDS & DISTRIBUTIONS TRACKER (EQUITIES, SA REITs & ETFs + LOOK-THROUGH) -->
-        <div class="glass-box" style="padding: 16px 18px; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(16, 185, 129, 0.28);">
+        <div class="glass-box" style="padding: 16px 18px; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(46, 194, 130, 0.28);">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
                 <div>
                     <h3 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <i data-lucide="coins" style="color: #34d399; width: 16px; height: 16px;"></i>
+                        <i data-lucide="coins" style="color: #2ec282; width: 16px; height: 16px;"></i>
                         <span>JSE Dividends &amp; Distributions Tracker</span>
-                        <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);">All JSE Equities · SA REITs · ETFs</span>
+                        <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(46, 194, 130, 0.14); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.35);">All JSE Equities · SA REITs · ETFs</span>
                     </h3>
                     <span style="font-size: 11px; color: var(--text-secondary);">Direct payouts &amp; ETF look-through constituent dividends across ${enrichedTrackerDividends.length} JSE declarations (20% SA DWT calculated)</span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" id="btn-pt-sync-divs" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                    <button type="button" id="btn-pt-sync-divs" style="background: rgba(46, 194, 130, 0.12); border: 1px solid rgba(46, 194, 130, 0.35); color: #2ec282; font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                         <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Sync All SENS
                     </button>
-                    <button type="button" id="btn-pt-goto-dividends" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                    <button type="button" id="btn-pt-goto-dividends" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                         <i data-lucide="calendar" style="width: 12px; height: 12px;"></i> Full Dividend Calendar &rarr;
                     </button>
                 </div>
@@ -6438,7 +6728,7 @@ function renderPortfolioTrackerView() {
                 </div>
                 <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px;">
                     <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">Direct Paid Income (Pay Date)</span>
-                    <strong style="font-size: 13px; color: #34d399;">+${formatZar(totalDividendsReceived)}</strong>
+                    <strong style="font-size: 13px; color: #2ec282;">+${formatZar(totalDividendsReceived)}</strong>
                     <span style="font-size: 9.5px; color: var(--text-secondary); display: block;">${isTrackerTfsa ? '0% DWT · 100% Tax-Free (TFSA)' : `Net R ${(totalDividendsReceived * 0.80).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} after 20% DWT`}</span>
                 </div>
                 <div style="background: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px;">
@@ -6459,7 +6749,7 @@ function renderPortfolioTrackerView() {
                         { id: "ETF", label: `ETFs (${trackerDivEtfCount})` },
                         { id: "upcoming", label: `Upcoming LDT (${trackerDivUpcomingCount})` }
                     ].map(tab => `
-                        <button type="button" class="pt-div-scope-btn" data-div-scope="${tab.id}" style="padding: 4px 9px; font-size: 10.5px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${activeTrackerDividendScope === tab.id ? 'rgba(0, 242, 254, 0.45)' : 'var(--border-color)'}; background: ${activeTrackerDividendScope === tab.id ? 'rgba(0, 242, 254, 0.16)' : 'rgba(255,255,255,0.03)'}; color: ${activeTrackerDividendScope === tab.id ? 'var(--accent)' : 'var(--text-secondary)'};">
+                        <button type="button" class="pt-div-scope-btn" data-div-scope="${tab.id}" style="padding: 4px 9px; font-size: 10.5px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${activeTrackerDividendScope === tab.id ? 'rgba(212, 168, 75, 0.45)' : 'var(--border-color)'}; background: ${activeTrackerDividendScope === tab.id ? 'rgba(212, 168, 75, 0.16)' : 'rgba(255,255,255,0.03)'}; color: ${activeTrackerDividendScope === tab.id ? 'var(--accent)' : 'var(--text-secondary)'};">
                             ${tab.label}
                         </button>
                     `).join("")}
@@ -6485,7 +6775,7 @@ function renderPortfolioTrackerView() {
                         ${filteredTrackerDividends.length > 0 ? filteredTrackerDividends.map(item => {
                             const diffDays = Math.ceil((new Date(item.last_day_to_trade) - new Date(anchorIso)) / (1000 * 60 * 60 * 24));
                             const statusBadge = diffDays > 0
-                                ? `<span style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">Upcoming (${diffDays}d)</span>`
+                                ? `<span style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(46, 194, 130, 0.14); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.3);">Upcoming (${diffDays}d)</span>`
                                 : diffDays === 0
                                     ? `<span style="font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(245, 158, 11, 0.16); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35);">LDT Today</span>`
                                     : `<span style="font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.05); color: var(--text-muted);">Ex-Div / Paid</span>`;
@@ -6498,7 +6788,7 @@ function renderPortfolioTrackerView() {
                                     ? `0% DWT (TFSA)`
                                     : `Net ${formatZar(item.directNetZar)} (20% DWT)`;
                                 exposureHtml = `
-                                    <span style="color: ${isPaidRow ? '#34d399' : '#f59e0b'}; font-weight: 700; font-family: monospace;">
+                                    <span style="color: ${isPaidRow ? '#2ec282' : '#f59e0b'}; font-weight: 700; font-family: monospace;">
                                         ${item.directUnits.toLocaleString(undefined, {maximumFractionDigits: 2})} ETFs &times; ${item.rateZar < 1 ? `R ${item.rateZar.toFixed(4)}` : `R ${item.rateZar.toFixed(2)}`} = ${formatZar(item.directGrossZar)}
                                     </span>
                                     <span style="display: block; font-size: 9px; color: var(--text-secondary);">${payTag} &middot; ${netNote}</span>
@@ -6520,9 +6810,9 @@ function renderPortfolioTrackerView() {
                                     <td style="padding: 7px 6px; font-family: monospace; font-weight: 700; color: var(--text-primary);">${item.last_day_to_trade || '-'}</td>
                                     <td style="padding: 7px 6px; font-family: monospace; color: var(--text-secondary);">${item.payment_date || '-'}</td>
                                     <td class="pt-inline-rate-cell" style="padding: 7px 6px; text-align: right; font-family: monospace;">
-                                        <button type="button" class="pt-inline-edit-div-btn" title="Click to edit declared dividend amount &amp; update amount paid" style="background: rgba(0,242,254,0.07); border: 1px dashed rgba(0,242,254,0.35); border-radius: 5px; padding: 3px 7px; text-align: right; cursor: pointer; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;">
+                                        <button type="button" class="pt-inline-edit-div-btn" title="Click to edit declared dividend amount &amp; update amount paid" style="background: rgba(212, 168, 75,0.07); border: 1px dashed rgba(212, 168, 75,0.35); border-radius: 5px; padding: 3px 7px; text-align: right; cursor: pointer; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;">
                                             <strong style="color: var(--text-primary); font-family: monospace;">${item.rateZar < 1 ? `R ${item.rateZar.toFixed(4)}` : `R ${item.rateZar.toFixed(2)}`} <span style="color: var(--accent); font-size: 9.5px;">✎</span></strong>
-                                            <span style="color: #34d399; font-size: 9.5px; font-family: monospace;">${isTrackerTfsa ? `${(item.rateZar * 100).toFixed(2)}c (0% DWT)` : `Net ${item.netRateZar < 1 ? `R ${item.netRateZar.toFixed(4)}` : `R ${item.netRateZar.toFixed(2)}`}`}</span>
+                                            <span style="color: #2ec282; font-size: 9.5px; font-family: monospace;">${isTrackerTfsa ? `${(item.rateZar * 100).toFixed(2)}c (0% DWT)` : `Net ${item.netRateZar < 1 ? `R ${item.netRateZar.toFixed(4)}` : `R ${item.netRateZar.toFixed(2)}`}`}</span>
                                         </button>
                                     </td>
                                     <td class="pt-inline-payout-cell" style="padding: 7px 6px;">${exposureHtml}</td>
@@ -6556,32 +6846,24 @@ function renderPortfolioTrackerView() {
                         <h3 style="font-size: 13.5px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                             <i data-lucide="layers" style="color: var(--accent); width: 16px; height: 16px;"></i>
                             <span>Portfolio Statement of Holdings, Initial Cost &amp; Period Growth (${holdingsData.length}) — <span style="color: var(--accent);">${portfolioName}</span></span>
-                            <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(0, 242, 254, 0.12); color: var(--accent); border: 1px solid rgba(0, 242, 254, 0.3);">⏱️ Held ${stmtPeriodLabel} (Since ${stmtEarliestDate})</span>
+                            <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(212, 168, 75, 0.12); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3);">⏱️ Held ${stmtPeriodLabel} (Since ${stmtEarliestDate})</span>
                         </h3>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <select id="pt-holdings-portfolio-filter" title="Filter positions by portfolio or view combined sum of all portfolios" style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--accent); font-weight: 700; cursor: pointer;">
-                                ${!isTfsaMode ? `
-                                <option value="all" style="background: var(--bg-card); color: #34d399; font-weight: 800;" ${activeTrackerPortfolioId==='all'?'selected':''}>📊 All Portfolios (Combined Sum)</option>
-                                <option value="ledger" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ledger'?'selected':''}>My Active Ledger (Personal Trades)</option>
-                                ` : ""}
-                                ${buildTrackerTfsaAndStandardOptgroupsHtml(savedUserPortfolios, activeTrackerPortfolioId, trackerDropdownMode)}
-                                ${!isTfsaMode ? `
-                                <optgroup label="🏛️ Model &amp; Builder Strategies" style="background: var(--bg-card); color: var(--text-secondary);">
-                                    <option value="custom" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='custom'?'selected':''}>Custom Builder Portfolio</option>
-                                    <option value="aggressive" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='aggressive'?'selected':''}>Aggressive Portfolio</option>
-                                    <option value="growth" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='growth'?'selected':''}>Growth Portfolio</option>
-                                    <option value="stable" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='stable'?'selected':''}>Stable Portfolio</option>
-                                    <option value="income" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='income'?'selected':''}>Income Portfolio</option>
-                                    <option value="ai" style="background: var(--bg-card); color: var(--text-primary);" ${activeTrackerPortfolioId==='ai'?'selected':''}>AI Architect Portfolio</option>
-                                </optgroup>
-                                ` : ""}
-                            </select>
+                            <div class="txs-holdings-filter-strip" id="pt-holdings-portfolio-filter-strip">
+                                ${buildInlineTrackerPortfolioItems(savedUserPortfolios, activeTrackerPortfolioId, { isTfsaMode, includeAll: !isTfsaMode, includeLedger: !isTfsaMode, includeModels: false }).visible.map(it => `
+                                    <button type="button" class="pcs-quick-pill ${it.id === String(activeTrackerPortfolioId) ? "active" : ""}" data-holdings-port-id="${escapeHtml(it.id)}" style="--pcol:${it.color};" title="${escapeHtml(it.title || it.name)}">
+                                        <span class="pcs-qp-dot" style="background:${it.color};"></span>
+                                        <span class="pcs-qp-name">${escapeHtml(it.name)}</span>
+                                        <span class="pcs-qp-tag">${escapeHtml(it.tag)}</span>
+                                    </button>
+                                `).join("")}
+                            </div>
                             <input type="text" id="pt-holdings-search" placeholder="Filter holdings..." style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--text-primary); width: 130px;">
                         </div>
                     </div>
 
                     <!-- ─── PORTFOLIO STATEMENT SUMMARY & RECONCILIATION STRIP ─── -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.2);">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: rgba(212, 168, 75, 0.04); border: 1px solid rgba(212, 168, 75, 0.2);">
                         <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">1. Period Held &amp; Inception</span>
                             <strong style="font-size: 13px; color: var(--accent); font-family: monospace;">⏱️ ${stmtPeriodLabel}</strong>
@@ -6592,9 +6874,9 @@ function renderPortfolioTrackerView() {
                             <strong style="font-size: 13px; color: var(--text-primary); font-family: monospace;">${formatZar(stmtInitialCostZar)}</strong>
                             <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Opening capital across ${holdingsData.length} ETF${holdingsData.length === 1 ? '' : 's'}</span>
                         </div>
-                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #10b981; border-radius: 8px; padding: 8px 10px;">
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #2ec282; border-radius: 8px; padding: 8px 10px;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">3. Cash Deposits &amp; Capital Funded</span>
-                            <strong style="font-size: 13px; color: #34d399; font-family: monospace;">+${formatZar(stmtCashDepositsZar)}</strong>
+                            <strong style="font-size: 13px; color: #2ec282; font-family: monospace;">+${formatZar(stmtCashDepositsZar)}</strong>
                             <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">${stmtCashDepositsCount} deposit${stmtCashDepositsCount === 1 ? '' : 's'} &middot; Net Funded: <strong>${formatZar(stmtNetCashFundedZar)}</strong> (${stmtCashWithdrawalsCount} out)</span>
                         </div>
                         <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #f59e0b; border-radius: 8px; padding: 8px 10px;">
@@ -6602,20 +6884,20 @@ function renderPortfolioTrackerView() {
                             <strong style="font-size: 13px; color: #f59e0b; font-family: monospace;">${formatZar(totalBookCost)}</strong>
                             <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Initial + Top-Ups (${stmtTopUpCount}) - Sold (${stmtSellCount})</span>
                         </div>
-                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #c084fc; border-radius: 8px; padding: 8px 10px;">
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #e2bc69; border-radius: 8px; padding: 8px 10px;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">5. Dividends Payable (Current Holdings)</span>
-                            <strong style="font-size: 13px; color: #c084fc; font-family: monospace;">${formatZar(stmtPayableNetZar)}</strong>
+                            <strong style="font-size: 13px; color: #e2bc69; font-family: monospace;">${formatZar(stmtPayableNetZar)}</strong>
                             <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Gross ${formatZar(stmtPayableGrossZar)}${isTrackerTfsa ? ' · 0% DWT (TFSA)' : ` - 20% DWT (${formatZar(stmtPayableDwtZar)})`}</span>
                         </div>
-                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; border-radius: 8px; padding: 8px 10px;">
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid ${totalPnl >= 0 ? '#2ec282' : '#e55661'}; border-radius: 8px; padding: 8px 10px;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">6. Growth Over Holding Period</span>
-                            <strong style="font-size: 13px; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'}; font-family: monospace;">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} (${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%)</strong>
-                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Total w/ Net Divs (${formatZar(stmtTotalPaidDivsNetZar)}): <strong style="color: ${stmtTotalWealthGrowthZar >= 0 ? '#34d399' : '#f87171'};">${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</strong></span>
+                            <strong style="font-size: 13px; color: ${totalPnl >= 0 ? '#2ec282' : '#e55661'}; font-family: monospace;">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} (${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%)</strong>
+                            <span style="font-size: 9.5px; color: var(--text-secondary); display: block; margin-top: 2px;">Total w/ Net Divs (${formatZar(stmtTotalPaidDivsNetZar)}): <strong style="color: ${stmtTotalWealthGrowthZar >= 0 ? '#2ec282' : '#e55661'};">${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</strong></span>
                         </div>
-                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #10b981; border-radius: 8px; padding: 8px 10px;">
+                        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-left: 3px solid #2ec282; border-radius: 8px; padding: 8px 10px;">
                             <span style="font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block;">7. Closing Statement Value &amp; NAV</span>
                             <strong style="font-size: 13px; color: var(--text-primary); font-family: monospace;">${formatZar(totalPortfolioVal)}</strong>
-                            <span style="font-size: 9.5px; color: #34d399; display: block; margin-top: 2px;">+Cash ${formatZar(availableCash)} &rarr; NAV <strong>${formatZar(totalPortfolioVal + availableCash)}</strong></span>
+                            <span style="font-size: 9.5px; color: #2ec282; display: block; margin-top: 2px;">+Cash ${formatZar(availableCash)} &rarr; NAV <strong>${formatZar(totalPortfolioVal + availableCash)}</strong></span>
                         </div>
                     </div>
 
@@ -6636,7 +6918,7 @@ function renderPortfolioTrackerView() {
                             </tr>
                         </thead>
                         ${holdingsData.length > 0 ? `
-                        <tfoot id="pt-holdings-tfoot" style="background: rgba(0, 242, 254, 0.06); border-top: 2px solid rgba(0, 242, 254, 0.25);">
+                        <tfoot id="pt-holdings-tfoot" style="background: rgba(212, 168, 75, 0.06); border-top: 2px solid rgba(212, 168, 75, 0.25);">
                             <tr>
                                 <td style="padding: 10px 6px; font-weight: 800; color: var(--accent);">
                                     Σ ${activeTrackerPortfolioId === 'all' ? 'Combined Statement Total' : 'Portfolio Statement Total'} (${holdingsData.length} ETF${holdingsData.length === 1 ? '' : 's'})
@@ -6650,10 +6932,10 @@ function renderPortfolioTrackerView() {
                                     <span style="display: block; font-size: 9px; color: var(--text-muted); font-weight: 400;">Opening Capital</span>
                                 </td>
                                 <td style="padding: 10px 6px; font-family: monospace; font-size: 9.5px; color: var(--text-secondary);">
-                                    <span style="color: #34d399;">➕ Top-Ups: +${formatZar(stmtTopUpCostZar)} (${stmtTopUpCount})</span>
-                                    ${stmtSellCount > 0 ? ` &middot; <span style="color: #f87171;">➖ Sells: -${formatZar(stmtSellProceedsZar)} (${stmtSellCount})</span>` : ''}
+                                    <span style="color: #2ec282;">➕ Top-Ups: +${formatZar(stmtTopUpCostZar)} (${stmtTopUpCount})</span>
+                                    ${stmtSellCount > 0 ? ` &middot; <span style="color: #e55661;">➖ Sells: -${formatZar(stmtSellProceedsZar)} (${stmtSellCount})</span>` : ''}
                                     <span style="display: block; color: #38bdf8;">📥 Cash Deposits: <strong>+${formatZar(stmtCashDepositsZar)}</strong> (${stmtCashDepositsCount})</span>
-                                    ${stmtTotalPaidDivsNetZar > 0 ? `<span style="display: block; color: #c084fc;">💰 Paid Divs (Net): +${formatZar(stmtTotalPaidDivsNetZar)}</span>` : `<span style="display: block; color: var(--text-muted);">Fees: ${formatZar(stmtFeesPaidZar)}</span>`}
+                                    ${stmtTotalPaidDivsNetZar > 0 ? `<span style="display: block; color: #e2bc69;">💰 Paid Divs (Net): +${formatZar(stmtTotalPaidDivsNetZar)}</span>` : `<span style="display: block; color: var(--text-muted);">Fees: ${formatZar(stmtFeesPaidZar)}</span>`}
                                 </td>
                                 <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #f59e0b;">
                                     ${formatZar(totalBookCost)}
@@ -6663,19 +6945,19 @@ function renderPortfolioTrackerView() {
                                     ${formatZar(totalPortfolioVal)}
                                     <span style="display: block; font-size: 9px; color: var(--text-muted); font-weight: 400;">100.0% Wt</span>
                                 </td>
-                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #c084fc;">
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #e2bc69;">
                                     ${formatZar(stmtPayableNetZar)}
                                     <span style="display: block; font-size: 8.5px; color: var(--text-muted); font-weight: 400;">Gross: ${formatZar(stmtPayableGrossZar)} (-${formatZar(stmtPayableDwtZar)} DWT)</span>
                                 </td>
-                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'};">
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalPnl >= 0 ? '#2ec282' : '#e55661'};">
                                     ${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)}
                                     <span style="display: block; font-size: 9px; color: var(--text-muted); font-weight: 400;">Market Appreciation</span>
                                 </td>
-                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalReturnPct >= 0 ? '#10b981' : '#ef4444'};">
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalReturnPct >= 0 ? '#2ec282' : '#e55661'};">
                                     ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%
-                                    <span style="display: block; font-size: 9px; color: ${stmtTotalWealthGrowthZar >= 0 ? '#34d399' : '#f87171'}; font-weight: 700;">Total w/ Net Divs: ${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</span>
+                                    <span style="display: block; font-size: 9px; color: ${stmtTotalWealthGrowthZar >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700;">Total w/ Net Divs: ${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</span>
                                 </td>
-                                <td style="padding: 10px 6px; text-align: center; font-size: 10px; color: #34d399; font-weight: 700;">
+                                <td style="padding: 10px 6px; text-align: center; font-size: 10px; color: #2ec282; font-weight: 700;">
                                     +Cash: ${formatZar(availableCash)}
                                 </td>
                             </tr>
@@ -6701,30 +6983,30 @@ function renderPortfolioTrackerView() {
                                 const transpiredLines = [];
                                 transpiredLines.push(`<span style="display: block; color: var(--text-primary); font-weight: 600;">🟢 <strong>Initial (${h.firstBuyDate})</strong>: ${(h.initialUnits || 0).toLocaleString(undefined, {maximumFractionDigits: 2})} sh @ ${formatZar(h.initialAvgPrice || h.avgPrice)} (${formatZar(h.initialCostZar || h.bookCost)})</span>`);
                                 if (h.topUpCount > 0) {
-                                    transpiredLines.push(`<span style="display: block; color: #34d399;">➕ <strong>${h.topUpCount} Top-Up${h.topUpCount > 1 ? 's' : ''}</strong>: +${h.topUpUnits.toLocaleString(undefined, {maximumFractionDigits: 2})} sh (+${formatZar(h.topUpCostZar)}) &middot; Latest ${h.latestActivityDate}</span>`);
+                                    transpiredLines.push(`<span style="display: block; color: #2ec282;">➕ <strong>${h.topUpCount} Top-Up${h.topUpCount > 1 ? 's' : ''}</strong>: +${h.topUpUnits.toLocaleString(undefined, {maximumFractionDigits: 2})} sh (+${formatZar(h.topUpCostZar)}) &middot; Latest ${h.latestActivityDate}</span>`);
                                 }
                                 if (h.sellCount > 0) {
-                                    transpiredLines.push(`<span style="display: block; color: #f87171;">➖ <strong>${h.sellCount} Disposal${h.sellCount > 1 ? 's' : ''}</strong>: -${h.soldUnits.toLocaleString(undefined, {maximumFractionDigits: 2})} sh (${formatZar(h.sellProceedsZar)} | Realised ${h.realisedGainZar >= 0 ? '+' : ''}${formatZar(h.realisedGainZar)})</span>`);
+                                    transpiredLines.push(`<span style="display: block; color: #e55661;">➖ <strong>${h.sellCount} Disposal${h.sellCount > 1 ? 's' : ''}</strong>: -${h.soldUnits.toLocaleString(undefined, {maximumFractionDigits: 2})} sh (${formatZar(h.sellProceedsZar)} | Realised ${h.realisedGainZar >= 0 ? '+' : ''}${formatZar(h.realisedGainZar)})</span>`);
                                 }
                                 if (h.topUpCount === 0 && h.sellCount === 0) {
                                     transpiredLines.push(`<span style="display: block; color: var(--text-muted);">📌 Held unchanged since initial entry (${h.tradeCount > 0 ? '1 executed buy' : 'Model allocation'})</span>`);
                                 }
                                 if (h.holdingDivsZar > 0) {
-                                    transpiredLines.push(`<span style="display: block; color: #c084fc; font-weight: 700;">💰 <strong>Dividends Paid (Net of 20% DWT)</strong>: +${formatZar(h.holdingDivsZar)} paid during holding period</span>`);
+                                    transpiredLines.push(`<span style="display: block; color: #e2bc69; font-weight: 700;">💰 <strong>Dividends Paid (Net of 20% DWT)</strong>: +${formatZar(h.holdingDivsZar)} paid during holding period</span>`);
                                 }
                                 return `
-                                <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;" onmouseover="this.style.background='rgba(0,242,254,0.04)'" onmouseout="this.style.background=''">
+                                <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;" onmouseover="this.style.background='rgba(212, 168, 75,0.04)'" onmouseout="this.style.background=''">
                                     <td style="padding: 10px 6px; font-weight: 700; color: var(--text-primary);">
                                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                             <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:${h.securityColor || 'var(--accent)'};"></span>
                                             <strong style="font-family: monospace; font-size: 12px;">${h.ticker}</strong>
-                                            <span style="font-size: 8px; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: ${h.securityBg || 'rgba(0,242,254,0.12)'}; color: ${h.securityColor || 'var(--accent)'}; border: 1px solid ${h.securityBorder || 'rgba(0,242,254,0.3)'};">${h.securityBadge || 'ETF'}</span>
-                                            <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); padding: 1px 5px; border-radius: 4px; font-weight: 700; white-space: nowrap;" title="Portfolio(s): ${(h.portfolioLabels || [portfolioName]).join(', ')}">💼 ${(h.portfolioLabels || [portfolioName]).join(', ')}</span>
+                                            <span style="font-size: 8px; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: ${h.securityBg || 'rgba(212, 168, 75,0.12)'}; color: ${h.securityColor || 'var(--accent)'}; border: 1px solid ${h.securityBorder || 'rgba(212, 168, 75,0.3)'};">${h.securityBadge || 'ETF'}</span>
+                                            <span style="font-size: 8.5px; color: var(--accent); background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.22); padding: 1px 5px; border-radius: 4px; font-weight: 700; white-space: nowrap;" title="Portfolio(s): ${(h.portfolioLabels || [portfolioName]).join(', ')}">💼 ${(h.portfolioLabels || [portfolioName]).join(', ')}</span>
                                         </div>
                                         <div style="font-size: 9.5px; color: var(--text-muted); font-weight: 400; margin-top: 2px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${h.name}</div>
                                     </td>
                                     <td style="padding: 10px 6px; font-family: monospace; font-size: 10px; color: var(--text-secondary); white-space: nowrap;">
-                                        <span style="color: var(--accent); font-weight: 800; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); padding: 1px 6px; border-radius: 4px; display: inline-block;">⏱️ ${h.holdingPeriodLabel}</span>
+                                        <span style="color: var(--accent); font-weight: 800; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.22); padding: 1px 6px; border-radius: 4px; display: inline-block;">⏱️ ${h.holdingPeriodLabel}</span>
                                         <span style="display: block; font-size: 9px; color: var(--text-muted); margin-top: 3px;">1st Buy: <strong style="color: var(--text-primary);">${h.firstBuyDate}</strong></span>
                                         <span style="display: block; font-size: 9px; color: var(--text-muted);">Latest: ${h.latestActivityDate}</span>
                                     </td>
@@ -6747,36 +7029,36 @@ function renderPortfolioTrackerView() {
                                     </td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; white-space: nowrap;">
                                         ${hPayable ? `
-                                            <strong style="font-size: 11.5px; color: #c084fc;">${formatZar(hPayable.netZar)}</strong>
+                                            <strong style="font-size: 11.5px; color: #e2bc69;">${formatZar(hPayable.netZar)}</strong>
                                             <span style="display: block; font-size: 8.5px; color: var(--text-secondary); margin-top: 2px;">${hPayable.units.toLocaleString(undefined, {maximumFractionDigits: 2})} &times; R ${hPayable.rateZar.toFixed(2)} = ${formatZar(hPayable.grossZar)}${isTfsaAcc ? ' (0% DWT)' : ''}</span>
-                                            <span style="display: block; font-size: 8.5px; color: #34d399;">Pay: ${hPayable.payDate}${hPayable.count > 1 ? ` (+${hPayable.count - 1})` : ''}</span>
+                                            <span style="display: block; font-size: 8.5px; color: #2ec282;">Pay: ${hPayable.payDate}${hPayable.count > 1 ? ` (+${hPayable.count - 1})` : ''}</span>
                                         ` : (h.holdingDivsZar > 0 ? `
-                                            <strong style="font-size: 11px; color: #34d399;">+${formatZar(h.holdingDivsZar)}</strong>
+                                            <strong style="font-size: 11px; color: #2ec282;">+${formatZar(h.holdingDivsZar)}</strong>
                                             <span style="display: block; font-size: 8.5px; color: var(--text-muted); margin-top: 2px;">Paid to date${isTfsaAcc ? ' (0% DWT)' : ' (Net DWT)'}</span>
                                         ` : `
                                             <span style="color: var(--text-muted); font-size: 10px;">--</span>
                                             <span style="display: block; font-size: 8.5px; color: var(--text-muted);">No declared payout</span>
                                         `)}
                                     </td>
-                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.pnl >= 0 ? '#10b981' : '#ef4444'}; white-space: nowrap;">
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.pnl >= 0 ? '#2ec282' : '#e55661'}; white-space: nowrap;">
                                         <strong style="font-size: 11.5px;">${h.pnl >= 0 ? '+' : ''}${formatZar(h.pnl)}</strong>
-                                        <span style="display: block; font-size: 9px; color: ${priceDelta >= 0 ? '#34d399' : '#f87171'}; font-weight: 600; margin-top: 2px;">${priceDelta >= 0 ? '+' : ''}${formatZar(priceDelta)} / sh</span>
+                                        <span style="display: block; font-size: 9px; color: ${priceDelta >= 0 ? '#2ec282' : '#e55661'}; font-weight: 600; margin-top: 2px;">${priceDelta >= 0 ? '+' : ''}${formatZar(priceDelta)} / sh</span>
                                         <span style="display: block; font-size: 8.5px; color: var(--text-muted); font-weight: 400;">Over ${h.holdingPeriodLabel}</span>
                                     </td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; white-space: nowrap;">
-                                        <span style="font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${h.returnPct >= 0 ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)'}; color: ${h.returnPct >= 0 ? '#34d399' : '#f87171'}; border: 1px solid ${h.returnPct >= 0 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}; display: inline-block;">
+                                        <span style="font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${h.returnPct >= 0 ? 'rgba(46, 194, 130,0.14)' : 'rgba(229, 86, 97,0.14)'}; color: ${h.returnPct >= 0 ? '#2ec282' : '#e55661'}; border: 1px solid ${h.returnPct >= 0 ? 'rgba(46, 194, 130,0.3)' : 'rgba(229, 86, 97,0.3)'}; display: inline-block;">
                                             ${h.returnPct >= 0 ? '+' : ''}${h.returnPct.toFixed(2)}%
                                         </span>
-                                        <span style="display: block; font-size: 9px; color: ${h.totalGrowthZar >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; margin-top: 3px;">
+                                        <span style="display: block; font-size: 9px; color: ${h.totalGrowthZar >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700; margin-top: 3px;">
                                             Total: ${h.totalGrowthZar >= 0 ? '+' : ''}${formatZar(h.totalGrowthZar)} (${h.totalGrowthPct >= 0 ? '+' : ''}${h.totalGrowthPct.toFixed(2)}%)
                                         </span>
                                     </td>
                                     <td style="padding: 10px 6px; text-align: center;">
                                         <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
-                                            <button type="button" class="pt-action-btn" data-action="analytics" data-ticker="${h.ticker}" title="View in ETF Analytics" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
+                                            <button type="button" class="pt-action-btn" data-action="analytics" data-ticker="${h.ticker}" title="View in ETF Analytics" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
                                                 Analyse
                                             </button>
-                                            <button type="button" class="pt-action-btn" data-action="sens" data-ticker="${h.ticker}" title="View SENS Announcements" style="background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25); color: #c084fc; padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
+                                            <button type="button" class="pt-action-btn" data-action="sens" data-ticker="${h.ticker}" title="View SENS Announcements" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.25); color: #e2bc69; padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
                                                 SENS
                                             </button>
                                         </div>
@@ -6788,7 +7070,7 @@ function renderPortfolioTrackerView() {
                                     <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 26px 16px;">
                                         <i data-lucide="wallet" style="width: 28px; height: 28px; margin: 0 auto 8px auto; opacity: 0.45; display: block; color: var(--accent);"></i>
                                         <strong style="color: var(--text-primary); font-size: 12.5px;">No active ETF holdings in this portfolio statement.</strong><br>
-                                        <span style="font-size: 11px; display: inline-block; margin-top: 4px;">${availableCash > 0 ? `Available Cash Reserves: <strong style="color: #c084fc;">${formatZar(availableCash)}</strong> ready to deploy. Use "Log Investment Trade" above to buy shares.` : 'Deposit funds via "Manage Cash Ledger" or use "Log Investment Trade" to record your opening transaction.'}</span>
+                                        <span style="font-size: 11px; display: inline-block; margin-top: 4px;">${availableCash > 0 ? `Available Cash Reserves: <strong style="color: #e2bc69;">${formatZar(availableCash)}</strong> ready to deploy. Use "Log Investment Trade" above to buy shares.` : 'Deposit funds via "Manage Cash Ledger" or use "Log Investment Trade" to record your opening transaction.'}</span>
                                     </td>
                                 </tr>
                             `}
@@ -6803,7 +7085,7 @@ function renderPortfolioTrackerView() {
                                 📜 Chronological Statement of What Transpired (${stmtEarliestDate} &rarr; ${todayIso} &middot; ${stmtPeriodLabel})
                             </div>
                             <div style="font-size: 10px; color: var(--text-secondary); font-family: monospace;">
-                                Initial Cost: <strong>${formatZar(stmtInitialCostZar)}</strong> &rarr; Net Book Cost: <strong style="color: #f59e0b;">${formatZar(totalBookCost)}</strong> &rarr; Closing Value: <strong style="color: var(--accent);">${formatZar(totalPortfolioVal)}</strong> (<strong style="color: ${totalPnl >= 0 ? '#34d399' : '#f87171'};">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} / ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%</strong>)
+                                Initial Cost: <strong>${formatZar(stmtInitialCostZar)}</strong> &rarr; Net Book Cost: <strong style="color: #f59e0b;">${formatZar(totalBookCost)}</strong> &rarr; Closing Value: <strong style="color: var(--accent);">${formatZar(totalPortfolioVal)}</strong> (<strong style="color: ${totalPnl >= 0 ? '#2ec282' : '#e55661'};">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} / ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%</strong>)
                             </div>
                         </div>
                         <div style="max-height: 210px; overflow-y: auto; overflow-x: auto; max-width: 100%; border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box;">
@@ -6832,7 +7114,7 @@ function renderPortfolioTrackerView() {
                                                 <span style="font-size: 8.5px; color: var(--accent); margin-left: 4px;">💼 ${r.portfolio}</span>
                                             </td>
                                             <td style="padding: 5px 6px; color: var(--text-secondary);">${r.details}</td>
-                                            <td style="padding: 5px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${r.costDeltaZar > 0 ? 'var(--text-primary)' : (r.growthImpactZar > 0 ? '#34d399' : 'var(--accent)')}; white-space: nowrap;">
+                                            <td style="padding: 5px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${r.costDeltaZar > 0 ? 'var(--text-primary)' : (r.growthImpactZar > 0 ? '#2ec282' : 'var(--accent)')}; white-space: nowrap;">
                                                 ${formatZar(Math.abs(r.cashImpactZar || r.costDeltaZar || 0))}
                                             </td>
                                             <td style="padding: 5px 8px; text-align: right; font-family: monospace; font-weight: 700; color: #f59e0b; white-space: nowrap;">
@@ -6840,18 +7122,18 @@ function renderPortfolioTrackerView() {
                                             </td>
                                         </tr>
                                     `).join("")}
-                                    <tr style="background: rgba(16, 185, 129, 0.08); border-top: 1.5px solid rgba(16, 185, 129, 0.35);">
-                                        <td style="padding: 7px 8px; font-family: monospace; font-weight: 800; color: #34d399; white-space: nowrap;">
+                                    <tr style="background: rgba(46, 194, 130, 0.08); border-top: 1.5px solid rgba(46, 194, 130, 0.35);">
+                                        <td style="padding: 7px 8px; font-family: monospace; font-weight: 800; color: #2ec282; white-space: nowrap;">
                                             ${todayIso} <span style="font-size: 9px;">(Day ${stmtDaysHeld})</span>
                                         </td>
                                         <td style="padding: 7px 6px; white-space: nowrap;">
-                                            <span style="font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: rgba(16,185,129,0.2); color: #34d399;">CLOSING STATEMENT</span>
+                                            <span style="font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: rgba(46, 194, 130,0.2); color: #2ec282;">CLOSING STATEMENT</span>
                                         </td>
                                         <td style="padding: 7px 6px; font-weight: 800; color: var(--accent);">
                                             ${portfolioName} (${holdingsData.length} ETFs)
                                         </td>
                                         <td style="padding: 7px 6px; color: var(--text-primary); font-weight: 700;">
-                                            Period Capital Growth: <span style="color: ${totalPnl >= 0 ? '#34d399' : '#f87171'};">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} (${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%)</span> &middot; Total Growth w/ Divs: <span style="color: ${stmtTotalWealthGrowthZar >= 0 ? '#34d399' : '#f87171'};">${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</span>
+                                            Period Capital Growth: <span style="color: ${totalPnl >= 0 ? '#2ec282' : '#e55661'};">${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)} (${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%)</span> &middot; Total Growth w/ Divs: <span style="color: ${stmtTotalWealthGrowthZar >= 0 ? '#2ec282' : '#e55661'};">${stmtTotalWealthGrowthZar >= 0 ? '+' : ''}${formatZar(stmtTotalWealthGrowthZar)} (${stmtTotalWealthGrowthPct >= 0 ? '+' : ''}${stmtTotalWealthGrowthPct.toFixed(2)}%)</span>
                                         </td>
                                         <td style="padding: 7px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--accent); white-space: nowrap;">
                                             Value: ${formatZar(totalPortfolioVal)}
@@ -6901,13 +7183,13 @@ function renderPortfolioTrackerView() {
                                 <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: var(--accent);">
                                     100.0%
                                 </td>
-                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalPnl >= 0 ? '#10b981' : '#ef4444'};">
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalPnl >= 0 ? '#2ec282' : '#e55661'};">
                                     ${totalPnl >= 0 ? '+' : ''}${formatZar(totalPnl)}
                                 </td>
-                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalReturnPct >= 0 ? '#10b981' : '#ef4444'};">
+                                <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 800; color: ${totalReturnPct >= 0 ? '#2ec282' : '#e55661'};">
                                     ${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(1)}%
                                 </td>
-                                <td style="padding: 10px 6px; text-align: center; font-size: 10px; color: #34d399; font-weight: 700;">
+                                <td style="padding: 10px 6px; text-align: center; font-size: 10px; color: #2ec282; font-weight: 700;">
                                     +Cash: ${formatZar(availableCash)}
                                 </td>
                             </tr>
@@ -6915,36 +7197,36 @@ function renderPortfolioTrackerView() {
                         ` : ''}
                         <tbody id="pt-holdings-tbody-legacy" style="display: none;">
                             ${holdingsData.length > 0 ? holdingsData.map(h => `
-                                <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;" onmouseover="this.style.background='rgba(0,242,254,0.04)'" onmouseout="this.style.background=''">
+                                <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;" onmouseover="this.style.background='rgba(212, 168, 75,0.04)'" onmouseout="this.style.background=''">
                                     <td style="padding: 10px 6px; font-weight: 700; color: var(--text-primary);">
                                         <div style="display: flex; align-items: center; gap: 6px;">
                                             <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:${h.securityColor || 'var(--accent)'};"></span>
                                             ${h.ticker}
-                                            <span style="font-size: 8px; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: ${h.securityBg || 'rgba(0,242,254,0.12)'}; color: ${h.securityColor || 'var(--accent)'}; border: 1px solid ${h.securityBorder || 'rgba(0,242,254,0.3)'};">${h.securityBadge || 'ETF'}</span>
+                                            <span style="font-size: 8px; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: ${h.securityBg || 'rgba(212, 168, 75,0.12)'}; color: ${h.securityColor || 'var(--accent)'}; border: 1px solid ${h.securityBorder || 'rgba(212, 168, 75,0.3)'};">${h.securityBadge || 'ETF'}</span>
                                             <span style="font-size: 9.5px; color: var(--text-muted); font-weight: 400; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${h.name}</span>
-                                            <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); padding: 1px 5px; border-radius: 4px; font-weight: 700; white-space: nowrap;" title="Portfolio(s): ${(h.portfolioLabels || [portfolioName]).join(', ')}">💼 ${(h.portfolioLabels || [portfolioName]).join(', ')}</span>
+                                            <span style="font-size: 8.5px; color: var(--accent); background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.22); padding: 1px 5px; border-radius: 4px; font-weight: 700; white-space: nowrap;" title="Portfolio(s): ${(h.portfolioLabels || [portfolioName]).join(', ')}">💼 ${(h.portfolioLabels || [portfolioName]).join(', ')}</span>
                                         </div>
                                     </td>
                                     <td style="padding: 10px 6px; font-family: monospace; font-size: 10.5px; color: var(--text-secondary); white-space: nowrap;">
                                         <span style="color: ${h.tradeCount > 0 ? 'var(--accent)' : 'var(--text-muted)'}; font-weight: 700;">📅 ${h.lastTradeDate || 'Model Target'}</span>
-                                        ${h.tradeCount > 1 ? `<span style="display: block; font-size: 9px; color: var(--text-muted);">1st: ${h.firstTradeDate} (${h.tradeCount} trades)</span>` : (h.tradeCount === 1 ? `<span style="display: block; font-size: 9px; color: #34d399;">1 executed trade</span>` : '')}
+                                        ${h.tradeCount > 1 ? `<span style="display: block; font-size: 9px; color: var(--text-muted);">1st: ${h.firstTradeDate} (${h.tradeCount} trades)</span>` : (h.tradeCount === 1 ? `<span style="display: block; font-size: 9px; color: #2ec282;">1 executed trade</span>` : '')}
                                     </td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary);">${h.units.toLocaleString(undefined, {maximumFractionDigits:1})}</td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--text-primary);">${formatZar(h.curPrice)}</td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: var(--text-primary);">${formatZar(h.marketValue)}</td>
                                     <td style="padding: 10px 6px; text-align: right; font-family: monospace; color: var(--accent); font-weight: 700;">${h.weight.toFixed(1)}%</td>
-                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.pnl>=0?'#10b981':'#ef4444'};">
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.pnl>=0?'#2ec282':'#e55661'};">
                                         ${h.pnl>=0?'+':''}${formatZar(h.pnl)}
                                     </td>
-                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.returnPct>=0?'#10b981':'#ef4444'};">
+                                    <td style="padding: 10px 6px; text-align: right; font-family: monospace; font-weight: 700; color: ${h.returnPct>=0?'#2ec282':'#e55661'};">
                                         ${h.returnPct>=0?'+':''}${h.returnPct.toFixed(1)}%
                                     </td>
                                     <td style="padding: 10px 6px; text-align: center;">
                                         <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
-                                            <button type="button" class="pt-action-btn" data-action="analytics" data-ticker="${h.ticker}" title="View in ETF Analytics" style="background: rgba(0,242,254,0.1); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
+                                            <button type="button" class="pt-action-btn" data-action="analytics" data-ticker="${h.ticker}" title="View in ETF Analytics" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
                                                 Analyse
                                             </button>
-                                            <button type="button" class="pt-action-btn" data-action="sens" data-ticker="${h.ticker}" title="View SENS Announcements" style="background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25); color: #c084fc; padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
+                                            <button type="button" class="pt-action-btn" data-action="sens" data-ticker="${h.ticker}" title="View SENS Announcements" style="background: rgba(212, 168, 75,0.1); border: 1px solid rgba(212, 168, 75,0.25); color: #e2bc69; padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer;">
                                                 SENS
                                             </button>
                                         </div>
@@ -6955,7 +7237,7 @@ function renderPortfolioTrackerView() {
                                     <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 26px 16px;">
                                         <i data-lucide="wallet" style="width: 28px; height: 28px; margin: 0 auto 8px auto; opacity: 0.45; display: block; color: var(--accent);"></i>
                                         <strong style="color: var(--text-primary); font-size: 12.5px;">No active ETF holdings in your personal ledger.</strong><br>
-                                        <span style="font-size: 11px; display: inline-block; margin-top: 4px;">${availableCash > 0 ? `Available Cash Reserves: <strong style="color: #c084fc;">${formatZar(availableCash)}</strong> ready to deploy. Click "Log Trade" above to buy shares.` : 'Deposit funds via "Cash Ledger" or click "Log Trade" to record your first transaction.'}</span>
+                                        <span style="font-size: 11px; display: inline-block; margin-top: 4px;">${availableCash > 0 ? `Available Cash Reserves: <strong style="color: #e2bc69;">${formatZar(availableCash)}</strong> ready to deploy. Click "Log Trade" above to buy shares.` : 'Deposit funds via "Cash Ledger" or click "Log Trade" to record your first transaction.'}</span>
                                     </td>
                                 </tr>
                             `}
@@ -6967,7 +7249,7 @@ function renderPortfolioTrackerView() {
                 <div class="glass-box" style="padding: 16px; border-radius: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                         <h4 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
-                            <i data-lucide="history" style="color: #c084fc; width: 15px; height: 15px;"></i>
+                            <i data-lucide="history" style="color: #e2bc69; width: 15px; height: 15px;"></i>
                             <span>Recent Activity &amp; Transaction Ledger — ${portfolioName} (${(window.trackerTransactions||[]).filter(t => doesEntryBelongToTrackerPortfolio(t, activeTrackerPortfolioId)).length} trades, ${(window.trackerCashLedger||[]).filter(c => doesEntryBelongToTrackerPortfolio(c, activeTrackerPortfolioId)).length} cash logs)</span>
                         </h4>
                     </div>
@@ -6988,13 +7270,13 @@ function renderPortfolioTrackerView() {
                                     <tr style="border-bottom: 1px solid var(--border-color);">
                                         <td style="padding: 6px 4px; color: var(--text-muted);">${t.trade_date}</td>
                                         <td style="padding: 6px;">
-                                            <span style="font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${t.type==='BUY'?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'}; color: ${t.type==='BUY'?'#34d399':'#f87171'}; border: 1px solid ${t.type==='BUY'?'rgba(16,185,129,0.3)':'rgba(239,68,68,0.3)'};">${t.type}</span>
+                                            <span style="font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${t.type==='BUY'?'rgba(46, 194, 130,0.15)':'rgba(229, 86, 97,0.15)'}; color: ${t.type==='BUY'?'#2ec282':'#e55661'}; border: 1px solid ${t.type==='BUY'?'rgba(46, 194, 130,0.3)':'rgba(229, 86, 97,0.3)'};">${t.type}</span>
                                         </td>
-                                        <td style="padding: 6px; font-weight: 700; color: var(--text-primary);">${t.ticker} <span style="font-size: 8.5px; color: var(--accent); background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.2); padding: 1px 5px; border-radius: 4px; font-weight: 700; margin-left: 4px;">💼 ${t.portfolio_name || resolveTrackerPortfolioDisplayName(t.portfolio_id || 'ledger')}</span></td>
+                                        <td style="padding: 6px; font-weight: 700; color: var(--text-primary);">${t.ticker} <span style="font-size: 8.5px; color: var(--accent); background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.2); padding: 1px 5px; border-radius: 4px; font-weight: 700; margin-left: 4px;">💼 ${t.portfolio_name || resolveTrackerPortfolioDisplayName(t.portfolio_id || 'ledger')}</span></td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--text-primary);">${parseFloat(t.quantity).toLocaleString(undefined, {maximumFractionDigits:2})}</td>
                                         <td style="padding: 6px 4px; text-align: right; font-family: monospace; color: var(--accent); font-weight: 700;">${formatZar(t.price_per_share)}</td>
                                         <td style="padding: 6px 4px; text-align: center;">
-                                            <button type="button" class="pt-del-tx-btn" data-id="${t.transaction_id}" title="Delete Trade" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 2px;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'">
+                                            <button type="button" class="pt-del-tx-btn" data-id="${t.transaction_id}" title="Delete Trade" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 2px;" onmouseover="this.style.color='#e55661'" onmouseout="this.style.color='var(--text-muted)'">
                                                 <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>
                                             </button>
                                         </td>
@@ -7050,7 +7332,7 @@ function renderPortfolioTrackerView() {
                 <div class="glass-box" style="padding: 16px; border-radius: 12px; display: flex; flex-direction: column; gap: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; min-height: 28px;">
                         <h4 style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
-                            <i data-lucide="shield" style="color: #c084fc; width: 16px; height: 16px; flex-shrink: 0;"></i>
+                            <i data-lucide="shield" style="color: #e2bc69; width: 16px; height: 16px; flex-shrink: 0;"></i>
                             <span>Portfolio Risk &amp; Concentration</span>
                         </h4>
                     </div>
@@ -7062,7 +7344,7 @@ function renderPortfolioTrackerView() {
                         </div>
                         <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 6px;">
                             <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700;">Max Drawdown (3Y)</span>
-                            <span style="font-size: 13px; font-weight: 800; color: #ef4444;">-14.2%</span>
+                            <span style="font-size: 13px; font-weight: 800; color: #e55661;">-14.2%</span>
                         </div>
                         <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 6px;">
                             <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700;">Largest Position</span>
@@ -7070,7 +7352,7 @@ function renderPortfolioTrackerView() {
                         </div>
                         <div style="background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 6px;">
                             <span style="font-size: 9.5px; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700;">Implied Sharpe</span>
-                            <span style="font-size: 13px; font-weight: 800; color: #10b981;">0.92</span>
+                            <span style="font-size: 13px; font-weight: 800; color: #2ec282;">0.92</span>
                         </div>
                     </div>
                 </div>
@@ -7344,29 +7626,29 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList, portNa
         const bRet = ((window._ptChartBenchEndRatio || 1) - 1) * 100;
         const alpha = pRet - bRet;
         summaryStrip.innerHTML = `
-            <span style="background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); border-radius: 5px; padding: 2px 7px; color: var(--text-secondary);">Start (${activeTrackerPeriod}): <strong style="color: var(--text-primary); font-family: monospace;">${formatZar(sVal)}</strong></span>
-            <span style="background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.22); border-radius: 5px; padding: 2px 7px; color: var(--text-secondary);">Current: <strong style="color: var(--accent); font-family: monospace;">${formatZar(eVal)}</strong></span>
-            <span style="background: ${pRet >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; border: 1px solid ${pRet >= 0 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}; border-radius: 5px; padding: 2px 7px; color: ${pRet >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; font-family: monospace;">${activeTrackerPeriod} Return: ${pRet >= 0 ? '+' : ''}${pRet.toFixed(2)}%</span>
-            <span style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); border-radius: 5px; padding: 2px 7px; color: ${alpha >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; font-family: monospace;">vs Top 40: ${alpha >= 0 ? '+' : ''}${alpha.toFixed(2)}%</span>
+            <span style="background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.22); border-radius: 5px; padding: 2px 7px; color: var(--text-secondary);">Start (${activeTrackerPeriod}): <strong style="color: var(--text-primary); font-family: monospace;">${formatZar(sVal)}</strong></span>
+            <span style="background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.22); border-radius: 5px; padding: 2px 7px; color: var(--text-secondary);">Current: <strong style="color: var(--accent); font-family: monospace;">${formatZar(eVal)}</strong></span>
+            <span style="background: ${pRet >= 0 ? 'rgba(46, 194, 130,0.12)' : 'rgba(229, 86, 97,0.12)'}; border: 1px solid ${pRet >= 0 ? 'rgba(46, 194, 130,0.3)' : 'rgba(229, 86, 97,0.3)'}; border-radius: 5px; padding: 2px 7px; color: ${pRet >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700; font-family: monospace;">${activeTrackerPeriod} Return: ${pRet >= 0 ? '+' : ''}${pRet.toFixed(2)}%</span>
+            <span style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); border-radius: 5px; padding: 2px 7px; color: ${alpha >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700; font-family: monospace;">vs Top 40: ${alpha >= 0 ? '+' : ''}${alpha.toFixed(2)}%</span>
         `;
     }
-    const portBorderColor = isLight ? "#0284c7" : "#00f2fe";
-    const portHoverBg = isLight ? "#0284c7" : "#00f2fe";
+    const portBorderColor = isLight ? "#0284c7" : "#d4a84b";
+    const portHoverBg = isLight ? "#0284c7" : "#d4a84b";
     const benchmarkBorderColor = isLight ? "#475569" : "#94a3b8";
     const gridColor = isLight ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.05)";
     const tickColor = isLight ? "#64748b" : "#94a3b8";
     const legendColor = isLight ? "#1e293b" : "#cbd5e1";
     const tooltipBg = isLight ? "#ffffff" : "rgba(10, 15, 30, 0.95)";
     const tooltipTitle = isLight ? "#0f172a" : "#ffffff";
-    const tooltipBorder = isLight ? "#cbd5e1" : "rgba(0, 242, 254, 0.3)";
+    const tooltipBorder = isLight ? "#cbd5e1" : "rgba(212, 168, 75, 0.3)";
 
     const gradient = ctx.createLinearGradient(0, 0, 0, 240);
     if (isLight) {
         gradient.addColorStop(0, "rgba(2, 132, 199, 0.18)");
         gradient.addColorStop(1, "rgba(2, 132, 199, 0.0)");
     } else {
-        gradient.addColorStop(0, "rgba(0, 242, 254, 0.25)");
-        gradient.addColorStop(1, "rgba(0, 242, 254, 0.0)");
+        gradient.addColorStop(0, "rgba(212, 168, 75, 0.25)");
+        gradient.addColorStop(1, "rgba(212, 168, 75, 0.0)");
     }
 
     trackerChartInstance = new Chart(ctx, {
@@ -7423,7 +7705,7 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList, portNa
                 tooltip: {
                     backgroundColor: tooltipBg,
                     titleColor: tooltipTitle,
-                    bodyColor: isLight ? "#0284c7" : "#00f2fe",
+                    bodyColor: isLight ? "#0284c7" : "#d4a84b",
                     borderColor: tooltipBorder,
                     borderWidth: 1,
                     padding: 10,
@@ -7457,11 +7739,14 @@ function renderTrackerPerformanceChart(totalVal, totalCost, holdingsList, portNa
 }
 
 function attachTrackerEventListeners() {
-    // Portfolio selector (Holdings Statement dropdown) — preserves scroll position and updates every card & table
-    const holdingsPortFilter = document.getElementById("pt-holdings-portfolio-filter");
-    if (holdingsPortFilter) {
-        holdingsPortFilter.addEventListener("change", (e) => {
-            setTrackerActivePortfolio(e.target.value, { preserveScroll: true });
+    // Inline Portfolio Filter Pills (Holdings Statement) — preserves scroll position and updates every card & table
+    const holdingsPortStrip = document.getElementById("pt-holdings-portfolio-filter-strip");
+    if (holdingsPortStrip) {
+        holdingsPortStrip.querySelectorAll("[data-holdings-port-id]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const pid = btn.dataset.holdingsPortId;
+                if (pid) setTrackerActivePortfolio(pid, { preserveScroll: true });
+            });
         });
     }
 
@@ -7493,17 +7778,10 @@ function attachTrackerEventListeners() {
             activeTrackerPortfolioId = targetTfsaId;
             renderPortfolioTrackerView();
             setTimeout(() => {
-                const singleSel = document.getElementById("pt-single-portfolio");
-                if (singleSel) singleSel.value = targetTfsaId;
-                const basketSel = document.getElementById("pt-basket-portfolio");
-                if (basketSel) basketSel.value = targetTfsaId;
-                const cashSel = document.getElementById("pt-cash-form-portfolio");
-                if (cashSel) cashSel.value = targetTfsaId;
-                const tickerSel = document.getElementById("pt-form-ticker");
-                if (tickerSel) {
-                    tickerSel.scrollIntoView({ behavior: "smooth", block: "center" });
-                    tickerSel.focus();
-                }
+                const tradeCard = document.getElementById("pt-trade-card");
+                const searchInput = document.getElementById("pt-etf-search-input");
+                if (tradeCard) tradeCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                if (searchInput) searchInput.focus();
                 if (window.showTrackerToast) {
                     window.showTrackerToast("🛡️ Switched to TFSA Portfolio — ready to log a tax-free purchase (Max R46,000 / Financial Year)", "success");
                 }
@@ -7568,10 +7846,46 @@ function attachTrackerEventListeners() {
         });
     }
 
-    const portSelect = document.getElementById("pt-portfolio-select");
-    if (portSelect) {
-        portSelect.addEventListener("change", (e) => {
-            setTrackerActivePortfolio(e.target.value);
+    const activeHeaderPill = document.getElementById("pt-active-portfolio-pill");
+    if (activeHeaderPill) {
+        activeHeaderPill.addEventListener("click", () => {
+            openPortfolioSwitcherModal(activeTrackerViewMode === "tfsa" ? "tfsa" : "all");
+        });
+    }
+    const headerRenameBtn = document.getElementById("pt-header-rename-btn");
+    if (headerRenameBtn) {
+        headerRenameBtn.addEventListener("click", () => {
+            if (document.getElementById("pt-header-rename-form")) return;
+            const curPid = String(activeTrackerPortfolioId || "");
+            const curName = getRawPortfolioName(curPid) || resolveTrackerPortfolioDisplayName(curPid);
+            const form = document.createElement("form");
+            form.id = "pt-header-rename-form";
+            form.className = "ux-inline-rename-form";
+            form.innerHTML = `
+                <input type="text" class="ux-inline-rename-input" value="${escapeHtml(curName)}" maxlength="80" aria-label="Rename active portfolio" />
+                <button type="submit" class="ux-inline-rename-save">Save</button>
+                <button type="button" class="ux-inline-rename-cancel">✕</button>
+            `;
+            headerRenameBtn.replaceWith(form);
+            const inp = form.querySelector("input");
+            const cancelBtn = form.querySelector(".ux-inline-rename-cancel");
+            inp?.focus();
+            inp?.select();
+            const cancel = () => renderPortfolioTrackerView();
+            cancelBtn?.addEventListener("click", cancel);
+            inp?.addEventListener("keydown", (ev) => {
+                if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+            });
+            form.addEventListener("submit", (ev) => {
+                ev.preventDefault();
+                const nextName = (inp?.value || "").trim();
+                if (!nextName) return;
+                try {
+                    commitPortfolioRename(curPid, nextName);
+                } catch (err) {
+                    alert(err.message || "Could not rename portfolio.");
+                }
+            });
         });
     }
 
@@ -7799,14 +8113,14 @@ function attachTrackerEventListeners() {
 
     // Helper: Render compact multi-leg basket/portion JSE cost receipt
     const renderMultiLegReceiptHtml = (basketCosts, { prefix, isBuy, isTfsa, tfsaRemainingFyZar, tfsaFyLabel, applyStt }) => {
-        const dragCol = basketCosts.feeDragPct <= 0.65 ? "#34d399" : (basketCosts.feeDragPct <= 1.50 ? "#fbbf24" : "#f87171");
+        const dragCol = basketCosts.feeDragPct <= 0.65 ? "#2ec282" : (basketCosts.feeDragPct <= 1.50 ? "#fbbf24" : "#e55661");
         const tfsaExceeds = isTfsa && isBuy && basketCosts.totalNetOutlay > (tfsaRemainingFyZar + 0.01);
         return `
-            <div class="jse-cost-receipt" style="background: rgba(6, 11, 24, 0.92); border: 1px solid rgba(0, 242, 254, 0.22); border-radius: 8px; padding: 9px 11px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10.5px; color: #cbd5e1; display: flex; flex-direction: column; gap: 5px;">
+            <div class="jse-cost-receipt" style="background: rgba(6, 11, 24, 0.92); border: 1px solid rgba(212, 168, 75, 0.22); border-radius: 8px; padding: 9px 11px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10.5px; color: #cbd5e1; display: flex; flex-direction: column; gap: 5px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; padding-bottom: 4px; border-bottom: 1px dashed rgba(255,255,255,0.09); font-family: 'Outfit', sans-serif;">
                     <div style="display: inline-flex; gap: 4px;">
-                        <button type="button" class="${prefix}-stt-mode-btn" data-stt="true" style="padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; border: 1px solid ${applyStt ? 'rgba(0,242,254,0.55)' : 'rgba(255,255,255,0.12)'}; background: ${applyStt ? 'rgba(0,242,254,0.16)' : 'transparent'}; color: ${applyStt ? '#00f2fe' : '#94a3b8'};">Shares (STT 0.25%)</button>
-                        <button type="button" class="${prefix}-stt-mode-btn" data-stt="false" style="padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; border: 1px solid ${!applyStt ? 'rgba(16,185,129,0.55)' : 'rgba(255,255,255,0.12)'}; background: ${!applyStt ? 'rgba(16,185,129,0.16)' : 'transparent'}; color: ${!applyStt ? '#34d399' : '#94a3b8'};">JSE ETF (0% STT)</button>
+                        <button type="button" class="${prefix}-stt-mode-btn" data-stt="true" style="padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; border: 1px solid ${applyStt ? 'rgba(212, 168, 75,0.55)' : 'rgba(255,255,255,0.12)'}; background: ${applyStt ? 'rgba(212, 168, 75,0.16)' : 'transparent'}; color: ${applyStt ? '#d4a84b' : '#94a3b8'};">Shares (STT 0.25%)</button>
+                        <button type="button" class="${prefix}-stt-mode-btn" data-stt="false" style="padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; border: 1px solid ${!applyStt ? 'rgba(46, 194, 130,0.55)' : 'rgba(255,255,255,0.12)'}; background: ${!applyStt ? 'rgba(46, 194, 130,0.16)' : 'transparent'}; color: ${!applyStt ? '#2ec282' : '#94a3b8'};">JSE ETF (0% STT)</button>
                     </div>
                     <span style="font-size: 9px; font-weight: 800; color: ${dragCol}; padding: 1px 6px; border-radius: 4px; background: ${dragCol}1a; border: 1px solid ${dragCol}44;">
                         ${basketCosts.sliceCount} Legs · ${basketCosts.feeDragPct}% Fee Drag
@@ -7822,7 +8136,7 @@ function attachTrackerEventListeners() {
                 </div>
                 <div style="border-top: 1px solid rgba(255,255,255,0.14); padding-top: 5px; display: flex; justify-content: space-between; align-items: baseline;">
                     <strong style="color:#f8fafc; font-family:'Outfit',sans-serif;">${isBuy ? "Total Net Outlay:" : "Estimated Net Proceeds:"}</strong>
-                    <strong style="color:${isBuy ? '#00f2fe' : '#34d399'}; font-size: 12.5px; font-weight: 900;">${formatReceiptZar(basketCosts.totalNetOutlay)}</strong>
+                    <strong style="color:${isBuy ? '#d4a84b' : '#2ec282'}; font-size: 12.5px; font-weight: 900;">${formatReceiptZar(basketCosts.totalNetOutlay)}</strong>
                 </div>
                 ${basketCosts.minBrokSlices > 0 && basketCosts.gross > 0 ? `
                     <div style="font-family:'Outfit',sans-serif; font-size:9.5px; color:#fbbf24; line-height:1.35;">
@@ -7830,7 +8144,7 @@ function attachTrackerEventListeners() {
                     </div>
                 ` : ""}
                 ${isTfsa && isBuy ? `
-                    <div style="font-family:'Outfit',sans-serif; font-size:9.5px; color:${tfsaExceeds ? '#f87171' : '#34d399'}; line-height:1.35;">
+                    <div style="font-family:'Outfit',sans-serif; font-size:9.5px; color:${tfsaExceeds ? '#e55661' : '#2ec282'}; line-height:1.35;">
                         ${tfsaExceeds
                             ? `⚠️ <strong>Exceeds TFSA ${tfsaFyLabel} Cap</strong>: Total Net Outlay ${formatReceiptZar(basketCosts.totalNetOutlay)} exceeds remaining ${formatReceiptZar(tfsaRemainingFyZar)}.`
                             : `🛡️ <strong>TFSA ${tfsaFyLabel} Cap Check</strong>: Net outlay ${formatReceiptZar(basketCosts.totalNetOutlay)} fits within ${formatReceiptZar(tfsaRemainingFyZar)} remaining (${formatReceiptZar(basketCosts.statutoryFees)} fees included).`}
@@ -7840,10 +8154,84 @@ function attachTrackerEventListeners() {
         `;
     };
 
+    // Track active trade mode ("single" | "portfolio" | "portion")
+    let activeTradeMode = "single";
+    let lastShortfallZar = 0;
+    let lastShortfallPortId = document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+
+    const getTradeTargetPortfolioId = () => {
+        return document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+    };
+
+    const getCashTargetPortfolioId = () => {
+        return document.getElementById("pt-cash-form-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+    };
+
+    // Unified Live Cash HUD + 1-Click Shortfall Funding Helper
+    const syncTradeCashHud = ({ targetPid, isBuy, netImpact }) => {
+        const availCash = computeAvailableCashForPortfolio(targetPid);
+        const hudAvail = document.getElementById("pt-hud-avail-cash");
+        const hudAction = document.getElementById("pt-hud-trade-action-label");
+        const hudCost = document.getElementById("pt-hud-trade-cost");
+        const hudPostCash = document.getElementById("pt-hud-post-cash");
+        const deficitBar = document.getElementById("pt-hud-deficit-bar");
+        const deficitText = document.getElementById("pt-hud-deficit-text");
+        const fundBtn = document.getElementById("btn-pt-fund-shortfall");
+
+        if (hudAvail) hudAvail.textContent = formatZar(availCash);
+        if (hudAction) hudAction.textContent = isBuy ? "Total Net Outlay" : "Est. Net Proceeds";
+        if (hudCost) {
+            hudCost.textContent = netImpact > 0 ? `${isBuy ? "-" : "+"}${formatZar(netImpact)}` : "R 0.00";
+            hudCost.style.color = isBuy ? "var(--text-primary)" : "#2ec282";
+        }
+        const postCash = isBuy ? (availCash - netImpact) : (availCash + netImpact);
+        if (hudPostCash) {
+            hudPostCash.textContent = formatZar(postCash);
+            hudPostCash.style.color = (isBuy && postCash < -0.01) ? "#e55661" : "#2ec282";
+        }
+
+        if (deficitBar && deficitText && fundBtn) {
+            if (isBuy && netImpact > 0 && postCash < -0.01) {
+                const shortfall = Math.abs(postCash);
+                lastShortfallZar = Math.ceil(shortfall);
+                lastShortfallPortId = targetPid;
+                deficitText.innerHTML = `Shortfall of <strong>${formatZar(shortfall)}</strong> in ${escapeHtml(resolveTrackerPortfolioDisplayName(targetPid))}`;
+                fundBtn.textContent = `⚡ Fund +${formatZar(lastShortfallZar)} →`;
+                deficitBar.style.display = "flex";
+            } else {
+                lastShortfallZar = 0;
+                deficitBar.style.display = "none";
+            }
+        }
+    };
+
+    const refreshTradePortfolioMeta = (pid) => {
+        const metaEl = document.getElementById("pt-trade-portfolio-meta");
+        const isTfsa = isTfsaPortfolioId(pid);
+        const portCash = computeAvailableCashForPortfolio(pid);
+        const alloc = getPortfolioAlloc(pid);
+        const etfCount = Object.keys(alloc || {}).length;
+        if (metaEl) {
+            if (isTfsa) {
+                const fySum = getTfsaFyPurchaseSummary(singleDateInput?.value || new Date().toISOString().split("T")[0]);
+                metaEl.innerHTML = `<span style="color:#2ec282;">🛡️ TFSA · ${formatZar(fySum.fyRemainingZar)} FY left</span>`;
+            } else {
+                metaEl.innerHTML = `<span>${etfCount} ETF${etfCount === 1 ? "" : "s"} · Cash <strong style="color:#e2bc69;">${formatZar(portCash)}</strong></span>`;
+            }
+        }
+        const singleTfsaCap = document.getElementById("pt-single-cap-tfsa");
+        if (singleTfsaCap) singleTfsaCap.style.display = isTfsa ? "inline-flex" : "none";
+        const basketTfsaChip = document.getElementById("pt-basket-tfsa-chip");
+        if (basketTfsaChip) basketTfsaChip.style.display = isTfsa ? "inline-flex" : "none";
+        const basketCashChip = document.getElementById("pt-basket-all-cash-chip");
+        if (basketCashChip) basketCashChip.style.display = portCash > 0 ? "inline-flex" : "none";
+    };
+
     // Helper: Update Basket Slicing Preview & Live Cash HUD
     const updateBasketPreview = () => {
         if (!basketPreviewList || !basketPortfolioSelect || !basketAmountInput) return;
-        const pId = basketPortfolioSelect.value;
+        const pId = getTradeTargetPortfolioId();
+        if (basketPortfolioSelect.value !== pId) basketPortfolioSelect.value = pId;
         const totalCap = parseFloat(basketAmountInput.value) || 0;
         const isBuy = document.querySelector('input[name="pt-basket-type"]:checked')?.value !== "SELL";
         const side = isBuy ? "BUY" : "SELL";
@@ -7852,29 +8240,40 @@ function attachTrackerEventListeners() {
 
         const slices = [];
         let rowsHtml = "";
-        Object.entries(alloc).forEach(([ticker, rawWeight]) => {
-            const weight = (parseFloat(rawWeight) || 0) / 100;
+        const allocEntries = Object.entries(alloc).filter(([, w]) => parseFloat(w) > 0);
+        const maxWeight = Math.max(1, ...allocEntries.map(([, w]) => parseFloat(w) || 0));
+
+        allocEntries.forEach(([ticker, rawWeight]) => {
+            const wNum = parseFloat(rawWeight) || 0;
+            const weight = wNum / 100;
             const allocatedZar = totalCap * weight;
             const etf = etfList.find(e => e.ticker === ticker) || { price: 80 };
             const price = etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 80);
             const units = price > 0 ? (allocatedZar / price) : 0;
             if (units > 0) slices.push({ ticker, qty: units, price });
+            const barPct = Math.min(100, Math.round((wNum / maxWeight) * 100));
 
             rowsHtml += `
-                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 4px 6px; background: rgba(255,255,255,0.02); border-radius: 4px;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <strong style="color: var(--text-primary); font-weight: 700;">${ticker}</strong>
-                        <span style="font-size: 9.5px; color: var(--accent); font-family: monospace; font-weight: 700;">(${rawWeight}%)</span>
+                <div class="txs-alloc-row">
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <strong style="color: var(--text-primary); font-weight: 800;">${escapeHtml(ticker)}</strong>
+                            <span style="font-size: 9.5px; color: var(--accent); font-family: monospace; font-weight: 700;">${wNum}%</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; font-family: monospace;">
+                            <span style="color: var(--text-muted); font-size: 10px;">@ ${formatZar(price)}</span>
+                            <span style="color: var(--text-primary); font-weight: 700;">${units.toFixed(2)} sh</span>
+                            <span style="color: #2ec282; font-weight: 800;">${formatZar(allocatedZar)}</span>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px; font-family: monospace;">
-                        <span style="color: var(--text-muted); font-size: 10px;">@ ${formatZar(price)}</span>
-                        <span style="color: var(--text-primary); font-weight: 700;">${units.toFixed(2)} shs</span>
-                        <span style="color: #10b981; font-weight: 800;">${formatZar(allocatedZar)}</span>
-                    </div>
+                    <div class="txs-alloc-bar-track"><div class="txs-alloc-bar-fill" style="width:${barPct}%;"></div></div>
                 </div>
             `;
         });
-        basketPreviewList.innerHTML = rowsHtml;
+        basketPreviewList.innerHTML = rowsHtml || `<div style="font-size:10.5px;color:var(--text-muted);text-align:center;padding:6px;">No target allocations defined for this portfolio yet.</div>`;
+
+        const legCountEl = document.getElementById("pt-basket-leg-count");
+        if (legCountEl) legCountEl.textContent = `${allocEntries.length} ETF${allocEntries.length === 1 ? "" : "s"} · ${resolveTrackerPortfolioDisplayName(pId)}`;
 
         const basketCosts = calculateBasketJseCosts(slices, { side, applyStt: basketApplyStt });
         const basketReceiptEl = document.getElementById("pt-basket-cost-receipt");
@@ -7898,45 +8297,28 @@ function attachTrackerEventListeners() {
             });
         }
 
-        // Synchronize Live Cash HUD for basket mode (using true Total Net Outlay incl. JSE fees)
-        const hudAction = document.getElementById("pt-hud-trade-action-label");
-        const hudCost = document.getElementById("pt-hud-trade-cost");
-        const hudPostCash = document.getElementById("pt-hud-post-cash");
-        const availCash = currentCashBalance || 0;
-        const netImpact = basketCosts.totalNetOutlay;
-
-        if (hudAction) hudAction.textContent = isBuy ? "Total Net Outlay" : "Est. Net Proceeds";
-        if (hudCost) {
-            hudCost.textContent = `${isBuy ? '-' : '+'}${formatZar(netImpact)}`;
-            hudCost.style.color = isBuy ? "var(--text-primary)" : "#10b981";
-            hudCost.style.fontWeight = "800";
-        }
-        if (hudPostCash) {
-            const postCash = isBuy ? (availCash - netImpact) : (availCash + netImpact);
-            hudPostCash.textContent = formatZar(postCash);
-            hudPostCash.style.color = postCash < 0 ? "#ef4444" : "#10b981";
+        const basketBtn = document.getElementById("pt-basket-submit-btn");
+        if (basketBtn) {
+            basketBtn.className = `txs-cta-btn ${isBuy ? "cta-basket" : "cta-sell"}`;
+            basketBtn.textContent = totalCap > 0
+                ? `${isBuy ? "Invest" : "Sell"} ${formatZar(totalCap)} Across ${allocEntries.length} ETF${allocEntries.length === 1 ? "" : "s"}`
+                : "Log All Portfolio Basket Trades";
         }
 
-        const warningBox = document.getElementById("pt-hud-cash-warning");
-        if (warningBox) {
-            if (isBuy && netImpact > availCash) {
-                warningBox.style.display = "block";
-                warningBox.innerHTML = `⚠️ <strong>Cash Deficit (-${formatZar(netImpact - availCash)})</strong>: Basket net outlay (${formatZar(netImpact)} incl. JSE fees) exceeds your available cash. Record a deposit in the Cash Ledger first.`;
-            } else {
-                warningBox.style.display = "none";
-            }
+        if (activeTradeMode === "portfolio") {
+            syncTradeCashHud({ targetPid: pId, isBuy, netImpact: basketCosts.totalNetOutlay });
         }
     };
 
     // Helper: Update Portion Slicing Preview
     const updatePortionPreview = () => {
         if (!portionPreviewList) return;
-        const txs = window.trackerTransactions || [];
+        const curPortId = getTradeTargetPortfolioId();
+        const txs = (window.trackerTransactions || []).filter(t => doesEntryBelongToTrackerPortfolio(t, curPortId));
         const etfList = window.etfs || [];
         const isBuy = document.querySelector('input[name="pt-portion-type"]:checked')?.value === "BUY";
         const side = isBuy ? "BUY" : "SELL";
 
-        // Calculate ledger holdings
         const holdingsMap = {};
         txs.forEach(t => {
             if (!holdingsMap[t.ticker]) holdingsMap[t.ticker] = 0;
@@ -7944,7 +8326,6 @@ function attachTrackerEventListeners() {
             else if (t.type === "SELL") holdingsMap[t.ticker] -= parseFloat(t.quantity);
         });
 
-        // If no ledger holdings, use sample holdings for simulation
         const activeHoldings = Object.entries(holdingsMap).filter(([_, qty]) => qty > 0.001);
         const sampleHoldings = activeHoldings.length > 0 ? activeHoldings : [["STX40", 250], ["SYG500", 180], ["GLD", 60]];
 
@@ -7961,14 +8342,14 @@ function attachTrackerEventListeners() {
             if (sliceQty > 0) slices.push({ ticker, qty: sliceQty, price });
 
             rowsHtml += `
-                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 4px 6px; background: rgba(255,255,255,0.02); border-radius: 4px;">
+                <div class="txs-ledger-row">
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <strong style="color: #fff;">${ticker}</strong>
+                        <strong style="color: var(--text-primary);">${escapeHtml(ticker)}</strong>
                         <span style="font-size: 9.5px; color: var(--text-muted);">Held: ${totalQty.toFixed(1)}</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; font-family: monospace;">
-                        <span style="color: ${isBuy ? '#c084fc' : '#f87171'}; font-weight: 700;">${sliceQty.toFixed(2)} shs (${activePortionPct}%)</span>
-                        <span style="color: #34d399; font-weight: 800;">${formatZar(sliceZar)}</span>
+                        <span style="color: ${isBuy ? '#e2bc69' : '#e55661'}; font-weight: 700;">${sliceQty.toFixed(2)} sh (${activePortionPct}%)</span>
+                        <span style="color: #2ec282; font-weight: 800;">${formatZar(sliceZar)}</span>
                     </div>
                 </div>
             `;
@@ -7979,7 +8360,6 @@ function attachTrackerEventListeners() {
 
         const portionCosts = calculateBasketJseCosts(slices, { side, applyStt: portionApplyStt });
         const portionReceiptEl = document.getElementById("pt-portion-cost-receipt");
-        const curPortId = activeTrackerPortfolioId || "ledger";
         const isTfsaPortion = isTfsaPortfolioId(curPortId);
         const portionDate = portionDateInput?.value || new Date().toISOString().split("T")[0];
         const fySumPortion = isTfsaPortion ? getTfsaFyPurchaseSummary(portionDate) : null;
@@ -7999,6 +8379,16 @@ function attachTrackerEventListeners() {
                 });
             });
         }
+
+        const portionBtn = document.getElementById("pt-portion-submit-btn");
+        if (portionBtn) {
+            portionBtn.className = `txs-cta-btn ${isBuy ? "cta-buy" : "cta-sell"}`;
+            portionBtn.textContent = `${isBuy ? "Top-Up" : "Sell"} ${activePortionPct}% Slice · ${formatZar(totalPortionZar)}`;
+        }
+
+        if (activeTradeMode === "portion") {
+            syncTradeCashHud({ targetPid: curPortId, isBuy, netImpact: portionCosts.totalNetOutlay });
+        }
     };
 
     // Helper: Update Single Summary, Auto-Sync JSE Cost Structure & Live Cash HUD
@@ -8008,12 +8398,13 @@ function attachTrackerEventListeners() {
         const isBuy = document.querySelector('input[name="pt-single-type"]:checked')?.value !== "SELL";
         const side = isBuy ? "BUY" : "SELL";
         const ticker = singleTickerSelect?.value || "";
-        const curTargetPid = document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+        const curTargetPid = getTradeTargetPortfolioId();
         const isTfsa = isTfsaPortfolioId(curTargetPid);
         const curTradeDate = singleDateInput?.value || new Date().toISOString().split("T")[0];
         const fySum = isTfsa ? getTfsaFyPurchaseSummary(curTradeDate) : null;
         const etfObj = (window.etfs || []).find(e => e.ticker === ticker);
         const annualYieldPct = parseFloat(etfObj?.yield || 3.5);
+        const availCash = computeAvailableCashForPortfolio(curTargetPid);
 
         const costs = calculateJseTradeCosts({ qty, price, side, applyStt: singleApplyStt });
         if (!singleManualFeeOverride && singleFeesInput) {
@@ -8032,7 +8423,7 @@ function attachTrackerEventListeners() {
                 isTfsa,
                 tfsaRemainingFyZar: fySum ? fySum.fyRemainingZar : TFSA_ANNUAL_CAP_ZAR,
                 tfsaFyLabel: fySum ? fySum.fy.fyKey : "",
-                availableCashZar: currentCashBalance || 0,
+                availableCashZar: availCash,
                 annualYieldPct,
                 showFitButtons: true,
                 manualOverride: singleManualFeeOverride
@@ -8057,8 +8448,8 @@ function attachTrackerEventListeners() {
             });
 
             summaryBox.querySelector(".pt-single-fit-cash-btn")?.addEventListener("click", () => {
-                if (price <= 0 || (currentCashBalance || 0) <= 0) return;
-                const budget = isTfsa && fySum ? Math.min(currentCashBalance, fySum.fyRemainingZar) : currentCashBalance;
+                if (price <= 0 || availCash <= 0) return;
+                const budget = isTfsa && fySum ? Math.min(availCash, fySum.fyRemainingZar) : availCash;
                 const solved = solveMaxUnitsForNetBudget({ netBudgetZar: budget, price, applyStt: singleApplyStt });
                 if (solved.maxUnits > 0 && singleQtyInput) {
                     singleQtyInput.value = solved.maxUnits;
@@ -8068,28 +8459,26 @@ function attachTrackerEventListeners() {
             });
         }
 
-        const hudAction = document.getElementById("pt-hud-trade-action-label");
-        const hudCost = document.getElementById("pt-hud-trade-cost");
-        const hudPostCash = document.getElementById("pt-hud-post-cash");
-        const availCash = currentCashBalance || 0;
-
-        if (hudAction) hudAction.textContent = isBuy ? "Total Net Outlay" : "Est. Net Proceeds";
-        if (hudCost) {
-            hudCost.textContent = `${isBuy ? '-' : '+'}${formatZar(tradeTotal)}`;
-            hudCost.style.color = isBuy ? "#fff" : "#34d399";
+        const singleBtn = document.getElementById("pt-single-submit-btn");
+        if (singleBtn) {
+            singleBtn.className = `txs-cta-btn ${isBuy ? "cta-buy" : "cta-sell"}`;
+            if (ticker && qty > 0 && price > 0) {
+                singleBtn.textContent = `${isBuy ? "Buy" : "Sell"} ${qty.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${ticker} · ${formatZar(tradeTotal)}`;
+            } else {
+                singleBtn.textContent = isBuy ? "Record Buy Trade" : "Record Sell Trade";
+            }
         }
 
-        const postCash = isBuy ? (availCash - tradeTotal) : (availCash + tradeTotal);
-        if (hudPostCash) {
-            hudPostCash.textContent = formatZar(postCash);
-            hudPostCash.style.color = (isBuy && postCash < 0) ? "#f87171" : "#34d399";
+        if (activeTradeMode === "single") {
+            syncTradeCashHud({ targetPid: curTargetPid, isBuy, netImpact: tradeTotal });
         }
     };
 
     const updateTickerHeldInfo = () => {
         const ticker = singleTickerSelect?.value;
         const heldBadge = document.getElementById("pt-single-held-units");
-        const targetPortId = document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+        const selBadge = document.getElementById("pt-single-selected-etf-badge");
+        const targetPortId = getTradeTargetPortfolioId();
         let heldQty = 0;
         const txs = window.trackerTransactions || [];
         txs.forEach(t => {
@@ -8098,29 +8487,255 @@ function attachTrackerEventListeners() {
                 else if (t.type === "SELL") heldQty -= parseFloat(t.quantity) || 0;
             }
         });
+        if (selBadge) selBadge.textContent = ticker || "Pick an ETF";
         if (heldBadge) {
-            heldBadge.textContent = `${heldQty.toLocaleString(undefined, {maximumFractionDigits: 2})} units`;
-            heldBadge.style.color = heldQty > 0 ? "#00f2fe" : "var(--text-muted)";
+            heldBadge.textContent = `${heldQty.toLocaleString(undefined, { maximumFractionDigits: 2 })} units`;
+            heldBadge.style.color = heldQty > 0 ? "#2ec282" : "var(--text-muted)";
         }
     };
 
-    // Single Form: Auto-fetch on change & button click (supports JSE ETFs, Equities & SA REITs)
-    const handleTickerSelectPrice = () => {
-        const ticker = singleTickerSelect?.value;
-        if (!ticker) return;
+    // Single Form: Select ticker cleanly (from constituent chips or inline search)
+    const selectSingleTicker = (ticker) => {
+        const cleanTk = String(ticker || "").trim().toUpperCase();
+        if (!cleanTk || !singleTickerSelect) return;
+        singleTickerSelect.value = cleanTk;
+        const chipsBox = document.getElementById("pt-single-constituent-chips");
+        if (chipsBox) {
+            chipsBox.querySelectorAll(".txs-etf-chip").forEach(ch => {
+                ch.classList.toggle("active", ch.dataset.etfTicker === cleanTk);
+            });
+        }
+        const searchResults = document.getElementById("pt-etf-search-results");
+        const searchInput = document.getElementById("pt-etf-search-input");
+        if (searchResults) searchResults.style.display = "none";
+        if (searchInput) searchInput.value = "";
+
         updateTickerHeldInfo();
-        const etf = (window.etfs || []).find(e => e.ticker === ticker);
-        const secMeta = classifySecurity(ticker);
+        const etf = (window.etfs || []).find(e => e.ticker === cleanTk);
+        const secMeta = classifySecurity(cleanTk);
         if (singlePriceInput) {
             const p = etf
                 ? (etf.price || (etf.history && etf.history.length > 0 ? etf.history[etf.history.length - 1] : 75.0))
                 : (secMeta.price || 75.0);
             singlePriceInput.value = Number(p).toFixed(2);
+            singleManualFeeOverride = false;
             updateSingleSummary();
         }
     };
 
+    const rebuildConstituentChipsForPortfolio = (pid) => {
+        const chipsBox = document.getElementById("pt-single-constituent-chips");
+        if (!chipsBox) return;
+        const alloc = getPortfolioAlloc(pid);
+        const entries = Object.entries(alloc || {}).filter(([, w]) => parseFloat(w) > 0);
+        const curTk = singleTickerSelect?.value || "";
+        chipsBox.innerHTML = entries.map(([tk, w]) => `
+            <button type="button" class="txs-etf-chip ${tk === curTk ? "active" : ""}" data-etf-ticker="${escapeHtml(tk)}">
+                <span>${escapeHtml(tk)}</span>
+                <span class="txs-etf-chip-w">${Number(w).toFixed(0)}%</span>
+            </button>
+        `).join("");
+        chipsBox.querySelectorAll(".txs-etf-chip").forEach(ch => {
+            ch.addEventListener("click", () => selectSingleTicker(ch.dataset.etfTicker));
+        });
+        if (entries.length > 0 && !entries.some(([tk]) => tk === curTk)) {
+            selectSingleTicker(entries[0][0]);
+        }
+    };
+
+    // Bind initial constituent chips
+    document.querySelectorAll("#pt-single-constituent-chips .txs-etf-chip").forEach(ch => {
+        ch.addEventListener("click", () => selectSingleTicker(ch.dataset.etfTicker));
+    });
+
+    // Inline Search-As-You-Type JSE ETF Picker (Zero <select>!)
+    const etfSearchInput = document.getElementById("pt-etf-search-input");
+    const etfSearchResults = document.getElementById("pt-etf-search-results");
+    if (etfSearchInput && etfSearchResults) {
+        const renderSearchHits = (query) => {
+            const q = String(query || "").trim().toLowerCase();
+            const list = (window.etfs || []).filter(e => {
+                if (!e || !e.ticker) return false;
+                if (!q) return true;
+                return `${e.ticker} ${e.name || ""} ${e.assetClass || ""} ${e.category || ""}`.toLowerCase().includes(q);
+            }).slice(0, 10);
+            if (list.length === 0) {
+                etfSearchResults.innerHTML = `<div style="padding:6px 8px;font-size:10.5px;color:var(--text-muted);">No matching JSE ETFs found.</div>`;
+            } else {
+                etfSearchResults.innerHTML = list.map(e => {
+                    const pr = e.price || (e.history && e.history.length > 0 ? e.history[e.history.length - 1] : 0);
+                    return `
+                        <button type="button" class="txs-etf-result-row" data-pick-etf="${escapeHtml(e.ticker)}">
+                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                <strong style="color:var(--accent);">${escapeHtml(e.ticker)}</strong>
+                                <span style="color:var(--text-secondary);margin-left:5px;">${escapeHtml(e.name || "")}</span>
+                            </span>
+                            <span style="font-family:monospace;font-size:10.5px;color:#2ec282;flex-shrink:0;">${pr > 0 ? formatZar(pr) : "—"}</span>
+                        </button>
+                    `;
+                }).join("");
+                etfSearchResults.querySelectorAll("[data-pick-etf]").forEach(btn => {
+                    btn.addEventListener("click", () => selectSingleTicker(btn.dataset.pickEtf));
+                });
+            }
+            etfSearchResults.style.display = "flex";
+        };
+        etfSearchInput.addEventListener("input", () => renderSearchHits(etfSearchInput.value));
+        etfSearchInput.addEventListener("focus", () => renderSearchHits(etfSearchInput.value));
+        document.addEventListener("click", (ev) => {
+            if (!etfSearchInput.contains(ev.target) && !etfSearchResults.contains(ev.target)) {
+                etfSearchResults.style.display = "none";
+            }
+        });
+    }
+
+    // Bind Single ETF Quick Capital Chips (Auto-calculates shares at live JSE price)
+    document.querySelectorAll(".pt-single-cap-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const price = parseFloat(singlePriceInput?.value || 0);
+            if (!price || price <= 0) {
+                if (singleTickerSelect?.value) selectSingleTicker(singleTickerSelect.value);
+            }
+            const effPrice = parseFloat(singlePriceInput?.value || 0);
+            if (!effPrice || effPrice <= 0 || !singleQtyInput) return;
+            const pid = getTradeTargetPortfolioId();
+            const raw = btn.dataset.zar;
+            if (raw === "max-cash") {
+                const avail = computeAvailableCashForPortfolio(pid);
+                if (avail <= 0) {
+                    if (window.showTrackerToast) window.showTrackerToast("No available cash in this portfolio yet — record a deposit first.", "info");
+                    return;
+                }
+                const solved = solveMaxUnitsForNetBudget({ netBudgetZar: avail, price: effPrice, applyStt: singleApplyStt });
+                singleQtyInput.value = solved.maxUnits > 0 ? solved.maxUnits : (avail / effPrice).toFixed(2);
+            } else if (raw === "max-tfsa") {
+                const fy = getTfsaFyPurchaseSummary(singleDateInput?.value || new Date().toISOString().split("T")[0]);
+                const solved = solveMaxUnitsForNetBudget({ netBudgetZar: fy.fyRemainingZar, price: effPrice, applyStt: singleApplyStt });
+                singleQtyInput.value = solved.maxUnits > 0 ? solved.maxUnits : 0;
+            } else {
+                const zar = parseFloat(raw) || 0;
+                if (zar > 0) {
+                    singleQtyInput.value = (zar / effPrice).toFixed(2);
+                }
+            }
+            document.querySelectorAll(".pt-single-cap-chip").forEach(c => c.classList.toggle("active", c === btn));
+            singleManualFeeOverride = false;
+            updateSingleSummary();
+        });
+    });
+
+    // Bind Shared Inline Portfolio Selector inside Log Trade Card
+    const tradePortStrip = document.getElementById("pt-trade-portfolio-strip");
+    const selectTradePortfolio = (pid) => {
+        const cleanPid = String(pid || "");
+        if (!cleanPid) return;
+        const singleHidden = document.getElementById("pt-single-portfolio");
+        const basketHidden = document.getElementById("pt-basket-portfolio");
+        if (singleHidden) singleHidden.value = cleanPid;
+        if (basketHidden) basketHidden.value = cleanPid;
+        if (tradePortStrip) {
+            tradePortStrip.querySelectorAll("[data-inline-port-id]").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.inlinePortId === cleanPid);
+            });
+        }
+        refreshTradePortfolioMeta(cleanPid);
+        rebuildConstituentChipsForPortfolio(cleanPid);
+        updateTickerHeldInfo();
+        updateSingleSummary();
+        updateBasketPreview();
+        updatePortionPreview();
+        if (typeof selectCashPortfolio === "function") selectCashPortfolio(cleanPid);
+    };
+    const openStripInlineRename = (stripEl, getPidFn) => {
+        if (!stripEl) return;
+        const pid = String(getPidFn() || "");
+        if (!isPortfolioRenameable(pid)) return;
+        const slot = stripEl.querySelector(".txs-inline-rename-slot");
+        if (!slot) return;
+        const curName = getRawPortfolioName(pid) || resolveTrackerPortfolioDisplayName(pid);
+        slot.style.display = "block";
+        slot.innerHTML = `
+            <div class="txs-inline-rename-bar">
+                <input type="text" class="ux-inline-rename-input" value="${escapeHtml(curName)}" maxlength="80" placeholder="Enter new portfolio name..." aria-label="New portfolio name" />
+                <button type="button" class="ux-inline-rename-save" data-strip-rename-save="true">Save</button>
+                <button type="button" class="ux-inline-rename-cancel" data-strip-rename-cancel="true">✕</button>
+            </div>
+        `;
+        const inp = slot.querySelector("input");
+        const saveBtn = slot.querySelector("[data-strip-rename-save]");
+        const cancelBtn = slot.querySelector("[data-strip-rename-cancel]");
+        const closeSlot = () => { slot.style.display = "none"; slot.innerHTML = ""; };
+        const doSave = () => {
+            const nextName = (inp?.value || "").trim();
+            if (!nextName) return;
+            try {
+                commitPortfolioRename(pid, nextName);
+            } catch (err) {
+                alert(err.message || "Could not rename portfolio.");
+            }
+        };
+        inp?.focus();
+        inp?.select();
+        saveBtn?.addEventListener("click", doSave);
+        cancelBtn?.addEventListener("click", closeSlot);
+        inp?.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") { ev.preventDefault(); doSave(); }
+            if (ev.key === "Escape") { ev.preventDefault(); closeSlot(); }
+        });
+    };
+
+    const syncStripRenameBtnVisibility = (stripEl, pid) => {
+        if (!stripEl) return;
+        const btn = stripEl.querySelector("[data-inline-rename-port]");
+        if (btn) btn.style.display = isPortfolioRenameable(pid) ? "inline-flex" : "none";
+        const slot = stripEl.querySelector(".txs-inline-rename-slot");
+        if (slot) { slot.style.display = "none"; slot.innerHTML = ""; }
+    };
+
+    if (tradePortStrip) {
+        tradePortStrip.querySelectorAll("[data-inline-port-id]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                selectTradePortfolio(btn.dataset.inlinePortId);
+                syncStripRenameBtnVisibility(tradePortStrip, btn.dataset.inlinePortId);
+            });
+        });
+        tradePortStrip.querySelector("[data-inline-rename-port]")?.addEventListener("click", () => {
+            openStripInlineRename(tradePortStrip, getTradeTargetPortfolioId);
+        });
+        tradePortStrip.querySelectorAll("[data-inline-open-switcher]").forEach(btn => {
+            btn.addEventListener("click", () => openPortfolioSwitcherModal(btn.dataset.inlineOpenSwitcher || "all"));
+        });
+        tradePortStrip.querySelectorAll("[data-inline-open-capture]").forEach(btn => {
+            btn.addEventListener("click", () => openPortfolioCaptureStudio({ defaultWrapper: btn.dataset.inlineOpenCapture || "standard" }));
+        });
+    }
+
+    // Bind Tactile BUY / SELL Segmented Toggles across all 3 trade forms
+    document.querySelectorAll("[data-side-toggle]").forEach(lbl => {
+        lbl.addEventListener("click", () => {
+            const groupName = lbl.dataset.sideToggle;
+            const val = lbl.dataset.sideVal;
+            document.querySelectorAll(`[data-side-toggle="${groupName}"]`).forEach(sib => {
+                sib.classList.toggle("active", sib === lbl);
+            });
+            const radio = lbl.querySelector(`input[name="${groupName}"]`);
+            if (radio) {
+                radio.checked = true;
+                radio.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            if (groupName === "pt-single-type") { singleManualFeeOverride = false; updateSingleSummary(); }
+            if (groupName === "pt-basket-type") updateBasketPreview();
+            if (groupName === "pt-portion-type") updatePortionPreview();
+        });
+    });
+
+    // Auto-populate live price for initial constituent ETF on first render
+    if (singleTickerSelect?.value && singlePriceInput && !singlePriceInput.value) {
+        selectSingleTicker(singleTickerSelect.value);
+    }
+
     // Initialize default previews in visible Trade card
+    refreshTradePortfolioMeta(getTradeTargetPortfolioId());
     updateSingleSummary();
     updateTickerHeldInfo();
     updateBasketPreview();
@@ -8129,16 +8744,11 @@ function attachTrackerEventListeners() {
     // Mode Tabs Switcher
     modeTabs.forEach(tab => {
         tab.addEventListener("click", () => {
-            modeTabs.forEach(t => {
-                t.classList.remove("active");
-                t.style.background = "transparent";
-                t.style.color = "var(--text-muted)";
-            });
+            modeTabs.forEach(t => t.classList.remove("active"));
             tab.classList.add("active");
-            tab.style.background = "var(--accent)";
-            tab.style.color = "#000";
 
             const mode = tab.dataset.mode;
+            activeTradeMode = mode;
             if (formSingle) formSingle.style.display = mode === "single" ? "flex" : "none";
             if (formPortfolio) formPortfolio.style.display = mode === "portfolio" ? "flex" : "none";
             if (formPortion) formPortion.style.display = mode === "portion" ? "flex" : "none";
@@ -8152,24 +8762,11 @@ function attachTrackerEventListeners() {
         });
     });
 
-    if (singleTickerSelect) {
-        singleTickerSelect.addEventListener("change", handleTickerSelectPrice);
-        document.getElementById("pt-single-portfolio")?.addEventListener("change", () => {
-            updateTickerHeldInfo();
-            updateSingleSummary();
-        });
-        if (singleDateInput) singleDateInput.addEventListener("change", updateSingleSummary);
-    }
-
-    document.querySelectorAll('input[name="pt-single-type"]').forEach(r => {
-        r.addEventListener("change", () => {
-            singleManualFeeOverride = false;
-            updateSingleSummary();
-        });
-    });
-
+    if (singleDateInput) singleDateInput.addEventListener("change", updateSingleSummary);
     if (autoFetchBtn && singleTickerSelect && singlePriceInput) {
-        autoFetchBtn.addEventListener("click", handleTickerSelectPrice);
+        autoFetchBtn.addEventListener("click", () => {
+            if (singleTickerSelect.value) selectSingleTicker(singleTickerSelect.value);
+        });
     }
 
     if (singleQtyInput) singleQtyInput.addEventListener("input", () => { singleManualFeeOverride = false; updateSingleSummary(); });
@@ -8188,7 +8785,7 @@ function attachTrackerEventListeners() {
             const autoCosts = calculateJseTradeCosts({ qty, price, side: type, applyStt: singleApplyStt });
             const fees = singleManualFeeOverride ? parseFloat(singleFeesInput?.value || 0) : autoCosts.statutoryFees;
             const isRecurring = document.getElementById("pt-single-recurring-check")?.checked;
-            const singlePortId = document.getElementById("pt-single-portfolio")?.value || activeTrackerPortfolioId || "ledger";
+            const singlePortId = getTradeTargetPortfolioId();
             const singlePortName = resolveTrackerPortfolioDisplayName(singlePortId);
             const singleTradeCost = (qty * price) + fees;
             if (type === "BUY" && isTfsaPortfolioId(singlePortId)) {
@@ -8203,7 +8800,7 @@ function attachTrackerEventListeners() {
             }
 
             if (!ticker || !date || isNaN(qty) || isNaN(price) || qty <= 0 || price <= 0) {
-                alert("Please select an ETF and enter valid shares quantity and price.");
+                alert("Please pick a JSE ETF and enter valid shares quantity and price.");
                 return;
             }
 
@@ -8224,8 +8821,6 @@ function attachTrackerEventListeners() {
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `✓ Trade Recorded!`;
-                submitBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
-                submitBtn.style.color = "#fff";
             }
 
             try {
@@ -8259,16 +8854,29 @@ function attachTrackerEventListeners() {
     }
 
     // Basket Form: Controls & Quick Amount Chips
-    if (basketPortfolioSelect) basketPortfolioSelect.addEventListener("change", updateBasketPreview);
-    if (basketAmountInput) basketAmountInput.addEventListener("input", updateBasketPreview);
-    document.querySelectorAll('input[name="pt-basket-type"]').forEach(r => r.addEventListener("change", updateBasketPreview));
+    if (basketAmountInput) basketAmountInput.addEventListener("input", () => {
+        document.querySelectorAll(".pt-basket-quick-amount").forEach(b => {
+            b.classList.toggle("active", b.dataset.amount === String(basketAmountInput.value));
+        });
+        updateBasketPreview();
+    });
 
     document.querySelectorAll(".pt-basket-quick-amount").forEach(btn => {
         btn.addEventListener("click", () => {
-            if (basketAmountInput) {
-                basketAmountInput.value = btn.dataset.amount;
-                updateBasketPreview();
+            if (!basketAmountInput) return;
+            const raw = btn.dataset.amount;
+            const pid = getTradeTargetPortfolioId();
+            if (raw === "all-cash") {
+                const avail = Math.floor(computeAvailableCashForPortfolio(pid));
+                if (avail > 0) basketAmountInput.value = avail;
+            } else if (raw === "tfsa-rem") {
+                const fy = getTfsaFyPurchaseSummary(basketDateInput?.value || new Date().toISOString().split("T")[0]);
+                basketAmountInput.value = Math.max(0, Math.floor(fy.fyRemainingZar));
+            } else {
+                basketAmountInput.value = raw;
             }
+            document.querySelectorAll(".pt-basket-quick-amount").forEach(b => b.classList.toggle("active", b === btn));
+            updateBasketPreview();
         });
     });
 
@@ -8276,7 +8884,7 @@ function attachTrackerEventListeners() {
     if (formPortfolio) {
         formPortfolio.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const pId = basketPortfolioSelect.value;
+            const pId = getTradeTargetPortfolioId();
             const type = document.querySelector('input[name="pt-basket-type"]:checked')?.value || "BUY";
             const date = basketDateInput.value;
             const totalCap = parseFloat(basketAmountInput.value) || 0;
@@ -8330,8 +8938,6 @@ function attachTrackerEventListeners() {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `✓ All Basket Trades Recorded!`;
                 activeTrackerPortfolioId = pId;
-                submitBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
-                submitBtn.style.color = "#fff";
             }
 
             try {
@@ -8369,14 +8975,8 @@ function attachTrackerEventListeners() {
     // Portion Form: Quick percentage chips
     document.querySelectorAll(".pt-portion-chip").forEach(btn => {
         btn.addEventListener("click", () => {
-            document.querySelectorAll(".pt-portion-chip").forEach(b => {
-                b.classList.remove("active");
-                b.style.background = "rgba(255,255,255,0.06)";
-                b.style.color = "#fff";
-            });
+            document.querySelectorAll(".pt-portion-chip").forEach(b => b.classList.remove("active"));
             btn.classList.add("active");
-            btn.style.background = "var(--accent)";
-            btn.style.color = "#000";
             activePortionPct = parseFloat(btn.dataset.pct) || 25;
             updatePortionPreview();
         });
@@ -8386,9 +8986,10 @@ function attachTrackerEventListeners() {
     if (formPortion) {
         formPortion.addEventListener("submit", async (e) => {
             e.preventDefault();
+            const curPortId = getTradeTargetPortfolioId();
             const type = document.querySelector('input[name="pt-portion-type"]:checked')?.value || "SELL";
             const date = portionDateInput?.value || new Date().toISOString().split("T")[0];
-            const txs = window.trackerTransactions || [];
+            const txs = (window.trackerTransactions || []).filter(t => doesEntryBelongToTrackerPortfolio(t, curPortId));
             const etfList = window.etfs || [];
 
             if (!date) {
@@ -8396,7 +8997,6 @@ function attachTrackerEventListeners() {
                 return;
             }
 
-            // Calculate current holdings
             const holdingsMap = {};
             txs.forEach(t => {
                 if (!holdingsMap[t.ticker]) holdingsMap[t.ticker] = 0;
@@ -8419,10 +9019,10 @@ function attachTrackerEventListeners() {
                         type,
                         trade_date: date,
                         quantity: parseFloat(sliceQty.toFixed(4)),
-                        portfolio_id: activeTrackerPortfolioId || "ledger",
-                        portfolio_name: resolveTrackerPortfolioDisplayName(activeTrackerPortfolioId || "ledger"),
-                        is_tfsa: isTfsaPortfolioId(activeTrackerPortfolioId || "ledger"),
-                        account_type: isTfsaPortfolioId(activeTrackerPortfolioId || "ledger") ? "TFSA" : "STANDARD",
+                        portfolio_id: curPortId,
+                        portfolio_name: resolveTrackerPortfolioDisplayName(curPortId),
+                        is_tfsa: isTfsaPortfolioId(curPortId),
+                        account_type: isTfsaPortfolioId(curPortId) ? "TFSA" : "STANDARD",
                         price_per_share: parseFloat(price.toFixed(2)),
                         brokerage_fees: 0
                     });
@@ -8430,9 +9030,9 @@ function attachTrackerEventListeners() {
             }
 
             const submitBtn = formPortion.querySelector('button[type="submit"]');
-            if (type === "BUY" && isTfsaPortfolioId(activeTrackerPortfolioId || "ledger")) {
+            if (type === "BUY" && isTfsaPortfolioId(curPortId)) {
                 const totalSliceBuyCost = txBatch.reduce((s, item) => s + (parseFloat(item.quantity || 0) * parseFloat(item.price_per_share || 0)), 0);
-                const tfsaCheck = validateTfsaPurchaseAllowance(activeTrackerPortfolioId || "ledger", date, totalSliceBuyCost);
+                const tfsaCheck = validateTfsaPurchaseAllowance(curPortId, date, totalSliceBuyCost);
                 if (!tfsaCheck.allowed) {
                     alert(tfsaCheck.message);
                     if (window.showTrackerToast) {
@@ -8444,8 +9044,6 @@ function attachTrackerEventListeners() {
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `✓ Executed ${activePortionPct}% Slice!`;
-                submitBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
-                submitBtn.style.color = "#fff";
             }
 
             try {
@@ -8457,6 +9055,7 @@ function attachTrackerEventListeners() {
                     }
                 }
 
+                activeTrackerPortfolioId = curPortId;
                 renderPortfolioTrackerView();
                 if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
 
@@ -8470,21 +9069,198 @@ function attachTrackerEventListeners() {
         });
     }
 
+    // ─── RE-IMAGINED CASH LEDGER & FUNDING INTERACTIVITY ─────────────────────
+    const bindCashDeleteButtons = () => {
+        document.querySelectorAll(".pt-del-cash-btn").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                if (confirm("Delete this cash entry from the portfolio ledger?")) {
+                    deleteTrackerCashEntry(id);
+                    renderPortfolioTrackerView();
+                    if (window.showTrackerToast) {
+                        window.showTrackerToast("🗑️ Cash entry removed from portfolio ledger", "info");
+                    }
+                }
+            });
+        });
+    };
+
+    const cashPortStrip = document.getElementById("pt-cash-portfolio-strip");
+    const cashTypeHidden = document.getElementById("pt-cash-form-type");
+    const cashAmountField = document.getElementById("pt-cash-form-amount");
+
+    const updateCashPreviewAndCta = () => {
+        const pid = getCashTargetPortfolioId();
+        const op = (cashTypeHidden?.value || "DEPOSIT").toUpperCase();
+        const amt = Math.max(0, parseFloat(cashAmountField?.value || 0) || 0);
+        const curCash = computeAvailableCashForPortfolio(pid);
+        const isOut = op === "WITHDRAW";
+        const newCash = isOut ? (curCash - amt) : (curCash + amt);
+
+        const availHero = document.getElementById("pt-cash-avail-hero");
+        if (availHero) availHero.textContent = formatZar(curCash);
+
+        const prevBefore = document.getElementById("pt-cash-prev-before");
+        const prevDelta = document.getElementById("pt-cash-prev-delta");
+        const prevAfter = document.getElementById("pt-cash-prev-after");
+        const prevBox = document.getElementById("pt-cash-balance-preview");
+        const maxChip = document.getElementById("pt-cash-max-chip");
+        if (maxChip) maxChip.style.display = (isOut && curCash > 0) ? "inline-flex" : "none";
+
+        if (prevBefore) prevBefore.textContent = formatZar(curCash);
+        if (prevDelta) {
+            prevDelta.textContent = `${isOut ? "-" : "+"}${formatZar(amt)}`;
+            prevDelta.style.color = isOut ? "#fbbf24" : (op === "DIVIDEND" ? "#e2bc69" : "#2ec282");
+        }
+        if (prevAfter) {
+            prevAfter.textContent = formatZar(newCash);
+            prevAfter.style.color = newCash < -0.01 ? "#e55661" : "#2ec282";
+        }
+        if (prevBox) {
+            prevBox.classList.toggle("is-warn", isOut && amt > curCash + 0.01);
+        }
+
+        const submitBtn = document.getElementById("btn-submit-cash-event");
+        const submitLabel = document.getElementById("pt-cash-submit-label");
+        if (submitBtn) {
+            submitBtn.className = `txs-cta-btn ${op === "DEPOSIT" ? "cta-deposit" : (op === "DIVIDEND" ? "cta-dividend" : "cta-withdraw")}`;
+        }
+        if (submitLabel) {
+            const actionVerb = op === "DEPOSIT" ? "Record Deposit" : (op === "DIVIDEND" ? "Record Dividend" : "Record Withdrawal");
+            submitLabel.textContent = amt > 0 ? `${actionVerb} · ${isOut ? "-" : "+"}${formatZar(amt)}` : actionVerb;
+        }
+    };
+
+    const selectCashPortfolio = (pid) => {
+        const cleanPid = String(pid || "");
+        if (!cleanPid) return;
+        const hiddenEl = document.getElementById("pt-cash-form-portfolio");
+        if (hiddenEl) hiddenEl.value = cleanPid;
+        if (cashPortStrip) {
+            cashPortStrip.querySelectorAll("[data-inline-port-id]").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.inlinePortId === cleanPid);
+            });
+            syncStripRenameBtnVisibility(cashPortStrip, cleanPid);
+        }
+        const metaEl = document.getElementById("pt-cash-portfolio-meta");
+        if (metaEl) metaEl.innerHTML = `<span style="color:var(--text-muted);">${escapeHtml(resolveTrackerPortfolioDisplayName(cleanPid))}</span>`;
+
+        const recentList = document.getElementById("pt-cash-recent-list");
+        const recentCount = document.getElementById("pt-cash-recent-count");
+        if (recentList) {
+            recentList.innerHTML = renderRecentCashEntriesHtml(cleanPid);
+            bindCashDeleteButtons();
+        }
+        if (recentCount) {
+            recentCount.textContent = String((window.trackerCashLedger || []).filter(c => doesEntryBelongToTrackerPortfolio(c, cleanPid)).length);
+        }
+        updateCashPreviewAndCta();
+    };
+
+    const selectCashOperation = (op) => {
+        const cleanOp = String(op || "DEPOSIT").toUpperCase();
+        if (cashTypeHidden) cashTypeHidden.value = cleanOp;
+        document.querySelectorAll("#pt-cash-op-tiles [data-cash-op]").forEach(tile => {
+            tile.classList.toggle("active", tile.dataset.cashOp === cleanOp);
+        });
+        updateCashPreviewAndCta();
+    };
+
+    if (cashPortStrip) {
+        cashPortStrip.querySelectorAll("[data-inline-port-id]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                selectCashPortfolio(btn.dataset.inlinePortId);
+                syncStripRenameBtnVisibility(cashPortStrip, btn.dataset.inlinePortId);
+            });
+        });
+        cashPortStrip.querySelector("[data-inline-rename-port]")?.addEventListener("click", () => {
+            openStripInlineRename(cashPortStrip, getCashTargetPortfolioId);
+        });
+        cashPortStrip.querySelectorAll("[data-inline-open-switcher]").forEach(btn => {
+            btn.addEventListener("click", () => openPortfolioSwitcherModal(btn.dataset.inlineOpenSwitcher || "all"));
+        });
+    }
+
+    document.querySelectorAll("#pt-cash-op-tiles [data-cash-op]").forEach(tile => {
+        tile.addEventListener("click", () => selectCashOperation(tile.dataset.cashOp));
+    });
+
+    document.querySelectorAll(".pt-cash-quick-amt").forEach(chip => {
+        chip.addEventListener("click", () => {
+            if (!cashAmountField) return;
+            const raw = chip.dataset.cashAmt;
+            if (raw === "max-avail") {
+                const avail = Math.max(0, computeAvailableCashForPortfolio(getCashTargetPortfolioId()));
+                cashAmountField.value = avail.toFixed(2);
+            } else {
+                cashAmountField.value = raw;
+            }
+            document.querySelectorAll(".pt-cash-quick-amt").forEach(c => c.classList.toggle("active", c === chip));
+            updateCashPreviewAndCta();
+        });
+    });
+
+    if (cashAmountField) {
+        cashAmountField.addEventListener("input", () => {
+            document.querySelectorAll(".pt-cash-quick-amt").forEach(c => {
+                c.classList.toggle("active", c.dataset.cashAmt === String(cashAmountField.value));
+            });
+            updateCashPreviewAndCta();
+        });
+    }
+
+    // 1-Click "Fund Shortfall" bridge from Trade HUD -> Cash Event Card
+    const fundShortfallBtn = document.getElementById("btn-pt-fund-shortfall");
+    if (fundShortfallBtn) {
+        fundShortfallBtn.addEventListener("click", () => {
+            if (lastShortfallPortId) selectCashPortfolio(lastShortfallPortId);
+            selectCashOperation("DEPOSIT");
+            if (cashAmountField && lastShortfallZar > 0) {
+                cashAmountField.value = String(lastShortfallZar);
+            }
+            const noteEl = document.getElementById("pt-cash-form-note");
+            if (noteEl && !noteEl.value) noteEl.value = "Trade funding deposit";
+            updateCashPreviewAndCta();
+            const cashCard = document.getElementById("pt-cash-card");
+            if (cashCard) {
+                cashCard.classList.remove("txs-highlight-pulse");
+                void cashCard.offsetWidth;
+                cashCard.classList.add("txs-highlight-pulse");
+                cashCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+            if (cashAmountField) cashAmountField.focus();
+        });
+    }
+
+    // Compact Activity Sub-Tabs (Recent Cash vs Recurring DCA)
+    document.querySelectorAll(".txs-ledger-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+            const target = tab.dataset.cashTab;
+            document.querySelectorAll(".txs-ledger-tab").forEach(t => t.classList.toggle("active", t === tab));
+            const recentList = document.getElementById("pt-cash-recent-list");
+            const recList = document.getElementById("pt-cash-recurring-list");
+            if (recentList) recentList.style.display = target === "recent" ? "flex" : "none";
+            if (recList) recList.style.display = target === "recurring" ? "flex" : "none";
+        });
+    });
+
+    updateCashPreviewAndCta();
+
     // Cash form submission (from visible card)
     const cashForm = document.getElementById("pt-cash-form");
     if (cashForm) {
         cashForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const portfolioEl = document.getElementById("pt-cash-form-portfolio");
-            const targetPortfolioId = (portfolioEl && portfolioEl.value) ? portfolioEl.value : (activeTrackerPortfolioId || "ledger");
+            const targetPortfolioId = getCashTargetPortfolioId();
             const targetPortfolioName = resolveTrackerPortfolioDisplayName(targetPortfolioId);
-            const typeEl = document.getElementById("pt-cash-form-type");
             const dateEl = document.getElementById("pt-cash-form-date");
-            const amountEl = document.getElementById("pt-cash-form-amount");
+            const noteEl = document.getElementById("pt-cash-form-note");
 
-            const type = typeEl ? typeEl.value : "DEPOSIT";
+            const type = (cashTypeHidden && cashTypeHidden.value) ? cashTypeHidden.value.toUpperCase() : "DEPOSIT";
             const date = (dateEl && dateEl.value) ? dateEl.value : new Date().toISOString().split("T")[0];
-            const amount = amountEl ? parseFloat(amountEl.value) : NaN;
+            const amount = cashAmountField ? parseFloat(cashAmountField.value) : NaN;
+            const description = noteEl ? noteEl.value.trim() : "";
 
             if (!type || !date || isNaN(amount) || amount <= 0) {
                 alert("Please enter a valid positive cash amount.");
@@ -8493,30 +9269,29 @@ function attachTrackerEventListeners() {
 
             const entry = {
                 type,
+                entry_type: type,
                 entry_date: date,
                 portfolio_id: targetPortfolioId,
                 portfolio_name: targetPortfolioName,
                 is_tfsa: isTfsaPortfolioId(targetPortfolioId),
                 account_type: isTfsaPortfolioId(targetPortfolioId) ? "TFSA" : "STANDARD",
-                amount
+                amount,
+                description
             };
 
             const submitBtn = document.getElementById("btn-submit-cash-event");
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = `✓ ${type === 'DEPOSIT' ? 'Deposit Recorded (+R ' + amount.toLocaleString() + ')' : 'Withdrawal Recorded (-R ' + amount.toLocaleString() + ')'}`;
-                submitBtn.style.background = type === 'DEPOSIT' ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #f59e0b, #d97706)";
-                submitBtn.style.color = "#fff";
+                submitBtn.innerHTML = `✓ ${type === 'DEPOSIT' ? 'Deposit Recorded (+' + formatZar(amount) + ')' : (type === 'DIVIDEND' ? 'Dividend Recorded (+' + formatZar(amount) + ')' : 'Withdrawal Recorded (-' + formatZar(amount) + ')')}`;
             }
 
             try {
                 saveTrackerCashEntry(entry);
+                activeTrackerPortfolioId = targetPortfolioId;
                 renderPortfolioTrackerView();
                 if (typeof calculateAndRenderTracker === "function") calculateAndRenderTracker();
                 if (window.showTrackerToast) {
-                    activeTrackerPortfolioId = targetPortfolioId;
-                    renderPortfolioTrackerView();
-                    window.showTrackerToast(`✅ Recorded ${type} of ${formatZar(amount)} into ${targetPortfolioName}!`);
+                    window.showTrackerToast(`✅ Recorded ${type} of ${formatZar(amount)} in ${targetPortfolioName}!`);
                 }
             } catch (err) {
                 console.error("Error saving cash event:", err);
@@ -8542,20 +9317,7 @@ function attachTrackerEventListeners() {
         });
     });
 
-    // Delete transaction buttons
-    document.querySelectorAll(".pt-del-cash-btn").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const id = btn.dataset.id;
-            if (confirm("Delete this cash entry from the portfolio ledger?")) {
-                deleteTrackerCashEntry(id);
-                renderPortfolioTrackerView();
-                if (window.showTrackerToast) {
-                    window.showTrackerToast("🗑️ Cash entry removed from portfolio ledger", "info");
-                }
-            }
-        });
-    });
+    bindCashDeleteButtons();
 
     document.querySelectorAll(".pt-del-tx-btn").forEach(btn => {
         btn.addEventListener("click", async (e) => {
@@ -8699,8 +9461,8 @@ function attachTrackerEventListeners() {
             rateCell.innerHTML = `
                 <div style="display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; flex-wrap: nowrap;">
                     <input type="number" class="pt-div-edit-input" step="0.01" min="0" value="${Number(origCents.toFixed(4))}" style="width: 74px; padding: 3px 6px; font-size: 10.5px; font-family: monospace; font-weight: 700; text-align: right; background: rgba(0,0,0,0.55); border: 1px solid var(--accent); border-radius: 5px; color: var(--text-primary); outline: none;">
-                    <button type="button" class="pt-div-edit-unit" title="Switch cents (c) / Rand (R)" style="padding: 3px 5px; font-size: 9.5px; font-weight: 800; border-radius: 4px; border: 1px solid rgba(168,85,247,0.45); background: rgba(168,85,247,0.18); color: #e9d5ff; cursor: pointer;">c</button>
-                    <button type="button" class="pt-div-edit-save" title="Save & recalculate amount paid" style="padding: 3px 6px; font-size: 10px; font-weight: 800; border-radius: 4px; border: none; background: #10b981; color: #000; cursor: pointer;">✓</button>
+                    <button type="button" class="pt-div-edit-unit" title="Switch cents (c) / Rand (R)" style="padding: 3px 5px; font-size: 9.5px; font-weight: 800; border-radius: 4px; border: 1px solid rgba(212, 168, 75,0.45); background: rgba(212, 168, 75,0.18); color: #e9d5ff; cursor: pointer;">c</button>
+                    <button type="button" class="pt-div-edit-save" title="Save & recalculate amount paid" style="padding: 3px 6px; font-size: 10px; font-weight: 800; border-radius: 4px; border: none; background: #2ec282; color: #000; cursor: pointer;">✓</button>
                     <button type="button" class="pt-div-edit-cancel" title="Cancel" style="padding: 3px 5px; font-size: 10px; font-weight: 800; border-radius: 4px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">✕</button>
                 </div>
             `;
@@ -8727,12 +9489,12 @@ function attachTrackerEventListeners() {
 
                 if (mode === "tfsa") {
                     payoutCell.innerHTML = `${unitsStr} &times; ${rateStr} = ${formatZar(gross)}`;
-                    payoutCell.style.color = "#00f2fe";
+                    payoutCell.style.color = "#d4a84b";
                 } else {
                     const payTag = isPaidRow ? `Paid ${payDate}` : `Pay ${payDate || "TBD"}`;
                     const netNote = isTfsaRow ? `0% DWT (TFSA)` : `Net ${formatZar(net)} (20% DWT)`;
                     payoutCell.innerHTML = `
-                        <span style="color: #00f2fe; font-weight: 800; font-family: monospace;">
+                        <span style="color: #d4a84b; font-weight: 800; font-family: monospace;">
                             ${unitsStr} ETFs &times; ${rateStr} = ${formatZar(gross)}
                         </span>
                         <span style="display: block; font-size: 9px; color: var(--text-secondary);">${payTag} &middot; ${netNote}</span>

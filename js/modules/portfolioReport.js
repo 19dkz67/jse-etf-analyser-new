@@ -500,10 +500,10 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
             <td style="padding: 8px 10px; font-weight: 800; color: #fff;">${h.ticker}</td>
             <td style="padding: 8px 10px; color: var(--text-secondary); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${h.name}</td>
             <td style="padding: 8px 10px; color: var(--text-muted);">${h.assetClass}</td>
-            <td style="padding: 8px 10px; text-align: right; font-weight: 800; color: #00f2fe;">${h.normWeightPct.toFixed(1)}%</td>
+            <td style="padding: 8px 10px; text-align: right; font-weight: 800; color: #d4a84b;">${h.normWeightPct.toFixed(1)}%</td>
             <td style="padding: 8px 10px; text-align: right; color: #fff;">R ${h.zarValue.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}</td>
             <td style="padding: 8px 10px; text-align: right; color: var(--text-secondary);">${h.ter.toFixed(2)}%</td>
-            <td style="padding: 8px 10px; text-align: right; color: #10b981;">${h.yield.toFixed(2)}%</td>
+            <td style="padding: 8px 10px; text-align: right; color: #2ec282;">${h.yield.toFixed(2)}%</td>
         </tr>
     `).join("");
 
@@ -513,7 +513,7 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
         return `
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,0.03); border-radius: 6px; font-size: 11px;">
                 <span style="color: #fff; font-weight: 600;">${idx + 1}. ${stockName}</span>
-                <span style="color: #00f2fe; font-weight: 800;">${Number(weightVal).toFixed(2)}%</span>
+                <span style="color: #d4a84b; font-weight: 800;">${Number(weightVal).toFixed(2)}%</span>
             </div>
         `;
     }).join("");
@@ -540,10 +540,10 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                     <i data-lucide="file-text" style="width: 16px; height: 16px;"></i> Institutional Portfolio Report
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" id="btn-export-portfolio-csv" style="padding: 8px 14px; font-size: 12px; font-weight: 700; border-radius: 6px; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;" title="Download complete report data in RFC 4180 CSV">
+                    <button type="button" id="btn-export-portfolio-csv" style="padding: 8px 14px; font-size: 12px; font-weight: 700; border-radius: 6px; background: rgba(46, 194, 130, 0.15); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.3); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;" title="Download complete report data in RFC 4180 CSV">
                         <i data-lucide="download" style="width: 14px; height: 14px;"></i> Export CSV
                     </button>
-                    <button type="button" id="btn-print-portfolio-report" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: 6px; background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color: #000; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,242,254,0.3);">
+                    <button type="button" id="btn-print-portfolio-report" style="padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: 6px; background: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%); color: #000; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(212, 168, 75,0.3);">
                         <i data-lucide="printer" style="width: 14px; height: 14px;"></i> Print / Save PDF
                     </button>
                     <button type="button" id="btn-close-report-modal" style="padding: 8px 14px; font-size: 12px; font-weight: 600; border-radius: 6px; background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); cursor: pointer;" title="Close report (Esc)">
@@ -571,7 +571,7 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                     <div style="text-align: right;">
                         <div style="font-size: 10.5px; color: var(--text-muted);">Report Generated</div>
                         <div style="font-size: 12px; font-weight: 700; color: #fff;">${data.generatedAt}</div>
-                        <div style="font-size: 10px; color: #10b981; margin-top: 4px; font-weight: 600;">
+                        <div style="font-size: 10px; color: #2ec282; margin-top: 4px; font-weight: 600;">
                             ${data.freshness.tierIcon} ${data.freshness.tierLabel} (${data.freshness.asOfDate})
                         </div>
                     </div>
@@ -581,7 +581,7 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                 <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px;">
                     <div style="padding: 12px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); text-align: center;">
                         <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Expected 1Y Return</div>
-                        <div style="font-size: 16px; font-weight: 900; color: #10b981; margin-top: 3px;">+${data.weightedReturn1Y.toFixed(1)}%</div>
+                        <div style="font-size: 16px; font-weight: 900; color: #2ec282; margin-top: 3px;">+${data.weightedReturn1Y.toFixed(1)}%</div>
                     </div>
                     <div style="padding: 12px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); text-align: center;">
                         <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sharpe Ratio (SARB)</div>
@@ -593,17 +593,17 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                     </div>
                     <div style="padding: 12px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); text-align: center;">
                         <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Dividend Yield</div>
-                        <div style="font-size: 16px; font-weight: 900; color: #00f2fe; margin-top: 3px;">${data.weightedYield.toFixed(2)}%</div>
+                        <div style="font-size: 16px; font-weight: 900; color: #d4a84b; margin-top: 3px;">${data.weightedYield.toFixed(2)}%</div>
                     </div>
                 </div>
 
                 <!-- Plain English Portfolio Intelligence Card -->
-                <div style="padding: 16px; border-radius: 8px; background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.2); margin-bottom: 22px;">
+                <div style="padding: 16px; border-radius: 8px; background: rgba(212, 168, 75, 0.04); border: 1px solid rgba(212, 168, 75, 0.2); margin-bottom: 22px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 0.06em; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i> Plain English Portfolio Intelligence
                         </div>
-                        <span style="font-size: 9.5px; font-weight: 800; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; background: rgba(0,242,254,0.15); color: #00f2fe; border: 1px solid rgba(0,242,254,0.3);">
+                        <span style="font-size: 9.5px; font-weight: 800; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; background: rgba(212, 168, 75,0.15); color: #d4a84b; border: 1px solid rgba(212, 168, 75,0.3);">
                             ${data.plainEnglish.styleDescription}
                         </span>
                     </div>
@@ -631,7 +631,7 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                                 Statutory prudential investment limits for South African retirement funds &amp; preservation products.
                             </div>
                         </div>
-                        <span style="font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.05em; text-transform: uppercase; background: ${data.reg28.isCompliant ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'}; color: ${data.reg28.isCompliant ? '#10b981' : '#ef4444'}; border: 1px solid ${data.reg28.isCompliant ? 'rgba(16,185,129,0.4)' : 'rgba(239,68,68,0.4)'};">
+                        <span style="font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.05em; text-transform: uppercase; background: ${data.reg28.isCompliant ? 'rgba(46, 194, 130,0.15)' : 'rgba(229, 86, 97,0.15)'}; color: ${data.reg28.isCompliant ? '#2ec282' : '#e55661'}; border: 1px solid ${data.reg28.isCompliant ? 'rgba(46, 194, 130,0.4)' : 'rgba(229, 86, 97,0.4)'};">
                             ${data.reg28.isCompliant ? '✓ Reg 28 Compliant' : '⚠ Non-Compliant (TFSA / Discretionary)'}
                         </span>
                     </div>
@@ -641,11 +641,11 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                                 <span>Total Equity</span>
                                 <span>Max 75%</span>
                             </div>
-                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.equityPct <= 75 ? '#10b981' : '#ef4444'}; margin: 4px 0;">
+                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.equityPct <= 75 ? '#2ec282' : '#e55661'}; margin: 4px 0;">
                                 ${data.reg28.equityPct.toFixed(1)}%
                             </div>
                             <div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden;">
-                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.equityPct / 75) * 100)}%; background: ${data.reg28.equityPct <= 75 ? '#10b981' : '#ef4444'};"></div>
+                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.equityPct / 75) * 100)}%; background: ${data.reg28.equityPct <= 75 ? '#2ec282' : '#e55661'};"></div>
                             </div>
                         </div>
                         <div style="padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05);">
@@ -653,11 +653,11 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                                 <span>Offshore / Foreign</span>
                                 <span>Max 45%</span>
                             </div>
-                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.offshorePct <= 45 ? '#10b981' : '#ef4444'}; margin: 4px 0;">
+                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.offshorePct <= 45 ? '#2ec282' : '#e55661'}; margin: 4px 0;">
                                 ${data.reg28.offshorePct.toFixed(1)}%
                             </div>
                             <div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden;">
-                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.offshorePct / 45) * 100)}%; background: ${data.reg28.offshorePct <= 45 ? '#10b981' : '#ef4444'};"></div>
+                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.offshorePct / 45) * 100)}%; background: ${data.reg28.offshorePct <= 45 ? '#2ec282' : '#e55661'};"></div>
                             </div>
                         </div>
                         <div style="padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05);">
@@ -665,11 +665,11 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                                 <span>Property / REITs</span>
                                 <span>Max 25%</span>
                             </div>
-                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.propertyPct <= 25 ? '#10b981' : '#ef4444'}; margin: 4px 0;">
+                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.propertyPct <= 25 ? '#2ec282' : '#e55661'}; margin: 4px 0;">
                                 ${data.reg28.propertyPct.toFixed(1)}%
                             </div>
                             <div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden;">
-                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.propertyPct / 25) * 100)}%; background: ${data.reg28.propertyPct <= 25 ? '#10b981' : '#ef4444'};"></div>
+                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.propertyPct / 25) * 100)}%; background: ${data.reg28.propertyPct <= 25 ? '#2ec282' : '#e55661'};"></div>
                             </div>
                         </div>
                         <div style="padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05);">
@@ -677,11 +677,11 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                                 <span>Commodities / Bullion</span>
                                 <span>Max 10%</span>
                             </div>
-                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.commodityPct <= 10 ? '#10b981' : '#ef4444'}; margin: 4px 0;">
+                            <div style="font-size: 14px; font-weight: 800; color: ${data.reg28.commodityPct <= 10 ? '#2ec282' : '#e55661'}; margin: 4px 0;">
                                 ${data.reg28.commodityPct.toFixed(1)}%
                             </div>
                             <div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden;">
-                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.commodityPct / 10) * 100)}%; background: ${data.reg28.commodityPct <= 10 ? '#10b981' : '#ef4444'};"></div>
+                                <div style="height: 100%; width: ${Math.min(100, (data.reg28.commodityPct / 10) * 100)}%; background: ${data.reg28.commodityPct <= 10 ? '#2ec282' : '#e55661'};"></div>
                             </div>
                         </div>
                     </div>
@@ -714,7 +714,7 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
 
                 <!-- Macro Stress Scenarios -->
                 <div style="padding: 16px; border-radius: 8px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); margin-bottom: 22px;">
-                    <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #a78bfa; margin-bottom: 4px; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;">
+                    <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #e2bc69; margin-bottom: 4px; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;">
                         <i data-lucide="zap" style="width: 14px; height: 14px;"></i> Macroeconomic Stress-Testing Scenarios
                     </div>
                     <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 12px;">
@@ -726,7 +726,7 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                                 <div style="font-size: 9.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${sc.name}">
                                     ${sc.name}
                                 </div>
-                                <div style="font-size: 15px; font-weight: 900; color: ${sc.projectedReturnPct >= 0 ? '#10b981' : sc.projectedReturnPct <= -15 ? '#ef4444' : '#f59e0b'}; margin: 2px 0;">
+                                <div style="font-size: 15px; font-weight: 900; color: ${sc.projectedReturnPct >= 0 ? '#2ec282' : sc.projectedReturnPct <= -15 ? '#e55661' : '#f59e0b'}; margin: 2px 0;">
                                     ${sc.projectedReturnPct >= 0 ? '+' : ''}${sc.projectedReturnPct.toFixed(1)}%
                                 </div>
                                 <div style="font-size: 9.5px; color: var(--text-muted);">
@@ -756,7 +756,7 @@ export function openPortfolioReportModal(allocations = null, name = null, portfo
                             Rebalancing &amp; Drift Status
                         </div>
                         <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">
-                            <div>Status: <strong style="color: ${data.driftReport.isDrifted ? '#f59e0b' : '#10b981'};">${data.driftReport.isDrifted ? '⚠️ Drift Detected' : '✓ Balanced'}</strong></div>
+                            <div>Status: <strong style="color: ${data.driftReport.isDrifted ? '#f59e0b' : '#2ec282'};">${data.driftReport.isDrifted ? '⚠️ Drift Detected' : '✓ Balanced'}</strong></div>
                             <div>Max Drift: <strong>${data.driftReport.maxDriftPct.toFixed(1)}%</strong> (Tolerance: ±5.0%)</div>
                             <div>Volatility: <strong>${data.weightedVol.toFixed(1)}%</strong></div>
                             <div>Max Drawdown Est: <strong>-${data.maxDrawdownEst.toFixed(1)}%</strong></div>
@@ -933,7 +933,7 @@ export function openSingleEtfTearSheetModal(ticker) {
                         </div>
                     </div>
                     <div style="text-align: right;">
-                        <div style="font-size: 22px; font-weight: 900; color: #10b981;">${sheet.qualityScore}/100</div>
+                        <div style="font-size: 22px; font-weight: 900; color: #2ec282;">${sheet.qualityScore}/100</div>
                         <div style="font-size: 11px; color: var(--text-muted);">Quality Grade: <strong>${sheet.qualityGrade}</strong></div>
                     </div>
                 </div>
@@ -945,7 +945,7 @@ export function openSingleEtfTearSheetModal(ticker) {
                     </div>
                     <div style="padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
                         <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">1Y Trailing Return</div>
-                        <div style="font-size: 16px; font-weight: 800; color: #10b981;">+${Number(sheet.r250).toFixed(1)}%</div>
+                        <div style="font-size: 16px; font-weight: 800; color: #2ec282;">+${Number(sheet.r250).toFixed(1)}%</div>
                     </div>
                     <div style="padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
                         <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Annual Volatility</div>

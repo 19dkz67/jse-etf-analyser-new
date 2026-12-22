@@ -343,7 +343,7 @@ export function openResearchCopilotModal(initialQuery = "") {
             <h3 style="margin:4px 0 0 0; font-size:20px; font-weight:800; color:var(--text-primary);">ETF Research Copilot</h3>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <button type="button" onclick="document.getElementById('${modalId}').classList.add('hide'); if(window.activateTabAndPanel) { window.activateTabAndPanel('research'); } else { window.location.href='research.html?mode=analyst'; }" style="background:rgba(0,242,254,0.14); border:1px solid rgba(0,242,254,0.38); color:var(--accent); border-radius:6px; padding:6px 11px; font-size:11px; font-weight:800; cursor:pointer;">
+            <button type="button" onclick="document.getElementById('${modalId}').classList.add('hide'); if(window.activateTabAndPanel) { window.activateTabAndPanel('research'); } else { window.location.href='research.html?mode=analyst'; }" style="background:rgba(212, 168, 75,0.14); border:1px solid rgba(212, 168, 75,0.38); color:var(--accent); border-radius:6px; padding:6px 11px; font-size:11px; font-weight:800; cursor:pointer;">
               Open Full AI Research Analyst →
             </button>
             <button id="btn-close-copilot-modal" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:20px; padding:4px;">✕</button>
@@ -359,13 +359,13 @@ export function openResearchCopilotModal(initialQuery = "") {
 
         <!-- Quick Prompts -->
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px;">
-          <button class="copilot-quick-prompt" data-q="How healthy is my portfolio?" style="background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.25); border-radius:50px; color:var(--accent); font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
+          <button class="copilot-quick-prompt" data-q="How healthy is my portfolio?" style="background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.25); border-radius:50px; color:var(--accent); font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
             🩺 My Portfolio Health
           </button>
-          <button class="copilot-quick-prompt" data-q="Do I have any hidden overlap or concentration?" style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.25); border-radius:50px; color:#d8b4fe; font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
+          <button class="copilot-quick-prompt" data-q="Do I have any hidden overlap or concentration?" style="background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.25); border-radius:50px; color:#d8b4fe; font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
             🔍 Check Hidden Overlaps
           </button>
-          <button class="copilot-quick-prompt" data-q="Does my portfolio need rebalancing?" style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:50px; color:#34d399; font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
+          <button class="copilot-quick-prompt" data-q="Does my portfolio need rebalancing?" style="background:rgba(46, 194, 130,0.08); border:1px solid rgba(46, 194, 130,0.25); border-radius:50px; color:#2ec282; font-size:10.5px; font-weight:700; padding:4px 10px; cursor:pointer;">
             ⚖️ Rebalance Check
           </button>
           <button class="copilot-quick-prompt" data-q="Which ETF has the lowest TER in Global Equity?" style="background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:50px; color:var(--text-secondary); font-size:10.5px; padding:4px 10px; cursor:pointer;">
@@ -383,7 +383,7 @@ export function openResearchCopilotModal(initialQuery = "") {
         </div>
 
         ${result ? `
-          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(0,242,254,0.25); border-radius:10px; padding:16px;">
+          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(212, 168, 75,0.25); border-radius:10px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <h4 style="margin:0; font-size:14px; font-weight:800; color:var(--accent);">${result.title}</h4>
               <span style="font-size:10px; color:var(--text-muted); background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px;">${result.source}</span>
@@ -395,7 +395,7 @@ export function openResearchCopilotModal(initialQuery = "") {
               <div style="margin-top:14px; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px; display:flex; gap:8px; align-items:center;">
                 <span style="font-size:11px; color:var(--text-muted);">Quick Action:</span>
                 ${result.tickers.map(t => `
-                  <button onclick="document.getElementById('${modalId}').classList.add('hide'); if(window.activateTabAndPanel) window.activateTabAndPanel('analytics'); if(window.selectAnalyticsTicker) window.selectAnalyticsTicker('${t}');" style="background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent); padding:3px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">
+                  <button onclick="document.getElementById('${modalId}').classList.add('hide'); if(window.activateTabAndPanel) window.activateTabAndPanel('analytics'); if(window.selectAnalyticsTicker) window.selectAnalyticsTicker('${t}');" style="background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); color:var(--accent); padding:3px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">
                     View ${t} Analytics →
                   </button>
                 `).join("")}

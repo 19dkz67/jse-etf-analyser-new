@@ -450,7 +450,7 @@ function renderInteractiveWidget(type) {
                     <div style="margin-top:12px;">
                         <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">
                             <span>Total Allocation:</span>
-                            <strong id="val-total-weight" style="color:${totalWeight === 100 ? '#22c55e' : '#ef4444'};">${totalWeight}% ${totalWeight === 100 ? '✓ Ready' : '(Must equal 100%)'}</strong>
+                            <strong id="val-total-weight" style="color:${totalWeight === 100 ? '#22c55e' : '#e55661'};">${totalWeight}% ${totalWeight === 100 ? '✓ Ready' : '(Must equal 100%)'}</strong>
                         </div>
                         <div class="gt-allocation-bar">
                             <div id="bar-stx40" style="width:${tutorialWeights.STX40}%; background:var(--accent); height:100%; transition:width 0.2s;"></div>
@@ -485,7 +485,7 @@ function renderInteractiveWidget(type) {
                 <div class="gt-widget-box">
                     <div class="gt-widget-header">
                         <strong style="font-size:12px; color:var(--text-primary);">Backtest Simulation (R10,000 Baseline &bull; 3Y Horizon)</strong>
-                        <span class="portfolio-badge" style="background:rgba(0,242,254,0.1); color:var(--accent); font-size:9.5px;">50% STX40 / 50% SYG500</span>
+                        <span class="portfolio-badge" style="background:rgba(212, 168, 75,0.1); color:var(--accent); font-size:9.5px;">50% STX40 / 50% SYG500</span>
                     </div>
 
                     <div style="margin: 14px 0; text-align:center;">
@@ -513,7 +513,7 @@ function renderInteractiveWidget(type) {
                             </div>
                             <div class="gt-stat-card">
                                 <span class="stat-title">Max Drawdown</span>
-                                <span class="stat-value" style="color:#ef4444;">-12.4%</span>
+                                <span class="stat-value" style="color:#e55661;">-12.4%</span>
                                 <span class="stat-sub">Tolerated peak-to-trough</span>
                             </div>
                         </div>
@@ -535,7 +535,7 @@ function renderInteractiveWidget(type) {
                 <div class="gt-widget-box">
                     <div class="gt-widget-header">
                         <strong style="font-size:12px; color:var(--text-primary);">Zero-Data-Loss Migration Simulator</strong>
-                        <span class="portfolio-badge" style="background:rgba(168,85,247,0.1); color:var(--purple); font-size:9.5px;">Cloud Vault Sync</span>
+                        <span class="portfolio-badge" style="background:rgba(212, 168, 75,0.1); color:var(--purple); font-size:9.5px;">Cloud Vault Sync</span>
                     </div>
 
                     <div style="margin: 12px 0;">
@@ -546,7 +546,7 @@ function renderInteractiveWidget(type) {
                     </div>
 
                     <!-- Simulated Modal Card -->
-                    <div id="gt-simulated-save-dialog" class="${tutorialMigrationComplete ? '' : 'hide'}" style="margin-top:14px; background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.3); border-radius:var(--radius-sm); padding:14px;">
+                    <div id="gt-simulated-save-dialog" class="${tutorialMigrationComplete ? '' : 'hide'}" style="margin-top:14px; background:rgba(212, 168, 75,0.06); border:1px solid rgba(212, 168, 75,0.3); border-radius:var(--radius-sm); padding:14px;">
                         <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
                             <i data-lucide="shield-check" style="width:16px; height:16px; color:var(--purple);"></i>
                             <strong style="font-size:12.5px; color:var(--text-primary);">Save Your Work Before Creating Account</strong>
@@ -645,7 +645,7 @@ function attachWidgetListeners(type) {
             const totalEl = document.getElementById('val-total-weight');
             if (totalEl) {
                 totalEl.textContent = `${total}% ${total === 100 ? '✓ Ready' : '(Must equal 100%)'}`;
-                totalEl.style.color = total === 100 ? '#22c55e' : '#ef4444';
+                totalEl.style.color = total === 100 ? '#22c55e' : '#e55661';
             }
 
             const barStx = document.getElementById('bar-stx40');

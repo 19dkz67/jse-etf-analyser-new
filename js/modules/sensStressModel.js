@@ -525,11 +525,11 @@ export function projectSensTimelineMarkers(results, sensEvents = HISTORICAL_SENS
 
             // Event badge color
             let badgeColor = "#38bdf8"; // Info blue
-            if (evt.eventType === "FINANCIAL_RESULTS") badgeColor = "#10b981"; // Green
-            else if (evt.eventType === "DIVIDEND_DECLARATION") badgeColor = "#00f2fe"; // Cyan
+            if (evt.eventType === "FINANCIAL_RESULTS") badgeColor = "#2ec282"; // Green
+            else if (evt.eventType === "DIVIDEND_DECLARATION") badgeColor = "#d4a84b"; // Cyan
             else if (evt.eventType === "TRADING_STATEMENT") badgeColor = "#f59e0b"; // Amber
-            else if (evt.eventType === "CAUTIONARY_ANNOUNCEMENT") badgeColor = "#ef4444"; // Red
-            else if (evt.eventType === "CORPORATE_ACTION") badgeColor = "#a855f7"; // Purple
+            else if (evt.eventType === "CAUTIONARY_ANNOUNCEMENT") badgeColor = "#e55661"; // Red
+            else if (evt.eventType === "CORPORATE_ACTION") badgeColor = "#d4a84b"; // Purple
 
             markers.push({
                 id: evt.id,

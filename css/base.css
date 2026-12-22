@@ -1,91 +1,124 @@
-/* --- JSE ETF INVESTMENT SUITE DESIGN SYSTEM --- */
+/* --- JSE ETF INVESTMENT SUITE DESIGN SYSTEM (Aligned to jse-ai-agents) ---
+   Sandton Obsidian & Sovereign Gold (Dark Default)
+   + Highveld Broadsheet Paper & Heritage Brass (Light Mode)
+   ------------------------------------------------------------------------- */
 
 :root {
-    --bg-main: #050811;
-    --bg-panel: rgba(10, 16, 32, 0.65);
-    --bg-card: rgba(20, 30, 54, 0.35);
-    --bg-card-hover: rgba(28, 41, 74, 0.55);
-    --border-color: rgba(255, 255, 255, 0.05);
-    --border-focus: rgba(0, 242, 254, 0.45);
-    --border-hover: rgba(0, 242, 254, 0.2);
-    
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #8492a6;
-    
-    /* Harmonious Brand Colors */
-    --accent: #00f2fe;
-    --accent-gradient: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
-    --accent-glow: rgba(0, 242, 254, 0.12);
-    
-    --purple: #a855f7;
-    --purple-glow: rgba(168, 85, 247, 0.12);
-    --purple-gradient: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
-    
-    --success: #10b981;
-    --success-bg: rgba(16, 185, 129, 0.1);
-    --danger: #ef4444;
-    --danger-bg: rgba(239, 68, 68, 0.1);
-    --warning: #f59e0b;
-    --warning-bg: rgba(245, 158, 11, 0.1);
-    
+    /* Canonical jse-ai-agents Tokens */
+    --surface-canvas: #0b0d10;
+    --surface-panel: #11141a;
+    --surface-subtle: #171b23;
+    --surface-hover: #1d222c;
+    --border-hairline: #232933;
+    --border-strong: #313947;
+    --ink-primary: #f3f1ec;
+    --ink-secondary: #c7cad1;
+    --ink-muted: #9299a6;
+    --accent: #d4a84b;
+    --accent-hover: #e2bc69;
+    --accent-ink: #0b0d10;
+    --accent-soft: rgba(212, 168, 75, 0.12);
+    --accent-border: rgba(212, 168, 75, 0.34);
+    --gain: #2ec282;
+    --loss: #e55661;
+
+    /* Workspace Token Mappings */
+    --bg-main: var(--surface-canvas);
+    --bg-panel: var(--surface-panel);
+    --bg-card: var(--surface-subtle);
+    --bg-card-hover: var(--surface-hover);
+    --border-color: var(--border-hairline);
+    --border-focus: rgba(212, 168, 75, 0.55);
+    --border-hover: var(--accent-border);
+
+    --text-primary: var(--ink-primary);
+    --text-secondary: var(--ink-secondary);
+    --text-muted: var(--ink-muted);
+
+    /* Sovereign Gold Brand Accents */
+    --accent-gradient: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%);
+    --accent-glow: rgba(212, 168, 75, 0.14);
+
+    /* Secondary Accent harmonized to Sovereign Gold */
+    --purple: #d4a84b;
+    --purple-glow: rgba(212, 168, 75, 0.12);
+    --purple-gradient: linear-gradient(135deg, #d4a84b 0%, #b88b31 100%);
+
+    /* Market Semantics */
+    --success: var(--gain);
+    --success-bg: rgba(46, 194, 130, 0.12);
+    --danger: var(--loss);
+    --danger-bg: rgba(229, 86, 97, 0.12);
+    --warning: #d4a84b;
+    --warning-bg: rgba(212, 168, 75, 0.12);
+
     /* Layout Variables */
-    --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 24px;
-    --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    
-    /* Premium Visual Tokens */
-    --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.4), inset 0 1px 1px 0 rgba(255, 255, 255, 0.05);
-    --shadow-neon-cyan: 0 0 15px rgba(0, 242, 254, 0.15);
-    --shadow-neon-purple: 0 0 15px rgba(168, 85, 247, 0.15);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Architectural Shadows */
+    --shadow-glass: 0 1px 2px rgba(0, 0, 0, 0.32), 0 8px 24px rgba(0, 0, 0, 0.24);
+    --shadow-neon-cyan: 0 2px 10px rgba(0, 0, 0, 0.25);
+    --shadow-neon-purple: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
 /* ============================================================
-   LIGHT THEME — Institutional Investment Research Palette
+   LIGHT THEME — Highveld Broadsheet Paper & Heritage Brass
    Toggle: data-theme="light" on <html>
-   Default: dark (existing theme)
    Storage key: jse-etf-analyzer-theme
    ============================================================ */
 [data-theme="light"] {
-    /* === BACKGROUNDS === */
-    --bg-main: #F4F5F2;
-    --bg-panel: #FFFFFF;
-    --bg-card: #FFFFFF;
-    --bg-card-hover: #F1F3F0;
+    /* Canonical jse-ai-agents Light Tokens */
+    --surface-canvas: #f5f3ee;
+    --surface-panel: #ffffff;
+    --surface-subtle: #ece9e1;
+    --surface-hover: #e4e0d5;
+    --border-hairline: #dad5ca;
+    --border-strong: #c4bdb0;
+    --ink-primary: #13161c;
+    --ink-secondary: #353b47;
+    --ink-muted: #585f6d;
+    --accent: #9a6c14;
+    --accent-hover: #7d560e;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(154, 108, 20, 0.10);
+    --accent-border: rgba(154, 108, 20, 0.30);
+    --gain: #15803d;
+    --loss: #be123c;
 
-    /* === BORDERS === */
-    --border-color: #DCE1DC;
-    --border-focus: rgba(201, 120, 22, 0.5);   /* amber focus */
-    --border-hover: #C8CEC8;
+    /* Workspace Token Mappings */
+    --bg-main: var(--surface-canvas);
+    --bg-panel: var(--surface-panel);
+    --bg-card: var(--surface-panel);
+    --bg-card-hover: var(--surface-hover);
 
-    /* === TYPOGRAPHY === */
-    --text-primary: #172019;
-    --text-secondary: #59615A;
-    --text-muted: #7D857E;
+    --border-color: var(--border-hairline);
+    --border-focus: rgba(154, 108, 20, 0.55);
+    --border-hover: var(--accent-border);
 
-    /* === ACCENT — Amber/Gold === */
-    --accent: #C97816;
-    --accent-gradient: linear-gradient(135deg, #C97816 0%, #A95F0D 100%);
-    --accent-glow: rgba(201, 120, 22, 0.1);
+    --text-primary: var(--ink-primary);
+    --text-secondary: var(--ink-secondary);
+    --text-muted: var(--ink-muted);
 
-    /* === SECONDARY BRAND — keep purple functional === */
-    --purple: #6D3AB5;
-    --purple-glow: rgba(109, 58, 181, 0.08);
-    --purple-gradient: linear-gradient(135deg, #6D3AB5 0%, #5B2CA0 100%);
+    --accent-gradient: linear-gradient(135deg, #9a6c14 0%, #7d560e 100%);
+    --accent-glow: rgba(154, 108, 20, 0.10);
 
-    /* === MARKET SEMANTICS === */
-    --success: #087A4B;
-    --success-bg: rgba(8, 122, 75, 0.1);
-    --danger: #C73535;
-    --danger-bg: rgba(199, 53, 53, 0.1);
-    --warning: #C97816;
-    --warning-bg: rgba(201, 120, 22, 0.1);
+    --purple: #9a6c14;
+    --purple-glow: rgba(154, 108, 20, 0.10);
+    --purple-gradient: linear-gradient(135deg, #9a6c14 0%, #7d560e 100%);
 
-    /* === SHADOWS === */
-    --shadow-glass: 0 1px 3px rgba(20, 30, 20, 0.04), 0 4px 16px rgba(20, 30, 20, 0.06);
-    --shadow-neon-cyan: 0 0 12px rgba(201, 120, 22, 0.08);
-    --shadow-neon-purple: 0 0 12px rgba(109, 58, 181, 0.06);
+    --success: var(--gain);
+    --success-bg: rgba(21, 128, 61, 0.10);
+    --danger: var(--loss);
+    --danger-bg: rgba(190, 18, 60, 0.10);
+    --warning: #9a6c14;
+    --warning-bg: rgba(154, 108, 20, 0.10);
+
+    --shadow-glass: 0 1px 2px rgba(19, 22, 28, 0.05), 0 6px 18px rgba(19, 22, 28, 0.05);
+    --shadow-neon-cyan: 0 2px 8px rgba(19, 22, 28, 0.06);
+    --shadow-neon-purple: 0 2px 8px rgba(19, 22, 28, 0.06);
 }
 
 /* Smooth theme transitions on key properties */

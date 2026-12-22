@@ -197,7 +197,7 @@ function renderResults(query) {
       html += `
         <div class="command-palette-item" data-idx="${idx}">
           <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:28px; height:28px; border-radius:6px; background:rgba(0,242,254,0.1); display:flex; align-items:center; justify-content:center; color:var(--accent); font-weight:700; font-size:12px;">
+            <div style="width:28px; height:28px; border-radius:6px; background:rgba(212, 168, 75,0.1); display:flex; align-items:center; justify-content:center; color:var(--accent); font-weight:700; font-size:12px;">
               ${t.name.charAt(0)}
             </div>
             <div>
@@ -205,7 +205,7 @@ function renderResults(query) {
               <div style="font-size:11px; color:var(--text-muted);">${t.subtitle}</div>
             </div>
           </div>
-          <span style="font-size:10px; color:var(--accent); background:rgba(0,242,254,0.08); padding:3px 8px; border-radius:4px; font-weight:600;">${t.category}</span>
+          <span style="font-size:10px; color:var(--accent); background:rgba(212, 168, 75,0.08); padding:3px 8px; border-radius:4px; font-weight:600;">${t.category}</span>
         </div>
       `;
     });
@@ -265,7 +265,7 @@ function renderResults(query) {
       html += `
         <div class="command-palette-item" data-idx="${idx}">
           <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:28px; height:28px; border-radius:6px; background:rgba(168,85,247,0.15); display:flex; align-items:center; justify-content:center; color:#c084fc; font-weight:700; font-size:12px;">
+            <div style="width:28px; height:28px; border-radius:6px; background:rgba(212, 168, 75,0.15); display:flex; align-items:center; justify-content:center; color:#e2bc69; font-weight:700; font-size:12px;">
               P
             </div>
             <div>
@@ -273,7 +273,7 @@ function renderResults(query) {
               <div style="font-size:11px; color:var(--text-muted);">${p.tagline || "Curated Portfolio"}</div>
             </div>
           </div>
-          <span style="font-size:11px; color:#c084fc; font-weight:600;">Load Strategy →</span>
+          <span style="font-size:11px; color:#e2bc69; font-weight:600;">Load Strategy →</span>
         </div>
       `;
     });
@@ -292,7 +292,7 @@ function renderResults(query) {
       html += `
         <div class="command-palette-item" data-idx="${idx}">
           <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:28px; height:28px; border-radius:6px; background:rgba(16,185,129,0.15); display:flex; align-items:center; justify-content:center; color:#10b981; font-weight:700; font-size:13px;">
+            <div style="width:28px; height:28px; border-radius:6px; background:rgba(46, 194, 130,0.15); display:flex; align-items:center; justify-content:center; color:#2ec282; font-weight:700; font-size:13px;">
               ⚡
             </div>
             <div>
@@ -300,7 +300,7 @@ function renderResults(query) {
               <div style="font-size:11px; color:var(--text-muted);">${a.subtitle}</div>
             </div>
           </div>
-          <span style="font-size:10px; color:#10b981; background:rgba(16,185,129,0.08); padding:3px 8px; border-radius:4px; font-weight:700;">RUN</span>
+          <span style="font-size:10px; color:#2ec282; background:rgba(46, 194, 130,0.08); padding:3px 8px; border-radius:4px; font-weight:700;">RUN</span>
         </div>
       `;
     });
@@ -399,7 +399,7 @@ function highlightMatch(text, query) {
   const index = text.toLowerCase().indexOf(query);
   if (index === -1) return text;
   const match = text.substr(index, query.length);
-  return `${text.substring(0, index)}<mark style="background:rgba(0,242,254,0.25); color:var(--accent); padding:0 1px; border-radius:2px;">${match}</mark>${text.substring(index + query.length)}`;
+  return `${text.substring(0, index)}<mark style="background:rgba(212, 168, 75,0.25); color:var(--accent); padding:0 1px; border-radius:2px;">${match}</mark>${text.substring(index + query.length)}`;
 }
 
 // Make accessible globally

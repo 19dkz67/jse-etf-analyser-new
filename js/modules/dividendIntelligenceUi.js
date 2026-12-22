@@ -11,6 +11,7 @@
  *   5. Configurable SA Tax Analysis & Dividend Alerts Centre
  */
 
+import { state, subscribe } from "../core/state.js";
 import { collectDiagnosablePortfolios } from "./portfolioDoctorEngine.js";
 import {
     DEFAULT_SA_TAX_ASSUMPTIONS,
@@ -61,22 +62,31 @@ function fmtZar(v) {
 
 function resolvePortfolioTarget() {
     const ports = collectDiagnosablePortfolios();
-    let chosen = divUiState.selectedPortfolioId
-        ? ports.find(p => p.id === divUiState.selectedPortfolioId)
-        : null;
-    if (!chosen) {
-        chosen = ports.find(p => p.source === "tracker")
-            || ports.find(p => p.id === "preset:income")
-            || ports.find(p => p.source === "builder")
-            || ports[0]
-            || {
-                id: "default_income",
-                name: "High Income JSE ETF Model",
-                source: "preset",
-                allocations: { STXDIV: 30, STXGVI: 25, STXPRO: 25, STX40: 20 },
-                capitalZar: 250000
-            };
+    const activeGlobal = state && state.activeUserPortfolio;
+    if (activeGlobal && activeGlobal.allocations && Object.keys(activeGlobal.allocations).filter(t => Number(activeGlobal.allocations[t]) > 0).length > 0) {
+        const isTfsa = String(activeGlobal.account_type || activeGlobal.wrapper || "").toLowerCase().includes("tfsa");
+        return {
+            ports,
+            chosen: {
+                id: activeGlobal.portfolio_id || activeGlobal.id || "active_global",
+                name: activeGlobal.portfolio_name || activeGlobal.name || "Active Portfolio",
+                source: isTfsa ? "tfsa" : "builder",
+                allocations: { ...activeGlobal.allocations },
+                capitalZar: Number(activeGlobal.initialCapital || activeGlobal.capital || 250000)
+            }
+        };
     }
+    const chosen = ports.find(p => p.source === "builder")
+        || ports.find(p => p.source === "tracker")
+        || ports.find(p => p.id === "preset:income")
+        || ports[0]
+        || {
+            id: "default_income",
+            name: "High Income JSE ETF Model",
+            source: "preset",
+            allocations: { STXDIV: 30, STXGVI: 25, STXPRO: 25, STX40: 20 },
+            capitalZar: 250000
+        };
     return { ports, chosen };
 }
 
@@ -105,8 +115,8 @@ function renderForecasterChart(forecast) {
                 {
                     label: "Reinvested (DRIP) Annual Net Income",
                     data: dripSlice.map(p => p.annualNetIncomeZar),
-                    borderColor: "#10b981",
-                    backgroundColor: activeIsDrip ? "rgba(16, 185, 129, 0.16)" : "transparent",
+                    borderColor: "#2ec282",
+                    backgroundColor: activeIsDrip ? "rgba(46, 194, 130, 0.16)" : "transparent",
                     fill: activeIsDrip,
                     borderWidth: activeIsDrip ? 3 : 1.5,
                     borderDash: activeIsDrip ? [] : [5, 4],
@@ -150,8 +160,8 @@ function renderDashboardCharts(intel, forecast) {
             data: {
                 labels: sched.map(m => m.monthName),
                 datasets: [
-                    { label: "Gross Expected (ZAR)", data: sched.map(m => m.grossZar), backgroundColor: "rgba(0, 242, 254, 0.35)", borderColor: "#00f2fe", borderWidth: 1, borderRadius: 4 },
-                    { label: "Est. Net After Tax (ZAR)", data: sched.map(m => m.netZar), backgroundColor: "rgba(16, 185, 129, 0.72)", borderColor: "#34d399", borderWidth: 1, borderRadius: 4 }
+                    { label: "Gross Expected (ZAR)", data: sched.map(m => m.grossZar), backgroundColor: "rgba(212, 168, 75, 0.35)", borderColor: "#d4a84b", borderWidth: 1, borderRadius: 4 },
+                    { label: "Est. Net After Tax (ZAR)", data: sched.map(m => m.netZar), backgroundColor: "rgba(46, 194, 130, 0.72)", borderColor: "#2ec282", borderWidth: 1, borderRadius: 4 }
                 ]
             },
             options: {
@@ -177,8 +187,8 @@ function renderDashboardCharts(intel, forecast) {
                     {
                         label: "Annual Net Income — Reinvested (DRIP)",
                         data: forecast.reinvestedSeries.map(p => p.annualNetIncomeZar),
-                        borderColor: "#10b981",
-                        backgroundColor: "rgba(16, 185, 129, 0.12)",
+                        borderColor: "#2ec282",
+                        backgroundColor: "rgba(46, 194, 130, 0.12)",
                         fill: true,
                         tension: 0.28,
                         borderWidth: 2.5,
@@ -210,9 +220,9 @@ function renderDashboardCharts(intel, forecast) {
 }
 
 function alertBadgeStyle(sev) {
-    if (sev === "HIGH") return "color:#f87171;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.38);";
+    if (sev === "HIGH") return "color:#e55661;background:rgba(229, 86, 97,0.14);border:1px solid rgba(229, 86, 97,0.38);";
     if (sev === "MEDIUM") return "color:#fbbf24;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.38);";
-    return "color:#00f2fe;background:rgba(0,242,254,0.12);border:1px solid rgba(0,242,254,0.35);";
+    return "color:#d4a84b;background:rgba(212, 168, 75,0.12);border:1px solid rgba(212, 168, 75,0.35);";
 }
 
 function renderDashboardTab(intel, forecast) {
@@ -223,7 +233,7 @@ function renderDashboardTab(intel, forecast) {
         <div class="divi-kpi-grid">
             <div class="divi-kpi">
                 <span>Portfolio Weighted Yield</span>
-                <strong style="color:#34d399;">${s.portfolioForwardYieldPct.toFixed(2)}%</strong>
+                <strong style="color:#2ec282;">${s.portfolioForwardYieldPct.toFixed(2)}%</strong>
                 <small>Trailing 12M: ${s.portfolioTrailingYieldPct.toFixed(2)}%</small>
             </div>
             <div class="divi-kpi">
@@ -243,7 +253,7 @@ function renderDashboardTab(intel, forecast) {
             </div>
             <div class="divi-kpi">
                 <span>10Y DRIP vs Cash Edge</span>
-                <strong style="color:#34d399;">+${fmtZar(m10?.dripAnnualNetAdvantageZar || 0)}/yr</strong>
+                <strong style="color:#2ec282;">+${fmtZar(m10?.dripAnnualNetAdvantageZar || 0)}/yr</strong>
                 <small>Extra portfolio value: +${fmtZar(m10?.dripPortfolioValueAdvantageZar || 0)}</small>
             </div>
         </div>
@@ -272,7 +282,7 @@ function renderDashboardTab(intel, forecast) {
                                 <tr>
                                     <td><strong>${esc(e.ticker)}</strong><div class="divi-sub">${esc(e.name)}</div></td>
                                     <td class="num">${e.weightPct.toFixed(1)}%</td>
-                                    <td class="num" style="font-weight:700;color:#34d399;">${e.forwardIndicatedYieldPct.toFixed(2)}%</td>
+                                    <td class="num" style="font-weight:700;color:#2ec282;">${e.forwardIndicatedYieldPct.toFixed(2)}%</td>
                                     <td class="num">${fmtZar(e.annualGrossZar)}</td>
                                     <td class="num" style="font-weight:700;color:var(--accent);">${fmtZar(e.annualNetZar)}</td>
                                     <td><span class="divi-chip">${esc(e.frequency)}</span></td>
@@ -368,7 +378,7 @@ function renderForecasterTab(intel, forecast, activeAllocations) {
             <!-- Interactive ETF Allocation Builder inside Forecaster -->
             <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-                    <span class="divi-label" style="margin:0;">Forecast ETF Allocations (Total: <strong style="color:${Math.abs(totalWeight - 100) < 0.5 ? '#34d399' : '#fbbf24'};">${totalWeight.toFixed(1)}%</strong>)</span>
+                    <span class="divi-label" style="margin:0;">Forecast ETF Allocations (Total: <strong style="color:${Math.abs(totalWeight - 100) < 0.5 ? '#2ec282' : '#fbbf24'};">${totalWeight.toFixed(1)}%</strong>)</span>
                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                         <select id="divi-fc-add-etf" class="divi-select" style="width:180px;font-size:11px;padding:4px 8px;">
                             <option value="">+ Add ETF to Forecast...</option>
@@ -395,12 +405,12 @@ function renderForecasterTab(intel, forecast, activeAllocations) {
         <div class="divi-kpi-grid" style="margin-bottom:14px;">
             <div class="divi-kpi">
                 <span>Selected Mode (${horizon}Y Horizon)</span>
-                <strong style="color:${isDrip ? '#34d399' : '#fbbf24'};">${isDrip ? "DRIP Reinvested" : "Cash Withdrawn"}</strong>
+                <strong style="color:${isDrip ? '#2ec282' : '#fbbf24'};">${isDrip ? "DRIP Reinvested" : "Cash Withdrawn"}</strong>
                 <small>Starting Fwd Yield: ${forecast.assumptions.startingForwardYieldPct}%</small>
             </div>
             <div class="divi-kpi">
                 <span>Year ${horizon} Annual Net Income</span>
-                <strong style="color:#34d399;">${fmtZar(horizonPt?.annualNetIncomeZar || 0)}/yr</strong>
+                <strong style="color:#2ec282;">${fmtZar(horizonPt?.annualNetIncomeZar || 0)}/yr</strong>
                 <small>${fmtZar(horizonPt?.monthlyNetIncomeZar || 0)}/mo est. net</small>
             </div>
             <div class="divi-kpi">
@@ -446,15 +456,15 @@ function renderForecasterTab(intel, forecast, activeAllocations) {
                             const alt = isDrip ? m.withdrawn : m.reinvested;
                             const isSelectedYr = m.year === horizon;
                             return `
-                                <tr style="${isSelectedYr ? 'background:rgba(0,242,254,0.08);' : ''}">
+                                <tr style="${isSelectedYr ? 'background:rgba(212, 168, 75,0.08);' : ''}">
                                     <td><strong>Year ${m.year}${isSelectedYr ? " ★" : ""}</strong></td>
                                     <td class="num">${fmtZar(active.totalContributedZar)}</td>
                                     <td class="num" style="font-weight:700;">${fmtZar(active.portfolioValueZar)}</td>
-                                    <td class="num" style="font-weight:800;color:${isDrip ? '#34d399' : '#fbbf24'};">${fmtZar(active.annualNetIncomeZar)}/yr</td>
+                                    <td class="num" style="font-weight:800;color:${isDrip ? '#2ec282' : '#fbbf24'};">${fmtZar(active.annualNetIncomeZar)}/yr</td>
                                     <td class="num" style="font-weight:700;color:var(--accent);">${fmtZar(active.monthlyNetIncomeZar)}/mo</td>
                                     <td class="num" style="color:var(--text-secondary);">${fmtZar(alt.annualNetIncomeZar)}/yr</td>
                                     <td class="num">${active.yieldOnCostPct.toFixed(2)}%</td>
-                                    <td class="num" style="color:#34d399;font-weight:700;">+${fmtZar(m.dripPortfolioValueAdvantageZar)}</td>
+                                    <td class="num" style="color:#2ec282;font-weight:700;">+${fmtZar(m.dripPortfolioValueAdvantageZar)}</td>
                                 </tr>
                             `;
                         }).join("")}
@@ -511,7 +521,7 @@ function renderCalendarTab(intel) {
                                     <td style="font-weight:700;color:#fbbf24;">${esc(ev.lastDayToTrade)}</td>
                                     <td style="font-weight:700;color:var(--accent);">${esc(ev.exDividendDate)}</td>
                                     <td>${esc(ev.recordDate)}</td>
-                                    <td style="color:#34d399;font-weight:700;">${esc(ev.paymentDate)}</td>
+                                    <td style="color:#2ec282;font-weight:700;">${esc(ev.paymentDate)}</td>
                                     <td class="num">R ${ev.amountPerUnitZar.toFixed(4)}</td>
                                     <td style="font-size:10px;">
                                         ${ev.components.dividendPct > 0 ? `<span class="divi-chip">Div ${ev.components.dividendPct}%</span>` : ""}
@@ -520,7 +530,7 @@ function renderCalendarTab(intel) {
                                         ${ev.components.otherPct > 0 ? `<span class="divi-chip">For/Oth ${ev.components.otherPct}%</span>` : ""}
                                     </td>
                                     <td class="num">${fmtZar(ev.expectedGrossZar)}</td>
-                                    <td class="num" style="font-weight:700;color:#34d399;">${fmtZar(ev.expectedNetZar)}</td>
+                                    <td class="num" style="font-weight:700;color:#2ec282;">${fmtZar(ev.expectedNetZar)}</td>
                                 </tr>
                             `).join("")}
                     </tbody>
@@ -553,9 +563,9 @@ function renderAnalysisTab(intel) {
                             <tr>
                                 <td><strong>${esc(e.ticker)}</strong><div class="divi-sub">${esc(e.name)}</div></td>
                                 <td class="num">${e.trailing12mYieldPct.toFixed(2)}%</td>
-                                <td class="num" style="font-weight:700;color:#34d399;">${e.forwardIndicatedYieldPct.toFixed(2)}%</td>
+                                <td class="num" style="font-weight:700;color:#2ec282;">${e.forwardIndicatedYieldPct.toFixed(2)}%</td>
                                 <td class="num">R ${e.annualDistributionPerUnitZar.toFixed(4)}</td>
-                                <td class="num" style="font-weight:700;color:${e.distributionGrowthPct >= 0 ? '#34d399' : '#f87171'};">${e.distributionGrowthPct >= 0 ? "+" : ""}${e.distributionGrowthPct.toFixed(1)}%</td>
+                                <td class="num" style="font-weight:700;color:${e.distributionGrowthPct >= 0 ? '#2ec282' : '#e55661'};">${e.distributionGrowthPct >= 0 ? "+" : ""}${e.distributionGrowthPct.toFixed(1)}%</td>
                                 <td class="num"><strong>${e.consistencyScore}/100</strong> <span class="divi-sub">${esc(e.consistencyRating)}</span></td>
                                 <td><span class="divi-chip">${esc(e.frequency)}</span></td>
                                 <td style="font-size:10px;">
@@ -647,32 +657,32 @@ function renderTaxAlertsTab(intel) {
                         <tr>
                             <td>Local Dividends (DWT ${cfg.dwtRatePct}%)</td>
                             <td class="num">${fmtZar(t.componentsGross.dividendZar)}</td>
-                            <td class="num" style="color:#f87171;">-${fmtZar(res.breakdown.dividendTaxZar)}</td>
-                            <td class="num" style="color:#34d399;font-weight:700;">${fmtZar(t.componentsGross.dividendZar - res.breakdown.dividendTaxZar)}</td>
+                            <td class="num" style="color:#e55661;">-${fmtZar(res.breakdown.dividendTaxZar)}</td>
+                            <td class="num" style="color:#2ec282;font-weight:700;">${fmtZar(t.componentsGross.dividendZar - res.breakdown.dividendTaxZar)}</td>
                         </tr>
                         <tr>
                             <td>Interest Income (Exempt used: ${fmtZar(res.breakdown.interestExemptUsedZar)})</td>
                             <td class="num">${fmtZar(t.componentsGross.interestZar)}</td>
-                            <td class="num" style="color:#f87171;">-${fmtZar(res.breakdown.interestTaxZar)}</td>
-                            <td class="num" style="color:#34d399;font-weight:700;">${fmtZar(t.componentsGross.interestZar - res.breakdown.interestTaxZar)}</td>
+                            <td class="num" style="color:#e55661;">-${fmtZar(res.breakdown.interestTaxZar)}</td>
+                            <td class="num" style="color:#2ec282;font-weight:700;">${fmtZar(t.componentsGross.interestZar - res.breakdown.interestTaxZar)}</td>
                         </tr>
                         <tr>
                             <td>REIT Distributions (Marginal ${cfg.marginalIncomeTaxPct}%)</td>
                             <td class="num">${fmtZar(t.componentsGross.reitZar)}</td>
-                            <td class="num" style="color:#f87171;">-${fmtZar(res.breakdown.reitTaxZar)}</td>
-                            <td class="num" style="color:#34d399;font-weight:700;">${fmtZar(t.componentsGross.reitZar - res.breakdown.reitTaxZar)}</td>
+                            <td class="num" style="color:#e55661;">-${fmtZar(res.breakdown.reitTaxZar)}</td>
+                            <td class="num" style="color:#2ec282;font-weight:700;">${fmtZar(t.componentsGross.reitZar - res.breakdown.reitTaxZar)}</td>
                         </tr>
                         <tr>
                             <td>Foreign / Other Components (WHT ${cfg.foreignWhtRatePct}%)</td>
                             <td class="num">${fmtZar(t.componentsGross.otherZar)}</td>
-                            <td class="num" style="color:#f87171;">-${fmtZar(res.breakdown.foreignTaxZar)}</td>
-                            <td class="num" style="color:#34d399;font-weight:700;">${fmtZar(t.componentsGross.otherZar - res.breakdown.foreignTaxZar)}</td>
+                            <td class="num" style="color:#e55661;">-${fmtZar(res.breakdown.foreignTaxZar)}</td>
+                            <td class="num" style="color:#2ec282;font-weight:700;">${fmtZar(t.componentsGross.otherZar - res.breakdown.foreignTaxZar)}</td>
                         </tr>
-                        <tr style="background:rgba(0,242,254,0.06);">
+                        <tr style="background:rgba(212, 168, 75,0.06);">
                             <td><strong>Total Portfolio Distributions</strong></td>
                             <td class="num"><strong>${fmtZar(res.grossZar)}</strong></td>
-                            <td class="num" style="color:#f87171;"><strong>-${fmtZar(res.totalTaxZar)} (${res.effectiveTaxRatePct}%)</strong></td>
-                            <td class="num" style="color:#34d399;"><strong>${fmtZar(res.netZar)}</strong></td>
+                            <td class="num" style="color:#e55661;"><strong>-${fmtZar(res.totalTaxZar)} (${res.effectiveTaxRatePct}%)</strong></td>
+                            <td class="num" style="color:#2ec282;"><strong>${fmtZar(res.netZar)}</strong></td>
                         </tr>
                     </tbody>
                 </table>
@@ -767,9 +777,12 @@ export function renderDividendIntelligenceSuite(containerId = "dividend-intellig
                 </div>
 
                 <div class="divi-top-controls">
-                    <select id="divi-portfolio-select" class="divi-select" style="min-width:210px;">
-                        ${ports.map(p => `<option value="${esc(p.id)}" ${chosen.id === p.id ? "selected" : ""}>${esc(p.name)} (${p.source.toUpperCase()})</option>`).join("")}
-                    </select>
+                    <button type="button" id="divi-portfolio-switcher-pill" class="pcs-quick-pill active" style="--pcol:${chosen.source === 'tfsa' ? '#2ec282' : '#d4a84b'};" title="Click or press Alt+P to switch active portfolio">
+                        <span class="pcs-qp-dot" style="background:${chosen.source === 'tfsa' ? '#2ec282' : '#d4a84b'};"></span>
+                        <span class="pcs-qp-name">${esc(chosen.name)}</span>
+                        <span class="pcs-qp-tag">${esc(String(chosen.source || "STD").toUpperCase())}</span>
+                        <span style="font-size: 9.5px; opacity: 0.75; margin-left: 2px;">Switch Alt+P</span>
+                    </button>
                     <div style="display:inline-flex;align-items:center;gap:5px;">
                         <span style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Capital ZAR</span>
                         <input id="divi-top-capital" type="number" class="divi-input" style="width:110px;" min="1000" step="25000" value="${divUiState.initialInvestmentZar}" />
@@ -805,8 +818,14 @@ export function renderDividendIntelligenceSuite(containerId = "dividend-intellig
 function bindDiviEvents(container, activeAllocations) {
     const rerender = () => renderDividendIntelligenceSuite(divUiState.containerId);
 
-    const pSel = container.querySelector("#divi-portfolio-select");
-    if (pSel) pSel.addEventListener("change", e => { divUiState.selectedPortfolioId = e.target.value; divUiState.customAllocations = null; rerender(); });
+    const switchPill = container.querySelector("#divi-portfolio-switcher-pill");
+    if (switchPill) {
+        switchPill.addEventListener("click", () => {
+            if (typeof window !== "undefined" && typeof window.openPortfolioSwitcherModal === "function") {
+                window.openPortfolioSwitcherModal("all");
+            }
+        });
+    }
 
     const topCap = container.querySelector("#divi-top-capital");
     if (topCap) topCap.addEventListener("change", e => {
@@ -923,6 +942,17 @@ function bindDiviEvents(container, activeAllocations) {
     bindTax("#divi-tax-marginal", "marginalIncomeTaxPct");
     bindTax("#divi-tax-exempt", "interestExemptionZar");
     bindTax("#divi-tax-foreign", "foreignWhtRatePct");
+}
+
+if (typeof subscribe === "function") {
+    try {
+        subscribe("activeUserPortfolio", () => {
+            divUiState.customAllocations = null;
+            if (typeof document !== "undefined" && document.getElementById(divUiState.containerId)) {
+                renderDividendIntelligenceSuite(divUiState.containerId);
+            }
+        });
+    } catch (_) {}
 }
 
 if (typeof window !== "undefined") {

@@ -451,22 +451,22 @@ export function renderWhatChangedCard(report) {
     if (!report) return "";
 
     const returnSign = report.totalNetReturnPct >= 0 ? "+" : "";
-    const returnColor = report.totalNetReturnPct >= 0 ? "var(--success, #10b981)" : "#ef4444";
+    const returnColor = report.totalNetReturnPct >= 0 ? "var(--success, #2ec282)" : "#e55661";
     const impactZarSign = report.totalNetImpactZar >= 0 ? "+" : "";
 
     return `
-    <div class="glass-box what-changed-card" style="border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(10, 16, 32, 0.95) 0%, rgba(13, 21, 39, 0.85) 100%);">
+    <div class="glass-box what-changed-card" style="border: 1px solid rgba(212, 168, 75, 0.25); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(10, 16, 32, 0.95) 0%, rgba(13, 21, 39, 0.85) 100%);">
         <!-- Header -->
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:10px; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:10px;">
-                <div style="width:34px; height:34px; border-radius:8px; background:rgba(0,242,254,0.12); display:flex; align-items:center; justify-content:center; color:var(--accent, #00f2fe);">
+                <div style="width:34px; height:34px; border-radius:8px; background:rgba(212, 168, 75,0.12); display:flex; align-items:center; justify-content:center; color:var(--accent, #d4a84b);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
                         <polyline points="17 6 23 6 23 12"></polyline>
                     </svg>
                 </div>
                 <div>
-                    <div style="font-size:10px; font-weight:800; color:var(--accent, #00f2fe); text-transform:uppercase; letter-spacing:0.5px;">Portfolio Intelligence · Section 30</div>
+                    <div style="font-size:10px; font-weight:800; color:var(--accent, #d4a84b); text-transform:uppercase; letter-spacing:0.5px;">Portfolio Intelligence · Section 30</div>
                     <h3 style="margin:0; font-size:15px; font-weight:800; color:var(--text-primary, #fff);">What Changed Since Last Close?</h3>
                 </div>
             </div>
@@ -477,16 +477,16 @@ export function renderWhatChangedCard(report) {
                         ${returnSign}${report.totalNetReturnPct}% (${impactZarSign}R${Math.abs(report.totalNetImpactZar).toLocaleString()})
                     </div>
                 </div>
-                <span class="data-status-tag tag-eod" style="font-size:10px; padding:3px 8px; border-radius:4px; background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); color:var(--accent,#00f2fe);">EOD Verified</span>
+                <span class="data-status-tag tag-eod" style="font-size:10px; padding:3px 8px; border-radius:4px; background:rgba(212, 168, 75,0.1); border:1px solid rgba(212, 168, 75,0.3); color:var(--accent,#d4a84b);">EOD Verified</span>
             </div>
         </div>
 
         <!-- Highlight Actionable Cards -->
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px;">
             ${report.keyHighlights.map(h => `
-                <div style="background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0,242,254,0.04)' : 'rgba(255,255,255,0.02)'}; border:1px solid ${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0,242,254,0.25)' : 'rgba(255,255,255,0.06)'}; border-radius:8px; padding:10px 12px;">
+                <div style="background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(212, 168, 75,0.04)' : 'rgba(255,255,255,0.02)'}; border:1px solid ${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(212, 168, 75,0.25)' : 'rgba(255,255,255,0.06)'}; border-radius:8px; padding:10px 12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? '#00f2fe' : 'var(--accent,#00f2fe)'}; background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(0,242,254,0.12)' : 'rgba(0,242,254,0.08)'}; padding:2px 6px; border-radius:4px;">${h.badge}</span>
+                        <span style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? '#d4a84b' : 'var(--accent,#d4a84b)'}; background:${h.type === 'PLAIN_ENGLISH_SUMMARY' ? 'rgba(212, 168, 75,0.12)' : 'rgba(212, 168, 75,0.08)'}; padding:2px 6px; border-radius:4px;">${h.badge}</span>
                         <span style="font-size:9px; color:var(--text-muted,#94a3b8); font-family:monospace;">${report.sessionDate}</span>
                     </div>
                     <div style="font-size:12px; font-weight:700; color:var(--text-primary,#fff); margin-bottom:4px;">${h.title}</div>
@@ -512,12 +512,12 @@ export function renderWhatChangedCard(report) {
                 <tbody>
                     ${report.constituentChanges.map(c => {
                         const mSign = c.priceChangePct >= 0 ? "+" : "";
-                        const mColor = c.priceChangePct >= 0 ? "#10b981" : "#ef4444";
+                        const mColor = c.priceChangePct >= 0 ? "#2ec282" : "#e55661";
                         const iSign = c.portfolioImpactZar >= 0 ? "+" : "";
                         return `
                         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
                             <td style="padding:6px 8px; font-weight:700; color:var(--text-primary,#fff);">
-                                <span style="font-family:monospace; color:var(--accent,#00f2fe);">${c.ticker}</span>
+                                <span style="font-family:monospace; color:var(--accent,#d4a84b);">${c.ticker}</span>
                                 <span style="font-size:10px; color:var(--text-muted,#94a3b8); margin-left:4px;">${c.name}</span>
                             </td>
                             <td style="padding:6px 8px; text-align:right; font-family:monospace;">${c.targetWeightPct}%</td>

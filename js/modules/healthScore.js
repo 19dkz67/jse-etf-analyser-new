@@ -549,15 +549,15 @@ export function calculatePortfolioHealth(customAllocations, etfsOverride = null)
     );
 
     let statusText = "Good";
-    let statusColor = "#10b981";
+    let statusColor = "#2ec282";
     let letterGrade = "A";
     if (overallScore >= 88) {
         statusText = "Institutional Grade";
-        statusColor = "#00f2fe";
+        statusColor = "#d4a84b";
         letterGrade = "A+";
     } else if (overallScore >= 78) {
         statusText = "Robust";
-        statusColor = "#10b981";
+        statusColor = "#2ec282";
         letterGrade = "A";
     } else if (overallScore >= 65) {
         statusText = "Moderate";
@@ -565,7 +565,7 @@ export function calculatePortfolioHealth(customAllocations, etfsOverride = null)
         letterGrade = "B";
     } else {
         statusText = "Needs Attention";
-        statusColor = "#ef4444";
+        statusColor = "#e55661";
         letterGrade = "C";
     }
 
@@ -861,7 +861,7 @@ export function renderHealthScoreDetailModalHtml(customAllocations) {
     return `
         <div class="health-score-detail-view" style="padding: 14px; max-width: 740px; box-sizing: border-box;">
             <!-- Header Summary Banner -->
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 18px; border-radius: var(--radius-md); background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.25); margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 18px; border-radius: var(--radius-md); background: rgba(212, 168, 75, 0.04); border: 1px solid rgba(212, 168, 75, 0.25); margin-bottom: 20px;">
                 <div style="display: flex; align-items: center; gap: 16px;">
                     <div style="font-size: 40px; font-weight: 800; color: ${health.statusColor}; font-family: 'Outfit', sans-serif; line-height: 1;">
                         ${health.overallScore}
@@ -872,7 +872,7 @@ export function renderHealthScoreDetailModalHtml(customAllocations) {
                             <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: var(--text-primary); font-family: 'Outfit', sans-serif;">
                                 ${health.statusText}
                             </h3>
-                            <span style="background: rgba(0, 242, 254, 0.15); color: ${health.statusColor}; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 4px;">
+                            <span style="background: rgba(212, 168, 75, 0.15); color: ${health.statusColor}; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 4px;">
                                 GRADE ${health.letterGrade}
                             </span>
                         </div>
@@ -905,13 +905,13 @@ export function renderHealthScoreDetailModalHtml(customAllocations) {
                     </h4>
                     <div style="display: flex; flex-direction: column; gap: 8px;">
                         ${health.recommendations.map(r => `
-                            <div style="padding: 12px 16px; border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.6); border-left: 3px solid ${r.type === 'balanced' ? '#10b981' : 'var(--accent)'}; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <div style="padding: 12px 16px; border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.6); border-left: 3px solid ${r.type === 'balanced' ? '#2ec282' : 'var(--accent)'}; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
                                 <div style="flex: 1; min-width: 200px;">
                                     <div style="font-size: 12.5px; font-weight: 700; color: var(--text-primary);">${r.title}</div>
                                     <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">${r.desc}</div>
                                 </div>
                                 ${r.actionTab ? `
-                                    <button type="button" onclick="window.closeCommandGlobalModal && window.closeCommandGlobalModal(event); window.switchTabTo && window.switchTabTo('${r.actionTab}')" style="background: rgba(0, 242, 254, 0.1); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;">
+                                    <button type="button" onclick="window.closeCommandGlobalModal && window.closeCommandGlobalModal(event); window.switchTabTo && window.switchTabTo('${r.actionTab}')" style="background: rgba(212, 168, 75, 0.1); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;">
                                         ${r.actionText} →
                                     </button>
                                 ` : ''}
@@ -927,8 +927,8 @@ export function renderHealthScoreDetailModalHtml(customAllocations) {
             </h4>
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 ${coreEntries.map(([, c]) => {
-                    const scoreColor = c.score >= 80 ? '#10b981' : (c.score >= 65 ? '#f59e0b' : '#ef4444');
-                    const basisColor = c.dataBasis === 'HISTORICAL' ? '#10b981' : '#f59e0b';
+                    const scoreColor = c.score >= 80 ? '#2ec282' : (c.score >= 65 ? '#f59e0b' : '#e55661');
+                    const basisColor = c.dataBasis === 'HISTORICAL' ? '#2ec282' : '#f59e0b';
                     return `
                         <div class="health-factor-card" style="padding: 14px 16px; background: rgba(15, 23, 42, 0.45); border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">

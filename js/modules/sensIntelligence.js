@@ -301,7 +301,7 @@ function renderMasterLayout(container) {
         <!-- KPI Strip -->
         <div class="sens-intel-header-kpis">
             <div class="sens-kpi-card">
-                <div class="sens-kpi-icon-wrap" style="background: rgba(0, 242, 254, 0.12); color: var(--accent);">
+                <div class="sens-kpi-icon-wrap" style="background: rgba(212, 168, 75, 0.12); color: var(--accent);">
                     <i data-lucide="layout-grid" style="width: 20px; height: 20px;"></i>
                 </div>
                 <div>
@@ -321,7 +321,7 @@ function renderMasterLayout(container) {
             </div>
 
             <div class="sens-kpi-card">
-                <div class="sens-kpi-icon-wrap" style="background: rgba(168, 85, 247, 0.12); color: #c084fc;">
+                <div class="sens-kpi-icon-wrap" style="background: rgba(212, 168, 75, 0.12); color: #e2bc69;">
                     <i data-lucide="shield" style="width: 20px; height: 20px;"></i>
                 </div>
                 <div>
@@ -331,7 +331,7 @@ function renderMasterLayout(container) {
             </div>
 
             <div class="sens-kpi-card">
-                <div class="sens-kpi-icon-wrap" style="background: rgba(239, 68, 68, 0.12); color: #f87171;">
+                <div class="sens-kpi-icon-wrap" style="background: rgba(229, 86, 97, 0.12); color: #e55661;">
                     <i data-lucide="newspaper" style="width: 20px; height: 20px;"></i>
                 </div>
                 <div>
@@ -341,7 +341,7 @@ function renderMasterLayout(container) {
             </div>
 
             <div class="sens-kpi-card">
-                <div class="sens-kpi-icon-wrap" style="background: rgba(16, 185, 129, 0.12); color: #34d399;">
+                <div class="sens-kpi-icon-wrap" style="background: rgba(46, 194, 130, 0.12); color: #2ec282;">
                     <i data-lucide="pie-chart" style="width: 20px; height: 20px;"></i>
                 </div>
                 <div>
@@ -354,8 +354,8 @@ function renderMasterLayout(container) {
         <!-- Status & Ingestion Sync Bar -->
         <div class="sens-status-bar">
             <div class="sens-status-indicator">
-                <span class="status-pulse-dot" style="background: ${health.neo4j_connected ? '#10b981' : '#00f2fe'};"></span>
-                <span><strong>Graph Engine:</strong> <span id="sens-engine-status-label" style="color:${health.neo4j_connected ? '#10b981' : '#00f2fe'}; font-weight: 700;">${escapeHtml(health.mode || (health.neo4j_connected ? 'Neo4j Aura' : 'Active Graph Engine'))}</span></span>
+                <span class="status-pulse-dot" style="background: ${health.neo4j_connected ? '#2ec282' : '#d4a84b'};"></span>
+                <span><strong>Graph Engine:</strong> <span id="sens-engine-status-label" style="color:${health.neo4j_connected ? '#2ec282' : '#d4a84b'}; font-weight: 700;">${escapeHtml(health.mode || (health.neo4j_connected ? 'Neo4j Aura' : 'Active Graph Engine'))}</span></span>
                 <span style="color:var(--border-color);">&bull;</span>
                 <span id="sens-holdings-count-badge" style="color: var(--accent); font-weight: 600;">${holdingsCount.toLocaleString()} Look-Through Holdings</span>
                 <span style="color:var(--border-color);">&bull;</span>
@@ -364,7 +364,7 @@ function renderMasterLayout(container) {
                 <span id="sens-data-freshness-lbl">Data Freshness: <strong style="color:var(--text-primary);">${new Date().toISOString().split('T')[0]}</strong></span>
             </div>
             <div style="display: flex; gap: 8px;">
-                <button type="button" class="action-btn" id="btn-sens-sync-modal" style="background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                <button type="button" class="action-btn" id="btn-sens-sync-modal" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                     <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Ingestion Monitor &amp; Sync
                 </button>
             </div>
@@ -542,7 +542,7 @@ function renderWireSubView(container) {
                             const ticker = a.company_ticker || a.ticker || '';
                             const taxonomy = a.category || a.announcement_type || 'Other or unclassified announcements';
                             const conf = a.classification_confidence || 0.85;
-                            const confColor = conf >= 0.8 ? '#34d399' : (conf >= 0.5 ? '#fbbf24' : '#94a3b8');
+                            const confColor = conf >= 0.8 ? '#2ec282' : (conf >= 0.5 ? '#fbbf24' : '#94a3b8');
                             const shortHeadline = cleanSensHeadline(a.headline, a.company_name, ticker);
                             const dt = splitDateTime(a.publication_datetime);
                             const isLlm = (a.classification_provenance || '').includes('LLM');
@@ -723,7 +723,7 @@ async function renderCategoriesSubView(container) {
                         <div class="category-card ${c.code === selectedCode ? 'selected' : ''}" data-code="${c.code}">
                             <div>
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-                                    <span style="font-size: 10px; font-weight: 800; color: var(--accent); background: rgba(0,242,254,0.1); padding: 2px 6px; border-radius: 4px;">
+                                    <span style="font-size: 10px; font-weight: 800; color: var(--accent); background: rgba(212, 168, 75,0.1); padding: 2px 6px; border-radius: 4px;">
                                         ${c.code}
                                     </span>
                                     <span style="font-size: 10px; color: var(--text-muted);">
@@ -769,11 +769,11 @@ async function renderCategoriesSubView(container) {
                                         <strong style="color: var(--accent); font-size: 12px;">${comp.ticker}</strong>
                                         <span style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-left: 6px;">${escapeHtml(comp.name)}</span>
                                     </div>
-                                    <span style="font-size: 10px; color: #10b981; background: rgba(16,185,129,0.1); padding: 2px 6px; border-radius: 4px;">${comp.country || 'ZA'}</span>
+                                    <span style="font-size: 10px; color: #2ec282; background: rgba(46, 194, 130,0.1); padding: 2px 6px; border-radius: 4px;">${comp.country || 'ZA'}</span>
                                 </div>
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10.5px; color: var(--text-muted);">
                                     <span>Primary: ${comp.primary_category || selectedCode}</span>
-                                    <span style="color: #c084fc;">View SENS &amp; ETFs &rarr;</span>
+                                    <span style="color: #e2bc69;">View SENS &amp; ETFs &rarr;</span>
                                 </div>
                             </div>
                         `).join('')}
@@ -846,19 +846,19 @@ async function loadAndRenderCompanyTimeline(ticker, targetPanel) {
                     </div>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                    <button type="button" class="action-btn" id="btn-goto-exposure-tab" data-ticker="${ticker}" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); color: #c084fc; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                    <button type="button" class="action-btn" id="btn-goto-exposure-tab" data-ticker="${ticker}" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(212, 168, 75,0.15); border: 1px solid rgba(212, 168, 75,0.3); color: #e2bc69; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
                         <i data-lucide="layers" style="width: 12px; height: 12px;"></i> Open in Scenario Lab
                     </button>
-                    <a href="backtester.html?sens_ticker=${encodeURIComponent(ticker)}&sens_shock=10.0" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(0,242,254,0.15); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 4px; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+                    <a href="backtester.html?sens_ticker=${encodeURIComponent(ticker)}&sens_shock=10.0" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(212, 168, 75,0.15); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); border-radius: 4px; text-decoration: none; display: flex; align-items: center; gap: 5px;">
                         <i data-lucide="history" style="width: 12px; height: 12px;"></i> Backtest Shock &rarr;
                     </a>
                 </div>
             </div>
 
             <!-- Holding ETFs Quick Summary -->
-            <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 6px; padding: 10px 12px;">
+            <div style="background: rgba(46, 194, 130, 0.05); border: 1px solid rgba(46, 194, 130, 0.2); border-radius: 6px; padding: 10px 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-size: 11px; font-weight: 700; color: #34d399;">
+                    <span style="font-size: 11px; font-weight: 700; color: #2ec282;">
                         ETF Look-Through Holdings (${holdings.length} Funds)
                     </span>
                     <span style="font-size: 9.5px; color: var(--text-muted);">Database Look-Through</span>
@@ -870,8 +870,8 @@ async function loadAndRenderCompanyTimeline(ticker, targetPanel) {
                         ${holdings.map(h => {
                             const w = (h.holding_weight_pct !== undefined ? h.holding_weight_pct : (h.weight_pct !== undefined ? h.weight_pct : 0)).toFixed(2);
                             return `
-                                <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 8px; border-radius: 4px; font-size: 11px;">
-                                    <strong style="color: #34d399;">${escapeHtml(h.etf_ticker)}</strong>: ${w}%
+                                <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(46, 194, 130, 0.3); padding: 4px 8px; border-radius: 4px; font-size: 11px;">
+                                    <strong style="color: #2ec282;">${escapeHtml(h.etf_ticker)}</strong>: ${w}%
                                     <span style="font-size: 9.5px; color: var(--text-muted); margin-left: 4px;">(${escapeHtml(h.effective_date || 'Current')})</span>
                                 </div>
                             `;
@@ -896,7 +896,7 @@ async function loadAndRenderCompanyTimeline(ticker, targetPanel) {
                             </div>
                             <div style="font-weight: 600; color: var(--text-primary); line-height: 1.3; margin-bottom: 4px;">${escapeHtml(ann.headline)}</div>
                             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--text-muted);">
-                                <span>Sensitivity: <strong style="color: ${ann.price_sensitive ? '#f87171' : '#94a3b8'};">${ann.price_sensitive ? 'YES' : 'NO'}</strong></span>
+                                <span>Sensitivity: <strong style="color: ${ann.price_sensitive ? '#e55661' : '#94a3b8'};">${ann.price_sensitive ? 'YES' : 'NO'}</strong></span>
                                 <a href="${ann.source_url || '#'}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: none;">Source Link &rarr;</a>
                             </div>
                         </div>
@@ -1019,7 +1019,7 @@ async function renderExposureSubView(container) {
                             ${escapeHtml((exposure && exposure.company_name) || ticker)}
                         </div>
                     </div>
-                    <span class="badge" style="background: rgba(16,185,129,0.15); color: #34d399; font-weight: 700; padding: 4px 10px;">
+                    <span class="badge" style="background: rgba(46, 194, 130,0.15); color: #2ec282; font-weight: 700; padding: 4px 10px;">
                         ${holdings.length} Funds Holding
                     </span>
                 </div>
@@ -1048,7 +1048,7 @@ async function renderExposureSubView(container) {
                                 const secKey = h.holding_security_key || h.security_key || '';
                                 return `
                                 <tr>
-                                    <td><strong style="color: #34d399;">${escapeHtml(h.etf_ticker)}</strong></td>
+                                    <td><strong style="color: #2ec282;">${escapeHtml(h.etf_ticker)}</strong></td>
                                     <td>${escapeHtml(h.etf_name || '')}</td>
                                     <td style="color: var(--text-muted); font-size: 11px;">${escapeHtml(secKey)}</td>
                                     <td style="text-align: right; font-weight: 700; color: var(--text-primary); font-size: 12px;">
@@ -1058,7 +1058,7 @@ async function renderExposureSubView(container) {
                                         ${escapeHtml(h.effective_date || 'Current')}
                                     </td>
                                     <td style="text-align: right;">
-                                        <span style="font-size: 9.5px; background: rgba(0,242,254,0.1); color: var(--accent); padding: 2px 6px; border-radius: 3px;">
+                                        <span style="font-size: 9.5px; background: rgba(212, 168, 75,0.1); color: var(--accent); padding: 2px 6px; border-radius: 3px;">
                                             ${escapeHtml(h.provenance || 'Database Look-Through')}
                                         </span>
                                     </td>
@@ -1082,7 +1082,7 @@ async function renderExposureSubView(container) {
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 12px; font-weight: 700; color: ${movePct >= 0 ? '#34d399' : '#f87171'};">
+                        <span style="font-size: 12px; font-weight: 700; color: ${movePct >= 0 ? '#2ec282' : '#e55661'};">
                             Assumed Return: ${movePct >= 0 ? '+' : ''}${movePct.toFixed(1)}%
                         </span>
                         <input type="range" id="scenario-shock-slider" min="-15" max="15" step="0.5" value="${movePct}" style="width: 140px; cursor: pointer; accent-color: #f59e0b;">
@@ -1113,13 +1113,13 @@ async function renderExposureSubView(container) {
                                 const contrib = (w * movePct) / 100;
                                 return `
                                     <tr>
-                                        <td><strong style="color: #34d399;">${escapeHtml(h.etf_ticker)}</strong></td>
+                                        <td><strong style="color: #2ec282;">${escapeHtml(h.etf_ticker)}</strong></td>
                                         <td>${escapeHtml(h.etf_name || '')}</td>
                                         <td style="text-align: right;">${w.toFixed(2)}%</td>
-                                        <td style="text-align: right; color: ${movePct >= 0 ? '#34d399' : '#f87171'}; font-weight: 600;">
+                                        <td style="text-align: right; color: ${movePct >= 0 ? '#2ec282' : '#e55661'}; font-weight: 600;">
                                             ${movePct >= 0 ? '+' : ''}${movePct.toFixed(1)}%
                                         </td>
-                                        <td style="text-align: right; font-weight: 800; font-size: 12.5px; color: ${contrib >= 0 ? '#34d399' : '#f87171'};">
+                                        <td style="text-align: right; font-weight: 800; font-size: 12.5px; color: ${contrib >= 0 ? '#2ec282' : '#e55661'};">
                                             ${contrib >= 0 ? '+' : ''}${contrib.toFixed(3)}%
                                         </td>
                                     </tr>
@@ -1130,7 +1130,7 @@ async function renderExposureSubView(container) {
                 </div>
 
                 <!-- Backtester Deep-Link Handoff Action Bar -->
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid rgba(0,242,254,0.25); margin-top: 12px; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid rgba(212, 168, 75,0.25); margin-top: 12px; flex-wrap: wrap; gap: 8px;">
                     <div>
                         <div style="font-size: 11.5px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="history" style="width: 14px; height: 14px; color: var(--accent);"></i>
@@ -1140,7 +1140,7 @@ async function renderExposureSubView(container) {
                             Model this ${movePct >= 0 ? '+' : ''}${movePct.toFixed(1)}% event shock on <strong>${escapeHtml(ticker)}</strong> directly against your actual portfolio basket and capital base.
                         </div>
                     </div>
-                    <a href="backtester.html?sens_ticker=${encodeURIComponent(ticker)}&sens_shock=${encodeURIComponent(movePct)}" id="btn-sens-goto-backtester" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: linear-gradient(135deg, rgba(0, 242, 254, 0.2) 0%, rgba(79, 172, 254, 0.2) 100%); border: 1px solid rgba(0, 242, 254, 0.5); color: #00f2fe; border-radius: 6px; font-size: 11px; font-weight: 800; text-decoration: none; cursor: pointer; transition: all 0.2s ease;">
+                    <a href="backtester.html?sens_ticker=${encodeURIComponent(ticker)}&sens_shock=${encodeURIComponent(movePct)}" id="btn-sens-goto-backtester" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: linear-gradient(135deg, rgba(212, 168, 75, 0.2) 0%, rgba(79, 172, 254, 0.2) 100%); border: 1px solid rgba(212, 168, 75, 0.5); color: #d4a84b; border-radius: 6px; font-size: 11px; font-weight: 800; text-decoration: none; cursor: pointer; transition: all 0.2s ease;">
                         <i data-lucide="play-circle" style="width: 13px; height: 13px;"></i> Simulate in Portfolio Backtester &rarr;
                     </a>
                 </div>
@@ -1286,9 +1286,9 @@ const FLAGSHIP_ETF_PRIORITY = [
 ];
 
 const REL_STYLE_META = {
-    BELONGS_TO: { color: '#00f2fe', rgba: '0, 242, 254', badge: 'BELONGS_TO', desc: 'Company → Category' },
-    HAS_SECURITY: { color: '#c084fc', rgba: '192, 132, 252', badge: 'HAS_SECURITY', desc: 'Company → Security' },
-    HOLDS: { color: '#34d399', rgba: '16, 185, 129', badge: 'HOLDS', desc: 'ETF → Security' },
+    BELONGS_TO: { color: '#d4a84b', rgba: '0, 242, 254', badge: 'BELONGS_TO', desc: 'Company → Category' },
+    HAS_SECURITY: { color: '#e2bc69', rgba: '192, 132, 252', badge: 'HAS_SECURITY', desc: 'Company → Security' },
+    HOLDS: { color: '#2ec282', rgba: '16, 185, 129', badge: 'HOLDS', desc: 'ETF → Security' },
     PUBLISHED: { color: '#fbbf24', rgba: '245, 158, 11', badge: 'PUBLISHED', desc: 'Issuer → SENS' }
 };
 
@@ -1845,7 +1845,7 @@ function renderGraphSubView(container) {
                         <input type="text" id="sens-graph-search-input" class="sens-filter-input" placeholder="e.g. NPN, GFI, STX40..." style="width: 160px; padding: 4px 8px; font-size: 11.5px;">
                     </div>
 
-                    <span id="sens-graph-stats-pill" style="font-size: 11px; padding: 3px 10px; border-radius: 4px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); font-weight: 700;">
+                    <span id="sens-graph-stats-pill" style="font-size: 11px; padding: 3px 10px; border-radius: 4px; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: var(--accent); font-weight: 700;">
                         Initializing Graph...
                     </span>
                 </div>
@@ -1857,8 +1857,8 @@ function renderGraphSubView(container) {
                         <button type="button" id="btn-graph-zoom-in" title="Zoom In" style="padding: 4px 9px; font-size: 13px; font-weight: 800; background: transparent; border: none; color: var(--text-secondary); cursor: pointer;">&#43;</button>
                     </div>
 
-                    <button type="button" id="btn-graph-toggle-physics" class="action-btn" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: ${isPaused ? 'rgba(255,255,255,0.05)' : 'rgba(16, 185, 129, 0.14)'}; border: 1px solid ${isPaused ? 'var(--border-color)' : 'rgba(16, 185, 129, 0.4)'}; border-radius: 4px; color: ${isPaused ? 'var(--text-secondary)' : '#34d399'}; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                        <span id="sens-physics-dot" style="width: 7px; height: 7px; border-radius: 50%; background: ${isPaused ? '#64748b' : '#10b981'}; display: inline-block;"></span>
+                    <button type="button" id="btn-graph-toggle-physics" class="action-btn" style="padding: 5px 10px; font-size: 11px; font-weight: 700; background: ${isPaused ? 'rgba(255,255,255,0.05)' : 'rgba(46, 194, 130, 0.14)'}; border: 1px solid ${isPaused ? 'var(--border-color)' : 'rgba(46, 194, 130, 0.4)'}; border-radius: 4px; color: ${isPaused ? 'var(--text-secondary)' : '#2ec282'}; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                        <span id="sens-physics-dot" style="width: 7px; height: 7px; border-radius: 50%; background: ${isPaused ? '#64748b' : '#2ec282'}; display: inline-block;"></span>
                         <span id="sens-physics-lbl">${isPaused ? 'Physics Paused' : 'Live Force'}</span>
                     </button>
 
@@ -1873,23 +1873,23 @@ function renderGraphSubView(container) {
                 <canvas id="sens-graph-canvas" style="width: 100%; height: 560px; display: block; cursor: grab;"></canvas>
 
                 <!-- Floating Node Inspector Panel (Only visible when a node is selected) -->
-                <div id="sens-graph-inspector" style="display: none; position: absolute; top: 12px; right: 12px; width: 325px; max-width: calc(100% - 24px); background: rgba(10, 18, 30, 0.96); backdrop-filter: blur(10px); border: 1px solid rgba(0, 242, 254, 0.32); border-radius: 8px; padding: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.65); z-index: 12;">
+                <div id="sens-graph-inspector" style="display: none; position: absolute; top: 12px; right: 12px; width: 325px; max-width: calc(100% - 24px); background: rgba(10, 18, 30, 0.96); backdrop-filter: blur(10px); border: 1px solid rgba(212, 168, 75, 0.32); border-radius: 8px; padding: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.65); z-index: 12;">
                 </div>
 
                 <!-- Floating Non-Blocking Neo4j Model Legend HUD (Anchored bottom-left, minimizable) -->
                 <div id="sens-graph-legend-hud" style="position: absolute; bottom: 12px; left: 12px; z-index: 11; pointer-events: auto;">
                     <!-- Compact Mini Pill Button (0% obstruction in resting state) -->
-                    <button type="button" id="btn-toggle-legend-hud" title="Toggle Neo4j Model Legend" style="display: flex; align-items: center; gap: 7px; background: rgba(8, 14, 28, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 50px; padding: 5px 12px; color: #e2e8f0; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.5); transition: all 0.2s ease;">
-                        <span style="width: 8px; height: 8px; border-radius: 50%; background: #00f2fe; box-shadow: 0 0 8px #00f2fe; display: inline-block;"></span>
+                    <button type="button" id="btn-toggle-legend-hud" title="Toggle Neo4j Model Legend" style="display: flex; align-items: center; gap: 7px; background: rgba(8, 14, 28, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(212, 168, 75, 0.35); border-radius: 50px; padding: 5px 12px; color: #e2e8f0; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.5); transition: all 0.2s ease;">
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: #d4a84b; box-shadow: 0 0 8px #d4a84b; display: inline-block;"></span>
                         <span id="legend-hud-toggle-text">Neo4j Model Legend</span>
                         <span id="legend-hud-chevron" style="font-size: 8px; color: var(--accent);">&#x25BC;</span>
                     </button>
 
                     <!-- Expanded Legend Card (Opens smoothly, minimizable with 1 click) -->
-                    <div id="sens-graph-legend-card" style="display: none; margin-top: 8px; width: 300px; max-width: calc(100vw - 40px); background: rgba(8, 14, 28, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 8px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.7); font-size: 11px;">
+                    <div id="sens-graph-legend-card" style="display: none; margin-top: 8px; width: 300px; max-width: calc(100vw - 40px); background: rgba(8, 14, 28, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(212, 168, 75, 0.3); border-radius: 8px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.7); font-size: 11px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; margin-bottom: 8px;">
                             <div style="display: flex; align-items: center; gap: 6px;">
-                                <span style="font-size: 11px; color: #00f2fe;">&#x25C6;</span>
+                                <span style="font-size: 11px; color: #d4a84b;">&#x25C6;</span>
                                 <strong style="color: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">Neo4j Property Graph</strong>
                             </div>
                             <button type="button" id="btn-close-legend-hud" title="Minimize Legend" style="background: transparent; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 0 4px; line-height: 1;">&times;</button>
@@ -1902,8 +1902,8 @@ function renderGraphSubView(container) {
                                 <button type="button" id="btn-legend-filter-reset" style="background: transparent; border: none; font-size: 9px; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline;">Reset</button>
                             </div>
                             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;">
-                                <div class="legend-filter-chip" data-type="category" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
-                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #00f2fe; flex-shrink: 0;"></span>
+                                <div class="legend-filter-chip" data-type="category" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #d4a84b; flex-shrink: 0;"></span>
                                     <span style="font-weight: 600; font-size: 10px; color: #e2e8f0;">:JSECategory</span>
                                 </div>
                                 <div class="legend-filter-chip" data-type="company" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
@@ -1911,15 +1911,15 @@ function renderGraphSubView(container) {
                                     <span style="font-weight: 600; font-size: 10px; color: #e2e8f0;">:Company</span>
                                 </div>
                                 <div class="legend-filter-chip" data-type="security" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(192, 132, 252, 0.08); border: 1px solid rgba(192, 132, 252, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
-                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #c084fc; flex-shrink: 0;"></span>
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #e2bc69; flex-shrink: 0;"></span>
                                     <span style="font-weight: 600; font-size: 10px; color: #e2e8f0;">:Security</span>
                                 </div>
-                                <div class="legend-filter-chip" data-type="etf" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
-                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; flex-shrink: 0;"></span>
+                                <div class="legend-filter-chip" data-type="etf" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(46, 194, 130, 0.08); border: 1px solid rgba(46, 194, 130, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #2ec282; flex-shrink: 0;"></span>
                                     <span style="font-weight: 600; font-size: 10px; color: #e2e8f0;">:ETF (Fund)</span>
                                 </div>
-                                <div class="legend-filter-chip" data-type="sens_ps" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
-                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #ef4444; flex-shrink: 0;"></span>
+                                <div class="legend-filter-chip" data-type="sens_ps" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(229, 86, 97, 0.08); border: 1px solid rgba(229, 86, 97, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #e55661; flex-shrink: 0;"></span>
                                     <span style="font-weight: 600; font-size: 10px; color: #e2e8f0;">:SENS (Price Sens)</span>
                                 </div>
                                 <div class="legend-filter-chip" data-type="sens_std" style="display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 4px; cursor: pointer; transition: all 0.15s ease;">
@@ -1933,9 +1933,9 @@ function renderGraphSubView(container) {
                         <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 6px; margin-bottom: 6px;">
                             <div style="font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Relationship Topology</div>
                             <div style="display: flex; flex-direction: column; gap: 3px; font-size: 10px;">
-                                <div style="display: flex; justify-content: space-between;"><strong style="color: #00f2fe;">[:BELONGS_TO]</strong><span style="color: var(--text-muted);">Company &rarr; Category</span></div>
-                                <div style="display: flex; justify-content: space-between;"><strong style="color: #c084fc;">[:HAS_SECURITY]</strong><span style="color: var(--text-muted);">Company &rarr; Security</span></div>
-                                <div style="display: flex; justify-content: space-between;"><strong style="color: #34d399;">[:HOLDS %]</strong><span style="color: var(--text-muted);">ETF &rarr; Security</span></div>
+                                <div style="display: flex; justify-content: space-between;"><strong style="color: #d4a84b;">[:BELONGS_TO]</strong><span style="color: var(--text-muted);">Company &rarr; Category</span></div>
+                                <div style="display: flex; justify-content: space-between;"><strong style="color: #e2bc69;">[:HAS_SECURITY]</strong><span style="color: var(--text-muted);">Company &rarr; Security</span></div>
+                                <div style="display: flex; justify-content: space-between;"><strong style="color: #2ec282;">[:HOLDS %]</strong><span style="color: var(--text-muted);">ETF &rarr; Security</span></div>
                                 <div style="display: flex; justify-content: space-between;"><strong style="color: #fbbf24;">[:PUBLISHED]</strong><span style="color: var(--text-muted);">Issuer &rarr; SENS</span></div>
                             </div>
                         </div>
@@ -1948,15 +1948,15 @@ function renderGraphSubView(container) {
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                     <div class="graph-legend-strip" style="position: static; background: transparent; border: none; padding: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 10.5px;">
                         <span style="font-weight: 800; color: #38bdf8; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.04em;">Neo4j Labels:</span>
-                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #00f2fe;"></span> :JSECategory</div>
+                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #d4a84b;"></span> :JSECategory</div>
                         <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #38bdf8;"></span> :Company</div>
-                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #c084fc;"></span> :Security</div>
-                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #10b981;"></span> :ETF</div>
-                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #ef4444;"></span> :SENS (Price Sens)</div>
+                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #e2bc69;"></span> :Security</div>
+                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #2ec282;"></span> :ETF</div>
+                        <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #e55661;"></span> :SENS (Price Sens)</div>
                         <div class="graph-legend-item"><span class="graph-legend-dot" style="background: #f59e0b;"></span> :SENS (Standard)</div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <button type="button" id="btn-ext-toggle-legend" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                        <button type="button" id="btn-ext-toggle-legend" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: var(--accent); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                             <span>In-Canvas HUD</span>
                         </button>
                         <span style="font-size: 10px; color: var(--text-muted);">
@@ -1965,10 +1965,10 @@ function renderGraphSubView(container) {
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 14px; font-size: 10px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.05); color: var(--text-secondary);">
-                    <span style="font-weight: 800; color: #a855f7; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.04em;">Relationships:</span>
-                    <span><strong style="color: #00f2fe;">[:BELONGS_TO] &rarr;</strong> Company &rarr; Category</span>
-                    <span><strong style="color: #c084fc;">[:HAS_SECURITY] &rarr;</strong> Company &rarr; Security</span>
-                    <span><strong style="color: #34d399;">[:HOLDS %] &rarr;</strong> ETF &rarr; Security</span>
+                    <span style="font-weight: 800; color: #d4a84b; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.04em;">Relationships:</span>
+                    <span><strong style="color: #d4a84b;">[:BELONGS_TO] &rarr;</strong> Company &rarr; Category</span>
+                    <span><strong style="color: #e2bc69;">[:HAS_SECURITY] &rarr;</strong> Company &rarr; Security</span>
+                    <span><strong style="color: #2ec282;">[:HOLDS %] &rarr;</strong> ETF &rarr; Security</span>
                     <span><strong style="color: #fbbf24;">[:PUBLISHED] &rarr;</strong> Company/ETF &rarr; SENS</span>
                 </div>
             </div>
@@ -2006,12 +2006,12 @@ function renderGraphSubView(container) {
         physicsBtn.addEventListener('click', () => {
             intelState.physicsPaused = !intelState.physicsPaused;
             const paused = intelState.physicsPaused;
-            physicsBtn.style.background = paused ? 'rgba(255,255,255,0.05)' : 'rgba(16, 185, 129, 0.14)';
-            physicsBtn.style.borderColor = paused ? 'var(--border-color)' : 'rgba(16, 185, 129, 0.4)';
-            physicsBtn.style.color = paused ? 'var(--text-secondary)' : '#34d399';
+            physicsBtn.style.background = paused ? 'rgba(255,255,255,0.05)' : 'rgba(46, 194, 130, 0.14)';
+            physicsBtn.style.borderColor = paused ? 'var(--border-color)' : 'rgba(46, 194, 130, 0.4)';
+            physicsBtn.style.color = paused ? 'var(--text-secondary)' : '#2ec282';
             const dot = physicsBtn.querySelector('#sens-physics-dot');
             const lbl = physicsBtn.querySelector('#sens-physics-lbl');
-            if (dot) dot.style.background = paused ? '#64748b' : '#10b981';
+            if (dot) dot.style.background = paused ? '#64748b' : '#2ec282';
             if (lbl) lbl.textContent = paused ? 'Physics Paused' : 'Live Force';
             if (!paused && typeof intelState.reheatGraph === 'function') {
                 intelState.reheatGraph(0.45);
@@ -2069,8 +2069,8 @@ function renderGraphSubView(container) {
         legendChips.forEach(c => {
             const isActive = (c.dataset.type === intelState.activeLegendFilter);
             c.style.borderColor = isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.15)';
-            c.style.background = isActive ? 'rgba(0, 242, 254, 0.22)' : '';
-            c.style.boxShadow = isActive ? '0 0 10px rgba(0, 242, 254, 0.45)' : 'none';
+            c.style.background = isActive ? 'rgba(212, 168, 75, 0.22)' : '';
+            c.style.boxShadow = isActive ? '0 0 10px rgba(212, 168, 75, 0.45)' : 'none';
         });
     };
 
@@ -2240,7 +2240,7 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
     function formatNodeMeta(n) {
         if (n.type === 'category') {
             n.radius = 21;
-            n.color = '#00f2fe';
+            n.color = '#d4a84b';
             n.badge = String(n.id || '').replace(/^JSE-/i, '').slice(0, 4).toUpperCase();
             n.caption = n.label || n.id;
         } else if (n.type === 'company') {
@@ -2251,20 +2251,20 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
             n.caption = rawLbl.length > 22 ? rawLbl.slice(0, 20) + '…' : rawLbl;
         } else if (n.type === 'etf') {
             n.radius = 17;
-            n.color = '#10b981';
+            n.color = '#2ec282';
             const ticker = String(n.ticker || n.id || '').replace(/^ETF:/i, '').toUpperCase();
             n.badge = ticker.slice(0, 6);
             const shortName = (n.label || '').replace(/^Coronation Global\s+/i, 'Coronation ').replace(/^Satrix\s+/i, 'Satrix ');
             n.caption = shortName ? `${ticker} · ${shortName.length > 16 ? shortName.slice(0, 15) + '…' : shortName}` : ticker;
         } else if (n.type === 'security') {
             n.radius = 11.5;
-            n.color = '#c084fc';
+            n.color = '#e2bc69';
             const secTkr = n.ticker || (String(n.id || '').includes(':') ? String(n.id).split(':')[1] : String(n.id || '').replace(/\.JSE$/i, ''));
             n.badge = String(secTkr || '').slice(0, 4).toUpperCase();
             n.caption = n.label || n.id;
         } else if (n.type === 'sens') {
             n.radius = 13.5;
-            n.color = n.price_sensitive ? '#ef4444' : '#f59e0b';
+            n.color = n.price_sensitive ? '#e55661' : '#f59e0b';
             n.badge = n.price_sensitive ? 'SENS!' : 'SENS';
             const rawLbl = n.headline || n.label || n.id;
             n.caption = rawLbl.length > 24 ? rawLbl.slice(0, 22) + '…' : rawLbl;
@@ -2662,7 +2662,7 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
                 const ringRadius = n.radius + 3 + pulsePhase * 6;
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, ringRadius, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(239, 68, 68, ${(0.55 - pulsePhase * 0.4).toFixed(2)})`;
+                ctx.strokeStyle = `rgba(229, 86, 97, ${(0.55 - pulsePhase * 0.4).toFixed(2)})`;
                 ctx.lineWidth = 1.4;
                 ctx.stroke();
             }
@@ -2677,7 +2677,7 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
             ctx.shadowBlur = 0;
 
             // Node Border
-            ctx.strokeStyle = isSelected ? '#ffffff' : (isHover ? '#00f2fe' : 'rgba(255, 255, 255, 0.65)');
+            ctx.strokeStyle = isSelected ? '#ffffff' : (isHover ? '#d4a84b' : 'rgba(255, 255, 255, 0.65)');
             ctx.lineWidth = (isHover || isSelected) ? 2.6 : 1.2;
             ctx.stroke();
 
@@ -2766,10 +2766,10 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
 
         let badgeColor = '#38bdf8';
         let typeTitle = 'Listed Company';
-        if (node.type === 'category') { badgeColor = '#00f2fe'; typeTitle = 'JSE Category'; }
-        if (node.type === 'etf') { badgeColor = '#10b981'; typeTitle = 'ETF (Fund)'; }
-        if (node.type === 'security') { badgeColor = '#c084fc'; typeTitle = `${node.exchange || 'Listed'} Security`; }
-        if (node.type === 'sens') { badgeColor = node.price_sensitive ? '#ef4444' : '#f59e0b'; typeTitle = 'SENS Notice'; }
+        if (node.type === 'category') { badgeColor = '#d4a84b'; typeTitle = 'JSE Category'; }
+        if (node.type === 'etf') { badgeColor = '#2ec282'; typeTitle = 'ETF (Fund)'; }
+        if (node.type === 'security') { badgeColor = '#e2bc69'; typeTitle = `${node.exchange || 'Listed'} Security`; }
+        if (node.type === 'sens') { badgeColor = node.price_sensitive ? '#e55661' : '#f59e0b'; typeTitle = 'SENS Notice'; }
 
         const formatRelRow = (edge, dir) => {
             const other = dir === 'out' ? edge.targetNode : edge.sourceNode;
@@ -2796,7 +2796,7 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
 
         const lookThroughHtml = (node.type === 'company' && lookThroughHolders.length > 0) ? `
             <div style="margin-bottom: 10px;">
-                <div style="font-size: 9.5px; font-weight: 700; color: #34d399; text-transform: uppercase; margin-bottom: 4px;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #2ec282; text-transform: uppercase; margin-bottom: 4px;">
                     2-Hop ETF Look-Through (${lookThroughHolders.length} in view):
                 </div>
                 <div style="max-height: 82px; overflow-y: auto; padding-right: 2px;">
@@ -2804,9 +2804,9 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
                         const etfNode = h.sourceNode;
                         const etfLbl = etfNode ? (etfNode.ticker || etfNode.id.replace(/^ETF:/i, '')) : h.source;
                         return `
-                            <div class="graph-inspector-rel-item" data-focus-node="${escapeHtml(h.source)}" style="display: flex; justify-content: space-between; padding: 2px 5px; font-size: 10px; background: rgba(16,185,129,0.07); border-radius: 3px; margin-bottom: 2px; cursor: pointer;">
+                            <div class="graph-inspector-rel-item" data-focus-node="${escapeHtml(h.source)}" style="display: flex; justify-content: space-between; padding: 2px 5px; font-size: 10px; background: rgba(46, 194, 130,0.07); border-radius: 3px; margin-bottom: 2px; cursor: pointer;">
                                 <span style="color: #e2e8f0; font-weight: 600;">${escapeHtml(etfLbl)} <span style="color: var(--text-muted); font-weight: 400;">via ${escapeHtml(h.target)}</span></span>
-                                <span style="color: #34d399; font-family: monospace; font-weight: 700;">${Number(h.weight || 0).toFixed(2)}%</span>
+                                <span style="color: #2ec282; font-family: monospace; font-weight: 700;">${Number(h.weight || 0).toFixed(2)}%</span>
                             </div>
                         `;
                     }).join('')}
@@ -2863,7 +2863,7 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
                     </button>
                 ` : ''}
                 ${node.type === 'etf' ? `
-                    <button type="button" id="btn-inspector-action-etf-focus" class="action-btn" style="flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 700; background: #10b981; color: #04101c; border-radius: 4px; border: none; cursor: pointer;">
+                    <button type="button" id="btn-inspector-action-etf-focus" class="action-btn" style="flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 700; background: #2ec282; color: #04101c; border-radius: 4px; border: none; cursor: pointer;">
                         Expand Full ETF Lineage &rarr;
                     </button>
                 ` : ''}
@@ -2873,7 +2873,7 @@ async function initGraphCanvas(filterCategory = 'ALL', filterSearch = '') {
                     </button>
                 ` : ''}
                 ${node.type === 'category' ? `
-                    <button type="button" id="btn-inspector-action-cat" class="action-btn" style="flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 700; background: #00f2fe; color: #000; border-radius: 4px; border: none; cursor: pointer;">
+                    <button type="button" id="btn-inspector-action-cat" class="action-btn" style="flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 700; background: #d4a84b; color: #000; border-radius: 4px; border: none; cursor: pointer;">
                         View Constituents &rarr;
                     </button>
                 ` : ''}
@@ -3082,7 +3082,7 @@ function formatGraphRAGMarkdown(text) {
     let html = escapeHtml(text);
     // Convert markdown headers
     html = html.replace(/###\s+(.*?)(?:\n|$)/g, '<h4 style="font-size: 12.5px; font-weight: 800; color: #a5b4fc; margin: 12px 0 4px 0; text-transform: uppercase; letter-spacing: 0.04em;">$1</h4>');
-    html = html.replace(/##\s+(.*?)(?:\n|$)/g, '<h3 style="font-size: 13.5px; font-weight: 800; color: #c084fc; margin: 14px 0 6px 0;">$1</h3>');
+    html = html.replace(/##\s+(.*?)(?:\n|$)/g, '<h3 style="font-size: 13.5px; font-weight: 800; color: #e2bc69; margin: 14px 0 6px 0;">$1</h3>');
     // Convert bold and italic
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--text-primary); font-weight: 700;">$1</strong>');
     html = html.replace(/\*(.*?)\*/g, '<em style="color: var(--text-secondary);">$1</em>');
@@ -3129,7 +3129,7 @@ async function renderGraphRAGSubView(container) {
     container.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
             <!-- Header Banner -->
-            <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(168, 85, 247, 0.08)); border: 1px solid rgba(129, 140, 248, 0.3); border-radius: 8px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+            <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(212, 168, 75, 0.08)); border: 1px solid rgba(129, 140, 248, 0.3); border-radius: 8px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                 <div style="max-width: 680px;">
                     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
                         <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #818cf8; box-shadow: 0 0 10px #818cf8;"></span>
@@ -3182,10 +3182,10 @@ async function renderGraphRAGSubView(container) {
                 <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <i data-lucide="message-square" style="width: 16px; height: 16px; color: #a855f7;"></i>
+                            <i data-lucide="message-square" style="width: 16px; height: 16px; color: #d4a84b;"></i>
                             <h4 style="margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.03em;">GraphRAG Question Answering</h4>
                         </div>
-                        <span style="font-size: 10.5px; color: #c084fc;">Factual Graph Grounding</span>
+                        <span style="font-size: 10.5px; color: #e2bc69;">Factual Graph Grounding</span>
                     </div>
 
                     <!-- Question Input -->
@@ -3227,7 +3227,7 @@ async function renderGraphRAGSubView(container) {
         const tickers = raw.split(/[\s,]+/).filter(Boolean).map(t => t.toUpperCase());
 
         if (tickers.length === 0) {
-            resultsEl.innerHTML = `<p style="color: #f87171; font-size: 11px;">Please enter at least one ticker symbol.</p>`;
+            resultsEl.innerHTML = `<p style="color: #e55661; font-size: 11px;">Please enter at least one ticker symbol.</p>`;
             return;
         }
 
@@ -3241,7 +3241,7 @@ async function renderGraphRAGSubView(container) {
         const data = await apiPost('/api/sens/graphrag/portfolio-summary', { tickers });
         if (!data || !data.available) {
             resultsEl.innerHTML = `
-                <div style="padding: 16px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px; color: #f87171; font-size: 11.5px;">
+                <div style="padding: 16px; background: rgba(229, 86, 97, 0.1); border: 1px solid rgba(229, 86, 97, 0.3); border-radius: 6px; color: #e55661; font-size: 11.5px;">
                     Failed to retrieve portfolio subgraph: ${escapeHtml((data && data.error) || 'Unknown graph error')}
                 </div>
             `;
@@ -3260,15 +3260,15 @@ async function renderGraphRAGSubView(container) {
                         <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Assets Tracked</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 4px; text-align: center;">
-                        <div style="font-size: 15px; font-weight: 800; color: #c084fc;">${data.exposed_companies_count}</div>
+                        <div style="font-size: 15px; font-weight: 800; color: #e2bc69;">${data.exposed_companies_count}</div>
                         <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Look-Through Issuers</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 4px; text-align: center;">
-                        <div style="font-size: 15px; font-weight: 800; color: #34d399;">${data.total_announcements}</div>
+                        <div style="font-size: 15px; font-weight: 800; color: #2ec282;">${data.total_announcements}</div>
                         <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">SENS Filings</div>
                     </div>
-                    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); padding: 8px 10px; border-radius: 4px; text-align: center;">
-                        <div style="font-size: 15px; font-weight: 800; color: #f87171;">${data.price_sensitive_count}</div>
+                    <div style="background: rgba(229, 86, 97, 0.1); border: 1px solid rgba(229, 86, 97, 0.25); padding: 8px 10px; border-radius: 4px; text-align: center;">
+                        <div style="font-size: 15px; font-weight: 800; color: #e55661;">${data.price_sensitive_count}</div>
                         <div style="font-size: 9.5px; color: #fca5a5; text-transform: uppercase;">Price Sensitive</div>
                     </div>
                 </div>
@@ -3295,7 +3295,7 @@ async function renderGraphRAGSubView(container) {
                                 <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
                                     <span style="font-size: 10.5px; font-weight: 800; color: var(--accent); white-space: nowrap;">${escapeHtml(a.ticker)}</span>
                                     <span class="event-badge ${getEventBadgeClass(a.category)}" style="font-size: 9px; padding: 1px 6px;">${escapeHtml(a.category || 'Disclosures')}</span>
-                                    ${a.price_sensitive ? '<span style="font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(239, 68, 68, 0.2); color: #f87171;">PRICE SENSITIVE</span>' : ''}
+                                    ${a.price_sensitive ? '<span style="font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(229, 86, 97, 0.2); color: #e55661;">PRICE SENSITIVE</span>' : ''}
                                     <span style="font-size: 11px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(cleanSensHeadline(a.headline, '', a.ticker))}</span>
                                 </div>
                                 <span style="font-size: 10px; color: var(--text-muted); white-space: nowrap;">${escapeHtml(a.date || '')}</span>
@@ -3315,7 +3315,7 @@ async function renderGraphRAGSubView(container) {
                     openAnnouncementModal(match);
                 }
             });
-            row.addEventListener('mouseenter', () => row.style.background = 'rgba(0, 242, 254, 0.08)');
+            row.addEventListener('mouseenter', () => row.style.background = 'rgba(212, 168, 75, 0.08)');
             row.addEventListener('mouseleave', () => row.style.background = 'rgba(0,0,0,0.2)');
         });
     };
@@ -3342,14 +3342,14 @@ async function renderGraphRAGSubView(container) {
 
         boxEl.innerHTML = `
             <div style="display: flex; align-items: center; justify-content: center; padding: 30px; color: var(--text-muted); font-size: 12px; gap: 8px; width: 100%;">
-                <span style="display: inline-block; width: 14px; height: 14px; border: 2px solid #a855f7; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
+                <span style="display: inline-block; width: 14px; height: 14px; border: 2px solid #d4a84b; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
                 <span>Executing multi-hop graph retrieval &amp; synthesis for: "${escapeHtml(q)}"...</span>
             </div>
         `;
 
         const res = await apiPost('/api/sens/graphrag/query', { query: q });
         if (!res || !res.answer) {
-            boxEl.innerHTML = `<p style="color: #f87171; font-size: 11px; margin: 0;">Query failed: ${escapeHtml((res && res.error) || 'Knowledge graph error')}</p>`;
+            boxEl.innerHTML = `<p style="color: #e55661; font-size: 11px; margin: 0;">Query failed: ${escapeHtml((res && res.error) || 'Knowledge graph error')}</p>`;
             return;
         }
 
@@ -3357,8 +3357,8 @@ async function renderGraphRAGSubView(container) {
             <div style="width: 100%; display: flex; flex-direction: column; gap: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-size: 10px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Graph Grounded Answer</span>
-                        ${(res.entities || []).map(ent => `<span style="font-size: 9.5px; font-weight: 800; background: rgba(0, 242, 254, 0.12); color: var(--accent); padding: 1px 6px; border-radius: 3px;">${escapeHtml(ent)}</span>`).join('')}
+                        <span style="font-size: 10px; font-weight: 700; color: #e2bc69; text-transform: uppercase;">Graph Grounded Answer</span>
+                        ${(res.entities || []).map(ent => `<span style="font-size: 9.5px; font-weight: 800; background: rgba(212, 168, 75, 0.12); color: var(--accent); padding: 1px 6px; border-radius: 3px;">${escapeHtml(ent)}</span>`).join('')}
                     </div>
                     <span style="font-size: 9.5px; color: #94a3b8; font-family: monospace;">${escapeHtml(res.provenance || 'Knowledge Graph')}</span>
                 </div>
@@ -3412,7 +3412,7 @@ function openAnnouncementModal(ann) {
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
                             <span class="event-badge ${getEventBadgeClass(ann.category || ann.announcement_type)}">${escapeHtml(ann.category || ann.announcement_type || 'Other or unclassified announcements')}</span>
                             <span class="price-sens-badge ${ann.price_sensitive ? 'price-sens-true' : 'price-sens-false'}">${ann.price_sensitive ? 'PRICE SENSITIVE' : 'STANDARD'}</span>
-                            ${ann.sentiment ? `<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.06); color: ${ann.sentiment === 'Positive' ? '#34d399' : (ann.sentiment === 'Negative' ? '#f87171' : '#94a3b8')};">${escapeHtml(ann.sentiment)}</span>` : ''}
+                            ${ann.sentiment ? `<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.06); color: ${ann.sentiment === 'Positive' ? '#2ec282' : (ann.sentiment === 'Negative' ? '#e55661' : '#94a3b8')};">${escapeHtml(ann.sentiment)}</span>` : ''}
                             <span style="font-size: 11px; color: var(--text-muted);">${formatDate(ann.publication_datetime)}</span>
                         </div>
                         <h2 style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin: 0; line-height: 1.35;">
@@ -3430,7 +3430,7 @@ function openAnnouncementModal(ann) {
                     </div>
                     <div>
                         <span style="color: var(--text-muted);">Classification Confidence:</span>
-                        <div style="font-weight: 700; color: ${(ann.classification_confidence || 0.85) >= 0.8 ? '#34d399' : '#fbbf24'};">${Math.round((ann.classification_confidence || 0.85) * 100)}% (${escapeHtml(ann.classification_provenance || 'LLM Taxonomy Classifier')})</div>
+                        <div style="font-weight: 700; color: ${(ann.classification_confidence || 0.85) >= 0.8 ? '#2ec282' : '#fbbf24'};">${Math.round((ann.classification_confidence || 0.85) * 100)}% (${escapeHtml(ann.classification_provenance || 'LLM Taxonomy Classifier')})</div>
                     </div>
                     <div>
                         <span style="color: var(--text-muted);">Document Hash:</span>
@@ -3450,7 +3450,7 @@ function openAnnouncementModal(ann) {
                 ` : ''}
 
                 <!-- GraphRAG Multi-Hop Intelligence Briefing -->
-                <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.09), rgba(168, 85, 247, 0.05)); border: 1px solid rgba(129, 140, 248, 0.28); border-radius: 6px; padding: 12px 14px; font-size: 11.5px; line-height: 1.5; color: #e2e8f0;">
+                <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.09), rgba(212, 168, 75, 0.05)); border: 1px solid rgba(129, 140, 248, 0.28); border-radius: 6px; padding: 12px 14px; font-size: 11.5px; line-height: 1.5; color: #e2e8f0;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <div style="display: flex; align-items: center; gap: 6px;">
                             <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #818cf8; box-shadow: 0 0 8px #818cf8;"></span>
@@ -3576,11 +3576,11 @@ async function openIngestionModal() {
                         <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase;">Tracked Companies</div>
                     </div>
                     <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; text-align: center;">
-                        <div id="modal-stat-etfs" style="font-size: 20px; font-weight: 800; color: #34d399;">${etfCount}</div>
+                        <div id="modal-stat-etfs" style="font-size: 20px; font-weight: 800; color: #2ec282;">${etfCount}</div>
                         <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase;">Holding ETFs</div>
                     </div>
                     <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; text-align: center;">
-                        <div id="modal-stat-holdings" style="font-size: 20px; font-weight: 800; color: #c084fc;">${Number(holdingsCount).toLocaleString()}</div>
+                        <div id="modal-stat-holdings" style="font-size: 20px; font-weight: 800; color: #e2bc69;">${Number(holdingsCount).toLocaleString()}</div>
                         <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase;">Look-Through Holdings</div>
                     </div>
                 </div>
@@ -3588,11 +3588,11 @@ async function openIngestionModal() {
                 <!-- Secondary Stats Strip -->
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
                     <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; text-align: center;">
-                        <div id="modal-stat-categories" style="font-size: 15px; font-weight: 700; color: #00f2fe;">${catCount}</div>
+                        <div id="modal-stat-categories" style="font-size: 15px; font-weight: 700; color: #d4a84b;">${catCount}</div>
                         <div style="font-size: 10px; color: var(--text-muted);">JSE Categories</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; text-align: center;">
-                        <div id="modal-stat-securities" style="font-size: 15px; font-weight: 700; color: #c084fc;">${secCount}</div>
+                        <div id="modal-stat-securities" style="font-size: 15px; font-weight: 700; color: #e2bc69;">${secCount}</div>
                         <div style="font-size: 10px; color: var(--text-muted);">Listed Securities</div>
                     </div>
                     <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; text-align: center;">
@@ -3603,13 +3603,13 @@ async function openIngestionModal() {
 
                 <!-- Graph Engine Status -->
                 <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.6; background: rgba(0,0,0,0.25); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                    <div><strong>Graph Engine:</strong> <span id="modal-engine-mode" style="color: ${initialHealth.neo4j_connected ? '#10b981' : '#00f2fe'}; font-weight: 700;">${escapeHtml(initialHealth.mode || (initialHealth.neo4j_connected ? 'Neo4j Aura' : 'Integrated In-Memory Graph Engine'))}</span> <span id="modal-engine-uri">${initialHealth.neo4j_connected && initialHealth.uri ? `(${escapeHtml(initialHealth.uri)})` : ''}</span></div>
+                    <div><strong>Graph Engine:</strong> <span id="modal-engine-mode" style="color: ${initialHealth.neo4j_connected ? '#2ec282' : '#d4a84b'}; font-weight: 700;">${escapeHtml(initialHealth.mode || (initialHealth.neo4j_connected ? 'Neo4j Aura' : 'Integrated In-Memory Graph Engine'))}</span> <span id="modal-engine-uri">${initialHealth.neo4j_connected && initialHealth.uri ? `(${escapeHtml(initialHealth.uri)})` : ''}</span></div>
                     <div><strong>Idempotence &amp; Deduplication:</strong> Active (SHA-256 content hashes with UNWIND batching in Neo4j).</div>
                     <div><strong>Last Synchronization:</strong> <span id="modal-last-sync">Checking live status...</span></div>
                 </div>
 
                 <!-- Neo4j Aura Live Connection Section (Optional / Expandable) -->
-                <details style="background: rgba(0, 242, 254, 0.03); border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 6px; padding: 10px;">
+                <details style="background: rgba(212, 168, 75, 0.03); border: 1px solid rgba(212, 168, 75, 0.2); border-radius: 6px; padding: 10px;">
                     <summary style="font-size: 11.5px; font-weight: 700; color: var(--accent); cursor: pointer;">
                         Configure Live Neo4j Aura Database Connection
                     </summary>
@@ -3638,7 +3638,7 @@ async function openIngestionModal() {
                             </div>
                         </div>
                         <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-                            <button type="button" id="btn-connect-neo4j-aura" class="action-btn" style="padding: 6px 14px; font-size: 11px; font-weight: 700; background: rgba(0, 242, 254, 0.15); border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; cursor: pointer;">
+                            <button type="button" id="btn-connect-neo4j-aura" class="action-btn" style="padding: 6px 14px; font-size: 11px; font-weight: 700; background: rgba(212, 168, 75, 0.15); border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; cursor: pointer;">
                                 Connect &amp; Seed Neo4j Aura
                             </button>
                         </div>
@@ -3698,7 +3698,7 @@ async function openIngestionModal() {
             const uriEl = container.querySelector('#modal-engine-uri');
             if (modeEl) {
                 modeEl.textContent = healthObj.mode || (healthObj.neo4j_connected ? 'Neo4j Aura' : 'Integrated In-Memory Graph Engine');
-                modeEl.style.color = healthObj.neo4j_connected ? '#10b981' : '#00f2fe';
+                modeEl.style.color = healthObj.neo4j_connected ? '#2ec282' : '#d4a84b';
             }
             if (uriEl) {
                 uriEl.textContent = healthObj.neo4j_connected && healthObj.uri ? `(${healthObj.uri})` : '';
@@ -3734,7 +3734,7 @@ async function openIngestionModal() {
             const password = passInput ? passInput.value.trim() : '';
 
             if (!uri || !password) {
-                statusDiv.innerHTML = `<span style="color: #f87171;">Please enter both Neo4j URI and password.</span>`;
+                statusDiv.innerHTML = `<span style="color: #e55661;">Please enter both Neo4j URI and password.</span>`;
                 return;
             }
 
@@ -3752,16 +3752,16 @@ async function openIngestionModal() {
                 }, {}, 20000);
 
                 if (res && res.success) {
-                    statusDiv.innerHTML = `<span style="color: #34d399; font-weight: 700;">&check; ${escapeHtml(res.message || 'Connected to Neo4j Aura successfully!')}</span>`;
+                    statusDiv.innerHTML = `<span style="color: #2ec282; font-weight: 700;">&check; ${escapeHtml(res.message || 'Connected to Neo4j Aura successfully!')}</span>`;
                     const updatedHealth = await loadHealth();
                     updateModalMetrics(null, updatedHealth);
                     const engLbl = document.getElementById('sens-engine-status-label');
                     if (engLbl) {
                         engLbl.textContent = 'Neo4j Aura';
-                        engLbl.style.color = '#10b981';
+                        engLbl.style.color = '#2ec282';
                     }
                 } else {
-                    statusDiv.innerHTML = `<span style="color: #f87171;">&cross; Neo4j Connection Error: ${escapeHtml((res && (res.error || res.detail)) || 'Connection failed')}</span>`;
+                    statusDiv.innerHTML = `<span style="color: #e55661;">&cross; Neo4j Connection Error: ${escapeHtml((res && (res.error || res.detail)) || 'Connection failed')}</span>`;
                 }
             } finally {
                 auraBtn.disabled = false;
@@ -3795,7 +3795,7 @@ async function openIngestionModal() {
                     const syncedHold = res.etf_holdings_ingested ?? res.holdings_count ?? 1289;
                     const syncedAnn = res.announcements_ingested ?? res.announcements_count ?? 10;
 
-                    statusDiv.innerHTML = `<span style="color: #34d399; font-weight: 700;">&check; Ingestion complete: ${syncedCat} categories, ${syncedComp} companies, ${Number(syncedHold).toLocaleString()} ETF holdings, and ${Number(syncedAnn).toLocaleString()} SENS notices synced!</span>`;
+                    statusDiv.innerHTML = `<span style="color: #2ec282; font-weight: 700;">&check; Ingestion complete: ${syncedCat} categories, ${syncedComp} companies, ${Number(syncedHold).toLocaleString()} ETF holdings, and ${Number(syncedAnn).toLocaleString()} SENS notices synced!</span>`;
 
                     // Reload state in parallel
                     await Promise.all([
@@ -3847,7 +3847,7 @@ async function openIngestionModal() {
                         renderWireSubView(document.getElementById('sens-intel-subview'));
                     }
                 } else {
-                    statusDiv.innerHTML = `<span style="color: #f87171;">&cross; Ingestion error: ${escapeHtml((res && (res.detail || res.error)) || 'Sync failed')}</span>`;
+                    statusDiv.innerHTML = `<span style="color: #e55661;">&cross; Ingestion error: ${escapeHtml((res && (res.detail || res.error)) || 'Sync failed')}</span>`;
                 }
             } finally {
                 runBtn.disabled = false;

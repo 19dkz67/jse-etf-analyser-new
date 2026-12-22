@@ -630,7 +630,7 @@ function renderHoldingsPieChart(snap) {
                     backgroundColor: isLight ? "rgba(15, 23, 42, 0.94)" : "rgba(7, 12, 24, 0.96)",
                     titleColor: "#f8fafc",
                     bodyColor: "#cbd5e1",
-                    borderColor: "rgba(0, 242, 254, 0.35)",
+                    borderColor: "rgba(212, 168, 75, 0.35)",
                     borderWidth: 1,
                     padding: 10,
                     callbacks: {
@@ -804,15 +804,15 @@ export function renderPortfolioPnlView() {
     container.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 16px; width: 100%; box-sizing: border-box;">
             <!-- Header & Portfolio Selector Dropdown -->
-            <div class="glass-box" style="padding: 16px 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid ${snap.isTfsa ? 'rgba(16,185,129,0.4)' : 'var(--border-color)'};">
+            <div class="glass-box" style="padding: 16px 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid ${snap.isTfsa ? 'rgba(46, 194, 130,0.4)' : 'var(--border-color)'};">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 40px; height: 40px; border-radius: 10px; background: ${snap.isTfsa ? 'rgba(16,185,129,0.14)' : 'rgba(0,242,254,0.12)'}; border: 1px solid ${snap.isTfsa ? 'rgba(16,185,129,0.35)' : 'rgba(0,242,254,0.3)'}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                        <i data-lucide="pie-chart" style="width: 20px; height: 20px; color: ${snap.isTfsa ? '#34d399' : 'var(--accent)'};"></i>
+                    <div style="width: 40px; height: 40px; border-radius: 10px; background: ${snap.isTfsa ? 'rgba(46, 194, 130,0.14)' : 'rgba(212, 168, 75,0.12)'}; border: 1px solid ${snap.isTfsa ? 'rgba(46, 194, 130,0.35)' : 'rgba(212, 168, 75,0.3)'}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i data-lucide="pie-chart" style="width: 20px; height: 20px; color: ${snap.isTfsa ? '#2ec282' : 'var(--accent)'};"></i>
                     </div>
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <h2 style="margin: 0; font-size: 16px; font-weight: 800; color: var(--text-primary);">Portfolio Gains &amp; Losses, Holdings Pie &amp; Dividends</h2>
-                            <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: ${snap.isTfsa ? 'rgba(16,185,129,0.16)' : 'rgba(0,242,254,0.12)'}; color: ${snap.isTfsa ? '#34d399' : 'var(--accent)'}; border: 1px solid ${snap.isTfsa ? 'rgba(16,185,129,0.35)' : 'rgba(0,242,254,0.3)'};">
+                            <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: ${snap.isTfsa ? 'rgba(46, 194, 130,0.16)' : 'rgba(212, 168, 75,0.12)'}; color: ${snap.isTfsa ? '#2ec282' : 'var(--accent)'}; border: 1px solid ${snap.isTfsa ? 'rgba(46, 194, 130,0.35)' : 'rgba(212, 168, 75,0.3)'};">
                                 ${snap.isTfsa ? '🛡️ TFSA · 0% DWT' : '💼 Standard · 20% DWT'} &middot; ${snap.dataBasis}
                             </span>
                         </div>
@@ -823,13 +823,12 @@ export function renderPortfolioPnlView() {
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div style="display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.28); border: 1px solid ${snap.isTfsa ? 'rgba(16,185,129,0.45)' : 'rgba(0,242,254,0.35)'}; border-radius: 8px; padding: 6px 12px;">
-                        <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Select Portfolio:</span>
-                        <select id="pnl-portfolio-select" style="background: transparent; border: none; color: ${snap.isTfsa ? '#34d399' : 'var(--accent)'}; font-size: 12px; font-weight: 800; cursor: pointer; outline: none; min-width: 190px;">
-                            ${buildPortfolioDropdownHtml(savedList, snap.pid)}
-                        </select>
-                    </div>
-                    <button type="button" id="btn-pnl-export-csv" class="action-btn" style="background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.38); color: #34d399; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: 7px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                    <button type="button" id="pnl-portfolio-switcher-pill" class="pcs-quick-pill active" onclick="window.openPortfolioSwitcherModal && window.openPortfolioSwitcherModal('all')" title="Click or press Alt+P to switch active client or portfolio" style="padding: 6px 12px; font-size: 11.5px;">
+                        <span class="pcs-qp-dot" style="background: ${snap.isTfsa ? '#2ec282' : 'var(--accent)'};"></span>
+                        <span>${escapeHtml(snap.portfolioName)}</span>
+                        <span style="opacity:0.75; font-size:10px; margin-left:4px;">Switch Alt+P</span>
+                    </button>
+                    <button type="button" id="btn-pnl-export-csv" class="action-btn" style="background: rgba(46, 194, 130,0.14); border: 1px solid rgba(46, 194, 130,0.38); color: #2ec282; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: 7px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                         <i data-lucide="download" style="width: 13px; height: 13px;"></i> Export CSV
                     </button>
                 </div>
@@ -856,12 +855,12 @@ export function renderPortfolioPnlView() {
                     <div style="font-size: 10px; color: var(--text-secondary); margin-top: 2px;">+ Cash ${formatZar(snap.cashBalance)} &rarr; NAV <strong>${formatZar(snap.totalNav)}</strong></div>
                 </div>
 
-                <div class="glass-box" style="padding: 12px 14px; border-radius: 10px; border-left: 3px solid ${snap.totalUnrealisedPnl >= 0 ? '#10b981' : '#ef4444'};">
+                <div class="glass-box" style="padding: 12px 14px; border-radius: 10px; border-left: 3px solid ${snap.totalUnrealisedPnl >= 0 ? '#2ec282' : '#e55661'};">
                     <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Unrealised Gain / Loss</div>
-                    <div style="font-size: 17px; font-weight: 800; color: ${snap.totalUnrealisedPnl >= 0 ? '#10b981' : '#ef4444'}; font-family: monospace; margin-top: 4px;">
+                    <div style="font-size: 17px; font-weight: 800; color: ${snap.totalUnrealisedPnl >= 0 ? '#2ec282' : '#e55661'}; font-family: monospace; margin-top: 4px;">
                         ${snap.totalUnrealisedPnl >= 0 ? '+' : ''}${formatZar(snap.totalUnrealisedPnl)}
                     </div>
-                    <div style="font-size: 10px; color: ${snap.totalCapitalReturnPct >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; margin-top: 2px;">
+                    <div style="font-size: 10px; color: ${snap.totalCapitalReturnPct >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700; margin-top: 2px;">
                         ${snap.totalCapitalReturnPct >= 0 ? '▲ +' : '▼ '}${snap.totalCapitalReturnPct.toFixed(2)}% capital return
                     </div>
                 </div>
@@ -874,12 +873,12 @@ export function renderPortfolioPnlView() {
                     </div>
                 </div>
 
-                <div class="glass-box" style="padding: 12px 14px; border-radius: 10px; border-left: 3px solid ${snap.totalWealthGainZar >= 0 ? '#34d399' : '#f87171'};">
+                <div class="glass-box" style="padding: 12px 14px; border-radius: 10px; border-left: 3px solid ${snap.totalWealthGainZar >= 0 ? '#2ec282' : '#e55661'};">
                     <div style="font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Gain / Loss (Incl. Divs)</div>
-                    <div style="font-size: 17px; font-weight: 800; color: ${snap.totalWealthGainZar >= 0 ? '#34d399' : '#f87171'}; font-family: monospace; margin-top: 4px;">
+                    <div style="font-size: 17px; font-weight: 800; color: ${snap.totalWealthGainZar >= 0 ? '#2ec282' : '#e55661'}; font-family: monospace; margin-top: 4px;">
                         ${snap.totalWealthGainZar >= 0 ? '+' : ''}${formatZar(snap.totalWealthGainZar)}
                     </div>
-                    <div style="font-size: 10px; color: ${snap.totalWealthGainPct >= 0 ? '#34d399' : '#f87171'}; font-weight: 700; margin-top: 2px;">
+                    <div style="font-size: 10px; color: ${snap.totalWealthGainPct >= 0 ? '#2ec282' : '#e55661'}; font-weight: 700; margin-top: 2px;">
                         ${snap.totalWealthGainPct >= 0 ? '▲ +' : '▼ '}${snap.totalWealthGainPct.toFixed(2)}% total return${snap.totalRealisedPnl !== 0 ? ` · Realised ${formatZar(snap.totalRealisedPnl)}` : ''}
                     </div>
                 </div>
@@ -926,7 +925,7 @@ export function renderPortfolioPnlView() {
                                     </div>
                                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 17px; font-family: monospace; font-size: 11px;">
                                         <span style="color: var(--text-secondary); white-space: nowrap;">${formatZar(s.value)}</span>
-                                        <span style="font-weight: 700; color: ${s.pnl >= 0 ? '#10b981' : '#ef4444'}; white-space: nowrap;">${s.pnl >= 0 ? '+' : ''}${s.returnPct.toFixed(1)}%</span>
+                                        <span style="font-weight: 700; color: ${s.pnl >= 0 ? '#2ec282' : '#e55661'}; white-space: nowrap;">${s.pnl >= 0 ? '+' : ''}${s.returnPct.toFixed(1)}%</span>
                                     </div>
                                     ${s.sub ? `<div style="padding-left: 17px; font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(s.sub)}</div>` : ''}
                                 </div>
@@ -944,25 +943,25 @@ export function renderPortfolioPnlView() {
                 <div class="glass-box" style="padding: 18px; border-radius: 12px; display: flex; flex-direction: column; gap: 14px;">
                     <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
                         <h3 style="margin: 0; font-size: 13.5px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="trending-up" style="width: 15px; height: 15px; color: #10b981;"></i>
+                            <i data-lucide="trending-up" style="width: 15px; height: 15px; color: #2ec282;"></i>
                             Gain / Loss Attribution &amp; Cash Distributions
                         </h3>
                         <span style="font-size: 10.5px; color: var(--text-muted);">Top contributors, drags, and dividends paid out per holding</span>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                        <div style="padding: 10px 12px; border-radius: 8px; background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.28);">
-                            <div style="font-size: 9.5px; font-weight: 700; color: #34d399; text-transform: uppercase;">Top Gainer</div>
+                        <div style="padding: 10px 12px; border-radius: 8px; background: rgba(46, 194, 130,0.07); border: 1px solid rgba(46, 194, 130,0.28);">
+                            <div style="font-size: 9.5px; font-weight: 700; color: #2ec282; text-transform: uppercase;">Top Gainer</div>
                             ${winner ? `
                                 <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); font-family: monospace; margin-top: 3px;">${escapeHtml(winner.ticker)}</div>
-                                <div style="font-size: 11px; font-weight: 700; color: ${winner.pnl >= 0 ? '#10b981' : '#ef4444'}; font-family: monospace;">${winner.pnl >= 0 ? '+' : ''}${formatZar(winner.pnl)} (${winner.returnPct >= 0 ? '+' : ''}${winner.returnPct.toFixed(1)}%)</div>
+                                <div style="font-size: 11px; font-weight: 700; color: ${winner.pnl >= 0 ? '#2ec282' : '#e55661'}; font-family: monospace;">${winner.pnl >= 0 ? '+' : ''}${formatZar(winner.pnl)} (${winner.returnPct >= 0 ? '+' : ''}${winner.returnPct.toFixed(1)}%)</div>
                             ` : `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">—</div>`}
                         </div>
-                        <div style="padding: 10px 12px; border-radius: 8px; background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.28);">
-                            <div style="font-size: 9.5px; font-weight: 700; color: #f87171; text-transform: uppercase;">Biggest Drag / Lowest</div>
+                        <div style="padding: 10px 12px; border-radius: 8px; background: rgba(229, 86, 97,0.07); border: 1px solid rgba(229, 86, 97,0.28);">
+                            <div style="font-size: 9.5px; font-weight: 700; color: #e55661; text-transform: uppercase;">Biggest Drag / Lowest</div>
                             ${drag ? `
                                 <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); font-family: monospace; margin-top: 3px;">${escapeHtml(drag.ticker)}</div>
-                                <div style="font-size: 11px; font-weight: 700; color: ${drag.pnl >= 0 ? '#10b981' : '#ef4444'}; font-family: monospace;">${drag.pnl >= 0 ? '+' : ''}${formatZar(drag.pnl)} (${drag.returnPct >= 0 ? '+' : ''}${drag.returnPct.toFixed(1)}%)</div>
+                                <div style="font-size: 11px; font-weight: 700; color: ${drag.pnl >= 0 ? '#2ec282' : '#e55661'}; font-family: monospace;">${drag.pnl >= 0 ? '+' : ''}${formatZar(drag.pnl)} (${drag.returnPct >= 0 ? '+' : ''}${drag.returnPct.toFixed(1)}%)</div>
                             ` : `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">—</div>`}
                         </div>
                     </div>
@@ -978,10 +977,10 @@ export function renderPortfolioPnlView() {
                                 <div style="display: flex; flex-direction: column; gap: 3px;">
                                     <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: monospace;">
                                         <strong style="color: var(--text-primary);">${escapeHtml(tk)}</strong>
-                                        <span style="color: #34d399; font-weight: 700;">+${formatZar(amt)}</span>
+                                        <span style="color: #2ec282; font-weight: 700;">+${formatZar(amt)}</span>
                                     </div>
                                     <div style="height: 6px; border-radius: 3px; background: rgba(255,255,255,0.07); overflow: hidden;">
-                                        <div style="height: 100%; width: ${barPct}%; background: linear-gradient(90deg, #a855f7, #34d399); border-radius: 3px;"></div>
+                                        <div style="height: 100%; width: ${barPct}%; background: linear-gradient(90deg, #d4a84b, #2ec282); border-radius: 3px;"></div>
                                     </div>
                                 </div>
                             `;
@@ -1020,8 +1019,8 @@ export function renderPortfolioPnlView() {
                     <tbody>
                         ${sortedHoldings.length > 0 ? sortedHoldings.map(h => {
                             const barW = Math.max(4, Math.min(100, Math.round((Math.abs(h.pnl) / maxAbsPnl) * 100)));
-                            const pnlColor = h.pnl >= 0 ? "#10b981" : "#ef4444";
-                            const totColor = h.totalReturnZar >= 0 ? "#34d399" : "#f87171";
+                            const pnlColor = h.pnl >= 0 ? "#2ec282" : "#e55661";
+                            const totColor = h.totalReturnZar >= 0 ? "#2ec282" : "#e55661";
                             return `
                                 <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                                     <td style="padding: 9px 8px;">
@@ -1049,7 +1048,7 @@ export function renderPortfolioPnlView() {
                                         </div>
                                     </td>
                                     <td style="padding: 9px 8px; text-align: right; font-family: monospace;">
-                                        ${h.divPaidNet > 0 ? `<strong style="color: #c084fc;">+${formatZar(h.divPaidNet)}</strong>` : `<span style="color: var(--text-muted);">R 0.00</span>`}
+                                        ${h.divPaidNet > 0 ? `<strong style="color: #e2bc69;">+${formatZar(h.divPaidNet)}</strong>` : `<span style="color: var(--text-muted);">R 0.00</span>`}
                                         ${h.divUpcomingNet > 0 ? `<div style="font-size: 9px; color: #f59e0b;">Next: +${formatZar(h.divUpcomingNet)}</div>` : ''}
                                     </td>
                                     <td style="padding: 9px 8px; text-align: right; font-family: monospace;">
@@ -1063,16 +1062,16 @@ export function renderPortfolioPnlView() {
                         `}
                     </tbody>
                     ${sortedHoldings.length > 0 ? `
-                    <tfoot style="background: rgba(0,242,254,0.06); border-top: 2px solid rgba(0,242,254,0.28); font-family: monospace; font-weight: 800;">
+                    <tfoot style="background: rgba(212, 168, 75,0.06); border-top: 2px solid rgba(212, 168, 75,0.28); font-family: monospace; font-weight: 800;">
                         <tr>
                             <td style="padding: 10px 8px; color: var(--accent);">Σ Total (${snap.holdings.length} Holdings)</td>
                             <td style="padding: 10px 8px; text-align: right; color: var(--text-primary);">${snap.holdings.reduce((s, h) => s + h.units, 0).toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
                             <td style="padding: 10px 8px; text-align: right; color: var(--text-muted);">—</td>
                             <td style="padding: 10px 8px; text-align: right; color: var(--text-primary);">${formatZar(snap.totalBookCost)}</td>
                             <td style="padding: 10px 8px; text-align: right; color: var(--accent);">${formatZar(snap.totalMarketValue)}</td>
-                            <td style="padding: 10px 8px; text-align: right; color: ${snap.totalUnrealisedPnl >= 0 ? '#10b981' : '#ef4444'};">${snap.totalUnrealisedPnl >= 0 ? '+' : ''}${formatZar(snap.totalUnrealisedPnl)} (${snap.totalCapitalReturnPct >= 0 ? '+' : ''}${snap.totalCapitalReturnPct.toFixed(2)}%)</td>
-                            <td style="padding: 10px 8px; text-align: right; color: #c084fc;">+${formatZar(snap.totalDivPaidNet)}</td>
-                            <td style="padding: 10px 8px; text-align: right; color: ${snap.totalWealthGainZar >= 0 ? '#34d399' : '#f87171'};">${snap.totalWealthGainZar >= 0 ? '+' : ''}${formatZar(snap.totalWealthGainZar)} (${snap.totalWealthGainPct >= 0 ? '+' : ''}${snap.totalWealthGainPct.toFixed(2)}%)</td>
+                            <td style="padding: 10px 8px; text-align: right; color: ${snap.totalUnrealisedPnl >= 0 ? '#2ec282' : '#e55661'};">${snap.totalUnrealisedPnl >= 0 ? '+' : ''}${formatZar(snap.totalUnrealisedPnl)} (${snap.totalCapitalReturnPct >= 0 ? '+' : ''}${snap.totalCapitalReturnPct.toFixed(2)}%)</td>
+                            <td style="padding: 10px 8px; text-align: right; color: #e2bc69;">+${formatZar(snap.totalDivPaidNet)}</td>
+                            <td style="padding: 10px 8px; text-align: right; color: ${snap.totalWealthGainZar >= 0 ? '#2ec282' : '#e55661'};">${snap.totalWealthGainZar >= 0 ? '+' : ''}${formatZar(snap.totalWealthGainZar)} (${snap.totalWealthGainPct >= 0 ? '+' : ''}${snap.totalWealthGainPct.toFixed(2)}%)</td>
                         </tr>
                     </tfoot>
                     ` : ''}
@@ -1084,7 +1083,7 @@ export function renderPortfolioPnlView() {
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
                     <div>
                         <h3 style="margin: 0; font-size: 13.5px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
-                            <i data-lucide="coins" style="width: 15px; height: 15px; color: #c084fc;"></i>
+                            <i data-lucide="coins" style="width: 15px; height: 15px; color: #e2bc69;"></i>
                             Dividends Paid Out on Payment Date (Units &times; Declared Rate)
                         </h3>
                         <span style="font-size: 10.5px; color: var(--text-muted);">
@@ -1124,16 +1123,16 @@ export function renderPortfolioPnlView() {
                                 <td style="padding: 8px; font-family: monospace; font-weight: 700; color: var(--text-primary);">${escapeHtml(d.payDate)}</td>
                                 <td style="padding: 8px; text-align: right; font-family: monospace; color: var(--text-primary);">${d.unitsOnPayDate.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
                                 <td class="pnl-div-rate-cell" style="padding: 8px; text-align: right; font-family: monospace; color: var(--text-secondary);">
-                                    <button type="button" class="pnl-edit-div-btn" title="Click to edit declared dividend amount" style="background: rgba(0,242,254,0.07); border: 1px dashed rgba(0,242,254,0.35); border-radius: 5px; padding: 3px 7px; color: var(--text-primary); font-family: monospace; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                    <button type="button" class="pnl-edit-div-btn" title="Click to edit declared dividend amount" style="background: rgba(212, 168, 75,0.07); border: 1px dashed rgba(212, 168, 75,0.35); border-radius: 5px; padding: 3px 7px; color: var(--text-primary); font-family: monospace; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                                         <span>${formatDivRate(d.rateZar)}</span>
                                         <span style="color: var(--accent); font-size: 10px;">✎</span>
                                     </button>
                                 </td>
                                 <td class="pnl-div-gross-cell" style="padding: 8px; text-align: right; font-family: monospace; font-weight: 700; color: var(--text-primary);">${formatZar(d.grossZar)}</td>
-                                <td class="pnl-div-dwt-cell" style="padding: 8px; text-align: right; font-family: monospace; color: ${snap.isTfsa ? '#34d399' : '#f87171'};">${snap.isTfsa ? 'R 0.00 (Exempt)' : `-${formatZar(d.dwtZar)}`}</td>
-                                <td class="pnl-div-net-cell" style="padding: 8px; text-align: right; font-family: monospace; font-weight: 800; color: ${d.isPaid ? '#34d399' : '#f59e0b'};">+${formatZar(d.netZar)}</td>
+                                <td class="pnl-div-dwt-cell" style="padding: 8px; text-align: right; font-family: monospace; color: ${snap.isTfsa ? '#2ec282' : '#e55661'};">${snap.isTfsa ? 'R 0.00 (Exempt)' : `-${formatZar(d.dwtZar)}`}</td>
+                                <td class="pnl-div-net-cell" style="padding: 8px; text-align: right; font-family: monospace; font-weight: 800; color: ${d.isPaid ? '#2ec282' : '#f59e0b'};">+${formatZar(d.netZar)}</td>
                                 <td style="padding: 8px; text-align: right;">
-                                    <span style="font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; ${d.isPaid ? 'background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35);' : 'background: rgba(245,158,11,0.16); color: #f59e0b; border: 1px solid rgba(245,158,11,0.35);'}">${d.isPaid ? 'Paid Out' : 'Upcoming'}</span>
+                                    <span style="font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; ${d.isPaid ? 'background: rgba(46, 194, 130,0.16); color: #2ec282; border: 1px solid rgba(46, 194, 130,0.35);' : 'background: rgba(245,158,11,0.16); color: #f59e0b; border: 1px solid rgba(245,158,11,0.35);'}">${d.isPaid ? 'Paid Out' : 'Upcoming'}</span>
                                 </td>
                             </tr>
                         `).join("") : `
@@ -1220,8 +1219,8 @@ export function renderPortfolioPnlView() {
             rateCell.innerHTML = `
                 <div style="display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; flex-wrap: nowrap;">
                     <input type="number" class="pnl-div-rate-input" step="0.01" min="0" value="${Number(origRateCents.toFixed(4))}" style="width: 78px; padding: 3px 6px; font-size: 11px; font-family: monospace; font-weight: 700; text-align: right; background: rgba(0,0,0,0.55); border: 1px solid var(--accent); border-radius: 5px; color: var(--text-primary); outline: none;">
-                    <button type="button" class="pnl-div-unit-toggle" title="Switch between cents (c) and Rand (R)" style="padding: 3px 6px; font-size: 10px; font-weight: 800; border-radius: 4px; border: 1px solid rgba(168,85,247,0.45); background: rgba(168,85,247,0.18); color: #e9d5ff; cursor: pointer;">c</button>
-                    <button type="button" class="pnl-div-save-btn" title="Save & recalculate all payouts" style="padding: 3px 7px; font-size: 10.5px; font-weight: 800; border-radius: 4px; border: none; background: #10b981; color: #000; cursor: pointer;">✓</button>
+                    <button type="button" class="pnl-div-unit-toggle" title="Switch between cents (c) and Rand (R)" style="padding: 3px 6px; font-size: 10px; font-weight: 800; border-radius: 4px; border: 1px solid rgba(212, 168, 75,0.45); background: rgba(212, 168, 75,0.18); color: #e9d5ff; cursor: pointer;">c</button>
+                    <button type="button" class="pnl-div-save-btn" title="Save & recalculate all payouts" style="padding: 3px 7px; font-size: 10.5px; font-weight: 800; border-radius: 4px; border: none; background: #2ec282; color: #000; cursor: pointer;">✓</button>
                     <button type="button" class="pnl-div-cancel-btn" title="Cancel edit" style="padding: 3px 6px; font-size: 10.5px; font-weight: 800; border-radius: 4px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;">✕</button>
                 </div>
             `;
@@ -1253,7 +1252,7 @@ export function renderPortfolioPnlView() {
                 }
                 if (netCell) {
                     netCell.textContent = `+${formatZar(net)}`;
-                    netCell.style.color = "#00f2fe";
+                    netCell.style.color = "#d4a84b";
                 }
             };
 

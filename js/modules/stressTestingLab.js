@@ -6,7 +6,7 @@
  * and Command Centre without mutating user portfolios.
  */
 
-import { state } from "../core/state.js";
+import { state, subscribe } from "../core/state.js";
 import { collectDiagnosablePortfolios } from "./portfolioDoctorEngine.js";
 import {
     STRESS_LAB_CATEGORIES,
@@ -84,9 +84,9 @@ function provenanceBadge(obsType, label) {
     const isHist = obsType === "HISTORICAL_OBSERVATION";
     const isCust = obsType === "CUSTOM_COMBINED_SIMULATION";
     const style = isHist
-        ? "color:#34d399;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);"
+        ? "color:#2ec282;background:rgba(46, 194, 130,0.14);border:1px solid rgba(46, 194, 130,0.38);"
         : (isCust
-            ? "color:#c084fc;background:rgba(168,85,247,0.14);border:1px solid rgba(168,85,247,0.38);"
+            ? "color:#e2bc69;background:rgba(212, 168, 75,0.14);border:1px solid rgba(212, 168, 75,0.38);"
             : "color:#fbbf24;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.38);");
     return `<span class="slab-prov-badge" style="${style}">${esc(label)}</span>`;
 }
@@ -118,6 +118,16 @@ function resolveLabPortfolio(passedAllocations, options = {}) {
             selectedId: "__hypothetical__",
             allocations: labState.hypotheticalAllocations,
             portfolioName: "Hypothetical Portfolio (Sandbox)"
+        };
+    }
+
+    const activeGlobal = state && state.activeUserPortfolio;
+    if (activeGlobal && activeGlobal.allocations && Object.keys(activeGlobal.allocations).filter(t => Number(activeGlobal.allocations[t]) > 0).length > 0 && !labState.overrideAllocations) {
+        return {
+            available,
+            selectedId: activeGlobal.portfolio_id || activeGlobal.id || "active_global",
+            allocations: { ...activeGlobal.allocations },
+            portfolioName: activeGlobal.portfolio_name || activeGlobal.name || "Active Portfolio"
         };
     }
 
@@ -202,7 +212,7 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
                 <strong style="font-size:12px;color:var(--accent);">Hypothetical Portfolio Constructor (Isolated — Does Not Modify Saved Portfolios)</strong>
                 <div style="display:flex;gap:6px;align-items:center;">
-                    <span style="font-size:11px;color:${Math.abs(hypoTotal - 100) < 0.5 ? '#34d399' : '#fbbf24'};font-weight:700;">Total: ${hypoTotal.toFixed(0)}%</span>
+                    <span style="font-size:11px;color:${Math.abs(hypoTotal - 100) < 0.5 ? '#2ec282' : '#fbbf24'};font-weight:700;">Total: ${hypoTotal.toFixed(0)}%</span>
                     <button type="button" id="btn-slab-hypo-norm" class="slab-mini-btn">Normalize 100%</button>
                 </div>
             </div>
@@ -300,11 +310,11 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
                         <button type="button" class="slab-mode-btn ${labState.portfolioMode === 'hypothetical' ? 'active' : ''}" data-port-mode="hypothetical">Hypothetical Portfolio</button>
                     </div>
                     ${labState.portfolioMode === "existing" ? `
-                        <select id="slab-portfolio-select" class="slab-select" aria-label="Select Portfolio for Stress Test">
-                            ${selectedId === "__passed__" ? `<option value="__passed__" selected>${esc(portfolioName)}</option>` : ""}
-                            ${selectedId === "__handoff__" ? `<option value="__handoff__" selected>${esc(portfolioName)}</option>` : ""}
-                            ${available.map(p => `<option value="${esc(p.id)}" ${selectedId === p.id ? "selected" : ""}>${esc(p.name)} (${p.source.toUpperCase()})</option>`).join("")}
-                        </select>
+                        <button type="button" id="slab-portfolio-switcher-pill" class="pcs-quick-pill active" style="--pcol:#d4a84b;" title="Click or press Alt+P to switch active portfolio">
+                            <span class="pcs-qp-dot" style="background:#d4a84b;"></span>
+                            <span class="pcs-qp-name">${esc(portfolioName)}</span>
+                            <span style="font-size: 9.5px; opacity: 0.75; margin-left: 2px;">Switch Alt+P</span>
+                        </button>
                     ` : ""}
                     <div style="display:inline-flex;align-items:center;gap:5px;">
                         <span style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Base ZAR</span>
@@ -359,22 +369,22 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
                     </div>
                     <div class="slab-kpi">
                         <span>Est. Value After Scenario</span>
-                        <strong style="color:${isPositive ? '#34d399' : '#f87171'};">${fmtZar(after.portfolioValueZar)}</strong>
+                        <strong style="color:${isPositive ? '#2ec282' : '#e55661'};">${fmtZar(after.portfolioValueZar)}</strong>
                         <small>vs baseline ${fmtZar(result.baseline.portfolioValueZar)}</small>
                     </div>
                     <div class="slab-kpi">
                         <span>Rand Profit / Loss</span>
-                        <strong style="color:${isPositive ? '#34d399' : '#f87171'};">${fmtSignedZar(after.randProfitLoss)}</strong>
+                        <strong style="color:${isPositive ? '#2ec282' : '#e55661'};">${fmtSignedZar(after.randProfitLoss)}</strong>
                         <small>Delta vs unchanged baseline</small>
                     </div>
                     <div class="slab-kpi">
                         <span>Percentage Gain / Loss</span>
-                        <strong style="color:${isPositive ? '#34d399' : '#f87171'};">${fmtSignedPct(after.percentGainLoss)}</strong>
+                        <strong style="color:${isPositive ? '#2ec282' : '#e55661'};">${fmtSignedPct(after.percentGainLoss)}</strong>
                         <small>Nominal scenario move</small>
                     </div>
                     <div class="slab-kpi">
                         <span>Est. Real Return (After ${after.cpiRatePct}% CPI)</span>
-                        <strong style="color:${after.realReturnPct >= 0 ? '#34d399' : '#fbbf24'};">${fmtSignedPct(after.realReturnPct)}</strong>
+                        <strong style="color:${after.realReturnPct >= 0 ? '#2ec282' : '#fbbf24'};">${fmtSignedPct(after.realReturnPct)}</strong>
                         <small>Real value: ${fmtZar(after.realValueAfterZar)}</small>
                     </div>
                 </div>
@@ -401,9 +411,9 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
                                         <tr>
                                             <td><strong>${esc(e.ticker)}</strong><div class="slab-sub">${esc(e.assetClass)}</div></td>
                                             <td class="num">${e.weightPct.toFixed(1)}%</td>
-                                            <td class="num" style="font-weight:700;color:${e.etfShockPct >= 0 ? '#34d399' : '#f87171'};">${fmtSignedPct(e.etfShockPct, 1)}</td>
-                                            <td class="num" style="font-weight:700;color:${e.portfolioContribPct >= 0 ? '#34d399' : '#f87171'};">${fmtSignedPct(e.portfolioContribPct, 2)}</td>
-                                            <td class="num" style="font-weight:700;color:${e.impactZar >= 0 ? '#34d399' : '#f87171'};">${fmtSignedZar(e.impactZar)}</td>
+                                            <td class="num" style="font-weight:700;color:${e.etfShockPct >= 0 ? '#2ec282' : '#e55661'};">${fmtSignedPct(e.etfShockPct, 1)}</td>
+                                            <td class="num" style="font-weight:700;color:${e.portfolioContribPct >= 0 ? '#2ec282' : '#e55661'};">${fmtSignedPct(e.portfolioContribPct, 2)}</td>
+                                            <td class="num" style="font-weight:700;color:${e.impactZar >= 0 ? '#2ec282' : '#e55661'};">${fmtSignedZar(e.impactZar)}</td>
                                             <td class="num">${fmtZar(e.valueAfterZar)}</td>
                                             <td><span class="slab-driver-chip">${esc(e.primaryDriver)}</span></td>
                                         </tr>
@@ -420,10 +430,10 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
                                 <div class="slab-bar-row">
                                     <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
                                         <span><strong>${esc(a.assetClass)}</strong> (${a.weightPct}%)</span>
-                                        <strong style="color:${a.impactZar >= 0 ? '#34d399' : '#f87171'};">${fmtSignedPct(a.portfolioContribPct)} (${fmtSignedZar(a.impactZar)})</strong>
+                                        <strong style="color:${a.impactZar >= 0 ? '#2ec282' : '#e55661'};">${fmtSignedPct(a.portfolioContribPct)} (${fmtSignedZar(a.impactZar)})</strong>
                                     </div>
                                     <div class="slab-bar-track">
-                                        <div class="slab-bar-fill" style="width:${Math.min(100, a.shareOfAbsImpactPct)}%;background:${a.impactZar >= 0 ? '#10b981' : '#ef4444'};"></div>
+                                        <div class="slab-bar-fill" style="width:${Math.min(100, a.shareOfAbsImpactPct)}%;background:${a.impactZar >= 0 ? '#2ec282' : '#e55661'};"></div>
                                     </div>
                                 </div>
                             `).join("")}
@@ -437,10 +447,10 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
                                     <div class="slab-bar-row">
                                         <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
                                             <span><strong>${esc(r.factor)}</strong> (${r.shareOfRiskPct}% share)</span>
-                                            <strong style="color:${r.contributionPct >= 0 ? '#34d399' : '#f87171'};">${fmtSignedPct(r.contributionPct)} (${fmtSignedZar(r.contributionZar)})</strong>
+                                            <strong style="color:${r.contributionPct >= 0 ? '#2ec282' : '#e55661'};">${fmtSignedPct(r.contributionPct)} (${fmtSignedZar(r.contributionZar)})</strong>
                                         </div>
                                         <div class="slab-bar-track">
-                                            <div class="slab-bar-fill" style="width:${Math.min(100, r.shareOfRiskPct)}%;background:${r.contributionPct >= 0 ? '#00f2fe' : '#f59e0b'};"></div>
+                                            <div class="slab-bar-fill" style="width:${Math.min(100, r.shareOfRiskPct)}%;background:${r.contributionPct >= 0 ? '#d4a84b' : '#f59e0b'};"></div>
                                         </div>
                                     </div>
                                 `).join("")}
@@ -454,7 +464,7 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                     <div class="slab-card-title" style="margin:0;">Side-by-Side Scenario Comparison (vs Unchanged Baseline)</div>
                     <span style="font-size:10.5px;color:var(--text-muted);">
-                        ${comparison.worstScenario ? `Worst Stress: <strong style="color:#f87171;">${esc(comparison.worstScenario.scenarioName)} (${fmtSignedPct(comparison.worstScenario.afterScenario.percentGainLoss)})</strong>` : ""}
+                        ${comparison.worstScenario ? `Worst Stress: <strong style="color:#e55661;">${esc(comparison.worstScenario.scenarioName)} (${fmtSignedPct(comparison.worstScenario.afterScenario.percentGainLoss)})</strong>` : ""}
                     </span>
                 </div>
                 <div style="overflow-x:auto;">
@@ -489,9 +499,9 @@ export function renderAdvancedStressTestingLab(containerId = "advanced-stress-la
                                     <td><strong>${esc(s.scenarioName)}</strong></td>
                                     <td><span class="slab-driver-chip">${esc(s.observationLabel)}</span></td>
                                     <td class="num" style="font-weight:700;">${fmtZar(s.portfolioValueAfterZar)}</td>
-                                    <td class="num" style="font-weight:700;color:${s.randProfitLoss >= 0 ? '#34d399' : '#f87171'};">${fmtSignedZar(s.randProfitLoss)}</td>
-                                    <td class="num" style="font-weight:800;color:${s.percentGainLoss >= 0 ? '#34d399' : '#f87171'};">${fmtSignedPct(s.percentGainLoss)}</td>
-                                    <td class="num" style="color:${s.realReturnPct >= 0 ? '#34d399' : '#fbbf24'};">${fmtSignedPct(s.realReturnPct)}</td>
+                                    <td class="num" style="font-weight:700;color:${s.randProfitLoss >= 0 ? '#2ec282' : '#e55661'};">${fmtSignedZar(s.randProfitLoss)}</td>
+                                    <td class="num" style="font-weight:800;color:${s.percentGainLoss >= 0 ? '#2ec282' : '#e55661'};">${fmtSignedPct(s.percentGainLoss)}</td>
+                                    <td class="num" style="color:${s.realReturnPct >= 0 ? '#2ec282' : '#fbbf24'};">${fmtSignedPct(s.realReturnPct)}</td>
                                     <td>${esc(s.worstEtf)}</td>
                                     <td>${esc(s.primaryRiskDriver)}</td>
                                     <td><button type="button" class="slab-unpin-btn" data-unpin-id="${esc(s.scenarioId)}" title="Remove from comparison">&times;</button></td>
@@ -526,11 +536,13 @@ function bindStressLabEvents(container, passedAllocations, options) {
         });
     });
 
-    const portSel = container.querySelector("#slab-portfolio-select");
-    if (portSel) {
-        portSel.addEventListener("change", (e) => {
-            labState.selectedPortfolioId = e.target.value;
-            rerender();
+    const switchPill = container.querySelector("#slab-portfolio-switcher-pill");
+    if (switchPill) {
+        switchPill.addEventListener("click", () => {
+            labState.overrideAllocations = null;
+            if (typeof window !== "undefined" && typeof window.openPortfolioSwitcherModal === "function") {
+                window.openPortfolioSwitcherModal("all");
+            }
         });
     }
 
@@ -703,6 +715,17 @@ export function launchStressTestingLabForPortfolio(allocations, meta = {}) {
             window.location.href = "backtester.html?focus=stress";
         }
     }
+}
+
+if (typeof subscribe === "function") {
+    try {
+        subscribe("activeUserPortfolio", () => {
+            labState.overrideAllocations = null;
+            if (typeof document !== "undefined" && document.getElementById(labState.containerId)) {
+                renderAdvancedStressTestingLab(labState.containerId);
+            }
+        });
+    } catch (_) {}
 }
 
 if (typeof window !== "undefined") {

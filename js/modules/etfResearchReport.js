@@ -198,12 +198,12 @@ export function openEtfResearchReportModal(ticker = "STX40") {
     `;
 
     modal.innerHTML = `
-        <div class="glass-box" style="width: 100%; max-width: 860px; max-height: 90vh; overflow-y: auto; padding: 32px; border: 1px solid rgba(0, 242, 254, 0.4); border-radius: 12px; box-shadow: 0 25px 60px rgba(0,0,0,0.8); position: relative; background: var(--bg-surface, #0f172a); color: var(--text-primary);">
+        <div class="glass-box" style="width: 100%; max-width: 860px; max-height: 90vh; overflow-y: auto; padding: 32px; border: 1px solid rgba(212, 168, 75, 0.4); border-radius: 12px; box-shadow: 0 25px 60px rgba(0,0,0,0.8); position: relative; background: var(--bg-surface, #0f172a); color: var(--text-primary);">
             
             <!-- Modal Header Actions -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 42px; height: 42px; border-radius: 10px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center; color: var(--accent);">
+                    <div style="width: 42px; height: 42px; border-radius: 10px; background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.3); display: flex; align-items: center; justify-content: center; color: var(--accent);">
                         <i data-lucide="file-text" style="width: 24px; height: 24px;"></i>
                     </div>
                     <div>
@@ -228,7 +228,7 @@ export function openEtfResearchReportModal(ticker = "STX40") {
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Closing Price</span>
                     <div style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">R ${report.eodPrice.toFixed(2)}</div>
-                    <span style="font-size: 9.5px; color: #10b981;">EOD ${report.priceDate}</span>
+                    <span style="font-size: 9.5px; color: #2ec282;">EOD ${report.priceDate}</span>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Total Expense (TER)</span>
@@ -237,12 +237,12 @@ export function openEtfResearchReportModal(ticker = "STX40") {
                 </div>
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Dividend Yield</span>
-                    <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 2px;">${report.dividendYield.toFixed(2)}%</div>
+                    <div style="font-size: 18px; font-weight: 800; color: #2ec282; margin-top: 2px;">${report.dividendYield.toFixed(2)}%</div>
                     <span style="font-size: 9.5px; color: var(--text-muted);">${report.distributionFrequency}</span>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
                     <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">1-Year Return</span>
-                    <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-top: 2px;">+${report.performance.y1}%</div>
+                    <div style="font-size: 18px; font-weight: 800; color: #2ec282; margin-top: 2px;">+${report.performance.y1}%</div>
                     <span style="font-size: 9.5px; color: var(--text-muted);">ZAR Total Return</span>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
@@ -258,13 +258,13 @@ export function openEtfResearchReportModal(ticker = "STX40") {
                     Historical Returns &amp; Tracking Consistency
                 </h4>
                 <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center;">
-                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">1M</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.m1 >= 0 ? '#10b981' : '#ef4444'};">${report.performance.m1}%</div></div>
-                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">3M</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.m3 >= 0 ? '#10b981' : '#ef4444'};">${report.performance.m3}%</div></div>
-                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">6M</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.m6 >= 0 ? '#10b981' : '#ef4444'};">${report.performance.m6}%</div></div>
-                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">YTD</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.ytd >= 0 ? '#10b981' : '#ef4444'};">${report.performance.ytd}%</div></div>
-                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">1Y</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.y1 >= 0 ? '#10b981' : '#ef4444'};">${report.performance.y1}%</div></div>
-                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">3Y</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.y3 >= 0 ? '#10b981' : '#ef4444'};">${report.performance.y3}%</div></div>
-                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">5Y</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.y5 >= 0 ? '#10b981' : '#ef4444'};">${report.performance.y5}%</div></div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">1M</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.m1 >= 0 ? '#2ec282' : '#e55661'};">${report.performance.m1}%</div></div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">3M</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.m3 >= 0 ? '#2ec282' : '#e55661'};">${report.performance.m3}%</div></div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">6M</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.m6 >= 0 ? '#2ec282' : '#e55661'};">${report.performance.m6}%</div></div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">YTD</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.ytd >= 0 ? '#2ec282' : '#e55661'};">${report.performance.ytd}%</div></div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">1Y</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.y1 >= 0 ? '#2ec282' : '#e55661'};">${report.performance.y1}%</div></div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">3Y</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.y3 >= 0 ? '#2ec282' : '#e55661'};">${report.performance.y3}%</div></div>
+                    <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);"><span style="font-size: 10px; color: var(--text-muted);">5Y</span><div style="font-size: 12px; font-weight: 700; color: ${report.performance.y5 >= 0 ? '#2ec282' : '#e55661'};">${report.performance.y5}%</div></div>
                 </div>
             </div>
 

@@ -276,14 +276,14 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
             <!-- Navigation / Back bar -->
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-qwb-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                    <button type="button" id="btn-qwb-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
                         <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
                     </button>
                     <span style="font-size:11px; color:var(--text-muted);">/</span>
                     <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Workbench (${modelMeta.name || selectedModelId})</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:10px; font-weight:800; color:#34d399; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.25); padding:3px 8px; border-radius:12px;">
+                    <span style="font-size:10px; font-weight:800; color:#2ec282; background:rgba(46, 194, 130,0.1); border:1px solid rgba(46, 194, 130,0.25); padding:3px 8px; border-radius:12px;">
                         ● ENGINE LIVE
                     </span>
                     <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §84 Workbench</span>
@@ -309,7 +309,7 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
                         <label style="display:block; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
                             Select Quantitative Model
                         </label>
-                        <select id="qwb-model-select" style="width:100%; padding:8px 10px; font-size:11.5px; font-weight:700; background:rgba(0,0,0,0.3); color:#fff; border:1px solid rgba(0,242,254,0.3); border-radius:6px; font-family:inherit;">
+                        <select id="qwb-model-select" style="width:100%; padding:8px 10px; font-size:11.5px; font-weight:700; background:rgba(0,0,0,0.3); color:#fff; border:1px solid rgba(212, 168, 75,0.3); border-radius:6px; font-family:inherit;">
                             ${allModels.map(m => `
                                 <option value="${m.modelId}" ${m.modelId === selectedModelId ? "selected" : ""}>
                                     [${m.category.toUpperCase()}] ${m.name} (${m.tier})
@@ -345,7 +345,7 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
 
                     <!-- Run Button -->
                     <div>
-                        <button type="button" id="btn-qwb-run" style="width:100%; padding:9px 16px; background:linear-gradient(135deg, var(--accent), #00c6ff); color:#000; border:none; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font-family:inherit; box-shadow:0 0 15px rgba(0,242,254,0.3); transition:all 0.2s;">
+                        <button type="button" id="btn-qwb-run" style="width:100%; padding:9px 16px; background:linear-gradient(135deg, var(--accent), #00c6ff); color:#000; border:none; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font-family:inherit; box-shadow:0 0 15px rgba(212, 168, 75,0.3); transition:all 0.2s;">
                             <i data-lucide="zap" style="width:14px;height:14px;"></i> RUN MODEL ANALYSIS
                         </button>
                     </div>
@@ -389,7 +389,7 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
         }
 
         const isSuccess = res.status === MODEL_STATUS.SUCCESS;
-        const col = isSuccess ? "#34d399" : "#ef4444";
+        const col = isSuccess ? "#2ec282" : "#e55661";
 
         // Output metrics html
         const metricsHtml = Object.entries(res.metrics || {}).map(([key, val]) => {
@@ -421,10 +421,10 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
                         <div style="font-size:11px; color:var(--text-muted);">${res.methodology || meta.description}</div>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <span style="font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:12px; background:${isSuccess ? 'rgba(52,211,153,0.12)' : 'rgba(239,68,68,0.12)'}; color:${col}; border:1px solid ${isSuccess ? 'rgba(52,211,153,0.3)' : 'rgba(239,68,68,0.3)'};">
+                        <span style="font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:12px; background:${isSuccess ? 'rgba(46, 194, 130,0.12)' : 'rgba(229, 86, 97,0.12)'}; color:${col}; border:1px solid ${isSuccess ? 'rgba(46, 194, 130,0.3)' : 'rgba(229, 86, 97,0.3)'};">
                             ${isSuccess ? '✓ SUCCESS' : '⚠ ' + res.status.toUpperCase()}
                         </span>
-                        <span style="font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:12px; background:rgba(0,242,254,0.12); color:var(--accent); border:1px solid rgba(0,242,254,0.3);">
+                        <span style="font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:12px; background:rgba(212, 168, 75,0.12); color:var(--accent); border:1px solid rgba(212, 168, 75,0.3);">
                             ${res.dataQuality?.confidence || "HIGH"} CONFIDENCE
                         </span>
                     </div>
@@ -506,7 +506,7 @@ export function renderSubModelComparison(container, onBack = null) {
         <!-- Top bar -->
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:8px;">
-                <button type="button" id="btn-qcmp-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                <button type="button" id="btn-qcmp-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
                     <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
                 </button>
                 <span style="font-size:11px; color:var(--text-muted);">/</span>
@@ -517,7 +517,7 @@ export function renderSubModelComparison(container, onBack = null) {
 
         <div style="margin-bottom: 18px;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                <i data-lucide="compass" style="width:20px; height:20px; color:#c084fc;"></i>
+                <i data-lucide="compass" style="width:20px; height:20px; color:#e2bc69;"></i>
                 <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">Optimization Model Disagreement Engine</h2>
             </div>
             <p style="margin:0; font-size:11.5px; color:var(--text-secondary);">
@@ -526,15 +526,15 @@ export function renderSubModelComparison(container, onBack = null) {
         </div>
 
         <!-- Disagreement KPI Banner -->
-        <div class="glass-box" style="padding:16px 20px; border-radius:10px; border:1px solid rgba(168,85,247,0.3); background:rgba(168,85,247,0.04); margin-bottom:20px;">
+        <div class="glass-box" style="padding:16px 20px; border-radius:10px; border:1px solid rgba(212, 168, 75,0.3); background:rgba(212, 168, 75,0.04); margin-bottom:20px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
                 <div>
-                    <div style="font-size:9px; font-weight:800; text-transform:uppercase; color:#c084fc; letter-spacing:0.8px;">Model Divergence Index</div>
+                    <div style="font-size:9px; font-weight:800; text-transform:uppercase; color:#e2bc69; letter-spacing:0.8px;">Model Divergence Index</div>
                     <div style="font-size:26px; font-weight:900; color:#fff; margin-top:2px;">
                         ${disagreementRes.outputs?.divergenceIndex}%
                     </div>
                 </div>
-                <div style="flex:1; min-width:280px; font-size:11.5px; color:var(--text-secondary); line-height:1.6; border-left:2px solid #c084fc; padding-left:14px;">
+                <div style="flex:1; min-width:280px; font-size:11.5px; color:var(--text-secondary); line-height:1.6; border-left:2px solid #e2bc69; padding-left:14px;">
                     <strong>Why do models disagree?</strong><br>
                     ${disagreementRes.metrics?.explanation || "Solvers make fundamentally different assumptions: Max Sharpe seeks return concentration, while Risk Parity enforces equal volatility dispersion."}
                 </div>
@@ -565,7 +565,7 @@ export function renderSubModelComparison(container, onBack = null) {
                         `;
                     }).join("")}
                     <!-- Consensus row -->
-                    <tr style="background:rgba(0,242,254,0.06); font-weight:800; border-top:1px solid rgba(0,242,254,0.3);">
+                    <tr style="background:rgba(212, 168, 75,0.06); font-weight:800; border-top:1px solid rgba(212, 168, 75,0.3);">
                         <td style="padding:10px 8px; text-align:left; color:var(--accent);">Consensus Portfolio</td>
                         ${tickers.map(t => `<td style="padding:10px 8px; font-family:monospace; color:var(--accent);">${(disagreementRes.outputs?.consensusPortfolio[t] || 25).toFixed(1)}%</td>`).join("")}
                         <td style="padding:10px 8px; color:var(--accent);">Harmonized Average</td>
@@ -601,7 +601,7 @@ export function renderSubPCA(container, onBack = null) {
     container.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:8px;">
-                <button type="button" id="btn-pca-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                <button type="button" id="btn-pca-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
                     <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
                 </button>
                 <span style="font-size:11px; color:var(--text-muted);">/</span>
@@ -629,13 +629,13 @@ export function renderSubPCA(container, onBack = null) {
             </div>
             <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
                 <div style="font-size:9px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">PC1 (Market Factor) Share</div>
-                <div style="font-size:24px; font-weight:900; color:#00f2fe; margin-top:2px;">${pcaRes.outputs?.dominantRiskShare}%</div>
+                <div style="font-size:24px; font-weight:900; color:#d4a84b; margin-top:2px;">${pcaRes.outputs?.dominantRiskShare}%</div>
                 <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Variance explained by dominant component</div>
             </div>
             <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
                 <div style="font-size:9px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Condition Number</div>
                 <div style="font-size:24px; font-weight:900; color:#fff; margin-top:2px;">${pcaRes.outputs?.conditionNumber}</div>
-                <div style="font-size:10px; color:#34d399; margin-top:2px;">Covariance matrix is stable</div>
+                <div style="font-size:10px; color:#2ec282; margin-top:2px;">Covariance matrix is stable</div>
             </div>
         </div>
 
@@ -712,14 +712,14 @@ export function renderSubCorrelation(container, onBack = null) {
         container.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-corr-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                    <button type="button" id="btn-corr-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
                         <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
                     </button>
                     <span style="font-size:11px; color:var(--text-muted);">/</span>
                     <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Correlation Matrix</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-corr-export-csv" style="padding: 6px 12px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit;">
+                    <button type="button" id="btn-corr-export-csv" style="padding: 6px 12px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit;">
                         <i data-lucide="download" style="width:12px;height:12px;"></i> Export Matrix (CSV)
                     </button>
                     <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §9, §10, §110</span>
@@ -728,7 +728,7 @@ export function renderSubCorrelation(container, onBack = null) {
 
             <div style="margin-bottom: 18px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                    <i data-lucide="grid" style="width:20px; height:20px; color:#00f2fe;"></i>
+                    <i data-lucide="grid" style="width:20px; height:20px; color:#d4a84b;"></i>
                     <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">${estimatorName}</h2>
                 </div>
                 <p style="margin:0; font-size:11.5px; color:var(--text-secondary);">
@@ -741,13 +741,13 @@ export function renderSubCorrelation(container, onBack = null) {
                 <!-- Estimator toggle -->
                 <div style="display:flex; align-items:center; gap:6px;">
                     <span style="font-size:11px; font-weight:700; color:var(--text-muted); margin-right:4px;">Estimator:</span>
-                    <button type="button" class="btn-corr-est ${currentEstimator === 'pearson' ? 'active-est' : ''}" data-est="pearson" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentEstimator === 'pearson' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentEstimator === 'pearson' ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentEstimator === 'pearson' ? 'var(--accent)' : 'var(--text-secondary)'};">
+                    <button type="button" class="btn-corr-est ${currentEstimator === 'pearson' ? 'active-est' : ''}" data-est="pearson" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentEstimator === 'pearson' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentEstimator === 'pearson' ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentEstimator === 'pearson' ? 'var(--accent)' : 'var(--text-secondary)'};">
                         Pearson Linear
                     </button>
-                    <button type="button" class="btn-corr-est ${currentEstimator === 'spearman' ? 'active-est' : ''}" data-est="spearman" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentEstimator === 'spearman' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentEstimator === 'spearman' ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentEstimator === 'spearman' ? 'var(--accent)' : 'var(--text-secondary)'};">
+                    <button type="button" class="btn-corr-est ${currentEstimator === 'spearman' ? 'active-est' : ''}" data-est="spearman" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentEstimator === 'spearman' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentEstimator === 'spearman' ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentEstimator === 'spearman' ? 'var(--accent)' : 'var(--text-secondary)'};">
                         Spearman Rank
                     </button>
-                    <button type="button" class="btn-corr-est ${currentEstimator === 'ewma' ? 'active-est' : ''}" data-est="ewma" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentEstimator === 'ewma' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentEstimator === 'ewma' ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentEstimator === 'ewma' ? 'var(--accent)' : 'var(--text-secondary)'};">
+                    <button type="button" class="btn-corr-est ${currentEstimator === 'ewma' ? 'active-est' : ''}" data-est="ewma" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentEstimator === 'ewma' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentEstimator === 'ewma' ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentEstimator === 'ewma' ? 'var(--accent)' : 'var(--text-secondary)'};">
                         EWMA Decay (λ=0.94)
                     </button>
                 </div>
@@ -755,13 +755,13 @@ export function renderSubCorrelation(container, onBack = null) {
                 <!-- Universe toggle -->
                 <div style="display:flex; align-items:center; gap:6px;">
                     <span style="font-size:11px; font-weight:700; color:var(--text-muted); margin-right:4px;">Universe:</span>
-                    <button type="button" class="btn-corr-univ ${currentUniverse === 'core6' ? 'active-univ' : ''}" data-univ="core6" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentUniverse === 'core6' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentUniverse === 'core6' ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentUniverse === 'core6' ? 'var(--accent)' : 'var(--text-secondary)'};">
+                    <button type="button" class="btn-corr-univ ${currentUniverse === 'core6' ? 'active-univ' : ''}" data-univ="core6" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentUniverse === 'core6' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentUniverse === 'core6' ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentUniverse === 'core6' ? 'var(--accent)' : 'var(--text-secondary)'};">
                         Core 6 ETFs
                     </button>
-                    <button type="button" class="btn-corr-univ ${currentUniverse === 'portfolio' ? 'active-univ' : ''}" data-univ="portfolio" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentUniverse === 'portfolio' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentUniverse === 'portfolio' ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentUniverse === 'portfolio' ? 'var(--accent)' : 'var(--text-secondary)'};">
+                    <button type="button" class="btn-corr-univ ${currentUniverse === 'portfolio' ? 'active-univ' : ''}" data-univ="portfolio" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentUniverse === 'portfolio' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentUniverse === 'portfolio' ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentUniverse === 'portfolio' ? 'var(--accent)' : 'var(--text-secondary)'};">
                         Active Portfolio
                     </button>
-                    <button type="button" class="btn-corr-univ ${currentUniverse === 'broad8' ? 'active-univ' : ''}" data-univ="broad8" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentUniverse === 'broad8' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentUniverse === 'broad8' ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentUniverse === 'broad8' ? 'var(--accent)' : 'var(--text-secondary)'};">
+                    <button type="button" class="btn-corr-univ ${currentUniverse === 'broad8' ? 'active-univ' : ''}" data-univ="broad8" style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:4px; cursor:pointer; font-family:inherit; border:1px solid ${currentUniverse === 'broad8' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; background:${currentUniverse === 'broad8' ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.02)'}; color:${currentUniverse === 'broad8' ? 'var(--accent)' : 'var(--text-secondary)'};">
                         Broad 8 Assets
                     </button>
                 </div>
@@ -788,8 +788,8 @@ export function renderSubCorrelation(container, onBack = null) {
                                         cellColor = "#94a3b8";
                                         bg = "rgba(255,255,255,0.02)";
                                     } else if (val > 0.70) {
-                                        cellColor = "#ef4444";
-                                        bg = "rgba(239,68,68,0.12)";
+                                        cellColor = "#e55661";
+                                        bg = "rgba(229, 86, 97,0.12)";
                                     } else if (val > 0.40) {
                                         cellColor = "#f59e0b";
                                         bg = "rgba(245,158,11,0.08)";
@@ -797,8 +797,8 @@ export function renderSubCorrelation(container, onBack = null) {
                                         cellColor = "#38bdf8";
                                         bg = "rgba(56,189,248,0.06)";
                                     } else {
-                                        cellColor = "#10b981";
-                                        bg = "rgba(16,185,129,0.10)";
+                                        cellColor = "#2ec282";
+                                        bg = "rgba(46, 194, 130,0.10)";
                                     }
                                     return `
                                         <td style="padding:9px 8px; font-weight:700; font-family:monospace; color:${cellColor}; background:${bg}; border-radius:4px;">
@@ -815,10 +815,10 @@ export function renderSubCorrelation(container, onBack = null) {
             <!-- Heatmap Color Legend -->
             <div style="display:flex; gap:16px; font-size:10.5px; color:var(--text-muted); align-items:center; flex-wrap:wrap;">
                 <span style="font-weight:700;">Legend:</span>
-                <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; background:#10b981; border-radius:2px;"></span> Low / Diversifier (&lt; 0.15)</span>
+                <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; background:#2ec282; border-radius:2px;"></span> Low / Diversifier (&lt; 0.15)</span>
                 <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; background:#38bdf8; border-radius:2px;"></span> Moderate (0.15 - 0.40)</span>
                 <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; background:#f59e0b; border-radius:2px;"></span> Elevated (0.40 - 0.70)</span>
-                <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; background:#ef4444; border-radius:2px;"></span> High Co-movement (&gt; 0.70)</span>
+                <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; background:#e55661; border-radius:2px;"></span> High Co-movement (&gt; 0.70)</span>
             </div>
 
             <!-- Plain English & Portfolio Impact Analysis -->
@@ -890,7 +890,7 @@ export function renderSubMonteCarlo(container, onBack = null) {
         container.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-mc-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                    <button type="button" id="btn-mc-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
                         <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
                     </button>
                     <span style="font-size:11px; color:var(--text-muted);">/</span>
@@ -900,7 +900,7 @@ export function renderSubMonteCarlo(container, onBack = null) {
                     <button type="button" id="btn-mc-export-json" style="padding: 6px 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit;">
                         <i data-lucide="file-text" style="width:12px;height:12px;"></i> Export JSON
                     </button>
-                    <button type="button" id="btn-mc-export-csv" style="padding: 6px 12px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit;">
+                    <button type="button" id="btn-mc-export-csv" style="padding: 6px 12px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit;">
                         <i data-lucide="download" style="width:12px;height:12px;"></i> Export CSV
                     </button>
                     <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §32, §33 GBM</span>
@@ -909,7 +909,7 @@ export function renderSubMonteCarlo(container, onBack = null) {
 
             <div style="margin-bottom: 18px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                    <i data-lucide="line-chart" style="width:20px; height:20px; color:#10b981;"></i>
+                    <i data-lucide="line-chart" style="width:20px; height:20px; color:#2ec282;"></i>
                     <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">Monte Carlo & Goal Probability Engine</h2>
                 </div>
                 <p style="margin:0; font-size:11.5px; color:var(--text-secondary);">
@@ -939,9 +939,9 @@ export function renderSubMonteCarlo(container, onBack = null) {
                     <div>
                         <label style="display:flex; justify-content:space-between; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px;">
                             <span>Annual Drift Return</span>
-                            <span id="lbl-mc-return" style="color:#10b981; font-weight:800;">${(annualReturn * 100).toFixed(1)}%</span>
+                            <span id="lbl-mc-return" style="color:#2ec282; font-weight:800;">${(annualReturn * 100).toFixed(1)}%</span>
                         </label>
-                        <input type="range" id="rng-mc-return" min="4" max="25" step="0.5" value="${annualReturn * 100}" style="width:100%; accent-color:#10b981;">
+                        <input type="range" id="rng-mc-return" min="4" max="25" step="0.5" value="${annualReturn * 100}" style="width:100%; accent-color:#2ec282;">
                     </div>
                     <div>
                         <label style="display:flex; justify-content:space-between; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px;">
@@ -959,8 +959,8 @@ export function renderSubMonteCarlo(container, onBack = null) {
 
             <!-- Wealth Bands Result Cards -->
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:20px;">
-                <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(239,68,68,0.25); background:rgba(239,68,68,0.04);">
-                    <div style="font-size:9px; font-weight:800; color:#ef4444; text-transform:uppercase;">10th Percentile (Pessimistic)</div>
+                <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(229, 86, 97,0.25); background:rgba(229, 86, 97,0.04);">
+                    <div style="font-size:9px; font-weight:800; color:#e55661; text-transform:uppercase;">10th Percentile (Pessimistic)</div>
                     <div style="font-size:18px; font-weight:900; color:#fff; margin-top:3px;">${fmtZar(out.percentile10)}</div>
                     <div style="font-size:9.5px; color:var(--text-muted); margin-top:2px;">90% chance of exceeding</div>
                 </div>
@@ -969,18 +969,18 @@ export function renderSubMonteCarlo(container, onBack = null) {
                     <div style="font-size:18px; font-weight:900; color:#fff; margin-top:3px;">${fmtZar(out.percentile25)}</div>
                     <div style="font-size:9.5px; color:var(--text-muted); margin-top:2px;">75% chance of exceeding</div>
                 </div>
-                <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(0,242,254,0.3); background:rgba(0,242,254,0.05);">
+                <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(212, 168, 75,0.3); background:rgba(212, 168, 75,0.05);">
                     <div style="font-size:9px; font-weight:800; color:var(--accent); text-transform:uppercase;">50th Percentile (Median)</div>
                     <div style="font-size:22px; font-weight:900; color:var(--accent); margin-top:3px;">${fmtZar(out.medianOutcome)}</div>
                     <div style="font-size:9.5px; color:var(--text-muted); margin-top:2px;">Expected median path</div>
                 </div>
-                <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(16,185,129,0.25); background:rgba(16,185,129,0.04);">
-                    <div style="font-size:9px; font-weight:800; color:#10b981; text-transform:uppercase;">75th Percentile (Favorable)</div>
+                <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(46, 194, 130,0.25); background:rgba(46, 194, 130,0.04);">
+                    <div style="font-size:9px; font-weight:800; color:#2ec282; text-transform:uppercase;">75th Percentile (Favorable)</div>
                     <div style="font-size:18px; font-weight:900; color:#fff; margin-top:3px;">${fmtZar(out.percentile75)}</div>
                     <div style="font-size:9.5px; color:var(--text-muted); margin-top:2px;">25% chance of exceeding</div>
                 </div>
                 <div class="glass-box" style="padding:14px; border-radius:8px; border:1px solid rgba(192,132,252,0.25); background:rgba(192,132,252,0.04);">
-                    <div style="font-size:9px; font-weight:800; color:#c084fc; text-transform:uppercase;">90th Percentile (Optimistic)</div>
+                    <div style="font-size:9px; font-weight:800; color:#e2bc69; text-transform:uppercase;">90th Percentile (Optimistic)</div>
                     <div style="font-size:18px; font-weight:900; color:#fff; margin-top:3px;">${fmtZar(out.percentile90)}</div>
                     <div style="font-size:9.5px; color:var(--text-muted); margin-top:2px;">10% chance of exceeding</div>
                 </div>
@@ -993,23 +993,23 @@ export function renderSubMonteCarlo(container, onBack = null) {
                     <div style="margin-bottom:12px;">
                         <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">
                             <span>Probability of Reaching Target (${fmtZar(targetGoal)}):</span>
-                            <span style="font-weight:800; color:${(out.probabilityOfGoalSuccess || 0) >= 0.70 ? '#10b981' : ((out.probabilityOfGoalSuccess || 0) >= 0.40 ? '#f59e0b' : '#ef4444')};">
+                            <span style="font-weight:800; color:${(out.probabilityOfGoalSuccess || 0) >= 0.70 ? '#2ec282' : ((out.probabilityOfGoalSuccess || 0) >= 0.40 ? '#f59e0b' : '#e55661')};">
                                 ${((out.probabilityOfGoalSuccess || 0) * 100).toFixed(1)}%
                             </span>
                         </div>
                         <div style="height:8px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden;">
-                            <div style="width:${(out.probabilityOfGoalSuccess || 0) * 100}%; height:100%; background:${(out.probabilityOfGoalSuccess || 0) >= 0.70 ? '#10b981' : ((out.probabilityOfGoalSuccess || 0) >= 0.40 ? '#f59e0b' : '#ef4444')}; border-radius:4px;"></div>
+                            <div style="width:${(out.probabilityOfGoalSuccess || 0) * 100}%; height:100%; background:${(out.probabilityOfGoalSuccess || 0) >= 0.70 ? '#2ec282' : ((out.probabilityOfGoalSuccess || 0) >= 0.40 ? '#f59e0b' : '#e55661')}; border-radius:4px;"></div>
                         </div>
                     </div>
                     <div>
                         <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">
                             <span>Capital Preservation Chance:</span>
-                            <span style="font-weight:800; color:#10b981;">
+                            <span style="font-weight:800; color:#2ec282;">
                                 ${((out.probabilityOfCapitalPreservation || 0) * 100).toFixed(1)}%
                             </span>
                         </div>
                         <div style="height:8px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden;">
-                            <div style="width:${(out.probabilityOfCapitalPreservation || 0) * 100}%; height:100%; background:#10b981; border-radius:4px;"></div>
+                            <div style="width:${(out.probabilityOfCapitalPreservation || 0) * 100}%; height:100%; background:#2ec282; border-radius:4px;"></div>
                         </div>
                     </div>
                 </div>
@@ -1027,7 +1027,7 @@ export function renderSubMonteCarlo(container, onBack = null) {
                         </div>
                         <div style="display:flex; justify-content:space-between;">
                             <span style="color:var(--text-muted);">Median Wealth Multiple:</span>
-                            <span style="font-weight:800; color:#10b981;">${(mcRes.metrics?.wealthMultipleMedian || 1).toFixed(2)}x</span>
+                            <span style="font-weight:800; color:#2ec282;">${(mcRes.metrics?.wealthMultipleMedian || 1).toFixed(2)}x</span>
                         </div>
                     </div>
                 </div>
@@ -1172,14 +1172,14 @@ export function renderSubHmm(container, onBack = null) {
             <!-- Top bar -->
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-hmm-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                    <button type="button" id="btn-hmm-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
                         <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
                     </button>
                     <span style="font-size:11px; color:var(--text-muted);">/</span>
                     <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">HMM Regime Detection</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:10px; color:#c084fc; font-weight:800; background:rgba(192,132,252,0.12); border:1px solid rgba(192,132,252,0.3); padding:3px 10px; border-radius:12px;">
+                    <span style="font-size:10px; color:#e2bc69; font-weight:800; background:rgba(192,132,252,0.12); border:1px solid rgba(192,132,252,0.3); padding:3px 10px; border-radius:12px;">
                         RESEARCH TIER (SPEC §40, §117)
                     </span>
                 </div>
@@ -1188,7 +1188,7 @@ export function renderSubHmm(container, onBack = null) {
             <!-- Page Title -->
             <div style="margin-bottom:18px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                    <i data-lucide="cloud-sun" style="width:20px; height:20px; color:#00f2fe;"></i>
+                    <i data-lucide="cloud-sun" style="width:20px; height:20px; color:#d4a84b;"></i>
                     <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">2-State Gaussian Hidden Markov Model (HMM) Regime Detection</h2>
                 </div>
                 <p style="margin:0; font-size:11.5px; color:var(--text-secondary); max-width:800px; line-height:1.5;">
@@ -1222,7 +1222,7 @@ export function renderSubHmm(container, onBack = null) {
                     </div>
 
                     <div style="align-self:flex-end;">
-                        <button type="button" id="btn-hmm-run" style="padding:7px 16px; background:linear-gradient(135deg, rgba(0,242,254,0.25), rgba(0,198,255,0.15)); border:1px solid var(--accent); color:#fff; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                        <button type="button" id="btn-hmm-run" style="padding:7px 16px; background:linear-gradient(135deg, rgba(212, 168, 75,0.25), rgba(0,198,255,0.15)); border:1px solid var(--accent); color:#fff; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
                             <i data-lucide="play" style="width:12px; height:12px; color:var(--accent);"></i> Run HMM Estimation
                         </button>
                     </div>
@@ -1232,7 +1232,7 @@ export function renderSubHmm(container, onBack = null) {
                     <button type="button" id="btn-hmm-export-json" style="padding:6px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
                         <i data-lucide="download" style="width:12px; height:12px;"></i> JSON
                     </button>
-                    <button type="button" id="btn-hmm-export-csv" style="padding:6px 12px; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.25); color:var(--accent); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                    <button type="button" id="btn-hmm-export-csv" style="padding:6px 12px; background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.25); color:var(--accent); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
                         <i data-lucide="file-text" style="width:12px; height:12px;"></i> CSV
                     </button>
                 </div>
@@ -1241,10 +1241,10 @@ export function renderSubHmm(container, onBack = null) {
             <!-- Top Summary KPI Grid -->
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
                 <!-- 1. Current Regime -->
-                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid ${isCalm ? 'rgba(16,185,129,0.35)' : 'rgba(239,68,68,0.35)'}; background:${isCalm ? 'rgba(16,185,129,0.04)' : 'rgba(239,68,68,0.04)'};">
-                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:${isCalm ? '#10b981' : '#ef4444'}; margin-bottom:4px; letter-spacing:0.6px;">Current Market Regime</div>
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid ${isCalm ? 'rgba(46, 194, 130,0.35)' : 'rgba(229, 86, 97,0.35)'}; background:${isCalm ? 'rgba(46, 194, 130,0.04)' : 'rgba(229, 86, 97,0.04)'};">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:${isCalm ? '#2ec282' : '#e55661'}; margin-bottom:4px; letter-spacing:0.6px;">Current Market Regime</div>
                     <div style="font-size:18px; font-weight:900; color:#fff; display:flex; align-items:center; gap:8px;">
-                        <span style="width:10px; height:10px; border-radius:50%; background:${isCalm ? '#10b981' : '#ef4444'}; box-shadow:0 0 10px ${isCalm ? '#10b981' : '#ef4444'};"></span>
+                        <span style="width:10px; height:10px; border-radius:50%; background:${isCalm ? '#2ec282' : '#e55661'}; box-shadow:0 0 10px ${isCalm ? '#2ec282' : '#e55661'};"></span>
                         ${isCalm ? 'CALM / LOW VOL' : 'TURBULENT / HIGH VOL'}
                     </div>
                     <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">
@@ -1256,15 +1256,15 @@ export function renderSubHmm(container, onBack = null) {
                 <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
                     <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Regime Probabilities</div>
                     <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:4px;">
-                        <span style="color:#10b981;">Calm: ${(probCalm * 100).toFixed(1)}%</span>
-                        <span style="color:#ef4444;">Turbulent: ${(probCrisis * 100).toFixed(1)}%</span>
+                        <span style="color:#2ec282;">Calm: ${(probCalm * 100).toFixed(1)}%</span>
+                        <span style="color:#e55661;">Turbulent: ${(probCrisis * 100).toFixed(1)}%</span>
                     </div>
                     <div style="height:8px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden; display:flex;">
-                        <div style="width:${probCalm * 100}%; background:#10b981; height:100%;"></div>
-                        <div style="width:${probCrisis * 100}%; background:#ef4444; height:100%;"></div>
+                        <div style="width:${probCalm * 100}%; background:#2ec282; height:100%;"></div>
+                        <div style="width:${probCrisis * 100}%; background:#e55661; height:100%;"></div>
                     </div>
                     <div style="font-size:10.5px; color:var(--text-muted); margin-top:6px;">
-                        Crisis Risk Score: <strong style="color:${probCrisis > 0.4 ? '#ef4444' : '#10b981'};">${(probCrisis * 100).toFixed(0)}/100</strong>
+                        Crisis Risk Score: <strong style="color:${probCrisis > 0.4 ? '#e55661' : '#2ec282'};">${(probCrisis * 100).toFixed(0)}/100</strong>
                     </div>
                 </div>
 
@@ -1283,8 +1283,8 @@ export function renderSubHmm(container, onBack = null) {
                 <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
                     <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Expected Regime Duration</div>
                     <div style="font-size:14px; font-weight:800; color:#fff; display:flex; flex-direction:column; gap:2px;">
-                        <span>Calm: <strong style="color:#10b981;">~${durCalm} Days</strong></span>
-                        <span>Turbulent: <strong style="color:#ef4444;">~${durCrisis} Days</strong></span>
+                        <span>Calm: <strong style="color:#2ec282;">~${durCalm} Days</strong></span>
+                        <span>Turbulent: <strong style="color:#e55661;">~${durCrisis} Days</strong></span>
                     </div>
                     <div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
                         Markov Persistence: <strong>${(trans.p_calm_to_calm * 100).toFixed(1)}%</strong>
@@ -1302,11 +1302,11 @@ export function renderSubHmm(container, onBack = null) {
                             Recent Latent Probability Trajectory (Last 30 Trading Days)
                         </h3>
                         <div style="display:flex; align-items:center; gap:10px; font-size:10.5px; font-weight:700;">
-                            <span style="display:flex; align-items:center; gap:4px; color:#10b981;">
-                                <span style="width:8px; height:8px; border-radius:2px; background:#10b981;"></span> Calm State
+                            <span style="display:flex; align-items:center; gap:4px; color:#2ec282;">
+                                <span style="width:8px; height:8px; border-radius:2px; background:#2ec282;"></span> Calm State
                             </span>
-                            <span style="display:flex; align-items:center; gap:4px; color:#ef4444;">
-                                <span style="width:8px; height:8px; border-radius:2px; background:#ef4444;"></span> Turbulent State
+                            <span style="display:flex; align-items:center; gap:4px; color:#e55661;">
+                                <span style="width:8px; height:8px; border-radius:2px; background:#e55661;"></span> Turbulent State
                             </span>
                         </div>
                     </div>
@@ -1328,27 +1328,27 @@ export function renderSubHmm(container, onBack = null) {
                     <!-- 2x2 Transition Matrix -->
                     <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
                         <h4 style="margin:0 0 10px 0; font-size:12.5px; font-weight:800; color:#fff; display:flex; align-items:center; gap:6px;">
-                            <i data-lucide="git-commit" style="width:14px; height:14px; color:#c084fc;"></i>
+                            <i data-lucide="git-commit" style="width:14px; height:14px; color:#e2bc69;"></i>
                             First-Order Markov Transition Matrix (A)
                         </h4>
                         <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:center;">
                             <thead>
                                 <tr style="color:var(--text-muted); font-size:10px; text-transform:uppercase;">
                                     <th style="padding:6px; text-align:left;">From \\ To</th>
-                                    <th style="padding:6px; color:#10b981;">Calm State</th>
-                                    <th style="padding:6px; color:#ef4444;">Turbulent State</th>
+                                    <th style="padding:6px; color:#2ec282;">Calm State</th>
+                                    <th style="padding:6px; color:#e55661;">Turbulent State</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr style="border-top:1px solid rgba(255,255,255,0.06);">
-                                    <td style="padding:8px; text-align:left; font-weight:700; color:#10b981;">From Calm (0)</td>
-                                    <td style="padding:8px; font-weight:800; background:rgba(16,185,129,0.12); color:#34d399;">${(trans.p_calm_to_calm * 100).toFixed(1)}%</td>
-                                    <td style="padding:8px; font-weight:700; background:rgba(239,68,68,0.06); color:#f87171;">${(trans.p_calm_to_crisis * 100).toFixed(1)}%</td>
+                                    <td style="padding:8px; text-align:left; font-weight:700; color:#2ec282;">From Calm (0)</td>
+                                    <td style="padding:8px; font-weight:800; background:rgba(46, 194, 130,0.12); color:#2ec282;">${(trans.p_calm_to_calm * 100).toFixed(1)}%</td>
+                                    <td style="padding:8px; font-weight:700; background:rgba(229, 86, 97,0.06); color:#e55661;">${(trans.p_calm_to_crisis * 100).toFixed(1)}%</td>
                                 </tr>
                                 <tr style="border-top:1px solid rgba(255,255,255,0.06);">
-                                    <td style="padding:8px; text-align:left; font-weight:700; color:#ef4444;">From Turbulent (1)</td>
-                                    <td style="padding:8px; font-weight:700; background:rgba(16,185,129,0.06); color:#34d399;">${(trans.p_crisis_to_calm * 100).toFixed(1)}%</td>
-                                    <td style="padding:8px; font-weight:800; background:rgba(239,68,68,0.14); color:#f87171;">${(trans.p_crisis_to_crisis * 100).toFixed(1)}%</td>
+                                    <td style="padding:8px; text-align:left; font-weight:700; color:#e55661;">From Turbulent (1)</td>
+                                    <td style="padding:8px; font-weight:700; background:rgba(46, 194, 130,0.06); color:#2ec282;">${(trans.p_crisis_to_calm * 100).toFixed(1)}%</td>
+                                    <td style="padding:8px; font-weight:800; background:rgba(229, 86, 97,0.14); color:#e55661;">${(trans.p_crisis_to_crisis * 100).toFixed(1)}%</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1361,15 +1361,15 @@ export function renderSubHmm(container, onBack = null) {
                             Emission Parameters (Gaussian Normal)
                         </h4>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:11px;">
-                            <div style="background:rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.2); border-radius:8px; padding:10px;">
-                                <div style="font-weight:800; color:#10b981; margin-bottom:4px;">State 0: Calm</div>
+                            <div style="background:rgba(46, 194, 130,0.05); border:1px solid rgba(46, 194, 130,0.2); border-radius:8px; padding:10px;">
+                                <div style="font-weight:800; color:#2ec282; margin-bottom:4px;">State 0: Calm</div>
                                 <div style="color:var(--text-secondary);">Mean (Ann): <strong style="color:#fff;">${(params.calmState.meanAnnualized * 100).toFixed(1)}%</strong></div>
-                                <div style="color:var(--text-secondary);">Vol (Ann): <strong style="color:#10b981;">${(params.calmState.volAnnualized * 100).toFixed(1)}%</strong></div>
+                                <div style="color:var(--text-secondary);">Vol (Ann): <strong style="color:#2ec282;">${(params.calmState.volAnnualized * 100).toFixed(1)}%</strong></div>
                             </div>
-                            <div style="background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.2); border-radius:8px; padding:10px;">
-                                <div style="font-weight:800; color:#ef4444; margin-bottom:4px;">State 1: Turbulent</div>
+                            <div style="background:rgba(229, 86, 97,0.05); border:1px solid rgba(229, 86, 97,0.2); border-radius:8px; padding:10px;">
+                                <div style="font-weight:800; color:#e55661; margin-bottom:4px;">State 1: Turbulent</div>
                                 <div style="color:var(--text-secondary);">Mean (Ann): <strong style="color:#fff;">${(params.turbulentState.meanAnnualized * 100).toFixed(1)}%</strong></div>
-                                <div style="color:var(--text-secondary);">Vol (Ann): <strong style="color:#ef4444;">${(params.turbulentState.volAnnualized * 100).toFixed(1)}%</strong></div>
+                                <div style="color:var(--text-secondary);">Vol (Ann): <strong style="color:#e55661;">${(params.turbulentState.volAnnualized * 100).toFixed(1)}%</strong></div>
                             </div>
                         </div>
                     </div>
@@ -1480,12 +1480,12 @@ export function renderSubHmm(container, onBack = null) {
         ctx.lineTo(w, h);
         ctx.closePath();
         const gradCrisis = ctx.createLinearGradient(0, 0, 0, h);
-        gradCrisis.addColorStop(0, "rgba(239, 68, 68, 0.28)");
-        gradCrisis.addColorStop(1, "rgba(239, 68, 68, 0.02)");
+        gradCrisis.addColorStop(0, "rgba(229, 86, 97, 0.28)");
+        gradCrisis.addColorStop(1, "rgba(229, 86, 97, 0.02)");
         ctx.fillStyle = gradCrisis;
         ctx.fill();
 
-        ctx.strokeStyle = "#ef4444";
+        ctx.strokeStyle = "#e55661";
         ctx.lineWidth = 2;
         ctx.beginPath();
         trajectory.forEach((pt, i) => {
@@ -1507,12 +1507,12 @@ export function renderSubHmm(container, onBack = null) {
         ctx.lineTo(w, h);
         ctx.closePath();
         const gradCalm = ctx.createLinearGradient(0, 0, 0, h);
-        gradCalm.addColorStop(0, "rgba(16, 185, 129, 0.25)");
-        gradCalm.addColorStop(1, "rgba(16, 185, 129, 0.02)");
+        gradCalm.addColorStop(0, "rgba(46, 194, 130, 0.25)");
+        gradCalm.addColorStop(1, "rgba(46, 194, 130, 0.02)");
         ctx.fillStyle = gradCalm;
         ctx.fill();
 
-        ctx.strokeStyle = "#10b981";
+        ctx.strokeStyle = "#2ec282";
         ctx.lineWidth = 2;
         ctx.beginPath();
         trajectory.forEach((pt, i) => {
@@ -1527,7 +1527,7 @@ export function renderSubHmm(container, onBack = null) {
         trajectory.forEach((pt, i) => {
             const x = i * stepX;
             const yCalm = h - (pt.calmProbability || 0) * h;
-            ctx.fillStyle = "#10b981";
+            ctx.fillStyle = "#2ec282";
             ctx.beginPath();
             ctx.arc(x, yCalm, 2.5, 0, Math.PI * 2);
             ctx.fill();
@@ -1659,10 +1659,10 @@ export function renderSubHrp(container, onBack = null) {
                 const weightPct = weightsMap[node.name] != null ? weightsMap[node.name] : (100 / n).toFixed(1);
 
                 svgElements.push(`
-                    <circle cx="${x}" cy="${y}" r="4.5" fill="#00f2fe" stroke="#fff" stroke-width="1.5" />
+                    <circle cx="${x}" cy="${y}" r="4.5" fill="#d4a84b" stroke="#fff" stroke-width="1.5" />
                     <text x="${x}" y="${y + 18}" fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle" font-family="inherit">${node.name}</text>
-                    <rect x="${x - 18}" y="${y + 26}" width="36" height="16" rx="4" fill="rgba(16,185,129,0.15)" stroke="rgba(16,185,129,0.4)" stroke-width="1" />
-                    <text x="${x}" y="${y + 38}" fill="#34d399" font-size="9.5" font-weight="800" text-anchor="middle" font-family="monospace">${weightPct}%</text>
+                    <rect x="${x - 18}" y="${y + 26}" width="36" height="16" rx="4" fill="rgba(46, 194, 130,0.15)" stroke="rgba(46, 194, 130,0.4)" stroke-width="1" />
+                    <text x="${x}" y="${y + 38}" fill="#2ec282" font-size="9.5" font-weight="800" text-anchor="middle" font-family="monospace">${weightPct}%</text>
                 `);
                 return { x, y };
             }
@@ -1674,8 +1674,8 @@ export function renderSubHrp(container, onBack = null) {
 
             // Orthogonal branch lines
             svgElements.push(`
-                <path d="M ${c1.x} ${c1.y} L ${c1.x} ${y} L ${c2.x} ${y} L ${c2.x} ${c2.y}" fill="none" stroke="rgba(0, 242, 254, 0.75)" stroke-width="2" stroke-linecap="round" />
-                <circle cx="${x}" cy="${y}" r="3" fill="#a855f7" stroke="rgba(255,255,255,0.6)" stroke-width="1" />
+                <path d="M ${c1.x} ${c1.y} L ${c1.x} ${y} L ${c2.x} ${y} L ${c2.x} ${c2.y}" fill="none" stroke="rgba(212, 168, 75, 0.75)" stroke-width="2" stroke-linecap="round" />
+                <circle cx="${x}" cy="${y}" r="3" fill="#d4a84b" stroke="rgba(255,255,255,0.6)" stroke-width="1" />
             `);
 
             return { x, y };
@@ -1736,14 +1736,14 @@ export function renderSubHrp(container, onBack = null) {
             <!-- Top bar -->
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-hrp-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
+                    <button type="button" id="btn-hrp-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
                         <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
                     </button>
                     <span style="font-size:11px; color:var(--text-muted);">/</span>
                     <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Hierarchical Risk Parity (HRP)</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:10px; color:#34d399; font-weight:800; background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.3); padding:3px 10px; border-radius:12px;">
+                    <span style="font-size:10px; color:#2ec282; font-weight:800; background:rgba(46, 194, 130,0.12); border:1px solid rgba(46, 194, 130,0.3); padding:3px 10px; border-radius:12px;">
                         MACHINE LEARNING SOLVER (SPEC §21, §89)
                     </span>
                 </div>
@@ -1752,7 +1752,7 @@ export function renderSubHrp(container, onBack = null) {
             <!-- Page Title -->
             <div style="margin-bottom:18px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                    <i data-lucide="git-fork" style="width:20px; height:20px; color:#00f2fe;"></i>
+                    <i data-lucide="git-fork" style="width:20px; height:20px; color:#d4a84b;"></i>
                     <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">Hierarchical Risk Parity (HRP) &amp; Tree Dendrogram Visualizer</h2>
                 </div>
                 <p style="margin:0; font-size:11.5px; color:var(--text-secondary); max-width:820px; line-height:1.5;">
@@ -1782,20 +1782,20 @@ export function renderSubHrp(container, onBack = null) {
                     </div>
 
                     <div style="align-self:flex-end;">
-                        <button type="button" id="btn-hrp-run" style="padding:7px 16px; background:linear-gradient(135deg, rgba(0,242,254,0.25), rgba(0,198,255,0.15)); border:1px solid var(--accent); color:#fff; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                        <button type="button" id="btn-hrp-run" style="padding:7px 16px; background:linear-gradient(135deg, rgba(212, 168, 75,0.25), rgba(0,198,255,0.15)); border:1px solid var(--accent); color:#fff; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
                             <i data-lucide="play" style="width:12px; height:12px; color:var(--accent);"></i> Run HRP Solver
                         </button>
                     </div>
                 </div>
 
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-hrp-apply" style="padding:7px 14px; background:linear-gradient(135deg, rgba(16,185,129,0.25), rgba(16,185,129,0.15)); border:1px solid #10b981; color:#34d399; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 10px rgba(16,185,129,0.2);">
+                    <button type="button" id="btn-hrp-apply" style="padding:7px 14px; background:linear-gradient(135deg, rgba(46, 194, 130,0.25), rgba(46, 194, 130,0.15)); border:1px solid #2ec282; color:#2ec282; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 0 10px rgba(46, 194, 130,0.2);">
                         <i data-lucide="check-circle" style="width:13px; height:13px;"></i> Apply HRP to Portfolio
                     </button>
                     <button type="button" id="btn-hrp-export-json" style="padding:6px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
                         <i data-lucide="download" style="width:12px; height:12px;"></i> JSON
                     </button>
-                    <button type="button" id="btn-hrp-export-csv" style="padding:6px 12px; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.25); color:var(--accent); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                    <button type="button" id="btn-hrp-export-csv" style="padding:6px 12px; background:rgba(212, 168, 75,0.08); border:1px solid rgba(212, 168, 75,0.25); color:var(--accent); border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;">
                         <i data-lucide="file-text" style="width:12px; height:12px;"></i> CSV
                     </button>
                 </div>
@@ -1815,8 +1815,8 @@ export function renderSubHrp(container, onBack = null) {
                 </div>
 
                 <!-- 2. Matrix Inversion Risk -->
-                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid rgba(16,185,129,0.3); background:rgba(16,185,129,0.04);">
-                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:#10b981; margin-bottom:4px;">Condition Number Sensitivity</div>
+                <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid rgba(46, 194, 130,0.3); background:rgba(46, 194, 130,0.04);">
+                    <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:#2ec282; margin-bottom:4px;">Condition Number Sensitivity</div>
                     <div style="font-size:18px; font-weight:900; color:#fff;">
                         0 (Inversion Bypassed)
                     </div>
@@ -1828,7 +1828,7 @@ export function renderSubHrp(container, onBack = null) {
                 <!-- 3. Effective Number of Bets -->
                 <div class="glass-box" style="padding:16px; border-radius:10px; border:1px solid var(--border-color);">
                     <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Effective Asset Bets (N_eff)</div>
-                    <div style="font-size:22px; font-weight:900; color:#c084fc;">
+                    <div style="font-size:22px; font-weight:900; color:#e2bc69;">
                         ${nEff}
                     </div>
                     <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
@@ -1880,9 +1880,9 @@ export function renderSubHrp(container, onBack = null) {
                         <thead>
                             <tr style="border-bottom:1px solid var(--border-color); color:var(--text-muted); text-transform:uppercase; font-size:9.5px;">
                                 <th style="padding:8px; text-align:left;">ETF Ticker</th>
-                                <th style="padding:8px; text-align:right; color:#34d399;">HRP Weight</th>
+                                <th style="padding:8px; text-align:right; color:#2ec282;">HRP Weight</th>
                                 <th style="padding:8px; text-align:right; color:var(--text-muted);">1/N Equal</th>
-                                <th style="padding:8px; text-align:right; color:#00f2fe;">Inv-Vol</th>
+                                <th style="padding:8px; text-align:right; color:#d4a84b;">Inv-Vol</th>
                                 <th style="padding:8px; text-align:right;">Delta vs 1/N</th>
                             </tr>
                         </thead>
@@ -1892,18 +1892,18 @@ export function renderSubHrp(container, onBack = null) {
                                 const invW = invVolWeightsMap[t] || 0;
                                 const eqW = Number(eqWeightPct);
                                 const delta = Number((hrpW - eqW).toFixed(1));
-                                const deltaColor = delta > 0 ? "#34d399" : (delta < 0 ? "#ef4444" : "var(--text-muted)");
+                                const deltaColor = delta > 0 ? "#2ec282" : (delta < 0 ? "#e55661" : "var(--text-muted)");
                                 return `
                                     <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
                                         <td style="padding:8px; font-weight:800; color:#fff;">${t}</td>
-                                        <td style="padding:8px; text-align:right; font-weight:800; color:#34d399;">
+                                        <td style="padding:8px; text-align:right; font-weight:800; color:#2ec282;">
                                             ${hrpW.toFixed(1)}%
                                             <div style="height:3px; background:rgba(255,255,255,0.08); border-radius:2px; margin-top:2px; overflow:hidden;">
-                                                <div style="width:${hrpW * 2}%; background:#34d399; height:100%;"></div>
+                                                <div style="width:${hrpW * 2}%; background:#2ec282; height:100%;"></div>
                                             </div>
                                         </td>
                                         <td style="padding:8px; text-align:right; color:var(--text-muted);">${eqW.toFixed(1)}%</td>
-                                        <td style="padding:8px; text-align:right; color:#00f2fe;">${invW.toFixed(1)}%</td>
+                                        <td style="padding:8px; text-align:right; color:#d4a84b;">${invW.toFixed(1)}%</td>
                                         <td style="padding:8px; text-align:right; font-weight:700; color:${deltaColor};">
                                             ${delta > 0 ? '+' : ''}${delta}%
                                         </td>
@@ -1917,7 +1917,7 @@ export function renderSubHrp(container, onBack = null) {
                 <!-- Column 2: Quasi-Diagonalized Correlation Heatmap -->
                 <div class="glass-box" style="padding:18px; border-radius:10px; border:1px solid var(--border-color);">
                     <h3 style="margin:0 0 6px 0; font-size:13px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px;">
-                        <i data-lucide="grid" style="width:14px; height:14px; color:#c084fc;"></i>
+                        <i data-lucide="grid" style="width:14px; height:14px; color:#e2bc69;"></i>
                         Quasi-Diagonalized Correlation Matrix
                     </h3>
                     <div style="font-size:10.5px; color:var(--text-muted); margin-bottom:12px;">
@@ -1945,15 +1945,15 @@ export function renderSubHrp(container, onBack = null) {
                                                 let bg = "rgba(255,255,255,0.03)";
                                                 let textCol = "#94a3b8";
                                                 if (i === j) {
-                                                    bg = "rgba(0,242,254,0.3)"; textCol = "#fff";
+                                                    bg = "rgba(212, 168, 75,0.3)"; textCol = "#fff";
                                                 } else if (rhoPct >= 0.7) {
-                                                    bg = "rgba(239,68,68,0.25)"; textCol = "#fca5a5";
+                                                    bg = "rgba(229, 86, 97,0.25)"; textCol = "#fca5a5";
                                                 } else if (rhoPct >= 0.4) {
                                                     bg = "rgba(245,158,11,0.2)"; textCol = "#fcd34d";
                                                 } else if (rhoPct >= 0) {
-                                                    bg = "rgba(16,185,129,0.15)"; textCol = "#6ee7b7";
+                                                    bg = "rgba(46, 194, 130,0.15)"; textCol = "#6ee7b7";
                                                 } else {
-                                                    bg = "rgba(168,85,247,0.2)"; textCol = "#d8b4fe";
+                                                    bg = "rgba(212, 168, 75,0.2)"; textCol = "#d8b4fe";
                                                 }
                                                 return `<td style="padding:6px 2px; background:${bg}; color:${textCol}; font-weight:700; border:1px solid rgba(0,0,0,0.3);">${rhoPct}</td>`;
                                             }).join("")}

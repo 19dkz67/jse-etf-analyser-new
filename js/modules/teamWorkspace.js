@@ -269,7 +269,7 @@ export function openTeamWorkspaceModal() {
             <td style="padding: 10px; font-weight: 700; color: #fff;">${m.name}</td>
             <td style="padding: 10px; color: var(--text-secondary); font-size: 11.5px;">${m.email}</td>
             <td style="padding: 10px;">
-                <span style="padding: 3px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 800; background: ${m.role === ROLES.ADMIN ? 'rgba(239,68,68,0.15)' : (m.role === ROLES.ANALYST ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.08)')}; color: ${m.role === ROLES.ADMIN ? '#ef4444' : (m.role === ROLES.ANALYST ? '#00f2fe' : 'var(--text-muted)')};">
+                <span style="padding: 3px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 800; background: ${m.role === ROLES.ADMIN ? 'rgba(229, 86, 97,0.15)' : (m.role === ROLES.ANALYST ? 'rgba(212, 168, 75,0.15)' : 'rgba(255,255,255,0.08)')}; color: ${m.role === ROLES.ADMIN ? '#e55661' : (m.role === ROLES.ANALYST ? '#d4a84b' : 'var(--text-muted)')};">
                     ${m.role}
                 </span>
             </td>

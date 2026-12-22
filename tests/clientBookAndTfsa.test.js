@@ -13,6 +13,8 @@ import {
     updateClientExternalTfsa,
     togglePinPortfolioKey,
     recordRecentPortfolioKey,
+    isPortfolioRenameable,
+    renamePortfolioRecord,
     queryPortfolioBook,
     computeClientTfsaCompliance,
     validateClientTfsaContribution,
@@ -162,6 +164,56 @@ test("5. Creating new clients, client TFSAs, external TFSA edits, pinning & rece
     assert.equal(pinRes.pinned, true);
     const recents = recordRecentPortfolioKey(key);
     assert.equal(recents[0], key);
+});
+
+test("6. Renaming a portfolio persists cleanly across Client Book and blocks built-in system models", () => {
+    const p = createClientPortfolio({
+        clientId: "client_self_001",
+        name: "Temp Portfolio Name",
+        wrapper: "standard",
+        aumZar: 50000
+    });
+    const key = `clientbook:${p.portfolioId}`;
+    assert.equal(isPortfolioRenameable(key), true);
+    assert.equal(isPortfolioRenameable("model:growth"), false);
+    assert.equal(isPortfolioRenameable("ledger"), false);
+
+    const res = renamePortfolioRecord(key, "Core Offshore Retirement 2026");
+    assert.equal(res.ok, true);
+    assert.equal(res.oldName, "Temp Portfolio Name");
+    assert.equal(res.name, "Core Offshore Retirement 2026");
+
+    const found = queryPortfolioBook({ search: "Core Offshore Retirement 2026" });
+    assert.equal(found.items.length, 1);
+    assert.equal(found.items[0].id, p.portfolioId);
+    assert.equal(found.items[0].name, "Core Offshore Retirement 2026");
+
+    assert.throws(() => renamePortfolioRecord(key, "   "), /cannot be empty/i);
+    assert.throws(() => renamePortfolioRecord("model:aggressive", "Hacked"), /cannot be renamed/i);
+});
+
+test("7. Newly created clients without portfolios yet (e.g. CL-105) appear in unassignedClients and match #CL-105 / 105 search", () => {
+    resetClientBookForTesting();
+    const c105 = createClient({ name: "K. Botha", refCode: "CL-105", riskProfile: "Growth" });
+    assert.equal(c105.refCode, "CL-105");
+
+    // Next auto-assigned client should be CL-106 (max existing CL + 1, no collisions)
+    const cNext = createClient({ name: "L. Sithole" });
+    assert.equal(cNext.refCode, "CL-106");
+
+    // All-portfolios query surfaces CL-105 in unassignedClients
+    const allRes = queryPortfolioBook({ pageSize: 60 });
+    assert.ok(allRes.unassignedClients.some(c => c.refCode === "CL-105"), "CL-105 should be included in unassignedClients");
+    assert.ok(allRes.summary.clientsWithoutPortfolios >= 2);
+
+    // Searching by "105", "CL-105", or "#CL-105" finds CL-105
+    for (const q of ["105", "CL-105", "#CL-105", "Botha"]) {
+        const hit = queryPortfolioBook({ search: q, pageSize: 60 });
+        assert.ok(
+            hit.unassignedClients.some(c => c.refCode === "CL-105"),
+            `Expected query "${q}" to return CL-105 in unassignedClients`
+        );
+    }
 });
 
 resetClientBookForTesting();

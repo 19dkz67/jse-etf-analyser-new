@@ -21,11 +21,11 @@ import {
 } from "../modules/tracker/tfsa.js";
 
 export const ACCOUNT_WRAPPERS = Object.freeze({
-    tfsa: { id: "tfsa", label: "TFSA", short: "TFSA", badgeColor: "#34d399" },
-    standard: { id: "standard", label: "Discretionary", short: "STD", badgeColor: "#38bdf8" },
-    ra_reg28: { id: "ra_reg28", label: "RA / Reg 28", short: "REG28", badgeColor: "#a78bfa" },
-    endowment: { id: "endowment", label: "Endowment", short: "ENDOW", badgeColor: "#f59e0b" },
-    trust: { id: "trust", label: "Trust / Entity", short: "TRUST", badgeColor: "#ec4899" },
+    tfsa: { id: "tfsa", label: "TFSA", short: "TFSA", badgeColor: "#2ec282" },
+    standard: { id: "standard", label: "Discretionary", short: "STD", badgeColor: "#c7cad1" },
+    ra_reg28: { id: "ra_reg28", label: "RA / Reg 28", short: "REG28", badgeColor: "#e2bc69" },
+    endowment: { id: "endowment", label: "Endowment", short: "ENDOW", badgeColor: "#d4a84b" },
+    trust: { id: "trust", label: "Trust / Entity", short: "TRUST", badgeColor: "#9299a6" },
     model: { id: "model", label: "Master Model", short: "MODEL", badgeColor: "#d4a84b" }
 });
 
@@ -214,7 +214,12 @@ export function createClient({ name, refCode = "", riskProfile = "Balanced", ext
     const cleanName = String(name || "").trim();
     if (!cleanName) throw new Error("Client name is required.");
     const clients = [...listClients()];
-    const nextNum = 100 + clients.length + 1;
+    // Compute next sequential CL-NNN code from highest existing numeric CL ref (avoids gaps & collisions)
+    const maxClNum = clients.reduce((max, c) => {
+        const m = String(c?.refCode || "").trim().toUpperCase().match(/^CL-(\d+)$/);
+        return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, 100);
+    const nextNum = Math.max(101, maxClNum + 1);
     const client = {
         clientId: `client_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         refCode: String(refCode || `CL-${nextNum}`).trim().toUpperCase(),
@@ -299,6 +304,168 @@ export function createClientPortfolio({
     return record;
 }
 
+const READONLY_PORTFOLIO_IDS = new Set([
+    "all", "ledger", "custom", "aggressive", "growth", "stable", "income", "ai", "tfsa"
+]);
+
+export function isPortfolioRenameable(portfolioIdOrKey) {
+    const raw = String(portfolioIdOrKey || "").trim();
+    if (!raw) return false;
+    if (raw.startsWith("model:") || raw.startsWith("preset:")) return false;
+    const id = raw.replace(/^(clientbook:|user:)/i, "").trim();
+    if (!id || READONLY_PORTFOLIO_IDS.has(id.toLowerCase())) return false;
+    const inBook = listBookPortfoliosRaw().some(p => String(p.portfolioId) === id);
+    if (inBook) return true;
+    const userList = Array.isArray(state.userPortfolios) ? state.userPortfolios : [];
+    if (userList.some(p => String(p.portfolio_id || p.id) === id)) return true;
+    try {
+        const stored = safeStorageGet("jse_etf_user_portfolios");
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.some(p => String(p.portfolio_id || p.id) === id)) return true;
+        }
+    } catch (_) {}
+    return false;
+}
+
+export function getRawPortfolioName(portfolioIdOrKey) {
+    const raw = String(portfolioIdOrKey || "").trim();
+    if (!raw) return "";
+    const id = raw.replace(/^(clientbook:|user:)/i, "").trim();
+    const bookHit = listBookPortfoliosRaw().find(p => String(p.portfolioId) === id);
+    if (bookHit && bookHit.name) return String(bookHit.name);
+    const userList = Array.isArray(state.userPortfolios) ? state.userPortfolios : [];
+    const userHit = userList.find(p => String(p.portfolio_id || p.id) === id);
+    if (userHit) return String(userHit.portfolio_name || userHit.name || "");
+    return "";
+}
+
+export function renamePortfolioRecord(portfolioIdOrKey, newName) {
+    const raw = String(portfolioIdOrKey || "").trim();
+    const cleanName = String(newName || "").trim().slice(0, 80);
+    if (!cleanName) throw new Error("Portfolio name cannot be empty.");
+    if (!raw || raw.startsWith("model:") || raw.startsWith("preset:")) {
+        throw new Error("Built-in master model portfolios cannot be renamed.");
+    }
+
+    const rawId = raw.replace(/^(clientbook:|user:)/i, "").trim();
+    if (!rawId || READONLY_PORTFOLIO_IDS.has(rawId.toLowerCase())) {
+        throw new Error("System default portfolios cannot be renamed.");
+    }
+
+    let found = false;
+    let oldName = "";
+    let source = "";
+    let cloudSyncCandidate = null;
+
+    // 1. Update Client Book managed portfolios
+    const bookList = listBookPortfoliosRaw();
+    let bookUpdated = false;
+    const nextBook = bookList.map(p => {
+        if (String(p.portfolioId) !== rawId) return p;
+        found = true;
+        bookUpdated = true;
+        oldName = oldName || p.name || "";
+        source = source || "clientbook";
+        return { ...p, name: cleanName };
+    });
+    if (bookUpdated) {
+        saveBookPortfolios(nextBook);
+    }
+
+    // 2. Update state.userPortfolios, state.savedPortfolios, state.activeUserPortfolio & localStorage
+    const updateUserArray = (arr) => {
+        if (!Array.isArray(arr)) return false;
+        let changed = false;
+        for (let i = 0; i < arr.length; i++) {
+            const p = arr[i];
+            if (p && String(p.portfolio_id || p.id) === rawId) {
+                found = true;
+                changed = true;
+                oldName = oldName || p.portfolio_name || p.name || "";
+                source = source || "user";
+                arr[i] = { ...p, portfolio_name: cleanName, name: cleanName };
+                if (p.source !== "clientbook") {
+                    cloudSyncCandidate = arr[i];
+                }
+            }
+        }
+        return changed;
+    };
+
+    const uid = (typeof window !== "undefined" && window.currentUser && window.currentUser.id)
+        ? window.currentUser.id
+        : null;
+
+    if (updateUserArray(state.userPortfolios)) {
+        safeStorageSet("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+        if (uid) safeStorageSet(`local_portfolios_${uid}`, JSON.stringify(state.userPortfolios));
+    } else {
+        // Also check localStorage directly in case state.userPortfolios wasn't hydrated yet
+        for (const storageKey of ["jse_etf_user_portfolios", ...(uid ? [`local_portfolios_${uid}`] : [])]) {
+            const rawStored = safeStorageGet(storageKey);
+            if (!rawStored) continue;
+            try {
+                const parsed = JSON.parse(rawStored);
+                if (updateUserArray(parsed)) {
+                    safeStorageSet(storageKey, JSON.stringify(parsed));
+                }
+            } catch (_) {}
+        }
+    }
+
+    updateUserArray(state.savedPortfolios);
+
+    if (state.activeUserPortfolio && String(state.activeUserPortfolio.portfolio_id || state.activeUserPortfolio.id) === rawId) {
+        state.activeUserPortfolio = {
+            ...state.activeUserPortfolio,
+            portfolio_name: cleanName,
+            name: cleanName
+        };
+    }
+
+    if (!found) {
+        throw new Error(`Portfolio "${rawId}" was not found or cannot be renamed.`);
+    }
+
+    // 3. Keep tracker transactions & cash ledger display labels in sync
+    if (typeof window !== "undefined") {
+        const ledgerUid = (window.currentUser && window.currentUser.id) ? window.currentUser.id : "local_sandbox_user";
+        if (Array.isArray(window.trackerTransactions)) {
+            let txChanged = false;
+            window.trackerTransactions.forEach(t => {
+                if (t && String(t.portfolio_id || "") === rawId) {
+                    t.portfolio_name = cleanName;
+                    txChanged = true;
+                }
+            });
+            if (txChanged) {
+                safeStorageSet(`tracker_transactions_${ledgerUid}`, JSON.stringify(window.trackerTransactions));
+            }
+        }
+        if (Array.isArray(window.trackerCashLedger)) {
+            let cashChanged = false;
+            window.trackerCashLedger.forEach(c => {
+                if (c && String(c.portfolio_id || "") === rawId) {
+                    c.portfolio_name = cleanName;
+                    cashChanged = true;
+                }
+            });
+            if (cashChanged) {
+                safeStorageSet(`tracker_cash_ledger_${ledgerUid}`, JSON.stringify(window.trackerCashLedger));
+            }
+        }
+        // Background cloud sync for Supabase-backed user portfolios
+        if (cloudSyncCandidate && uid && !String(uid).startsWith("local") && uid !== "guest-user" && typeof window.saveUserPortfolio === "function") {
+            try {
+                Promise.resolve(window.saveUserPortfolio({ ...cloudSyncCandidate, user_id: uid })).catch(() => {});
+            } catch (_) {}
+        }
+    }
+
+    return { ok: true, id: rawId, oldName, name: cleanName, source };
+}
+
 export function resetClientBookForTesting() {
     _clientsCache = null;
     _bookPortfoliosCache = null;
@@ -373,7 +540,14 @@ function inferWrapper(p) {
 export function buildUnifiedPortfolioBook({ extraClients = null, extraPortfolios = null } = {}) {
     const clients = Array.isArray(extraClients) ? extraClients : listClients();
     const clientMap = new Map(clients.map(c => [c.clientId, c]));
+    const clientRefMap = new Map(clients.map(c => [String(c.refCode || "").trim().toUpperCase(), c]));
     const selfClient = clientMap.get(DEFAULT_SELF_CLIENT_ID) || clients[0];
+    const resolveOwner = (p) => {
+        if (p?.clientId && clientMap.has(p.clientId)) return clientMap.get(p.clientId);
+        const refKey = String(p?.clientRef || p?.refCode || "").trim().toUpperCase();
+        if (refKey && clientRefMap.has(refKey)) return clientRefMap.get(refKey);
+        return selfClient;
+    };
     const pinnedSet = new Set(getPinnedPortfolioKeys());
     const recentList = getRecentPortfolioKeys();
     const records = [];
@@ -390,7 +564,7 @@ export function buildUnifiedPortfolioBook({ extraClients = null, extraPortfolios
         seenKeys.add(`user:${id}`);
         const allocs = (p.allocations && typeof p.allocations === "object") ? { ...p.allocations } : {};
         const wrapper = inferWrapper(p);
-        const owner = clientMap.get(p.clientId) || selfClient;
+        const owner = resolveOwner(p);
         records.push({
             key: `user:${id}`,
             id,
@@ -420,7 +594,7 @@ export function buildUnifiedPortfolioBook({ extraClients = null, extraPortfolios
         const key = `clientbook:${p.portfolioId}`;
         if (seenKeys.has(key)) return;
         seenKeys.add(key);
-        const owner = clientMap.get(p.clientId) || selfClient;
+        const owner = resolveOwner(p);
         const allocs = (p.allocations && typeof p.allocations === "object") ? { ...p.allocations } : {};
         const wrapper = ACCOUNT_WRAPPERS[p.wrapper] ? p.wrapper : inferWrapper(p);
         records.push({
@@ -662,7 +836,9 @@ export function queryPortfolioBook({
         };
     });
 
-    const q = String(search || "").trim().toLowerCase();
+    const rawQ = String(search || "").trim();
+    const q = rawQ.replace(/^#+/, "").toLowerCase();
+    const qCompact = q.replace(/[\s_-]+/g, "");
     let filtered = enriched.filter(r => {
         if (wrapper && wrapper !== "all" && r.wrapper !== wrapper) return false;
         if (clientId && clientId !== "all" && r.clientId !== clientId) return false;
@@ -673,8 +849,9 @@ export function queryPortfolioBook({
             if (r.wrapper !== "tfsa" || r.clientTfsaStatus !== statusFilter) return false;
         }
         if (q) {
-            const hay = `${r.clientName} ${r.clientRef} ${r.name} ${r.wrapperMeta.label} ${r.tickers.join(" ")}`.toLowerCase();
-            if (!hay.includes(q)) return false;
+            const hay = `${r.clientName} ${r.clientRef} ${r.clientId} ${r.name} ${r.wrapperMeta.label} ${r.tickers.join(" ")}`.toLowerCase();
+            const refCompact = String(r.clientRef || "").toLowerCase().replace(/[\s_-]+/g, "");
+            if (!hay.includes(q) && (!qCompact || !refCompact.includes(qCompact))) return false;
         }
         return true;
     });
@@ -684,6 +861,12 @@ export function queryPortfolioBook({
         if (recentOnly) return a.recentRank - b.recentRank;
         // Pinned items bubble to top when sorting by default client order
         if (sortBy === "client" && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        // Keep real client portfolios ahead of Master Models in default client sort
+        if (sortBy === "client") {
+            const aModel = a.source === "model" ? 1 : 0;
+            const bModel = b.source === "model" ? 1 : 0;
+            if (aModel !== bModel) return aModel - bModel;
+        }
         if (sortBy === "aum") return (a.aumZar - b.aumZar) * dir;
         if (sortBy === "drift") return (a.driftPct - b.driftPct) * dir;
         if (sortBy === "fyHeadroom") return ((a.clientTfsaFyRemainingZar ?? 999999) - (b.clientTfsaFyRemainingZar ?? 999999)) * dir;
@@ -691,6 +874,36 @@ export function queryPortfolioBook({
         const cmpClient = a.clientName.localeCompare(b.clientName) * dir;
         return cmpClient !== 0 ? cmpClient : a.name.localeCompare(b.name);
     });
+
+    // Clients registered in the Client Book that currently have 0 matching portfolios
+    // (ensures newly added clients like CL-105 are always visible and searchable in Switcher & Client Book Grid)
+    const clientIdsWithFilteredPortfolios = new Set(filtered.map(r => r.clientId));
+    const clientIdsWithAnyPortfolios = new Set(enriched.map(r => r.clientId));
+    const allowEmptyClients = (!wrapper || wrapper === "all") && !pinnedOnly && !recentOnly && statusFilter === "all";
+    const unassignedClients = allowEmptyClients
+        ? built.clients
+            .filter(c => {
+                if (!c) return false;
+                if (clientId && clientId !== "all" && c.clientId !== clientId) return false;
+                if (clientIdsWithFilteredPortfolios.has(c.clientId)) return false;
+                if (q) {
+                    const hay = `${c.name || ""} ${c.refCode || ""} ${c.clientId || ""} ${c.riskProfile || ""}`.toLowerCase();
+                    const refCompact = String(c.refCode || "").toLowerCase().replace(/[\s_-]+/g, "");
+                    if (!hay.includes(q) && (!qCompact || !refCompact.includes(qCompact))) return false;
+                }
+                return true;
+            })
+            .map(c => {
+                const cComp = compByClient.get(c.clientId) || null;
+                return {
+                    ...c,
+                    hasAnyPortfolios: clientIdsWithAnyPortfolios.has(c.clientId),
+                    clientTfsaStatus: cComp ? cComp.status : "unused_fy",
+                    clientTfsaFyRemainingZar: cComp ? cComp.fyRemainingZar : TFSA_ANNUAL_CAP_ZAR
+                };
+            })
+            .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
+        : [];
 
     const cleanPageSize = Math.max(5, Math.min(100, Number(pageSize) || 25));
     const totalCount = filtered.length;
@@ -701,6 +914,7 @@ export function queryPortfolioBook({
 
     return {
         items,
+        unassignedClients,
         totalCount,
         totalPages,
         page: cleanPage,
@@ -709,6 +923,7 @@ export function queryPortfolioBook({
         complianceSummary: compliance.summary,
         summary: {
             totalClients: built.clients.length,
+            clientsWithoutPortfolios: built.clients.filter(c => !clientIdsWithAnyPortfolios.has(c.clientId)).length,
             totalPortfolios: enriched.length,
             totalTfsaPortfolios: enriched.filter(r => r.wrapper === "tfsa").length,
             totalAumZar: enriched.reduce((s, r) => s + (Number(r.aumZar) || 0), 0),

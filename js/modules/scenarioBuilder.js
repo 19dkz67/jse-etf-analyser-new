@@ -79,7 +79,7 @@ export function renderScenarioBuilderModal() {
             <h4 style="margin:0; font-size:14px; font-weight:800; color:var(--text-primary);">${arch.name}</h4>
             <div style="font-size:11px; color:var(--text-muted);">${arch.tagline}</div>
           </div>
-          <span style="font-size:11px; font-weight:700; color:var(--accent); background:rgba(0,242,254,0.1); padding:2px 8px; border-radius:4px;">
+          <span style="font-size:11px; font-weight:700; color:var(--accent); background:rgba(212, 168, 75,0.1); padding:2px 8px; border-radius:4px;">
             ${arch.offshorePct}% Offshore
           </span>
         </div>
@@ -87,7 +87,7 @@ export function renderScenarioBuilderModal() {
         <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin:12px 0;">
           <div style="background:rgba(0,0,0,0.25); padding:8px; border-radius:6px;">
             <div style="font-size:9.5px; color:var(--text-muted); text-transform:uppercase;">Expected Return</div>
-            <div style="font-size:14px; font-weight:800; color:#10b981;">+${(arch.expectedReturn * 100).toFixed(1)}%</div>
+            <div style="font-size:14px; font-weight:800; color:#2ec282;">+${(arch.expectedReturn * 100).toFixed(1)}%</div>
           </div>
           <div style="background:rgba(0,0,0,0.25); padding:8px; border-radius:6px;">
             <div style="font-size:9.5px; color:var(--text-muted); text-transform:uppercase;">Volatility</div>
@@ -95,7 +95,7 @@ export function renderScenarioBuilderModal() {
           </div>
           <div style="background:rgba(0,0,0,0.25); padding:8px; border-radius:6px;">
             <div style="font-size:9.5px; color:var(--text-muted); text-transform:uppercase;">Est. Yield</div>
-            <div style="font-size:14px; font-weight:800; color:#a78bfa;">${(arch.yield * 100).toFixed(1)}%</div>
+            <div style="font-size:14px; font-weight:800; color:#e2bc69;">${(arch.yield * 100).toFixed(1)}%</div>
           </div>
           <div style="background:rgba(0,0,0,0.25); padding:8px; border-radius:6px;">
             <div style="font-size:9.5px; color:var(--text-muted); text-transform:uppercase;">Sharpe Ratio</div>
@@ -108,15 +108,15 @@ export function renderScenarioBuilderModal() {
           <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Historical Stress Testing</div>
           <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;">
             <span style="color:var(--text-secondary);">2008 Subprime GFC:</span>
-            <span style="color:#ef4444; font-weight:700;">${arch.stressShocks.gfc2008}%</span>
+            <span style="color:#e55661; font-weight:700;">${arch.stressShocks.gfc2008}%</span>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;">
             <span style="color:var(--text-secondary);">2020 Covid Shock:</span>
-            <span style="color:#ef4444; font-weight:700;">${arch.stressShocks.covid2020}%</span>
+            <span style="color:#e55661; font-weight:700;">${arch.stressShocks.covid2020}%</span>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:11px;">
             <span style="color:var(--text-secondary);">2022 Inflation Surge:</span>
-            <span style="color:#ef4444; font-weight:700;">${arch.stressShocks.inflation2022}%</span>
+            <span style="color:#e55661; font-weight:700;">${arch.stressShocks.inflation2022}%</span>
           </div>
         </div>
       </div>

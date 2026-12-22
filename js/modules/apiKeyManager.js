@@ -147,14 +147,14 @@ export function openApiKeyManagerModal() {
             <td style="padding: 10px; font-weight: 700; color: #fff;">${k.name}</td>
             <td style="padding: 10px; font-family: monospace; color: var(--accent);">${k.prefix}</td>
             <td style="padding: 10px;">
-                <span style="padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; background: ${k.status === 'ACTIVE' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'}; color: ${k.status === 'ACTIVE' ? '#10b981' : '#ef4444'};">
+                <span style="padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; background: ${k.status === 'ACTIVE' ? 'rgba(46, 194, 130,0.15)' : 'rgba(229, 86, 97,0.15)'}; color: ${k.status === 'ACTIVE' ? '#2ec282' : '#e55661'};">
                     ${k.status}
                 </span>
             </td>
             <td style="padding: 10px; color: var(--text-muted); font-size: 11px;">${k.rateLimitPerMin} req/min</td>
             <td style="padding: 10px; text-align: right;">
                 ${k.status === 'ACTIVE' ? `
-                    <button type="button" class="btn-revoke-key" data-id="${k.id}" style="background: rgba(239,68,68,0.1); border: 1px solid #ef4444; color: #ef4444; padding: 4px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 700; cursor: pointer;">
+                    <button type="button" class="btn-revoke-key" data-id="${k.id}" style="background: rgba(229, 86, 97,0.1); border: 1px solid #e55661; color: #e55661; padding: 4px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 700; cursor: pointer;">
                         Revoke
                     </button>
                 ` : '<span style="color: var(--text-muted); font-size: 10.5px;">Revoked</span>'}

@@ -774,10 +774,10 @@ export function renderQuantExplanationCard(explanation) {
     if (!explanation) return "";
 
     const toneColors = {
-        positive: { border: "rgba(16, 185, 129, 0.35)", bg: "rgba(16, 185, 129, 0.05)", badge: "#34d399", badgeBg: "rgba(16, 185, 129, 0.15)", icon: "check-circle" },
+        positive: { border: "rgba(46, 194, 130, 0.35)", bg: "rgba(46, 194, 130, 0.05)", badge: "#2ec282", badgeBg: "rgba(46, 194, 130, 0.15)", icon: "check-circle" },
         caution: { border: "rgba(245, 158, 11, 0.35)", bg: "rgba(245, 158, 11, 0.05)", badge: "#fbbf24", badgeBg: "rgba(245, 158, 11, 0.15)", icon: "alert-circle" },
-        warning: { border: "rgba(239, 68, 68, 0.35)", bg: "rgba(239, 68, 68, 0.05)", badge: "#f87171", badgeBg: "rgba(239, 68, 68, 0.15)", icon: "alert-triangle" },
-        neutral: { border: "rgba(0, 242, 254, 0.3)", bg: "rgba(0, 242, 254, 0.04)", badge: "#00f2fe", badgeBg: "rgba(0, 242, 254, 0.15)", icon: "info" }
+        warning: { border: "rgba(229, 86, 97, 0.35)", bg: "rgba(229, 86, 97, 0.05)", badge: "#e55661", badgeBg: "rgba(229, 86, 97, 0.15)", icon: "alert-triangle" },
+        neutral: { border: "rgba(212, 168, 75, 0.3)", bg: "rgba(212, 168, 75, 0.04)", badge: "#d4a84b", badgeBg: "rgba(212, 168, 75, 0.15)", icon: "info" }
     };
 
     const tone = toneColors[explanation.badgeTone] || toneColors.neutral;
@@ -819,8 +819,8 @@ export function renderQuantExplanationCard(explanation) {
 
             <!-- 2-Column Grid: SA Benchmark & Action Guidance -->
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px;">
-                <div style="padding:10px 12px; border-radius:6px; background:rgba(16,185,129,0.05); border-left:3px solid #10b981;">
-                    <div style="font-size:9.5px; font-weight:800; color:#34d399; text-transform:uppercase; margin-bottom:3px; display:flex; align-items:center; gap:4px;">
+                <div style="padding:10px 12px; border-radius:6px; background:rgba(46, 194, 130,0.05); border-left:3px solid #2ec282;">
+                    <div style="font-size:9.5px; font-weight:800; color:#2ec282; text-transform:uppercase; margin-bottom:3px; display:flex; align-items:center; gap:4px;">
                         <span>🇿🇦</span> South African Market Context
                     </div>
                     <p style="margin:0; font-size:11px; color:var(--text-secondary); line-height:1.45;">

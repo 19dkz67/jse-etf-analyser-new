@@ -20,20 +20,20 @@ import { renderAiResearchAnalyst } from "./aiResearchAnalyst.js";
 let rdChartInstance = null;
 
 const VERDICT_STYLES = {
-    "STRONG BUY": { bg: "rgba(16,185,129,0.22)", border: "rgba(16,185,129,0.6)", color: "#34d399" },
-    "BUY":        { bg: "rgba(16,185,129,0.14)", border: "rgba(16,185,129,0.42)", color: "#6ee7b7" },
-    "ACCUMULATE": { bg: "rgba(0,242,254,0.15)",  border: "rgba(0,242,254,0.45)",  color: "#00f2fe" },
+    "STRONG BUY": { bg: "rgba(46, 194, 130,0.22)", border: "rgba(46, 194, 130,0.6)", color: "#2ec282" },
+    "BUY":        { bg: "rgba(46, 194, 130,0.14)", border: "rgba(46, 194, 130,0.42)", color: "#6ee7b7" },
+    "ACCUMULATE": { bg: "rgba(212, 168, 75,0.15)",  border: "rgba(212, 168, 75,0.45)",  color: "#d4a84b" },
     "HOLD":       { bg: "rgba(56,189,248,0.14)", border: "rgba(56,189,248,0.38)", color: "#38bdf8" },
     "REDUCE":     { bg: "rgba(245,158,11,0.16)", border: "rgba(245,158,11,0.45)", color: "#fbbf24" },
-    "AVOID":      { bg: "rgba(239,68,68,0.18)",  border: "rgba(239,68,68,0.48)",  color: "#f87171" }
+    "AVOID":      { bg: "rgba(229, 86, 97,0.18)",  border: "rgba(229, 86, 97,0.48)",  color: "#e55661" }
 };
 
 const VOTE_STYLES = {
-    "Strong Buy":          { color: "#10b981", bg: "rgba(16,185,129,0.18)", border: "rgba(16,185,129,0.48)", bar: "#10b981" },
-    "Buy":                 { color: "#34d399", bg: "rgba(52,211,153,0.14)", border: "rgba(52,211,153,0.40)", bar: "#34d399" },
+    "Strong Buy":          { color: "#2ec282", bg: "rgba(46, 194, 130,0.18)", border: "rgba(46, 194, 130,0.48)", bar: "#2ec282" },
+    "Buy":                 { color: "#2ec282", bg: "rgba(46, 194, 130,0.14)", border: "rgba(46, 194, 130,0.40)", bar: "#2ec282" },
     "Hold":                { color: "#38bdf8", bg: "rgba(56,189,248,0.14)", border: "rgba(56,189,248,0.38)", bar: "#38bdf8" },
     "Watch / Reduce":      { color: "#fbbf24", bg: "rgba(245,158,11,0.16)", border: "rgba(245,158,11,0.45)", bar: "#fbbf24" },
-    "Sell / Avoid":        { color: "#f87171", bg: "rgba(239,68,68,0.18)",  border: "rgba(239,68,68,0.48)",  bar: "#ef4444" },
+    "Sell / Avoid":        { color: "#e55661", bg: "rgba(229, 86, 97,0.18)",  border: "rgba(229, 86, 97,0.48)",  bar: "#e55661" },
     "Skipped (Quick Scan)":{ color: "#94a3b8", bg: "rgba(148,163,184,0.10)", border: "rgba(148,163,184,0.28)", bar: "#475569" }
 };
 
@@ -100,7 +100,7 @@ function renderScoreGaugeSvg(score, confidence) {
     const radius = 56;
     const circumference = 2 * Math.PI * radius;
     const dashOffset = circumference * (1 - val / 100);
-    const strokeCol = val >= 72 ? "#34d399" : (val >= 56 ? "#00f2fe" : (val >= 42 ? "#fbbf24" : "#f87171"));
+    const strokeCol = val >= 72 ? "#2ec282" : (val >= 56 ? "#d4a84b" : (val >= 42 ? "#fbbf24" : "#e55661"));
 
     return `
         <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
@@ -144,7 +144,7 @@ function drawResearchPriceChart(report) {
 
     const ctx = canvas.getContext("2d");
     const grad = ctx.createLinearGradient(0, 0, 0, 210);
-    grad.addColorStop(0, "rgba(0, 242, 254, 0.24)");
+    grad.addColorStop(0, "rgba(212, 168, 75, 0.24)");
     grad.addColorStop(1, "rgba(0, 0, 0, 0)");
 
     rdChartInstance = new Chart(ctx, {
@@ -155,7 +155,7 @@ function drawResearchPriceChart(report) {
                 {
                     label: `${report.ticker} Close (ZAR)`,
                     data: series.map(p => p.close),
-                    borderColor: "#00f2fe",
+                    borderColor: "#d4a84b",
                     backgroundColor: grad,
                     borderWidth: 2,
                     fill: true,
@@ -176,7 +176,7 @@ function drawResearchPriceChart(report) {
                 {
                     label: "SMA 200",
                     data: series.map(p => p.sma200),
-                    borderColor: "#a78bfa",
+                    borderColor: "#e2bc69",
                     borderWidth: 1.5,
                     borderDash: [6, 4],
                     fill: false,
@@ -331,8 +331,8 @@ function renderInvestmentCommitteeStageHtml(report) {
 
     const verdictStyle = VERDICT_STYLES[ic.final_recommendation] || VERDICT_STYLES.HOLD;
     const riskStatusUpper = String(risk.status || "APPROVED").toUpperCase();
-    const riskColor = riskStatusUpper.includes("VETO") ? "#f87171" : (riskStatusUpper.includes("CAP") ? "#fbbf24" : "#34d399");
-    const agreementColor = ic.consensus_agreement_pct >= 75 ? "#34d399" : (ic.consensus_agreement_pct >= 55 ? "#00f2fe" : "#fbbf24");
+    const riskColor = riskStatusUpper.includes("VETO") ? "#e55661" : (riskStatusUpper.includes("CAP") ? "#fbbf24" : "#2ec282");
+    const agreementColor = ic.consensus_agreement_pct >= 75 ? "#2ec282" : (ic.consensus_agreement_pct >= 55 ? "#d4a84b" : "#fbbf24");
 
     // Stance distribution bar segments
     const barSegments = VOTE_ORDER.map(vName => {
@@ -365,7 +365,7 @@ function renderInvestmentCommitteeStageHtml(report) {
                     <div style="font-size: 18px; font-weight: 900; color: ${verdictStyle.color}; letter-spacing: 0.3px;">${escapeHtml(ic.final_recommendation)}</div>
                     <div style="font-size: 10.5px; color: var(--text-secondary);">
                         ${escapeHtml(ic.confidence_level || "High")} Confidence &bull;
-                        <span style="color:#34d399;font-weight:700;">${ic.bullish_votes} Bull</span> /
+                        <span style="color:#2ec282;font-weight:700;">${ic.bullish_votes} Bull</span> /
                         <span style="color:#38bdf8;font-weight:700;">${ic.neutral_votes} Hold</span> /
                         <span style="color:#fbbf24;font-weight:700;">${ic.bearish_votes} Bear</span>
                     </div>
@@ -383,11 +383,11 @@ function renderInvestmentCommitteeStageHtml(report) {
                     <div style="font-size: 9.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Risk Gatekeeper (#13 Authority)</div>
                     <div style="font-size: 13px; font-weight: 900; color: ${riskColor}; line-height: 1.25;">${escapeHtml(risk.status || "APPROVED")}</div>
                     <div style="font-size: 10.5px; font-family: monospace; color: var(--text-secondary);">
-                        Spot ${fmtZar(ic.current_price_zar)} → Target <strong style="color:#34d399;">${fmtZar(ic.target_price_zar)}</strong> (${fmtSigned(ic.upside_potential_pct)})
+                        Spot ${fmtZar(ic.current_price_zar)} → Target <strong style="color:#2ec282;">${fmtZar(ic.target_price_zar)}</strong> (${fmtSigned(ic.upside_potential_pct)})
                     </div>
                 </div>
 
-                <div style="padding: 13px 14px; border-radius: 10px; background: rgba(168,85,247,0.10); border: 1px solid rgba(168,85,247,0.34); display: flex; flex-direction: column; gap: 4px;">
+                <div style="padding: 13px 14px; border-radius: 10px; background: rgba(212, 168, 75,0.10); border: 1px solid rgba(212, 168, 75,0.34); display: flex; flex-direction: column; gap: 4px;">
                     <div style="font-size: 9.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Selective Orchestration</div>
                     <div style="font-size: 19px; font-weight: 900; font-family: monospace; color: #d8b4fe;">${orch.selected_count} / ${orch.total_agents || 20} <span style="font-size: 11px; font-weight: 700;">Active</span></div>
                     <div style="font-size: 10.5px; color: var(--text-secondary);">
@@ -408,7 +408,7 @@ function renderInvestmentCommitteeStageHtml(report) {
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
                     ${filterOptions.map(opt => {
                         const isAct = rdState.stanceFilter === opt.key;
-                        const st = VOTE_STYLES[opt.key] || { color: "#00f2fe", bg: "rgba(0,242,254,0.14)", border: "rgba(0,242,254,0.45)" };
+                        const st = VOTE_STYLES[opt.key] || { color: "#d4a84b", bg: "rgba(212, 168, 75,0.14)", border: "rgba(212, 168, 75,0.45)" };
                         return `
                             <button type="button" class="btn-rd-stance-filter" data-stance="${escapeHtml(opt.key)}"
                                 style="padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; cursor: pointer; transition: all 0.15s;
@@ -438,17 +438,17 @@ function renderInvestmentCommitteeStageHtml(report) {
                                     <span style="flex-shrink: 0; font-size: 10px; font-weight: 900; font-family: monospace; padding: 2px 7px; border-radius: 4px; background: rgba(245,158,11,0.2); color: #fbbf24;">Δ ${d.spread_pts} pts</span>
                                 </div>
                                 <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.45;">
-                                    <strong style="color: #34d399;">▲ ${escapeHtml(d.bullish_agent)}:</strong> ${escapeHtml(d.bullish_reason)}
+                                    <strong style="color: #2ec282;">▲ ${escapeHtml(d.bullish_agent)}:</strong> ${escapeHtml(d.bullish_reason)}
                                 </div>
                                 <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.45;">
-                                    <strong style="color: #f87171;">▼ ${escapeHtml(d.cautious_agent)}:</strong> ${escapeHtml(d.cautious_reason)}
+                                    <strong style="color: #e55661;">▼ ${escapeHtml(d.cautious_agent)}:</strong> ${escapeHtml(d.cautious_reason)}
                                 </div>
                             </div>
                         `).join("")}
                     </div>
                 </div>
             ` : `
-                <div style="padding: 11px 14px; border-radius: 9px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); font-size: 11.5px; color: #6ee7b7; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                <div style="padding: 11px 14px; border-radius: 9px; background: rgba(46, 194, 130,0.08); border: 1px solid rgba(46, 194, 130,0.3); font-size: 11.5px; color: #6ee7b7; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                     <span><strong>✓ High Inter-Agent Alignment:</strong> No material disagreements (≥ 18 pts) detected across the ${orch.selected_count} active agents.</span>
                     <span style="font-family: monospace; font-size: 10.5px;">σ = ${ic.dispersion_std} pts</span>
                 </div>
@@ -457,10 +457,10 @@ function renderInvestmentCommitteeStageHtml(report) {
             <!-- 4. Four Institutional Committee Pillars (2x2 Grid) -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px;">
                 <!-- Pillar 1: Bull Case -->
-                <div style="padding: 14px; border-radius: 10px; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.3); display: flex; flex-direction: column; gap: 8px;">
+                <div style="padding: 14px; border-radius: 10px; background: rgba(46, 194, 130,0.06); border: 1px solid rgba(46, 194, 130,0.3); display: flex; flex-direction: column; gap: 8px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                        <span style="font-size: 11.5px; font-weight: 800; color: #34d399; text-transform: uppercase;">1. Bull Case Synthesis</span>
-                        <span style="font-size: 10.5px; font-family: monospace; font-weight: 800; color: #34d399;">Target ${fmtZar(bull.upside_target_zar)} (${fmtSigned(bull.upside_potential_pct)})</span>
+                        <span style="font-size: 11.5px; font-weight: 800; color: #2ec282; text-transform: uppercase;">1. Bull Case Synthesis</span>
+                        <span style="font-size: 10.5px; font-family: monospace; font-weight: 800; color: #2ec282;">Target ${fmtZar(bull.upside_target_zar)} (${fmtSigned(bull.upside_potential_pct)})</span>
                     </div>
                     <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.5;">${escapeHtml(bull.thesis || "")}</p>
                     <div style="display: flex; flex-direction: column; gap: 4px;">
@@ -469,17 +469,17 @@ function renderInvestmentCommitteeStageHtml(report) {
                 </div>
 
                 <!-- Pillar 2: Independent Bear Case (#20) -->
-                <div style="padding: 14px; border-radius: 10px; background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.3); display: flex; flex-direction: column; gap: 8px;">
+                <div style="padding: 14px; border-radius: 10px; background: rgba(229, 86, 97,0.06); border: 1px solid rgba(229, 86, 97,0.3); display: flex; flex-direction: column; gap: 8px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                        <span style="font-size: 11.5px; font-weight: 800; color: #f87171; text-transform: uppercase;">2. Independent Bear Case (#20)</span>
-                        <span style="font-size: 10.5px; font-family: monospace; font-weight: 800; color: #f87171;">Review Floor ${fmtZar(bear.downside_target_zar)} (-${bear.downside_risk_pct ?? "—"}%)</span>
+                        <span style="font-size: 11.5px; font-weight: 800; color: #e55661; text-transform: uppercase;">2. Independent Bear Case (#20)</span>
+                        <span style="font-size: 10.5px; font-family: monospace; font-weight: 800; color: #e55661;">Review Floor ${fmtZar(bear.downside_target_zar)} (-${bear.downside_risk_pct ?? "—"}%)</span>
                     </div>
                     <p style="margin: 0; font-size: 11.5px; color: var(--text-primary); line-height: 1.5;">${escapeHtml(bear.counterthesis || "")}</p>
                     <div style="display: flex; flex-direction: column; gap: 4px;">
                         ${(bear.vulnerabilities || []).slice(0, 3).map(v => `<div style="font-size: 11px; color: var(--text-secondary); line-height: 1.45;">• ${escapeHtml(v)}</div>`).join("")}
                     </div>
                     ${(bear.invalidation_triggers || []).length > 0 ? `
-                        <div style="margin-top: 2px; padding: 8px 10px; border-radius: 7px; background: rgba(239,68,68,0.1); border: 1px dashed rgba(239,68,68,0.35);">
+                        <div style="margin-top: 2px; padding: 8px 10px; border-radius: 7px; background: rgba(229, 86, 97,0.1); border: 1px dashed rgba(229, 86, 97,0.35);">
                             <div style="font-size: 9.5px; font-weight: 800; color: #fca5a5; text-transform: uppercase; margin-bottom: 4px;">Thesis Invalidation Triggers</div>
                             ${bear.invalidation_triggers.map(t => `<div style="font-size: 10.5px; color: var(--text-secondary); line-height: 1.4;">✕ ${escapeHtml(t)}</div>`).join("")}
                         </div>
@@ -487,7 +487,7 @@ function renderInvestmentCommitteeStageHtml(report) {
                 </div>
 
                 <!-- Pillar 3: Quantitative, Market Regime (#15) & Stat-Arb Peer (#17) -->
-                <div style="padding: 14px; border-radius: 10px; background: rgba(0,242,254,0.05); border: 1px solid rgba(0,242,254,0.28); display: flex; flex-direction: column; gap: 8px;">
+                <div style="padding: 14px; border-radius: 10px; background: rgba(212, 168, 75,0.05); border: 1px solid rgba(212, 168, 75,0.28); display: flex; flex-direction: column; gap: 8px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                         <span style="font-size: 11.5px; font-weight: 800; color: var(--accent); text-transform: uppercase;">3. Quant, Regime (#15) &amp; Stat-Arb (#17)</span>
                         <span style="font-size: 10.5px; font-family: monospace; font-weight: 800; color: var(--accent);">Sharpe ${quant.sharpe_ratio ?? "—"} · β ${quant.beta_top40 ?? "—"}</span>
@@ -518,7 +518,7 @@ function renderInvestmentCommitteeStageHtml(report) {
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: monospace; text-align: center;">
                         <div style="padding: 6px; border-radius: 6px; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color);">
                             <div style="font-size: 9px; color: var(--text-muted);">1M 95% VaR</div>
-                            <div style="font-size: 12px; font-weight: 800; color: #f87171;">-${risk.var_95_1m_pct ?? "—"}%</div>
+                            <div style="font-size: 12px; font-weight: 800; color: #e55661;">-${risk.var_95_1m_pct ?? "—"}%</div>
                         </div>
                         <div style="padding: 6px; border-radius: 6px; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color);">
                             <div style="font-size: 9px; color: var(--text-muted);">ANN. VOL</div>
@@ -555,7 +555,7 @@ function renderInvestmentCommitteeStageHtml(report) {
                         const vst = VOTE_STYLES[ag.vote] || VOTE_STYLES.Hold;
                         const dimmed = ag.invoked === false ? "opacity: 0.65;" : "";
                         return `
-                            <div style="border-radius: 9px; border: 1px solid ${isExpanded ? "rgba(0,242,254,0.5)" : "var(--border-color)"}; background: ${isExpanded ? "rgba(0,242,254,0.06)" : "rgba(0,0,0,0.22)"}; overflow: hidden; ${dimmed}">
+                            <div style="border-radius: 9px; border: 1px solid ${isExpanded ? "rgba(212, 168, 75,0.5)" : "var(--border-color)"}; background: ${isExpanded ? "rgba(212, 168, 75,0.06)" : "rgba(0,0,0,0.22)"}; overflow: hidden; ${dimmed}">
                                 <button type="button" class="btn-rd-toggle-ledger-agent" data-agent="${escapeHtml(ag.key)}"
                                     style="width: 100%; text-align: left; padding: 10px 13px; background: transparent; border: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                                     <div style="display: flex; align-items: center; gap: 10px; min-width: 220px; flex: 1;">
@@ -603,15 +603,15 @@ function renderInvestmentCommitteeStageHtml(report) {
                                                 ${(ag.assumptions || []).map(a => `<div style="color: var(--text-secondary); line-height: 1.4;">• ${escapeHtml(a)}</div>`).join("") || `<div style="color: var(--text-muted);">—</div>`}
                                             </div>
                                             <div style="padding: 8px 10px; border-radius: 7px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
-                                                <div style="font-size: 9.5px; font-weight: 800; color: #34d399; text-transform: uppercase; margin-bottom: 4px;">4. Key Findings</div>
+                                                <div style="font-size: 9.5px; font-weight: 800; color: #2ec282; text-transform: uppercase; margin-bottom: 4px;">4. Key Findings</div>
                                                 ${(ag.findings || ag.bullets || []).map(f => `<div style="color: var(--text-secondary); line-height: 1.4;">• ${escapeHtml(f)}</div>`).join("")}
                                             </div>
                                             <div style="padding: 8px 10px; border-radius: 7px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
                                                 <div style="font-size: 9.5px; font-weight: 800; color: #d8b4fe; text-transform: uppercase; margin-bottom: 4px;">5. Confidence &amp; Score</div>
                                                 <div style="color: var(--text-secondary); line-height: 1.45; font-family: monospace;">Score: <strong>${ag.score}/100</strong> &bull; Confidence: <strong>${ag.confidence}%</strong> &bull; Vote: <strong>${escapeHtml(ag.vote)}</strong></div>
                                             </div>
-                                            <div style="padding: 8px 10px; border-radius: 7px; background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.22);">
-                                                <div style="font-size: 9.5px; font-weight: 800; color: #f87171; text-transform: uppercase; margin-bottom: 4px;">6. Key Risks</div>
+                                            <div style="padding: 8px 10px; border-radius: 7px; background: rgba(229, 86, 97,0.05); border: 1px solid rgba(229, 86, 97,0.22);">
+                                                <div style="font-size: 9.5px; font-weight: 800; color: #e55661; text-transform: uppercase; margin-bottom: 4px;">6. Key Risks</div>
                                                 ${(ag.risks || []).map(r => `<div style="color: var(--text-secondary); line-height: 1.4;">• ${escapeHtml(r)}</div>`).join("") || `<div style="color: var(--text-muted);">—</div>`}
                                             </div>
                                             <div style="padding: 8px 10px; border-radius: 7px; background: rgba(245,158,11,0.05); border: 1px solid rgba(245,158,11,0.22);">
@@ -648,7 +648,7 @@ function renderActiveStageHtml(report) {
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase;">Executive Investment Committee Memo</span>
-                        <span style="font-size: 10px; padding: 2px 7px; border-radius: 4px; background: rgba(168,85,247,0.14); border: 1px solid rgba(168,85,247,0.35); color: #d8b4fe;">
+                        <span style="font-size: 10px; padding: 2px 7px; border-radius: 4px; background: rgba(212, 168, 75,0.14); border: 1px solid rgba(212, 168, 75,0.35); color: #d8b4fe;">
                             Engine: ${escapeHtml(report.ai_model_meta?.enhanced ? `Gemini (${report.ai_model_meta.model})` : "Deterministic 20-Agent Committee")}
                         </span>
                     </div>
@@ -664,8 +664,8 @@ function renderActiveStageHtml(report) {
     if (stage === "debate") {
         const dm = report.disagreement_metrics || {};
         const transcriptHtml = (report.debate_transcript || []).map(item => {
-            const col = item.side === "bull" ? "#34d399" : (item.side === "bear" ? "#f87171" : "#00f2fe");
-            const bg = item.side === "bull" ? "rgba(16,185,129,0.07)" : (item.side === "bear" ? "rgba(239,68,68,0.07)" : "rgba(0,242,254,0.08)");
+            const col = item.side === "bull" ? "#2ec282" : (item.side === "bear" ? "#e55661" : "#d4a84b");
+            const bg = item.side === "bull" ? "rgba(46, 194, 130,0.07)" : (item.side === "bear" ? "rgba(229, 86, 97,0.07)" : "rgba(212, 168, 75,0.08)");
             return `
                 <div style="padding: 12px 14px; border-radius: 8px; background: ${bg}; border: 1px solid ${col}44;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
@@ -681,15 +681,15 @@ function renderActiveStageHtml(report) {
             <div style="display: flex; flex-direction: column; gap: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-radius: 8px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); font-size: 11.5px;">
                     <span><strong>Dialectic Committee Dispersion:</strong> <span style="color: var(--accent); font-weight: 800;">${escapeHtml(dm.consensus_label || "Balanced Debate")}</span></span>
-                    <span style="font-family: monospace; color: var(--text-muted);">Bull Conviction: <strong style="color:#34d399;">${dm.bull_conviction ?? "—"}/100</strong> &bull; Risk Score: <strong style="color:#fbbf24;">${dm.risk_score ?? "—"}/100</strong> &bull; σ: <strong>${dm.spread ?? "—"}</strong></span>
+                    <span style="font-family: monospace; color: var(--text-muted);">Bull Conviction: <strong style="color:#2ec282;">${dm.bull_conviction ?? "—"}/100</strong> &bull; Risk Score: <strong style="color:#fbbf24;">${dm.risk_score ?? "—"}/100</strong> &bull; σ: <strong>${dm.spread ?? "—"}</strong></span>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px;">
-                    <div style="padding: 14px; border-radius: 10px; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.3);">
-                        <div style="font-size: 11.5px; font-weight: 800; color: #34d399; text-transform: uppercase; margin-bottom: 8px;">▲ Bull ETF Strategist Case</div>
+                    <div style="padding: 14px; border-radius: 10px; background: rgba(46, 194, 130,0.06); border: 1px solid rgba(46, 194, 130,0.3);">
+                        <div style="font-size: 11.5px; font-weight: 800; color: #2ec282; text-transform: uppercase; margin-bottom: 8px;">▲ Bull ETF Strategist Case</div>
                         ${(report.bull_points || []).map(b => `<div style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 6px; line-height: 1.5;">• ${escapeHtml(b)}</div>`).join("")}
                     </div>
-                    <div style="padding: 14px; border-radius: 10px; background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.3);">
-                        <div style="font-size: 11.5px; font-weight: 800; color: #f87171; text-transform: uppercase; margin-bottom: 8px;">▼ Independent Bear Case Agent (#20)</div>
+                    <div style="padding: 14px; border-radius: 10px; background: rgba(229, 86, 97,0.06); border: 1px solid rgba(229, 86, 97,0.3);">
+                        <div style="font-size: 11.5px; font-weight: 800; color: #e55661; text-transform: uppercase; margin-bottom: 8px;">▼ Independent Bear Case Agent (#20)</div>
                         ${(report.bear_points || []).map(b => `<div style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 6px; line-height: 1.5;">• ${escapeHtml(b)}</div>`).join("")}
                     </div>
                 </div>
@@ -706,19 +706,19 @@ function renderActiveStageHtml(report) {
         return `
             <div style="display: flex; flex-direction: column; gap: 14px;">
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
-                    <div style="padding: 12px; border-radius: 8px; background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.28);">
+                    <div style="padding: 12px; border-radius: 8px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.28);">
                         <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Accumulation Entry Zone</div>
                         <div style="font-size: 15px; font-weight: 900; color: var(--accent); font-family: monospace; margin-top: 3px;">${escapeHtml(pb.entry_zone_zar || "—")}</div>
                     </div>
-                    <div style="padding: 12px; border-radius: 8px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.28);">
+                    <div style="padding: 12px; border-radius: 8px; background: rgba(46, 194, 130,0.08); border: 1px solid rgba(46, 194, 130,0.28);">
                         <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">12M Base Target</div>
-                        <div style="font-size: 15px; font-weight: 900; color: #34d399; font-family: monospace; margin-top: 3px;">${escapeHtml(pb.target_12m_zar || "—")}</div>
+                        <div style="font-size: 15px; font-weight: 900; color: #2ec282; font-family: monospace; margin-top: 3px;">${escapeHtml(pb.target_12m_zar || "—")}</div>
                     </div>
                     <div style="padding: 12px; border-radius: 8px; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.28);">
                         <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Rebalance / Stop Review</div>
                         <div style="font-size: 15px; font-weight: 900; color: #fbbf24; font-family: monospace; margin-top: 3px;">${escapeHtml(pb.rebalance_review_zar || "—")}</div>
                     </div>
-                    <div style="padding: 12px; border-radius: 8px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.28);">
+                    <div style="padding: 12px; border-radius: 8px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.28);">
                         <div style="font-size: 9.5px; color: var(--text-muted); text-transform: uppercase;">Max Portfolio Weight</div>
                         <div style="font-size: 15px; font-weight: 900; color: #d8b4fe; font-family: monospace; margin-top: 3px;">${pb.max_weight_pct ?? 15}% Cap</div>
                     </div>
@@ -730,8 +730,8 @@ function renderActiveStageHtml(report) {
                     <div><strong style="color: var(--text-primary);">Regulatory &amp; Tax Fit:</strong> ${escapeHtml(pb.reg28_status || "—")} &bull; SARS TFSA Eligible (R46,000/yr allowance)</div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" id="btn-rd-add-builder" style="padding: 8px 14px; border-radius: 7px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #000; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Add ${escapeHtml(report.ticker)} to Portfolio Builder</button>
-                    <button type="button" id="btn-rd-open-compare" style="padding: 8px 14px; border-radius: 7px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); font-size: 11.5px; font-weight: 700; cursor: pointer;">Compare Side-by-Side</button>
+                    <button type="button" id="btn-rd-add-builder" style="padding: 8px 14px; border-radius: 7px; background: linear-gradient(135deg, #d4a84b, #b88b31); border: none; color: #000; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Add ${escapeHtml(report.ticker)} to Portfolio Builder</button>
+                    <button type="button" id="btn-rd-open-compare" style="padding: 8px 14px; border-radius: 7px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); font-size: 11.5px; font-weight: 700; cursor: pointer;">Compare Side-by-Side</button>
                     <button type="button" id="btn-rd-open-analytics" style="padding: 8px 14px; border-radius: 7px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11.5px; font-weight: 700; cursor: pointer;">Open ETF Analytics</button>
                 </div>
             </div>
@@ -740,10 +740,10 @@ function renderActiveStageHtml(report) {
 
     if (stage === "risk") {
         const pb = report.allocation_playbook || {};
-        const vetoCol = String(pb.veto_status || "").includes("VETO") ? "#f87171" : (String(pb.veto_status || "").includes("CAP") ? "#fbbf24" : "#34d399");
+        const vetoCol = String(pb.veto_status || "").includes("VETO") ? "#e55661" : (String(pb.veto_status || "").includes("CAP") ? "#fbbf24" : "#2ec282");
         const riskBars = (report.risk_breakdown || []).map(f => {
             const sc = f.score ?? 0;
-            const col = sc < 35 ? "#34d399" : (sc < 55 ? "#38bdf8" : (sc < 72 ? "#fbbf24" : "#f87171"));
+            const col = sc < 35 ? "#2ec282" : (sc < 55 ? "#38bdf8" : (sc < 72 ? "#fbbf24" : "#e55661"));
             return `
                 <div style="padding: 10px 12px; border-radius: 8px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color);">
                     <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
@@ -788,7 +788,7 @@ function renderActiveStageHtml(report) {
                     const vst = VOTE_STYLES[ag.vote] || VOTE_STYLES.Hold;
                     return `
                         <button type="button" class="btn-rd-select-agent" data-agent="${escapeHtml(ag.key)}"
-                            style="text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid ${isSel ? 'rgba(0,242,254,0.55)' : 'var(--border-color)'}; background: ${isSel ? 'rgba(0,242,254,0.12)' : 'rgba(0,0,0,0.2)'}; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; opacity: ${ag.invoked === false ? '0.6' : '1'};">
+                            style="text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid ${isSel ? 'rgba(212, 168, 75,0.55)' : 'var(--border-color)'}; background: ${isSel ? 'rgba(212, 168, 75,0.12)' : 'rgba(0,0,0,0.2)'}; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; opacity: ${ag.invoked === false ? '0.6' : '1'};">
                             <div style="min-width: 0;">
                                 <div style="font-size: 11px; font-weight: 800; color: ${isSel ? 'var(--accent)' : 'var(--text-primary)'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                     <span style="font-family: monospace; color: var(--text-muted); margin-right: 4px;">#${ag.index ?? ""}</span>${escapeHtml(ag.name)}
@@ -814,7 +814,7 @@ function renderActiveStageHtml(report) {
                             <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${escapeHtml(activeAgent.role)} &bull; Confidence: ${activeAgent.confidence ?? "—"}%</div>
                         </div>
                         <button type="button" id="btn-rd-rerun-agent" data-agent="${escapeHtml(activeAgent.key)}" ${rdState.rerunningAgentKey === activeAgent.key ? "disabled" : ""}
-                            style="padding: 5px 10px; border-radius: 6px; background: rgba(0,242,254,0.12); border: 1px solid rgba(0,242,254,0.35); color: var(--accent); font-size: 10.5px; font-weight: 700; cursor: pointer;">
+                            style="padding: 5px 10px; border-radius: 6px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: var(--accent); font-size: 10.5px; font-weight: 700; cursor: pointer;">
                             ${rdState.rerunningAgentKey === activeAgent.key ? "Re-running..." : "↻ Re-run Specialist"}
                         </button>
                     </div>
@@ -870,7 +870,7 @@ function renderResearchDeskDom() {
     const activeAgentsCount = ic?.orchestration_plan?.selected_count || Object.keys(report?.specialist_agents || {}).length || 20;
 
     const historyDrawerHtml = rdState.showHistory ? `
-        <div style="padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,0.24); border: 1px solid rgba(168,85,247,0.35); display: flex; flex-direction: column; gap: 8px;">
+        <div style="padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,0.24); border: 1px solid rgba(212, 168, 75,0.35); display: flex; flex-direction: column; gap: 8px;">
             <div style="font-size: 11px; font-weight: 800; color: #d8b4fe; text-transform: uppercase;">Persisted Research Desk &amp; Committee Run History (${rdState.history.length} saved)</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 ${rdState.history.length > 0
@@ -878,7 +878,7 @@ function renderResearchDeskDom() {
                         <button type="button" class="btn-rd-load-history" data-runid="${h.run_id}" style="padding: 6px 10px; border-radius: 7px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 10.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                             <strong style="color: var(--accent); font-family: monospace;">${escapeHtml(h.ticker)}</strong>
                             <span>${escapeHtml(h.recommendation)} (${h.overall_score})</span>
-                            ${h.consensus_agreement_pct !== undefined ? `<span style="font-size: 9.5px; color: #34d399; font-family: monospace;">${h.consensus_agreement_pct}%</span>` : ""}
+                            ${h.consensus_agreement_pct !== undefined ? `<span style="font-size: 9.5px; color: #2ec282; font-family: monospace;">${h.consensus_agreement_pct}%</span>` : ""}
                             <span style="font-size: 9.5px; color: var(--text-muted);">${escapeHtml(String(h.created_at || "").slice(5, 16).replace("T", " "))}</span>
                         </button>
                     `).join("")
@@ -924,7 +924,7 @@ function renderResearchDeskDom() {
                         <span style="font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.6px;">20-Agent AI Investment Committee &amp; Institutional ETF Research Desk</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <select id="rd-ticker-select" style="min-width: 260px; max-width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(0,242,254,0.35); border-radius: 7px; color: var(--text-primary); padding: 7px 10px; font-size: 12.5px; font-weight: 700; font-family: monospace;">
+                        <select id="rd-ticker-select" style="min-width: 260px; max-width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(212, 168, 75,0.35); border-radius: 7px; color: var(--text-primary); padding: 7px 10px; font-size: 12.5px; font-weight: 700; font-family: monospace;">
                             ${sortedEtfs.map(e => `<option value="${escapeHtml(e.ticker)}" ${rdState.selectedTicker === e.ticker ? "selected" : ""}>${escapeHtml(e.ticker)} — ${escapeHtml(e.name)} (${escapeHtml(e.assetClass || "ETF")})</option>`).join("")}
                         </select>
                         <span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">(${escapeHtml(rdState.selectedTicker)}.JO)</span>
@@ -942,17 +942,17 @@ function renderResearchDeskDom() {
                             <button type="button" class="btn-rd-mode" data-mode="${m.id}" style="padding: 5px 10px; border-radius: 5px; border: none; font-size: 10.5px; font-weight: 700; cursor: pointer; background: ${rdState.researchMode === m.id ? 'var(--accent)' : 'transparent'}; color: ${rdState.researchMode === m.id ? '#000' : 'var(--text-muted)'};">${m.label}</button>
                         `).join("")}
                     </div>
-                    <button type="button" id="btn-rd-toggle-history" style="padding: 7px 11px; border-radius: 7px; background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.35); color: #d8b4fe; font-size: 11px; font-weight: 700; cursor: pointer;">History (${rdState.history.length})</button>
-                    <button type="button" id="btn-rd-force-rerun" ${rdState.loading ? "disabled" : ""} style="padding: 7px 12px; border-radius: 7px; background: rgba(0,242,254,0.14); border: 1px solid rgba(0,242,254,0.4); color: var(--accent); font-size: 11px; font-weight: 800; cursor: pointer;">
+                    <button type="button" id="btn-rd-toggle-history" style="padding: 7px 11px; border-radius: 7px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.35); color: #d8b4fe; font-size: 11px; font-weight: 700; cursor: pointer;">History (${rdState.history.length})</button>
+                    <button type="button" id="btn-rd-force-rerun" ${rdState.loading ? "disabled" : ""} style="padding: 7px 12px; border-radius: 7px; background: rgba(212, 168, 75,0.14); border: 1px solid rgba(212, 168, 75,0.4); color: var(--accent); font-size: 11px; font-weight: 800; cursor: pointer;">
                         ${rdState.loading ? "Synthesizing..." : "↻ Force Re-Analyze"}
                     </button>
-                    <button type="button" id="btn-rd-export-pdf" ${!report ? "disabled" : ""} style="padding: 7px 12px; border-radius: 7px; background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.45); color: #34d399; font-size: 11px; font-weight: 800; cursor: pointer;">Export PDF Memo</button>
+                    <button type="button" id="btn-rd-export-pdf" ${!report ? "disabled" : ""} style="padding: 7px 12px; border-radius: 7px; background: rgba(46, 194, 130,0.18); border: 1px solid rgba(46, 194, 130,0.45); color: #2ec282; font-size: 11px; font-weight: 800; cursor: pointer;">Export PDF Memo</button>
                 </div>
             </div>
 
             ${historyDrawerHtml}
 
-            ${rdState.error ? `<div style="padding: 12px; border-radius: 8px; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; font-size: 12px;">Error: ${escapeHtml(rdState.error)}</div>` : ""}
+            ${rdState.error ? `<div style="padding: 12px; border-radius: 8px; background: rgba(229, 86, 97,0.14); border: 1px solid rgba(229, 86, 97,0.4); color: #fca5a5; font-size: 12px;">Error: ${escapeHtml(rdState.error)}</div>` : ""}
 
             ${rdState.loading ? `
                 <div class="glass-box" style="padding: 48px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;">
@@ -976,7 +976,7 @@ function renderResearchDeskDom() {
                             </div>
                             <div>
                                 <div style="font-size: 9.5px; color: var(--text-muted);">BULL / BEAR</div>
-                                <div style="font-size: 13px; font-weight: 800; color: #34d399;">${ic ? `${ic.bullish_votes}/${ic.bearish_votes}` : "—"}</div>
+                                <div style="font-size: 13px; font-weight: 800; color: #2ec282;">${ic ? `${ic.bullish_votes}/${ic.bearish_votes}` : "—"}</div>
                             </div>
                             <div>
                                 <div style="font-size: 9.5px; color: var(--text-muted);">RISK</div>
@@ -1002,7 +1002,7 @@ function renderResearchDeskDom() {
                         ${stageTabs.map(t => {
                             const act = rdState.activeStage === t.id;
                             return `
-                                <button type="button" class="btn-rd-stage" data-stage="${t.id}" style="padding: 7px 14px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; border: 1px solid ${act ? 'rgba(0,242,254,0.45)' : 'var(--border-color)'}; background: ${act ? 'var(--accent)' : 'rgba(255,255,255,0.04)'}; color: ${act ? '#000' : 'var(--text-secondary)'};">
+                                <button type="button" class="btn-rd-stage" data-stage="${t.id}" style="padding: 7px 14px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; border: 1px solid ${act ? 'rgba(212, 168, 75,0.45)' : 'var(--border-color)'}; background: ${act ? 'var(--accent)' : 'rgba(255,255,255,0.04)'}; color: ${act ? '#000' : 'var(--text-secondary)'};">
                                     <i data-lucide="${t.icon}" style="width: 13px; height: 13px;"></i> ${t.label}
                                 </button>
                             `;
@@ -1016,7 +1016,7 @@ function renderResearchDeskDom() {
                     <div style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">Deterministic ETF Quantitative &amp; Technical Audit</div>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; font-family: monospace;">
                         <div style="padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color);"><div style="font-size: 9.5px; color: var(--text-muted);">RSI (14)</div><div style="font-size: 13px; font-weight: 800; color: var(--text-primary);">${report.technical_indicators?.rsi_14 ?? "—"}</div></div>
-                        <div style="padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color);"><div style="font-size: 9.5px; color: var(--text-muted);">TREND SIGNAL</div><div style="font-size: 12px; font-weight: 800; color: #34d399;">${escapeHtml(report.technical_indicators?.trend_signal || "—")}</div></div>
+                        <div style="padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color);"><div style="font-size: 9.5px; color: var(--text-muted);">TREND SIGNAL</div><div style="font-size: 12px; font-weight: 800; color: #2ec282;">${escapeHtml(report.technical_indicators?.trend_signal || "—")}</div></div>
                         <div style="padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color);"><div style="font-size: 9.5px; color: var(--text-muted);">SMA 50 / 200</div><div style="font-size: 12px; font-weight: 800; color: var(--text-primary);">R${report.technical_indicators?.sma_50 ?? "—"} / R${report.technical_indicators?.sma_200 ?? "—"}</div></div>
                         <div style="padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color);"><div style="font-size: 9.5px; color: var(--text-muted);">SUPPORT / RES</div><div style="font-size: 12px; font-weight: 800; color: var(--accent);">R${report.technical_indicators?.support_1 ?? "—"} / R${report.technical_indicators?.resistance_1 ?? "—"}</div></div>
                         <div style="padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.22); border: 1px solid var(--border-color);"><div style="font-size: 9.5px; color: var(--text-muted);">SHARPE / BETA</div><div style="font-size: 12px; font-weight: 800; color: var(--text-primary);">${report.technical_indicators?.sharpe_ratio ?? "—"} / ${report.technical_indicators?.beta_top40 ?? "—"}</div></div>

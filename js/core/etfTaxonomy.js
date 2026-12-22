@@ -11,12 +11,12 @@
  */
 
 export const TAXONOMY_ASSET_CLASSES = [
-    { id: "equity", label: "Equity", icon: "trending-up", color: "#00f2fe" },
-    { id: "bond", label: "Fixed Income / Bonds", icon: "shield", color: "#3b82f6" },
-    { id: "commodity", label: "Commodities / Metals", icon: "gem", color: "#f59e0b" },
-    { id: "property", label: "Real Estate / Property", icon: "building", color: "#ec4899" },
-    { id: "cash", label: "Cash & Money Market", icon: "dollar-sign", color: "#10b981" },
-    { id: "multi_asset", label: "Multi-Asset / Balanced", icon: "pie-chart", color: "#8b5cf6" }
+    { id: "equity", label: "Equity", icon: "trending-up", color: "#d4a84b" },
+    { id: "bond", label: "Fixed Income / Bonds", icon: "shield", color: "#9299a6" },
+    { id: "commodity", label: "Commodities / Metals", icon: "gem", color: "#e2bc69" },
+    { id: "property", label: "Real Estate / Property", icon: "building", color: "#c7cad1" },
+    { id: "cash", label: "Cash & Money Market", icon: "dollar-sign", color: "#2ec282" },
+    { id: "multi_asset", label: "Multi-Asset / Balanced", icon: "pie-chart", color: "#b88b31" }
 ];
 
 export const TAXONOMY_STRATEGIES = [
@@ -176,7 +176,7 @@ export function classifyEtf(etf) {
             label: purposeLabel
         },
         badgeHtml: `
-            <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700; ${isAmetf ? 'background:rgba(139,92,246,0.15); color:#a78bfa; border:1px solid rgba(139,92,246,0.3);' : 'background:rgba(0,242,254,0.12); color:#00f2fe; border:1px solid rgba(0,242,254,0.25);'}">
+            <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700; ${isAmetf ? 'background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent-border);' : 'background:var(--surface-subtle); color:var(--text-secondary); border:1px solid var(--border-strong);'}">
                 ${instrumentType}
             </span>
         `

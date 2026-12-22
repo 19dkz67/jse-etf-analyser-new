@@ -146,21 +146,21 @@ export function renderAlternativeFinderWidget(targetTicker) {
   if (!alts || alts.length === 0) return "";
 
   const itemsHtml = alts.map(alt => {
-    const betterList = alt.whatIsBetter.map(b => `<li style="color:#10b981; margin-bottom:2px;"><strong style="color:#10b981;">✓</strong> ${b}</li>`).join("");
+    const betterList = alt.whatIsBetter.map(b => `<li style="color:#2ec282; margin-bottom:2px;"><strong style="color:#2ec282;">✓</strong> ${b}</li>`).join("");
     const worseList = alt.whatIsWorse.map(w => `<li style="color:#f59e0b; margin-bottom:2px;"><strong style="color:#f59e0b;">•</strong> ${w}</li>`).join("");
 
     return `
       <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:14px; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-family:monospace; font-weight:800; font-size:14px; color:var(--accent, #00f2fe); background:rgba(0,242,254,0.1); padding:3px 8px; border-radius:5px;">${alt.ticker}</span>
+            <span style="font-family:monospace; font-weight:800; font-size:14px; color:var(--accent, #d4a84b); background:rgba(212, 168, 75,0.1); padding:3px 8px; border-radius:5px;">${alt.ticker}</span>
             <div>
               <strong style="font-size:13px; color:#ffffff;">${alt.name}</strong>
               <span style="font-size:11px; color:var(--text-muted, #94a3b8); margin-left:6px;">(${alt.issuer})</span>
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:9999px; background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.3);">
+            <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:9999px; background:rgba(46, 194, 130,0.12); color:#2ec282; border:1px solid rgba(46, 194, 130,0.3);">
               Similarity ${alt.similarity}%
             </span>
             <span style="font-size:11px; color:var(--text-muted, #94a3b8);">TER: <strong>${alt.terDisplay}</strong></span>
@@ -174,7 +174,7 @@ export function renderAlternativeFinderWidget(targetTicker) {
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:11px; background:rgba(0,0,0,0.2); padding:8px 12px; border-radius:6px;">
           <div>
-            <span style="font-weight:700; color:#10b981; text-transform:uppercase;">What is Better:</span>
+            <span style="font-weight:700; color:#2ec282; text-transform:uppercase;">What is Better:</span>
             <ul style="margin:4px 0 0 0; padding-left:14px; list-style-type:none;">
               ${betterList}
             </ul>
@@ -194,7 +194,7 @@ export function renderAlternativeFinderWidget(targetTicker) {
     <div class="alternative-finder-container" style="background:var(--bg-surface, #0f172a); border:1px solid var(--border-color, rgba(255,255,255,0.1)); border-radius:12px; padding:18px; margin-top:20px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
         <div style="display:flex; align-items:center; gap:8px;">
-          <i data-lucide="shuffle" style="width:16px; height:16px; color:var(--accent, #00f2fe);"></i>
+          <i data-lucide="shuffle" style="width:16px; height:16px; color:var(--accent, #d4a84b);"></i>
           <h4 style="margin:0; font-size:14px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px;">
             Alternative ETF Substitutes for ${targetTicker}
           </h4>

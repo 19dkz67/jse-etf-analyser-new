@@ -164,7 +164,7 @@ export function calculateEffectiveDiversification(customAllocations) {
         },
         evaluation: {
             status: effectiveConstituents > 30 ? "High Diversification" : effectiveConstituents > 12 ? "Moderate Diversification" : "Concentrated",
-            statusColor: effectiveConstituents > 30 ? "#10b981" : effectiveConstituents > 12 ? "#f59e0b" : "#ef4444",
+            statusColor: effectiveConstituents > 30 ? "#2ec282" : effectiveConstituents > 12 ? "#f59e0b" : "#e55661",
             summary: `Nominally ${nominalEtfCount} ETFs hold ${nominalCompanyCount} distinct companies, behaving mathematically equivalent to ${effectiveConstituents} equal-weighted constituents across ${effectiveBets} uncorrelated bets.`
         }
     };
@@ -186,7 +186,7 @@ export function renderEffectiveDiversificationCard(containerId = "effective-dive
         <div class="glass-box" style="padding: 20px; border-radius: var(--radius-md, 12px); border: 1px solid var(--border-color); background: var(--bg-surface, #0f172a);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3); display: flex; align-items: center; justify-content: center; color: var(--accent);">
+                    <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(212, 168, 75, 0.12); border: 1px solid rgba(212, 168, 75, 0.3); display: flex; align-items: center; justify-content: center; color: var(--accent);">
                         <i data-lucide="split" style="width: 18px; height: 18px;"></i>
                     </div>
                     <div>
@@ -215,12 +215,12 @@ export function renderEffectiveDiversificationCard(containerId = "effective-dive
                     <div style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">${n.underlyingCompanyCount}</div>
                     <span style="font-size: 9.5px; color: var(--text-muted);">Look-through stocks</span>
                 </div>
-                <div style="background: rgba(0, 242, 254, 0.05); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 8px; padding: 10px 12px;">
+                <div style="background: rgba(212, 168, 75, 0.05); border: 1px solid rgba(212, 168, 75, 0.25); border-radius: 8px; padding: 10px 12px;">
                     <span style="font-size: 10px; color: var(--accent); text-transform: uppercase; font-weight: 800;">Effective Holdings (1/HHI)</span>
                     <div style="font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 2px;">${e.effectiveConstituents}</div>
                     <span style="font-size: 9.5px; color: var(--text-muted);">Equal-weight equivalent</span>
                 </div>
-                <div style="background: rgba(0, 242, 254, 0.05); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 8px; padding: 10px 12px;">
+                <div style="background: rgba(212, 168, 75, 0.05); border: 1px solid rgba(212, 168, 75, 0.25); border-radius: 8px; padding: 10px 12px;">
                     <span style="font-size: 10px; color: var(--accent); text-transform: uppercase; font-weight: 800;">Effective Bets</span>
                     <div style="font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 2px;">${e.effectiveBets}</div>
                     <span style="font-size: 9.5px; color: var(--text-muted);">Uncorrelated drivers</span>
