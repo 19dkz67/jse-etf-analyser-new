@@ -57,18 +57,41 @@
 </head>
 <body>
 
-    <!-- App Loading Splash Screen Overlay -->
-    <div class="app-loading-overlay" id="app-loading-overlay" style="display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px;">
-        <!-- Loading spinner and status -->
-        <div id="loader-content" style="text-align: center; display: flex; flex-direction: column; align-items: center;">
-            <div class="app-loading-spinner-container">
-                <div class="app-loading-spinner"></div>
-                <i data-lucide="database" class="app-loading-icon-pulse"></i>
+    <!-- App Loading Splash Screen Overlay (Institutional Asset Manager Desk Boot) -->
+    <div class="app-loading-overlay" id="app-loading-overlay" style="display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px;">
+        <div id="loader-content" class="inst-splash-card">
+            <div class="inst-splash-top-row">
+                <span class="inst-splash-eyebrow">SANDTON INVESTMENT DESK &middot; JSE ETF SUITE</span>
+                <span class="inst-splash-badge">CISCA &middot; REG 28</span>
             </div>
-            <h2 class="app-loading-title">JSE ETF <span class="accent-text">Analyzer</span></h2>
-            <p class="app-loading-subtitle" id="app-loading-status-text">Connecting to Supabase cloud database...</p>
-            <div class="app-loading-progress-track">
-                <div class="app-loading-progress-fill" id="app-loading-progress-fill"></div>
+            <div class="inst-splash-brand-row">
+                <div class="inst-splash-crest" aria-hidden="true">
+                    <div class="app-loading-spinner inst-splash-ring"></div>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M7.5 14.5L10.5 11.5L13 13.5L16.8 8.8" stroke="#f3f1ec" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="16.8" cy="8.8" r="1.4" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div class="inst-splash-titles">
+                    <h2 class="app-loading-title">JSE ETF <span class="accent-text">Analyzer</span></h2>
+                    <span class="inst-splash-subhead">Multi-Asset ETF &amp; Surveillance Workspace &middot; Beginner to Institutional</span>
+                </div>
+            </div>
+            <div class="inst-splash-progress-wrap">
+                <div class="inst-splash-status-line">
+                    <span class="inst-splash-dot"></span>
+                    <p class="app-loading-subtitle" id="app-loading-status-text">Initialising Master ETF Registry &amp; Cloud Vault...</p>
+                </div>
+                <div class="app-loading-progress-track inst-splash-track">
+                    <div class="app-loading-progress-fill" id="app-loading-progress-fill"></div>
+                </div>
+            </div>
+            <div class="inst-splash-subsystems">
+                <div class="inst-splash-pill"><i data-lucide="database" style="width:12px;height:12px;"></i> Master ETF Registry</div>
+                <div class="inst-splash-pill"><i data-lucide="cpu" style="width:12px;height:12px;"></i> 11-Model Quant Lab</div>
+                <div class="inst-splash-pill"><i data-lucide="bell-ring" style="width:12px;height:12px;"></i> 13-Trigger Alerts</div>
+                <div class="inst-splash-pill"><i data-lucide="shield-check" style="width:12px;height:12px;"></i> AES-256 Vault</div>
             </div>
         </div>
 
@@ -332,6 +355,14 @@
                             <span class="nav-tab-label">Dividends &amp; Income</span>
                             <span class="nav-tab-sub">Track distributions and portfolio income</span>
                         </span>
+                    </a>
+                    <a href="alerts.html" class="nav-tab " data-tab="alerts" id="nav-tab-alerts" data-tooltip="Alerts &amp; 13 Triggers — Automated JSE ETF surveillance, RRG rotation &amp; multi-channel delivery">
+                        <i data-lucide="bell-ring" style="color: var(--accent);"></i>
+                        <span class="nav-tab-text-group">
+                            <span class="nav-tab-label">Alerts &amp; Triggers</span>
+                            <span class="nav-tab-sub">13 ETF triggers, digest &amp; channels</span>
+                        </span>
+                        <span class="nav-badge" id="nav-alerts-badge" style="display:none; margin-left:auto; background:#e55661; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px;">0</span>
                     </a>
                     <a href="sens.html" class="nav-tab " data-tab="sens-feed" data-tooltip="SENS &amp; Alerts — Disclosures, events and important alerts">
                         <i data-lucide="bell"></i>
@@ -3308,6 +3339,10 @@
             <section class="panel pricing-panel hide" id="pricing-panel" style="min-height: 500px;"></section>
             <!-- PHASE 5 ACCOUNT, BILLING, AI CREDITS & POPIA PANEL -->
             <section class="panel account-panel hide" id="account-panel" style="min-height: 500px; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; overflow-x: clip;"></section>
+            <!-- JSE ETF SURVEILLANCE & 13-TRIGGER ALERTS ENGINE PANEL -->
+            <section class="panel alerts-panel hide" id="alerts-triggers-panel" style="min-height: 500px; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; background: transparent; border: none; box-shadow: none; padding: 0;">
+                <div id="alerts-workspace-container"></div>
+            </section>
             <!-- CENTRAL DATA INTELLIGENCE & QUALITY CENTRE PANEL (PROMPT 08) -->
             <section class="panel data-quality-panel hide" id="data-quality-panel" style="min-height: 500px; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; background: transparent; border: none; box-shadow: none; padding: 0;">
                 <div id="data-quality-workspace-container"></div>
@@ -3641,9 +3676,9 @@
     <div class="drawer-backdrop hide" id="parser-drawer-backdrop"></div>
 
     <!-- Help & Learn Right-Side Slide-Out Drawer -->
-    <div class="help-drawer-backdrop hide" id="help-drawer-backdrop"></div>
+    <div class="help-drawer-backdrop hide" id="help-drawer-backdrop" onclick="if(window.closeHelpDrawer){window.closeHelpDrawer();}else{document.getElementById('help-drawer')?.classList.add('hide');this.classList.add('hide');document.body.style.overflow='';}"></div>
     <aside class="help-drawer hide" id="help-drawer" aria-label="Help Documentation and Formula Details">
-        <button type="button" class="help-drawer-close-btn" id="btn-close-help-drawer" title="Close Learn More Drawer">&times;</button>
+        <button type="button" class="help-drawer-close-btn" id="btn-close-help-drawer" title="Close Learn More Drawer" aria-label="Close Help Drawer" onclick="if(window.closeHelpDrawer){window.closeHelpDrawer();}else{document.getElementById('help-drawer')?.classList.add('hide');document.getElementById('help-drawer-backdrop')?.classList.add('hide');document.body.style.overflow='';}">&times;</button>
         <div class="help-drawer-content" id="help-drawer-content">
             <!-- Content dynamically populated by openHelpDrawer() -->
         </div>

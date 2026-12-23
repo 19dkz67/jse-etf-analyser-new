@@ -33,7 +33,15 @@
 
 ---
 
-### 3. Financial Advice & Regulatory Disclaimer Guardrails
+### 3. AES-256-GCM Application-Level Encryption & Notification Vault
+
+1. **Portfolio & Holdings Vault (`server/lib/vaultCrypto.js`):** Sensitive user portfolios, holdings, transactions, and cash ledger rows use NIST SP 800-38D AES-256-GCM authenticated encryption with random 96-bit IVs, 128-bit auth tags, per-user/per-table Additional Authenticated Data (AAD), and key rotation (`PORTFOLIO_ENCRYPTION_KEY_PREV`).
+2. **Notification Delivery Credential Vault (`server/routes/alerts.js`):** Telegram Bot tokens, SMTP passwords, and Webhook signing secrets are encrypted server-side using `vaultCrypto.js` with domain-scoped AAD (`jse-etf-alerts-notif-vault:v1:<key>`). Plaintext secrets are never persisted in browser `localStorage` and are never returned to the client — only masked hints (e.g., `123••••8901`) and source labels (`server_vault` / `server_env`) are exposed.
+3. **Webhook Payload Integrity:** When a Webhook secret is configured, outbound HTTP POST alert deliveries include an HMAC-SHA256 `X-ETF-Alert-Signature` header for receiver verification.
+
+---
+
+### 4. Financial Advice & Regulatory Disclaimer Guardrails
 
 In accordance with South African Financial Advisory and Intermediary Services (FAIS) regulations:
 - The platform provides factual quantitative calculations, scenarios, and educational models only.

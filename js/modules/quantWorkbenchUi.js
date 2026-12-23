@@ -14,7 +14,9 @@
 
 import { quantRegistry, quantExport, MODEL_STATUS } from "../quant/index.js";
 import { getQuantModelExplanation, renderQuantExplanationCard } from "./quantExplanation.js";
-import { saveCustomAllocations } from "../core/state.js";
+import { state, saveCustomAllocations } from "../core/state.js";
+import { buildEtfTickerTaxonomyConfig, enhanceSelectWithTaxonomyPicker } from "../core/taxonomyPicker.js";
+import { getUnifiedPortfolioOptions, getActiveUnifiedPortfolioKey } from "../core/uxSystem.js";
 
 /**
  * Robust fallback helper to return from any subtool back to the Quant Lab default catalog hub
@@ -27,6 +29,38 @@ function _handleBackToDefault(onBack) {
     } else if (typeof window.renderAdvancedQuantView === "function") {
         window.renderAdvancedQuantView();
     }
+}
+
+/**
+ * Unified top navigation / Back bar shared across all 9 Quant Lab engines
+ */
+export function renderQuantEngineTopBackBar({ buttonId = "btn-quant-engine-back", engineLabel = "Quant Engine", rightHtml = "" } = {}) {
+    return `
+        <div class="quant-engine-back-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; padding:10px 14px; border-radius:9px; border:1px solid rgba(212,168,75,0.34); background:linear-gradient(95deg, rgba(212,168,75,0.10), rgba(212,168,75,0.03));">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <button type="button" id="${_qcmpEsc(buttonId)}" class="btn-quant-return-default" style="padding: 7px 14px; background: linear-gradient(135deg, #d4a84b, #e2bc69); border: 1px solid #f3d78e; color: #0b0d11; border-radius: 7px; font-size: 11.5px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; box-shadow: 0 2px 10px rgba(212,168,75,0.28); transition: all 0.16s;">
+                    <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Back to Quant Lab
+                </button>
+                <span style="font-size:11px; color:var(--text-muted);">/</span>
+                <span style="font-size:11.5px; color:var(--text-primary); font-weight:700;">${_qcmpEsc(engineLabel)}</span>
+            </div>
+            ${rightHtml ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${rightHtml}</div>` : ""}
+        </div>
+    `;
+}
+
+/**
+ * Unified bottom Back bar shared across all 9 Quant Lab engines
+ */
+export function renderQuantEngineBottomBackBar(buttonId = "btn-quant-engine-back-bottom") {
+    return `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border-color);">
+            <button type="button" id="${_qcmpEsc(buttonId)}" class="btn-quant-return-default" style="padding: 7px 14px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.45); color: #e2bc69; border-radius: 7px; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit;">
+                <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Back to Quant Lab Model Catalog
+            </button>
+            <span style="font-size:10.5px; color:var(--text-muted);">Return to the 51-model Quant Lab catalog &amp; specialized engines</span>
+        </div>
+    `;
 }
 
 // Standard representative JSE ETF tickers for calculations
@@ -91,50 +125,169 @@ function _generateSyntheticSeries(tickers, days = 250) {
 // 1. QUANT WORKBENCH (SPEC §84)
 // ============================================================================
 
+const WORKBENCH_MODEL_PACKS = {
+    perf: {
+        label: "Perf Pack",
+        modelIds: ["perf.rolling_return", "perf.excess_return", "perf.win_loss", "perf.cagr"]
+    },
+    risk: {
+        label: "Risk Pack",
+        modelIds: ["risk.volatility", "risk.cvar", "risk.max_drawdown", "risk.beta"]
+    },
+    opt: {
+        label: "Optimizer Pack",
+        modelIds: ["opt.max_sharpe", "opt.min_variance", "opt.risk_parity", "opt.hrp"]
+    }
+};
+
+function _inferModelScopeMeta(modelId, modelMeta) {
+    const id = String(modelId || "").toLowerCase();
+    const req = Array.isArray(modelMeta?.requiredInputs) ? modelMeta.requiredInputs : [];
+    if (id.startsWith("opt.") || id.startsWith("cov.") || id.startsWith("factor.") || id.startsWith("meta.") || id.startsWith("attr.") || id.startsWith("port.") || id.startsWith("stress.") || id.startsWith("rebal.")) {
+        return { kind: "basket", label: "Multi-ETF Basket" };
+    }
+    if (id.includes("excess") || id.includes("beta") || id.includes("information") || id.includes("treynor") || id.includes("overlap") || req.includes("benchmarkReturns")) {
+        return { kind: "benchmark", label: "Target vs Benchmark" };
+    }
+    return { kind: "series", label: "Target Series / Portfolio" };
+}
+
+function _formatCompactMetricSummary(res) {
+    const entries = Object.entries(res?.metrics || {})
+        .filter(([, v]) => typeof v === "number" || typeof v === "string" || typeof v === "boolean")
+        .slice(0, 3);
+    if (entries.length === 0) return "—";
+    return entries.map(([k, v]) => {
+        const cleanK = k.replace(/([A-Z])/g, " $1").trim();
+        let valStr = v;
+        if (typeof v === "number") {
+            valStr = Math.abs(v) < 0.001 && v !== 0 ? v.toExponential(2) : Number(v.toFixed(3));
+        } else if (typeof v === "boolean") {
+            valStr = v ? "YES" : "NO";
+        }
+        return `${cleanK}: ${valStr}`;
+    }).join(" · ");
+}
+
 export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBack = null) {
-    let selectedModelId = initialModelId;
-    let selectedUniverse = "portfolio";
-    let selectedLookback = 250;
-    let currentResult = null;
+    if (typeof container._qwbCleanup === "function") {
+        try { container._qwbCleanup(); } catch (_) {}
+        container._qwbCleanup = null;
+    }
 
     const allModels = quantRegistry.listModels();
+    const validModelIdSet = new Set(allModels.map(m => m.modelId));
+    const initialSafeModelId = validModelIdSet.has(initialModelId) ? initialModelId : (allModels[0]?.modelId || "risk.cvar");
+
+    const initialPortfolio = _getActivePortfolioContext();
+    let sourceMode = initialPortfolio.tickers.length >= 1 ? "active" : "core4";
+    let selectedTickers = sourceMode === "active"
+        ? [...initialPortfolio.tickers]
+        : [...DISAGREEMENT_PRESETS.core4.tickers];
+    let activeModelIds = [initialSafeModelId];
+    let focusedModelId = initialSafeModelId;
+    let primaryTarget = selectedTickers.length >= 2 ? "__portfolio__" : (selectedTickers[0] || "STX40");
+    let benchmarkTicker = selectedTickers.includes("STX40") && primaryTarget === "STX40" ? "SYG500" : "STX40";
+    let selectedLookback = 250;
+    let lastExecutionContext = null;
+
+    function _buildWeightsForBasket(tickers, activeCtx) {
+        const n = tickers.length || 1;
+        const hasOverlap = tickers.some(t => (activeCtx.weightsPct[t] || 0) > 0);
+        if (!hasOverlap) {
+            return tickers.map(() => 1 / n);
+        }
+        const raw = tickers.map(t => {
+            const w = activeCtx.weightsPct[t];
+            return w && w > 0 ? w / 100 : (1 / n) * 0.5;
+        });
+        const sum = raw.reduce((a, b) => a + b, 0) || 1;
+        return raw.map(w => w / sum);
+    }
 
     function _execute() {
-        // Build inputs based on selected model
-        const modelMeta = quantRegistry.getModel(selectedModelId) || quantRegistry.getModelMetadata?.(selectedModelId);
-        if (!modelMeta) return;
-
-        let activeTickers = [];
-        if (selectedUniverse === "portfolio") {
-            const userAlloc = window.allocations || {};
-            const allocKeys = Object.keys(userAlloc).filter(k => (userAlloc[k] || 0) > 0);
-            activeTickers = allocKeys.length >= 2 ? allocKeys : ["STX40", "SYG500", "GLD", "STXGOV"];
-        } else if (selectedUniverse === "top5") {
-            activeTickers = ["STX40", "SYG500", "GLD", "STXRES", "STXIND"];
-        } else {
-            activeTickers = ["STX40", "SYG500", "GLD"];
+        const activeCtx = _getActivePortfolioContext();
+        if (sourceMode === "active") {
+            if (activeCtx.tickers.length >= 1) {
+                selectedTickers = [...activeCtx.tickers];
+            } else {
+                sourceMode = "core4";
+                selectedTickers = [...DISAGREEMENT_PRESETS.core4.tickers];
+            }
+        }
+        if (selectedTickers.length === 0) {
+            selectedTickers = [...DISAGREEMENT_PRESETS.core4.tickers];
+            sourceMode = "core4";
         }
 
-        const { returnSeries, tickers } = getHistoricalReturnSeries(activeTickers, selectedLookback);
+        // Validate primaryTarget & benchmarkTicker
+        if (primaryTarget !== "__portfolio__" && !selectedTickers.includes(primaryTarget)) {
+            primaryTarget = selectedTickers.length >= 2 ? "__portfolio__" : selectedTickers[0];
+        }
+        if (!benchmarkTicker) benchmarkTicker = "STX40";
 
-        // Compute sample cov/corr as building blocks if needed
-        const covRes = quantRegistry.executeModel("cov.sample", { returnSeries, tickers });
+        // Fetch synced return series for basket + benchmark together so lengths align cleanly
+        const fetchList = selectedTickers.includes(benchmarkTicker)
+            ? [...selectedTickers]
+            : [...selectedTickers, benchmarkTicker];
+        const {
+            returnSeries: allSeries,
+            tickers: fetchedTickers,
+            expectedReturns: allExpectedReturns,
+            syntheticTickers,
+            effectiveDays,
+            etfMap
+        } = _getSyncedBasketSeries(fetchList, selectedLookback);
+
+        const tickers = [...selectedTickers];
+        const returnSeries = tickers.map(t => allSeries[fetchedTickers.indexOf(t)]);
+        const expectedReturns = tickers.map(t => allExpectedReturns[fetchedTickers.indexOf(t)]);
+        const benchIdx = fetchedTickers.indexOf(benchmarkTicker);
+        const benchReturns = benchIdx >= 0 ? allSeries[benchIdx] : (returnSeries[1] || returnSeries[0]);
+
+        const weights = _buildWeightsForBasket(tickers, activeCtx);
+        const weightsPctMap = Object.fromEntries(tickers.map((t, i) => [t, Number((weights[i] * 100).toFixed(1))]));
+
+        // Compute covariance & correlation matrix when basket has >= 2 ETFs
+        const covSeries = tickers.length >= 2 ? returnSeries : [returnSeries[0], benchReturns];
+        const covTickers = tickers.length >= 2 ? tickers : [tickers[0], benchmarkTicker];
+        const covRes = quantRegistry.executeModel("cov.sample", { returnSeries: covSeries, tickers: covTickers });
         const covMatrix = covRes.outputs?.covMatrix || [];
         const corrMatrix = covRes.outputs?.corrMatrix || [];
-        const n = tickers.length;
-        const weights = tickers.map(() => 1 / n);
 
-        // Resolve realistic prices from primary active ETF
-        const etfMap = new Map((window.etfs || []).map(e => [e.ticker, e]));
-        const primaryEtf = etfMap.get(tickers[0]) || (window.etfs && window.etfs[0]);
-        const prices = (primaryEtf && Array.isArray(primaryEtf.history) && primaryEtf.history.length > 5)
-            ? primaryEtf.history.slice(-selectedLookback)
-            : [100, 102, 101, 105, 107, 106, 110, 112, 115, 118, 122];
+        // Build primary return & price series (either Weighted Portfolio Composite or chosen single ETF)
+        let primaryReturns;
+        let prices;
+        let primaryTargetLabel;
 
-        const primaryReturns = returnSeries[0] || [0.01, -0.005, 0.02, -0.01, 0.015, -0.02, 0.008, -0.003];
-        const benchReturns = returnSeries[1] || primaryReturns;
+        if (primaryTarget === "__portfolio__" && tickers.length >= 2) {
+            const len = returnSeries[0]?.length || 0;
+            primaryReturns = [];
+            prices = [100];
+            for (let d = 0; d < len; d++) {
+                let r = 0;
+                for (let i = 0; i < tickers.length; i++) {
+                    r += weights[i] * (returnSeries[i][d] || 0);
+                }
+                primaryReturns.push(r);
+                prices.push(prices[prices.length - 1] * (1 + r));
+            }
+            primaryTargetLabel = `Weighted Portfolio (${tickers.map(t => `${t} ${Math.round(weightsPctMap[t])}%`).join(" · ")})`;
+        } else {
+            const targetTicker = primaryTarget === "__portfolio__" ? tickers[0] : primaryTarget;
+            const tIdx = Math.max(0, tickers.indexOf(targetTicker));
+            primaryReturns = returnSeries[tIdx] || [0.005, -0.002, 0.008];
+            const etfObj = etfMap.get(targetTicker);
+            if (etfObj && Array.isArray(etfObj.history) && etfObj.history.length >= 20) {
+                prices = etfObj.history.slice(-(effectiveDays + 1));
+            } else {
+                prices = [100];
+                for (const r of primaryReturns) prices.push(prices[prices.length - 1] * (1 + r));
+            }
+            primaryTargetLabel = `${targetTicker}${etfObj?.name ? ` (${etfObj.name})` : ""}`;
+        }
 
-        // Calculate annual return, volatility, downside deviation, cagr, maxDrawdown, beta
+        // Derived summary stats for models requiring scalar inputs
         const meanDaily = primaryReturns.reduce((a, b) => a + b, 0) / (primaryReturns.length || 1);
         const annualReturn = meanDaily * 250;
         const variance = primaryReturns.reduce((acc, r) => acc + Math.pow(r - meanDaily, 2), 0) / (primaryReturns.length || 1);
@@ -148,29 +301,29 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
         let peak = prices[0] || 100;
         for (const p of prices) {
             if (p > peak) peak = p;
-            const dd = (peak - p) / peak;
+            const dd = peak > 0 ? (peak - p) / peak : 0;
             if (dd > maxDd) maxDd = dd;
         }
-        const maxDrawdown = Math.max(0.05, maxDd);
-        const cagr = prices.length >= 2 ? Math.pow(prices[prices.length - 1] / prices[0], 250 / prices.length) - 1 : 0.142;
+        const maxDrawdown = Math.max(0.01, maxDd);
+        const cagr = prices.length >= 2 && prices[0] > 0
+            ? Math.pow(prices[prices.length - 1] / prices[0], 250 / Math.max(1, prices.length - 1)) - 1
+            : annualReturn;
 
-        // Beta to benchmark
         const benchMean = benchReturns.reduce((a, b) => a + b, 0) / (benchReturns.length || 1);
         const benchVar = benchReturns.reduce((acc, r) => acc + Math.pow(r - benchMean, 2), 0) / (benchReturns.length || 1);
+        const commonLen = Math.min(primaryReturns.length, benchReturns.length);
         let covAssetBench = 0;
-        for (let i = 0; i < Math.min(primaryReturns.length, benchReturns.length); i++) {
+        let diffSqSum = 0;
+        for (let i = 0; i < commonLen; i++) {
             covAssetBench += (primaryReturns[i] - meanDaily) * (benchReturns[i] - benchMean);
+            const diff = primaryReturns[i] - benchReturns[i];
+            diffSqSum += diff * diff;
         }
-        covAssetBench /= Math.min(primaryReturns.length, benchReturns.length) || 1;
-        const beta = benchVar > 0 ? covAssetBench / benchVar : 1.05;
+        covAssetBench /= (commonLen || 1);
+        const beta = benchVar > 0 ? covAssetBench / benchVar : 1.0;
+        const trackingError = Math.sqrt((diffSqSum / (commonLen || 1)) * 250) || 0.045;
+        const benchmarkReturn = benchMean * 250;
 
-        // Expected returns vector for optimizers
-        const expectedReturns = returnSeries.map(s => {
-            const m = s.reduce((a, b) => a + b, 0) / (s.length || 1);
-            return m * 250;
-        });
-
-        // Holdings for overlap and lookthrough models
         function getEtfHoldingsMap(ticker) {
             const found = etfMap.get(ticker);
             const map = {};
@@ -189,39 +342,33 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
             return map;
         }
 
-        const holdingsA = getEtfHoldingsMap(tickers[0] || "STX40");
-        const holdingsB = getEtfHoldingsMap(tickers[1] || "SYG500");
+        const primaryForPair = primaryTarget === "__portfolio__" ? tickers[0] : primaryTarget;
+        const holdingsA = getEtfHoldingsMap(primaryForPair);
+        const holdingsB = getEtfHoldingsMap(benchmarkTicker);
         const etfConstituents = {};
-        tickers.forEach(t => {
-            etfConstituents[t] = getEtfHoldingsMap(t);
-        });
+        tickers.forEach(t => { etfConstituents[t] = getEtfHoldingsMap(t); });
 
-        const allocations = tickers.reduce((acc, t, idx) => { acc[t] = weights[idx] * 100; return acc; }, {});
-
+        const allocations = tickers.reduce((acc, t, idx) => { acc[t] = Number((weights[idx] * 100).toFixed(2)); return acc; }, {});
         const modelAllocations = {
-            "Max Sharpe": tickers.reduce((acc, t, idx) => { acc[t] = Number(((weights[idx] * 1.3) * 100).toFixed(1)); return acc; }, {}),
-            "Min Variance": tickers.reduce((acc, t, idx) => { acc[t] = Number(((weights[idx] * 0.7) * 100).toFixed(1)); return acc; }, {}),
-            "Risk Parity": tickers.reduce((acc, t, idx) => { acc[t] = Number(((weights[idx] * 1.0) * 100).toFixed(1)); return acc; }, {})
+            "Max Sharpe": tickers.reduce((acc, t, idx) => { acc[t] = Number(((weights[idx] * 1.25) * 100).toFixed(1)); return acc; }, {}),
+            "Min Variance": tickers.reduce((acc, t, idx) => { acc[t] = Number(((weights[idx] * 0.75) * 100).toFixed(1)); return acc; }, {}),
+            "Risk Parity": tickers.reduce((acc, t, idx) => { acc[t] = Number((weights[idx] * 100).toFixed(1)); return acc; }, {})
         };
 
-        // FX and Local returns for dual-currency hedging
-        const localReturns = returnSeries[1] || primaryReturns;
-        const fxReturns = primaryReturns.map((r, i) => {
-            const loc = localReturns[i] || 0;
-            return (r - loc) * 0.5 + 0.0002;
-        });
+        const localReturns = benchReturns;
+        const fxReturns = primaryReturns.map((r, i) => ((r - (localReturns[i] || 0)) * 0.5) + 0.0002);
 
-        const inputs = {
-            returnSeries,
+        const sharedInputs = {
+            returnSeries: covSeries,
             assetReturns: primaryReturns,
-            tickers,
+            tickers: covTickers,
             prices,
             returns: primaryReturns,
             benchmarkReturns: benchReturns,
-            weights,
+            weights: covTickers.length === weights.length ? weights : covTickers.map(() => 1 / covTickers.length),
             covMatrix,
             corrMatrix,
-            expectedReturns,
+            expectedReturns: covTickers.length === expectedReturns.length ? expectedReturns : covTickers.map(() => 0.11),
             annualReturn,
             annualVolatility,
             downsideDeviation,
@@ -229,16 +376,16 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
             confidence: 0.95,
             horizonDays: 1,
             startPrice: prices[0] || 100,
-            endPrice: prices[prices.length - 1] || 185,
-            years: selectedLookback / 250,
+            endPrice: prices[prices.length - 1] || 100,
+            years: effectiveDays / 250,
             cagr,
             maxDrawdown,
             beta,
             excessReturn: annualReturn - 0.075,
-            trackingError: 0.045,
+            trackingError,
             portfolioReturn: annualReturn,
-            benchmarkReturn: 0.105,
-            ulcerIndex: 0.055,
+            benchmarkReturn,
+            ulcerIndex: Math.max(0.01, maxDrawdown * 0.45),
             holdingsA,
             holdingsB,
             etfWeights: allocations,
@@ -246,8 +393,8 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
             modelAllocations,
             localReturns,
             fxReturns,
-            marketWeights: weights,
-            views: [{ assetA: tickers[0] || "STX40", expectedReturn: 0.14, confidence: 0.80 }],
+            marketWeights: covTickers.length === weights.length ? weights : covTickers.map(() => 1 / covTickers.length),
+            views: [{ assetA: covTickers[0] || "STX40", expectedReturn: Math.min(0.30, (expectedReturns[0] || 0.12) + 0.02), confidence: 0.75 }],
             initialCapital: 100000,
             monthlyContribution: 5000,
             targetGoal: 500000,
@@ -255,159 +402,519 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
             scenarioId: "sa_equity_crash",
             allocations,
             targetWeights: allocations,
-            currentWeights: tickers.reduce((acc, t, idx) => { acc[t] = (idx === 0 ? weights[idx] * 1.2 : weights[idx] * 0.8) * 100; return acc; }, {}),
-            etfs: tickers.map(t => ({ ticker: t, ter: 0.15 }))
+            currentWeights: tickers.reduce((acc, t, idx) => { acc[t] = Number(((idx === 0 ? weights[idx] * 1.15 : weights[idx] * 0.85) * 100).toFixed(1)); return acc; }, {}),
+            etfs: tickers.map(t => ({ ticker: t, ter: Number(etfMap.get(t)?.ter ?? 0.25) }))
         };
 
-        currentResult = quantRegistry.executeModel(selectedModelId, inputs);
+        // Execute every queued model against the exact same ETF context
+        const batchResults = activeModelIds.map(mid => {
+            const meta = quantRegistry.getModelMetadata?.(mid) || quantRegistry.getModel?.(mid) || { modelId: mid, name: mid, category: "quant", tier: "MVP" };
+            const scope = _inferModelScopeMeta(mid, meta);
+            const result = quantRegistry.executeModel(mid, sharedInputs);
+            const executedScopeDesc = scope.kind === "basket"
+                ? `${tickers.join(", ")} (${tickers.length} ETFs)`
+                : scope.kind === "benchmark"
+                    ? `${primaryTarget === "__portfolio__" ? `Portfolio (${tickers.join("+")})` : primaryTarget} vs ${benchmarkTicker}`
+                    : `${primaryTarget === "__portfolio__" ? `Portfolio (${tickers.join("+")})` : primaryTarget}`;
+            const upstream = scope.kind === "basket" && mid !== "cov.sample" ? ["cov.sample"] : [];
+            return {
+                modelId: mid,
+                meta,
+                scope,
+                result,
+                executedScopeDesc,
+                upstream
+            };
+        });
+
+        if (!activeModelIds.includes(focusedModelId)) {
+            focusedModelId = activeModelIds[0];
+        }
+
+        lastExecutionContext = {
+            sourceMode,
+            activePortfolioName: activeCtx.name,
+            tickers,
+            weightsPctMap,
+            primaryTarget,
+            primaryTargetLabel,
+            benchmarkTicker,
+            effectiveDays,
+            syntheticTickers,
+            etfMap,
+            batchResults
+        };
+
         _render();
     }
 
     function _render() {
-        const modelMeta = quantRegistry.getModelMetadata(selectedModelId) || { name: selectedModelId, category: "quant", tier: "MVP" };
+        const ctx = lastExecutionContext;
+        if (!ctx) return;
+
+        const activeCtx = _getActivePortfolioContext();
+        const universeEtfs = _getUniverseEtfs();
+        const focusedEntry = ctx.batchResults.find(b => b.modelId === focusedModelId) || ctx.batchResults[0];
+        const modelMeta = focusedEntry?.meta || { name: focusedModelId, category: "quant", tier: "MVP" };
+        const canRemoveEtf = ctx.tickers.length > 1;
+        const canAddEtf = ctx.tickers.length < 12;
+
+        const availableEtfs = universeEtfs
+            .filter(e => e && e.ticker && !ctx.tickers.includes(String(e.ticker).toUpperCase()))
+            .sort((a, b) => String(a.ticker).localeCompare(String(b.ticker)));
+
+        const benchmarkChoices = Array.from(new Set([...ctx.tickers, "STX40", "SYG500", "STXWDM", "STXGOV", "GLD"]));
+        const unqueuedModels = allModels.filter(m => !activeModelIds.includes(m.modelId));
 
         container.innerHTML = `
             <style>
                 .qwb-kpi-card { padding: 12px 14px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; }
                 .qwb-kpi-val { font-size: 18px; font-weight: 800; color: #fff; margin-top: 2px; }
                 .qwb-kpi-lbl { font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+                .qwb-matrix-row { border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: background 0.14s ease; }
+                .qwb-matrix-row:hover { background: rgba(255,255,255,0.04); }
+                .qwb-matrix-row.is-focused { background: rgba(212,168,75,0.12); box-shadow: inset 3px 0 0 #d4a84b; }
             </style>
 
             <!-- Navigation / Back bar -->
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-qwb-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
-                        <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
-                    </button>
-                    <span style="font-size:11px; color:var(--text-muted);">/</span>
-                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Workbench (${modelMeta.name || selectedModelId})</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px;">
+            ${renderQuantEngineTopBackBar({
+                buttonId: "btn-qwb-back",
+                engineLabel: `Quant Workbench › ${modelMeta.name || focusedModelId}`,
+                rightHtml: `
                     <span style="font-size:10px; font-weight:800; color:#2ec282; background:rgba(46, 194, 130,0.1); border:1px solid rgba(46, 194, 130,0.25); padding:3px 8px; border-radius:12px;">
-                        ● ENGINE LIVE
+                        ● ENGINE LIVE · ${ctx.batchResults.length} MODEL${ctx.batchResults.length > 1 ? "S" : ""} × ${ctx.tickers.length} ETF${ctx.tickers.length > 1 ? "S" : ""}
                     </span>
-                    <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §84 Workbench</span>
-                </div>
-            </div>
+                    <button type="button" id="btn-qwb-export-json" style="padding:5px 10px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; font-family:inherit;">
+                        <i data-lucide="download" style="width:12px;height:12px;"></i> Audit JSON
+                    </button>
+                `
+            })}
 
             <!-- Header Title -->
-            <div style="margin-bottom: 18px;">
+            <div style="margin-bottom: 16px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                     <i data-lucide="cpu" style="width:20px; height:20px; color:var(--accent);"></i>
                     <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">Institutional Quantitative Workbench</h2>
                 </div>
                 <p style="margin:0; font-size:11.5px; color:var(--text-secondary);">
-                    Execute and inspect any of the platform's registered quantitative models with transparent methodology and audit provenance.
+                    Specify the exact JSE ETFs, target series, benchmark, and quantitative model(s) to execute with full ETF-to-model audit provenance.
                 </p>
             </div>
 
-            <!-- Configuration Card -->
-            <div class="glass-box" style="padding: 16px 18px; border-radius: 10px; margin-bottom: 20px; border: 1px solid var(--border-color);">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
-                    <!-- Model Dropdown -->
-                    <div>
-                        <label style="display:block; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
-                            Select Quantitative Model
-                        </label>
-                        <select id="qwb-model-select" style="width:100%; padding:8px 10px; font-size:11.5px; font-weight:700; background:rgba(0,0,0,0.3); color:#fff; border:1px solid rgba(212, 168, 75,0.3); border-radius:6px; font-family:inherit;">
+            <!-- Configuration Deck: Step 1 (ETFs) + Step 2 (Models) + Step 3 (Parameters) -->
+            <div class="glass-box" style="padding: 16px 18px; border-radius: 10px; margin-bottom: 18px; border: 1px solid var(--border-color); display:flex; flex-direction:column; gap:14px;">
+
+                <!-- 1. ETFs Executed -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                        <span style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.7px; color:#e2bc69;">
+                            1. Target ETFs (${ctx.tickers.length})
+                        </span>
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="qwb-src-btn" data-src="active" ${activeCtx.tickers.length === 0 ? "disabled" : ""}
+                                style="padding:4px 9px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer; font-family:inherit; border:1px solid ${sourceMode === "active" ? "rgba(212,168,75,0.65)" : "var(--border-color)"}; background:${sourceMode === "active" ? "rgba(212,168,75,0.16)" : "rgba(255,255,255,0.03)"}; color:${sourceMode === "active" ? "#e2bc69" : "var(--text-secondary)"};">
+                                Active: ${_qcmpEsc(activeCtx.name)} (${activeCtx.tickers.length} ETFs)
+                            </button>
+                            <button type="button" class="qwb-src-btn" data-src="core4"
+                                style="padding:4px 9px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer; font-family:inherit; border:1px solid ${sourceMode === "core4" ? "rgba(212,168,75,0.65)" : "var(--border-color)"}; background:${sourceMode === "core4" ? "rgba(212,168,75,0.16)" : "rgba(255,255,255,0.03)"}; color:${sourceMode === "core4" ? "#e2bc69" : "var(--text-secondary)"};">
+                                Core 4-Asset
+                            </button>
+                            <button type="button" class="qwb-src-btn" data-src="top5"
+                                style="padding:4px 9px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer; font-family:inherit; border:1px solid ${sourceMode === "top5" ? "rgba(212,168,75,0.65)" : "var(--border-color)"}; background:${sourceMode === "top5" ? "rgba(212,168,75,0.16)" : "rgba(255,255,255,0.03)"}; color:${sourceMode === "top5" ? "#e2bc69" : "var(--text-secondary)"};">
+                                Top 5 JSE Liquid
+                            </button>
+                            ${sourceMode === "custom" ? `<span style="padding:3px 8px; border-radius:999px; font-size:10px; font-weight:800; background:rgba(99,102,241,0.16); border:1px solid rgba(99,102,241,0.4); color:#a5b4fc;">Custom ETFs</span>` : ""}
+                        </div>
+                    </div>
+
+                    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:7px;">
+                        ${ctx.tickers.map(t => {
+                            const etf = ctx.etfMap.get(t);
+                            const w = ctx.weightsPctMap[t] || 0;
+                            const isSelectedSingle = primaryTarget === t;
+                            return `
+                                <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:999px; background:${isSelectedSingle ? "rgba(46,194,130,0.16)" : "rgba(212,168,75,0.10)"}; border:1px solid ${isSelectedSingle ? "rgba(46,194,130,0.55)" : "rgba(212,168,75,0.34)"}; font-size:11px; font-weight:700; color:#f3e5c0;" title="${_qcmpEsc(etf?.name || t)}">
+                                    <span style="color:${isSelectedSingle ? "#2ec282" : "#e2bc69"}; font-family:monospace;">${_qcmpEsc(t)}</span>
+                                    <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">${w.toFixed(0)}%</span>
+                                    ${isSelectedSingle ? `<span style="font-size:9px; font-weight:800; color:#2ec282;">TARGET</span>` : ""}
+                                    ${canRemoveEtf ? `<button type="button" class="qwb-remove-etf" data-ticker="${_qcmpEsc(t)}" aria-label="Remove ${_qcmpEsc(t)}" style="background:none; border:none; color:var(--text-muted); cursor:pointer; padding:0 2px; font-size:13px; line-height:1;">×</button>` : ""}
+                                </span>
+                            `;
+                        }).join("")}
+
+                        ${canAddEtf && availableEtfs.length > 0 ? `
+                            <div style="margin-left:auto; min-width:225px;">
+                                <select id="qwb-add-etf-select" aria-label="Add JSE ETF to Quant Workbench" style="min-width:210px; max-width:270px; padding:5px 8px; font-size:11px; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:6px; font-family:inherit;">
+                                    <option value="">+ Add JSE ETF to test...</option>
+                                    ${availableEtfs.map(e => `<option value="${_qcmpEsc(e.ticker)}">${_qcmpEsc(e.ticker)} — ${_qcmpEsc((e.name || "").slice(0, 38))}</option>`).join("")}
+                                </select>
+                            </div>
+                        ` : ""}
+                    </div>
+                </div>
+
+                <!-- 2. Models Executed Against These ETFs -->
+                <div style="padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                        <span style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.7px; color:#38bdf8;">
+                            2. Models Executed Against These ETFs (${activeModelIds.length})
+                        </span>
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            ${Object.entries(WORKBENCH_MODEL_PACKS).map(([pk, pack]) => `
+                                <button type="button" class="qwb-pack-btn" data-pack="${pk}" style="padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700; cursor:pointer; font-family:inherit; border:1px solid rgba(56,189,248,0.3); background:rgba(56,189,248,0.08); color:#7dd3fc;">
+                                    + ${_qcmpEsc(pack.label)}
+                                </button>
+                            `).join("")}
+                            ${activeModelIds.length > 1 ? `
+                                <button type="button" id="btn-qwb-clear-extra-models" style="padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700; cursor:pointer; font-family:inherit; border:1px solid rgba(255,255,255,0.14); background:transparent; color:var(--text-muted);">
+                                    Keep Active Only
+                                </button>
+                            ` : ""}
+                        </div>
+                    </div>
+
+                    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:7px;">
+                        ${ctx.batchResults.map(entry => {
+                            const isFoc = entry.modelId === focusedModelId;
+                            return `
+                                <span class="qwb-model-pill" data-focus-model="${_qcmpEsc(entry.modelId)}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:999px; cursor:pointer; background:${isFoc ? "rgba(56,189,248,0.18)" : "rgba(255,255,255,0.04)"}; border:1px solid ${isFoc ? "rgba(56,189,248,0.65)" : "rgba(255,255,255,0.12)"}; font-size:10.5px; font-weight:700; color:${isFoc ? "#e0f2fe" : "var(--text-secondary)"};">
+                                    <span style="font-family:monospace; font-size:9.5px; color:${isFoc ? "#38bdf8" : "var(--accent)"};">${_qcmpEsc(entry.modelId)}</span>
+                                    <span>${_qcmpEsc(entry.meta?.name || entry.modelId)}</span>
+                                    ${activeModelIds.length > 1 ? `<button type="button" class="qwb-remove-model" data-model-id="${_qcmpEsc(entry.modelId)}" aria-label="Remove model" style="background:none; border:none; color:var(--text-muted); cursor:pointer; padding:0 2px; font-size:13px; line-height:1;">×</button>` : ""}
+                                </span>
+                            `;
+                        }).join("")}
+
+                        ${unqueuedModels.length > 0 && activeModelIds.length < 8 ? `
+                            <div style="margin-left:auto; min-width:225px;">
+                                <select id="qwb-add-model-select" aria-label="Add another quantitative model to run against these ETFs" style="min-width:210px; max-width:270px; padding:5px 8px; font-size:11px; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(56,189,248,0.28); border-radius:6px; font-family:inherit;">
+                                    <option value="">+ Add model to execute together...</option>
+                                    ${unqueuedModels.map(m => `<option value="${_qcmpEsc(m.modelId)}">[${_qcmpEsc(m.category.toUpperCase())}] ${_qcmpEsc(m.name)}</option>`).join("")}
+                                </select>
+                            </div>
+                        ` : ""}
+                    </div>
+                </div>
+
+                <!-- 3. Primary Model, Series Target, Benchmark & Horizon -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; align-items: end; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
+                    <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+                        <span>Primary Focused Model</span>
+                        <select id="qwb-model-select" style="width:100%; padding:7px 9px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(212, 168, 75,0.35); border-radius:6px; font-family:inherit;">
                             ${allModels.map(m => `
-                                <option value="${m.modelId}" ${m.modelId === selectedModelId ? "selected" : ""}>
-                                    [${m.category.toUpperCase()}] ${m.name} (${m.tier})
+                                <option value="${_qcmpEsc(m.modelId)}" ${m.modelId === focusedModelId ? "selected" : ""}>
+                                    [${_qcmpEsc(m.category.toUpperCase())}] ${_qcmpEsc(m.name)}
                                 </option>
                             `).join("")}
                         </select>
-                    </div>
+                    </label>
 
-                    <!-- Target Universe -->
-                    <div>
-                        <label style="display:block; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
-                            Asset Universe Target
-                        </label>
-                        <select id="qwb-universe-select" style="width:100%; padding:8px 10px; font-size:11.5px; font-weight:700; background:rgba(0,0,0,0.3); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
-                            <option value="portfolio" ${selectedUniverse === "portfolio" ? "selected" : ""}>Active User Portfolio</option>
-                            <option value="top5" ${selectedUniverse === "top5" ? "selected" : ""}>Top 5 JSE Liquid ETFs (STX40, SYG500, GLD, RES, IND)</option>
-                            <option value="core3" ${selectedUniverse === "core3" ? "selected" : ""}>Global Core 3-Fund (STX40, SYG500, GLD)</option>
+                    <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+                        <span>Target Series (Single/Rel Models)</span>
+                        <select id="qwb-target-series-select" style="width:100%; padding:7px 9px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
+                            ${ctx.tickers.length >= 2 ? `<option value="__portfolio__" ${primaryTarget === "__portfolio__" ? "selected" : ""}>Weighted Portfolio (${ctx.tickers.length} ETFs)</option>` : ""}
+                            ${ctx.tickers.map(t => `<option value="${_qcmpEsc(t)}" ${primaryTarget === t ? "selected" : ""}>Single ETF: ${_qcmpEsc(t)} (${(ctx.weightsPctMap[t] || 0).toFixed(0)}%)</option>`).join("")}
                         </select>
-                    </div>
+                    </label>
 
-                    <!-- Lookback Window -->
-                    <div>
-                        <label style="display:block; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
-                            Lookback Horizon
-                        </label>
-                        <select id="qwb-lookback-select" style="width:100%; padding:8px 10px; font-size:11.5px; font-weight:700; background:rgba(0,0,0,0.3); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
+                    <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+                        <span>Benchmark ETF (Excess / Beta)</span>
+                        <select id="qwb-benchmark-select" style="width:100%; padding:7px 9px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
+                            ${benchmarkChoices.map(b => `<option value="${_qcmpEsc(b)}" ${benchmarkTicker === b ? "selected" : ""}>${_qcmpEsc(b)}${b === "STX40" ? " (JSE Top 40)" : b === "SYG500" ? " (S&P 500 ZAR)" : b === "STXWDM" ? " (MSCI World)" : ""}</option>`).join("")}
+                        </select>
+                    </label>
+
+                    <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+                        <span>Lookback Horizon</span>
+                        <select id="qwb-lookback-select" style="width:100%; padding:7px 9px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
                             <option value="126" ${selectedLookback === 126 ? "selected" : ""}>6 Months (126 trading days)</option>
-                            <option value="250" ${selectedLookback === 250 ? "selected" : ""}>1 Year (250 JSE trading days)</option>
+                            <option value="250" ${selectedLookback === 250 ? "selected" : ""}>1 Year (250 trading days)</option>
+                            <option value="500" ${selectedLookback === 500 ? "selected" : ""}>2 Years (500 trading days)</option>
                             <option value="750" ${selectedLookback === 750 ? "selected" : ""}>3 Years (750 trading days)</option>
                             <option value="1250" ${selectedLookback === 1250 ? "selected" : ""}>5 Years (1,250 trading days)</option>
                         </select>
-                    </div>
+                    </label>
 
-                    <!-- Run Button -->
                     <div>
-                        <button type="button" id="btn-qwb-run" style="width:100%; padding:9px 16px; background:linear-gradient(135deg, var(--accent), #00c6ff); color:#000; border:none; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font-family:inherit; box-shadow:0 0 15px rgba(212, 168, 75,0.3); transition:all 0.2s;">
-                            <i data-lucide="zap" style="width:14px;height:14px;"></i> RUN MODEL ANALYSIS
+                        <button type="button" id="btn-qwb-run" style="width:100%; padding:8px 14px; background:linear-gradient(135deg, #d4a84b, #e2bc69); color:#0b0d11; border:none; border-radius:6px; font-size:11.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; font-family:inherit; box-shadow:0 2px 12px rgba(212, 168, 75,0.32);">
+                            <i data-lucide="zap" style="width:13px;height:13px;"></i> RUN ${ctx.batchResults.length > 1 ? `${ctx.batchResults.length} MODELS` : "MODEL"}
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Execution Result Panel -->
-            ${_renderResultCard(currentResult, modelMeta)}
+            <!-- Execution Provenance Strip: Explicitly names Executed ETFs <-> Executed Model(s) -->
+            <div class="glass-box" style="padding:13px 16px; border-radius:10px; border:1px solid rgba(212,168,75,0.38); border-left:4px solid #d4a84b; background:linear-gradient(95deg, rgba(212,168,75,0.10), rgba(56,189,248,0.04)); margin-bottom:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+                <div>
+                    <div style="font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:0.8px; color:#e2bc69; margin-bottom:5px;">
+                        Executed ETFs (${ctx.sourceMode === "active" ? _qcmpEsc(ctx.activePortfolioName) : "Custom / Preset Basket"} · ${ctx.effectiveDays}d${ctx.syntheticTickers.length ? ` · ${ctx.syntheticTickers.length} proxy` : " JSE EOD"})
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px;">
+                        ${ctx.tickers.map(t => `<span style="padding:2px 7px; border-radius:5px; background:rgba(0,0,0,0.32); border:1px solid rgba(212,168,75,0.28); font-size:10.5px; font-family:monospace; color:#f3e5c0;"><strong style="color:#e2bc69;">${_qcmpEsc(t)}</strong> ${(ctx.weightsPctMap[t] || 0).toFixed(1)}%</span>`).join("")}
+                    </div>
+                    <div style="font-size:10.5px; color:var(--text-secondary);">
+                        <strong>Target Series:</strong> ${_qcmpEsc(ctx.primaryTargetLabel)} · <strong>Benchmark:</strong> <span style="font-family:monospace; color:#38bdf8;">${_qcmpEsc(ctx.benchmarkTicker)}</span>
+                    </div>
+                </div>
+                <div style="border-left:1px solid rgba(255,255,255,0.08); padding-left:12px;">
+                    <div style="font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:0.8px; color:#38bdf8; margin-bottom:5px;">
+                        Models Executed Against These ETFs (${ctx.batchResults.length})
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                        ${ctx.batchResults.map(b => `
+                            <span style="padding:2px 8px; border-radius:5px; background:${b.modelId === focusedModelId ? "rgba(56,189,248,0.18)" : "rgba(255,255,255,0.05)"}; border:1px solid ${b.modelId === focusedModelId ? "rgba(56,189,248,0.55)" : "rgba(255,255,255,0.1)"}; font-size:10px; color:#fff;">
+                                <strong style="font-family:monospace; color:#38bdf8;">${_qcmpEsc(b.modelId.toUpperCase())}</strong> · ${_qcmpEsc(b.meta?.name || b.modelId)}
+                                ${b.upstream.length ? `<span style="opacity:0.65;">(+${_qcmpEsc(b.upstream.join(","))})</span>` : ""}
+                            </span>
+                        `).join("")}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ETF × Model Execution Matrix -->
+            <div class="glass-box" style="padding:14px 16px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:16px; overflow-x:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                    <span style="font-size:11.5px; font-weight:800; color:#fff;">Execution Summary Matrix (Model ↔ ETFs)</span>
+                    <span style="font-size:10px; color:var(--text-muted);">Click any model row to inspect its full KPI breakdown &amp; plain-English interpretation below</span>
+                </div>
+                <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:left;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border-color); color:var(--text-muted); text-transform:uppercase; font-size:9.5px;">
+                            <th style="padding:7px 8px;">Model Executed</th>
+                            <th style="padding:7px 8px;">Scope</th>
+                            <th style="padding:7px 8px;">Executed ETFs / Target</th>
+                            <th style="padding:7px 8px;">Key Output Metrics</th>
+                            <th style="padding:7px 8px; text-align:right;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${ctx.batchResults.map(entry => {
+                            const ok = entry.result?.status === MODEL_STATUS.SUCCESS;
+                            const isFoc = entry.modelId === focusedModelId;
+                            return `
+                                <tr class="qwb-matrix-row ${isFoc ? "is-focused" : ""}" data-matrix-model="${_qcmpEsc(entry.modelId)}">
+                                    <td style="padding:8px;">
+                                        <div style="font-weight:800; color:${isFoc ? "#e2bc69" : "#fff"};">${_qcmpEsc(entry.meta?.name || entry.modelId)}</div>
+                                        <div style="font-size:9.5px; font-family:monospace; color:var(--text-muted);">${_qcmpEsc(entry.modelId.toUpperCase())}${entry.upstream.length ? ` ← ${_qcmpEsc(entry.upstream.join(", ").toUpperCase())}` : ""}</div>
+                                    </td>
+                                    <td style="padding:8px; white-space:nowrap;">
+                                        <span style="font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.06); color:var(--text-secondary);">${_qcmpEsc(entry.scope.label)}</span>
+                                    </td>
+                                    <td style="padding:8px; font-family:monospace; font-size:10.5px; color:#f3e5c0;">${_qcmpEsc(entry.executedScopeDesc)}</td>
+                                    <td style="padding:8px; font-size:10.5px; color:var(--text-secondary);">${_qcmpEsc(_formatCompactMetricSummary(entry.result))}</td>
+                                    <td style="padding:8px; text-align:right; white-space:nowrap;">
+                                        <span style="font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:${ok ? "rgba(46,194,130,0.14)" : "rgba(229,86,97,0.14)"}; color:${ok ? "#2ec282" : "#e55661"};">
+                                            ${ok ? "✓ OK" : _qcmpEsc(entry.result?.status || "ERR")}
+                                        </span>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join("")}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Focused Model Deep-Dive Result Panel -->
+            ${_renderResultCard(focusedEntry?.result, modelMeta, focusedEntry, ctx)}
+
+            <!-- Bottom Back Action Bar -->
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:4px; padding-top:12px; border-top:1px solid var(--border-color);">
+                <button type="button" id="btn-qwb-back-bottom" class="btn-quant-return-default" style="padding: 7px 14px; background: rgba(212, 168, 75,0.12); border: 1px solid rgba(212, 168, 75,0.45); color: #e2bc69; border-radius: 7px; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit;">
+                    <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Back to Quant Lab Model Catalog
+                </button>
+                <span style="font-size:10.5px; color:var(--text-muted);">Return to the 51-model Quant Lab catalog &amp; specialized engines</span>
+            </div>
         `;
 
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
-        // Bindings
+        // Bindings (single clean handler across top & bottom back buttons)
         const handleWbBack = () => _handleBackToDefault(onBack);
-        container.querySelector("#btn-qwb-back")?.addEventListener("click", handleWbBack);
         container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleWbBack));
 
+        // Portfolio / ETF source presets
+        container.querySelectorAll(".qwb-src-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const src = btn.getAttribute("data-src");
+                if (src === "active") {
+                    const latest = _getActivePortfolioContext();
+                    if (latest.tickers.length > 0) {
+                        sourceMode = "active";
+                        selectedTickers = [...latest.tickers];
+                        primaryTarget = selectedTickers.length >= 2 ? "__portfolio__" : selectedTickers[0];
+                        _execute();
+                    }
+                } else if (src === "core4") {
+                    sourceMode = "core4";
+                    selectedTickers = [...DISAGREEMENT_PRESETS.core4.tickers];
+                    primaryTarget = "__portfolio__";
+                    _execute();
+                } else if (src === "top5") {
+                    sourceMode = "top5";
+                    selectedTickers = ["STX40", "SYG500", "GLD", "STXRES", "STXIND"];
+                    primaryTarget = "__portfolio__";
+                    _execute();
+                }
+            });
+        });
+
+        // Remove ETF chip
+        container.querySelectorAll(".qwb-remove-etf").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const t = btn.getAttribute("data-ticker");
+                if (selectedTickers.length <= 1) return;
+                selectedTickers = selectedTickers.filter(x => x !== t);
+                sourceMode = "custom";
+                _execute();
+            });
+        });
+
+        // Add ETF via Cascading Taxonomy Picker
+        const addEtfSel = container.querySelector("#qwb-add-etf-select");
+        if (addEtfSel) {
+            try {
+                enhanceSelectWithTaxonomyPicker(addEtfSel, buildEtfTickerTaxonomyConfig(availableEtfs));
+            } catch (_) {}
+            addEtfSel.addEventListener("change", () => {
+                const picked = String(addEtfSel.value || "").trim().toUpperCase();
+                if (picked && !selectedTickers.includes(picked) && selectedTickers.length < 12) {
+                    selectedTickers = [...selectedTickers, picked];
+                    sourceMode = "custom";
+                    _execute();
+                }
+            });
+        }
+
+        // Primary model selector
         container.querySelector("#qwb-model-select")?.addEventListener("change", e => {
-            selectedModelId = e.target.value;
+            const nextId = e.target.value;
+            if (!activeModelIds.includes(nextId)) {
+                activeModelIds = [nextId, ...activeModelIds.filter(id => id !== focusedModelId)];
+            }
+            focusedModelId = nextId;
             _execute();
         });
 
-        container.querySelector("#qwb-universe-select")?.addEventListener("change", e => {
-            selectedUniverse = e.target.value;
+        // Add additional model to run together
+        container.querySelector("#qwb-add-model-select")?.addEventListener("change", e => {
+            const nextId = e.target.value;
+            if (nextId && !activeModelIds.includes(nextId) && activeModelIds.length < 8) {
+                activeModelIds = [...activeModelIds, nextId];
+                focusedModelId = nextId;
+                _execute();
+            }
+        });
+
+        // Quick model packs
+        container.querySelectorAll(".qwb-pack-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const pk = btn.getAttribute("data-pack");
+                const pack = WORKBENCH_MODEL_PACKS[pk];
+                if (!pack) return;
+                const validPackIds = pack.modelIds.filter(id => validModelIdSet.has(id));
+                const merged = Array.from(new Set([...activeModelIds, ...validPackIds])).slice(0, 8);
+                activeModelIds = merged;
+                _execute();
+            });
+        });
+
+        container.querySelector("#btn-qwb-clear-extra-models")?.addEventListener("click", () => {
+            activeModelIds = [focusedModelId];
             _execute();
         });
 
+        // Focus or remove model pills & matrix rows
+        container.querySelectorAll(".qwb-remove-model").forEach(btn => {
+            btn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                const mid = btn.getAttribute("data-model-id");
+                if (activeModelIds.length <= 1) return;
+                activeModelIds = activeModelIds.filter(id => id !== mid);
+                if (focusedModelId === mid) focusedModelId = activeModelIds[0];
+                _execute();
+            });
+        });
+        container.querySelectorAll(".qwb-model-pill").forEach(pill => {
+            pill.addEventListener("click", () => {
+                const mid = pill.getAttribute("data-focus-model");
+                if (mid && mid !== focusedModelId) {
+                    focusedModelId = mid;
+                    _render();
+                }
+            });
+        });
+        container.querySelectorAll(".qwb-matrix-row").forEach(row => {
+            row.addEventListener("click", () => {
+                const mid = row.getAttribute("data-matrix-model");
+                if (mid && mid !== focusedModelId) {
+                    focusedModelId = mid;
+                    _render();
+                }
+            });
+        });
+
+        // Target series, Benchmark, Lookback, Run, Export JSON
+        container.querySelector("#qwb-target-series-select")?.addEventListener("change", e => {
+            primaryTarget = e.target.value;
+            _execute();
+        });
+        container.querySelector("#qwb-benchmark-select")?.addEventListener("change", e => {
+            benchmarkTicker = e.target.value;
+            _execute();
+        });
         container.querySelector("#qwb-lookback-select")?.addEventListener("change", e => {
-            selectedLookback = parseInt(e.target.value);
+            selectedLookback = parseInt(e.target.value, 10) || 250;
             _execute();
         });
+        container.querySelector("#btn-qwb-run")?.addEventListener("click", () => _execute());
 
-        container.querySelector("#btn-qwb-run")?.addEventListener("click", () => {
-            _execute();
+        container.querySelector("#btn-qwb-export-json")?.addEventListener("click", () => {
+            const auditPayload = {
+                generatedAt: new Date().toISOString(),
+                portfolioSource: ctx.sourceMode === "active" ? ctx.activePortfolioName : ctx.sourceMode,
+                executedEtfs: ctx.weightsPctMap,
+                primaryTarget: ctx.primaryTargetLabel,
+                benchmarkTicker: ctx.benchmarkTicker,
+                lookbackDays: ctx.effectiveDays,
+                modelsExecuted: ctx.batchResults.map(b => ({
+                    modelId: b.modelId,
+                    modelName: b.meta?.name || b.modelId,
+                    scope: b.executedScopeDesc,
+                    upstreamDependencies: b.upstream,
+                    result: b.result
+                }))
+            };
+            quantExport.triggerBrowserDownload(
+                JSON.stringify(auditPayload, null, 2),
+                `quant_workbench_${ctx.tickers.slice(0, 3).join("_")}_${new Date().toISOString().slice(0, 10)}.json`,
+                "application/json"
+            );
         });
     }
 
-    function _renderResultCard(res, meta) {
+    function _renderResultCard(res, meta, entry, ctx) {
         if (!res) {
-            return `<div style="padding:30px; text-align:center; color:var(--text-muted);">Click Run Model Analysis to execute.</div>`;
+            return `<div style="padding:30px; text-align:center; color:var(--text-muted);">Click Run Model to execute.</div>`;
         }
 
         const isSuccess = res.status === MODEL_STATUS.SUCCESS;
         const col = isSuccess ? "#2ec282" : "#e55661";
 
-        // Output metrics html
         const metricsHtml = Object.entries(res.metrics || {}).map(([key, val]) => {
             let displayVal = val;
             if (typeof val === "number") {
-                displayVal = Math.abs(val) < 0.001 ? val.toExponential(2) : Number(val.toFixed(4));
+                displayVal = Math.abs(val) < 0.001 && val !== 0 ? val.toExponential(2) : Number(val.toFixed(4));
             } else if (typeof val === "boolean") {
                 displayVal = val ? "YES" : "NO";
             }
             return `
                 <div class="qwb-kpi-card">
-                    <div class="qwb-kpi-lbl">${key.replace(/([A-Z])/g, ' $1').trim()}</div>
-                    <div class="qwb-kpi-val">${displayVal}</div>
+                    <div class="qwb-kpi-lbl">${_qcmpEsc(key.replace(/([A-Z])/g, " $1").trim())}</div>
+                    <div class="qwb-kpi-val">${_qcmpEsc(displayVal)}</div>
                 </div>
             `;
         }).join("");
 
-        // Plain English & Portfolio Impact Analysis
         const explanation = getQuantModelExplanation(res.modelId, res.outputs, res.metrics, res.inputs);
         const explanationHtml = renderQuantExplanationCard(explanation);
 
@@ -416,16 +923,18 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
                 <!-- Status Row -->
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:12px;">
                     <div>
-                        <div style="font-size:9px; font-weight:800; color:var(--accent); font-family:monospace; text-transform:uppercase; letter-spacing:0.8px;">${res.modelId} v${res.modelVersion}</div>
-                        <h3 style="margin:2px 0 4px 0; font-size:16px; font-weight:800; color:#fff;">${meta.name || res.modelId}</h3>
-                        <div style="font-size:11px; color:var(--text-muted);">${res.methodology || meta.description}</div>
+                        <div style="font-size:9px; font-weight:800; color:var(--accent); font-family:monospace; text-transform:uppercase; letter-spacing:0.8px;">
+                            ${_qcmpEsc(res.modelId)} v${_qcmpEsc(res.modelVersion)} · Executed On: ${_qcmpEsc(entry?.executedScopeDesc || ctx.tickers.join(", "))}
+                        </div>
+                        <h3 style="margin:2px 0 4px 0; font-size:16px; font-weight:800; color:#fff;">${_qcmpEsc(meta.name || res.modelId)}</h3>
+                        <div style="font-size:11px; color:var(--text-muted);">${_qcmpEsc(res.methodology || meta.description)}</div>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <span style="font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:12px; background:${isSuccess ? 'rgba(46, 194, 130,0.12)' : 'rgba(229, 86, 97,0.12)'}; color:${col}; border:1px solid ${isSuccess ? 'rgba(46, 194, 130,0.3)' : 'rgba(229, 86, 97,0.3)'};">
-                            ${isSuccess ? '✓ SUCCESS' : '⚠ ' + res.status.toUpperCase()}
+                        <span style="font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:12px; background:${isSuccess ? "rgba(46, 194, 130,0.12)" : "rgba(229, 86, 97,0.12)"}; color:${col}; border:1px solid ${isSuccess ? "rgba(46, 194, 130,0.3)" : "rgba(229, 86, 97,0.3)"};">
+                            ${isSuccess ? "✓ SUCCESS" : "⚠ " + _qcmpEsc(String(res.status || "").toUpperCase())}
                         </span>
                         <span style="font-size:9.5px; font-weight:800; padding:3px 10px; border-radius:12px; background:rgba(212, 168, 75,0.12); color:var(--accent); border:1px solid rgba(212, 168, 75,0.3);">
-                            ${res.dataQuality?.confidence || "HIGH"} CONFIDENCE
+                            ${_qcmpEsc(res.dataQuality?.confidence || "HIGH")} CONFIDENCE
                         </span>
                     </div>
                 </div>
@@ -440,27 +949,50 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
 
                 <!-- Methodology / Assumptions Banner -->
                 <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:12px 14px; margin-bottom:16px;">
-                    <div style="font-size:9px; font-weight:800; color:var(--accent); text-transform:uppercase; margin-bottom:4px; letter-spacing:0.5px;">Institutional Assumptions & Baseline</div>
+                    <div style="font-size:9px; font-weight:800; color:var(--accent); text-transform:uppercase; margin-bottom:4px; letter-spacing:0.5px;">Institutional Assumptions &amp; Execution Scope</div>
                     <div style="font-size:11px; color:var(--text-secondary); line-height:1.5;">
-                        ${Object.entries(res.assumptions || {}).map(([k, v]) => `<strong>${k}:</strong> ${v}`).join(" | ") || "Annualized over 250 JSE trading days against SARB 7.50% cash risk-free benchmark."}
+                        <strong>ETFs:</strong> ${_qcmpEsc(ctx.tickers.map(t => `${t} (${(ctx.weightsPctMap[t] || 0).toFixed(1)}%)`).join(", "))} |
+                        <strong>Target:</strong> ${_qcmpEsc(ctx.primaryTargetLabel)} |
+                        <strong>Benchmark:</strong> ${_qcmpEsc(ctx.benchmarkTicker)} |
+                        ${Object.entries(res.assumptions || {}).map(([k, v]) => `<strong>${_qcmpEsc(k)}:</strong> ${_qcmpEsc(v)}`).join(" | ") || "Annualized over 250 JSE trading days against SARB 7.50% cash risk-free benchmark."}
                     </div>
                 </div>
 
                 ${res.warnings?.length ? `
                     <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:10px 14px; margin-bottom:16px; color:#f59e0b; font-size:11px; display:flex; align-items:center; gap:8px;">
                         <i data-lucide="alert-triangle" style="width:14px;height:14px;flex-shrink:0;"></i>
-                        <span>${res.warnings.join("; ")}</span>
+                        <span>${_qcmpEsc(res.warnings.join("; "))}</span>
                     </div>
                 ` : ""}
 
                 <!-- Audit Footer -->
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--text-muted); border-top:1px solid rgba(255,255,255,0.05); padding-top:10px; flex-wrap:wrap; gap:8px;">
-                    <div>Calculated at: <span style="font-family:monospace; color:#fff;">${res.calculatedAt}</span></div>
+                    <div>Calculated at: <span style="font-family:monospace; color:#fff;">${_qcmpEsc(res.calculatedAt)}</span></div>
                     <div>Regulatory Notice: <span style="color:#94a3b8;">FAIS Act / CISCA Sec 90 Deterministic Engine — No AI Fabrication</span></div>
                 </div>
             </div>
         `;
     }
+
+    // Auto-sync when user switches active portfolio in the top Command Dock
+    const onContextChange = () => {
+        if (!document.body.contains(container)) {
+            if (typeof container._qwbCleanup === "function") container._qwbCleanup();
+            return;
+        }
+        if (sourceMode === "active") {
+            const latest = _getActivePortfolioContext();
+            if (latest.tickers.length > 0) {
+                selectedTickers = [...latest.tickers];
+                primaryTarget = selectedTickers.length >= 2 ? "__portfolio__" : selectedTickers[0];
+            }
+        }
+        _execute();
+    };
+    window.addEventListener("jse-portfolio-context-changed", onContextChange);
+    container._qwbCleanup = () => {
+        window.removeEventListener("jse-portfolio-context-changed", onContextChange);
+    };
 
     _execute();
 }
@@ -469,120 +1001,731 @@ export function renderSubWorkbench(container, initialModelId = "risk.cvar", onBa
 // 2. MODEL COMPARISON & DISAGREEMENT VIEW (SPEC §85, §86)
 // ============================================================================
 
-export function renderSubModelComparison(container, onBack = null) {
-    const { returnSeries, tickers } = getHistoricalReturnSeries(["STX40", "SYG500", "GLD", "STXGOV"], 250);
-    const covRes = quantRegistry.executeModel("cov.sample", { returnSeries, tickers });
-    const covMatrix = covRes.outputs?.covMatrix || [];
+const DISAGREEMENT_PRESETS = {
+    core4: {
+        label: "Core 4-Asset SA/Global",
+        tickers: ["STX40", "SYG500", "GLD", "STXGOV"]
+    },
+    saGlobalGrowth: {
+        label: "SA & Offshore Multi-Asset (6 ETFs)",
+        tickers: ["STX40", "SYG500", "STXWDM", "STXNDQ", "GLD", "STXGOV"]
+    },
+    incomeDefensive: {
+        label: "Income & Defensive Shield (4 ETFs)",
+        tickers: ["STXGOV", "STXDIV", "GLD", "STXPRO"]
+    }
+};
 
-    // Solve for different models
-    const minVar = quantRegistry.executeModel("opt.min_variance", { covMatrix, tickers });
-    const maxSharpe = quantRegistry.executeModel("opt.max_sharpe", {
-        expectedReturns: [0.13, 0.16, 0.10, 0.085],
-        covMatrix,
-        tickers,
-        riskFreeRate: 0.075
-    });
-    const riskParity = quantRegistry.executeModel("opt.risk_parity", { covMatrix, tickers });
-    const hrp = quantRegistry.executeModel("opt.hrp", { covMatrix, tickers });
-    const bl = quantRegistry.executeModel("opt.black_litterman", {
-        covMatrix,
-        marketWeights: [0.35, 0.35, 0.15, 0.15],
-        tickers,
-        views: [{ assetA: "STX40", expectedReturn: 0.15, confidence: 0.8 }]
+function _qcmpEsc(v) {
+    return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function _getUniverseEtfs() {
+    if (Array.isArray(state?.etfs) && state.etfs.length > 0) return state.etfs;
+    if (typeof window !== "undefined" && Array.isArray(window.etfs) && window.etfs.length > 0) return window.etfs;
+    return [];
+}
+
+export function getQuantActivePortfolioContext() {
+    return _getActivePortfolioContext();
+}
+
+function _getActivePortfolioContext() {
+    let activePort = state?.activeUserPortfolio || null;
+    let unifiedChosen = null;
+    try {
+        const options = getUnifiedPortfolioOptions();
+        const activeKey = getActiveUnifiedPortfolioKey();
+        unifiedChosen = options.find(o => o.key === activeKey) || options[0] || null;
+    } catch (_) {}
+
+    if (!activePort && unifiedChosen) {
+        activePort = unifiedChosen;
+    }
+
+    const rawAlloc =
+        (state?.activeUserPortfolio?.allocations && Object.keys(state.activeUserPortfolio.allocations).length > 0 ? state.activeUserPortfolio.allocations : null) ||
+        (state?.customAllocations && Object.keys(state.customAllocations).length > 0 ? state.customAllocations : null) ||
+        (typeof window !== "undefined" && window.customAllocations && Object.keys(window.customAllocations).length > 0 ? window.customAllocations : null) ||
+        (typeof window !== "undefined" && window.allocations && Object.keys(window.allocations).length > 0 ? window.allocations : null) ||
+        (unifiedChosen?.allocations && Object.keys(unifiedChosen.allocations).length > 0 ? unifiedChosen.allocations : null) ||
+        {};
+
+    const cleaned = {};
+    let total = 0;
+    Object.entries(rawAlloc || {}).forEach(([ticker, weight]) => {
+        const w = Number(weight);
+        const key = String(ticker || "").trim().toUpperCase();
+        if (key && Number.isFinite(w) && w > 0) {
+            cleaned[key] = w;
+            total += w;
+        }
     });
 
-    // Run disagreement engine
-    const modelAllocations = {
-        "Max Sharpe": tickers.reduce((acc, t, i) => { acc[t] = (maxSharpe.outputs?.weights[i] || 0.25) * 100; return acc; }, {}),
-        "Min Variance": tickers.reduce((acc, t, i) => { acc[t] = (minVar.outputs?.weights[i] || 0.25) * 100; return acc; }, {}),
-        "Risk Parity": tickers.reduce((acc, t, i) => { acc[t] = (riskParity.outputs?.weights[i] || 0.25) * 100; return acc; }, {}),
-        "Hierarchical Risk Parity": tickers.reduce((acc, t, i) => { acc[t] = (hrp.outputs?.weights[i] || 0.25) * 100; return acc; }, {}),
-        "Black-Litterman": tickers.reduce((acc, t, i) => { acc[t] = (bl.outputs?.posteriorWeights[i] || 0.25) * 100; return acc; }, {})
+    const weightsPct = {};
+    if (total > 0) {
+        Object.entries(cleaned).forEach(([t, w]) => {
+            weightsPct[t] = (w / total) * 100;
+        });
+    }
+
+    const tickers = Object.keys(weightsPct);
+    const portfolioLabel = activePort
+        ? [activePort.clientName, activePort.portfolio_name || activePort.name].filter(Boolean).join(" › ")
+        : (state?.guestPortfolioName || "Active Portfolio");
+
+    return {
+        name: portfolioLabel || "Active Portfolio",
+        wrapper: activePort?.wrapper || (activePort?.is_tfsa ? "tfsa" : "standard"),
+        tickers,
+        weightsPct
     };
+}
 
-    const disagreementRes = quantRegistry.executeModel("meta.disagreement", { modelAllocations });
+function _deterministicNoise(seedStr, step) {
+    let h = 2166136261 ^ step;
+    for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    const u1 = Math.max(1e-6, ((h >>> 0) % 100000) / 100000);
+    h = Math.imul(h ^ 0x9e3779b9, 16777619);
+    const u2 = ((h >>> 0) % 100000) / 100000;
+    return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+}
 
-    container.innerHTML = `
-        <!-- Top bar -->
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-                <button type="button" id="btn-qcmp-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
-                    <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
-                </button>
-                <span style="font-size:11px; color:var(--text-muted);">/</span>
-                <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Model Disagreement Engine</span>
+function _getAssetClassPriorReturn(etf) {
+    const r1y = Number(etf?.return1y);
+    if (Number.isFinite(r1y) && r1y > -60 && r1y < 120) {
+        // Mildly anchor extreme trailing 1Y returns to prevent corner blowups
+        return Math.max(-0.08, Math.min(0.30, (r1y / 100) * 0.7 + 0.11 * 0.3));
+    }
+    const cls = String(etf?.assetClass || "").toLowerCase();
+    if (cls.includes("fixed") || cls.includes("bond") || cls.includes("cash") || cls.includes("money")) return 0.085;
+    if (cls.includes("commod") || cls.includes("gold") || cls.includes("metal")) return 0.105;
+    if (cls.includes("real estate") || cls.includes("property") || cls.includes("reit")) return 0.11;
+    if (cls.includes("global") || cls.includes("offshore") || cls.includes("international")) return 0.14;
+    return 0.12;
+}
+
+function _getAssetClassPriorVol(etf) {
+    const cls = String(etf?.assetClass || "").toLowerCase();
+    if (cls.includes("fixed") || cls.includes("bond") || cls.includes("cash") || cls.includes("money")) return 0.075;
+    if (cls.includes("commod") || cls.includes("gold") || cls.includes("metal")) return 0.145;
+    if (cls.includes("real estate") || cls.includes("property") || cls.includes("reit")) return 0.175;
+    if (cls.includes("global") || cls.includes("offshore") || cls.includes("international")) return 0.165;
+    return 0.18;
+}
+
+function _getSyncedBasketSeries(requestedTickers, lookbackDays = 250) {
+    const etfList = _getUniverseEtfs();
+    const etfMap = new Map(etfList.map(e => [String(e.ticker || "").toUpperCase(), e]));
+    const tickers = requestedTickers.map(t => String(t).toUpperCase());
+    const rawSeries = [];
+    const syntheticTickers = [];
+
+    tickers.forEach(t => {
+        const etf = etfMap.get(t);
+        if (etf && Array.isArray(etf.history) && etf.history.length >= 20) {
+            const prices = etf.history.slice(-(lookbackDays + 1));
+            const rets = [];
+            for (let i = 1; i < prices.length; i++) {
+                const prev = Number(prices[i - 1]);
+                const cur = Number(prices[i]);
+                rets.push(prev > 0 && Number.isFinite(cur) ? (cur - prev) / prev : 0);
+            }
+            if (rets.length >= 15) {
+                rawSeries.push(rets);
+                return;
+            }
+        }
+        // Deterministic fallback series calibrated to ETF asset class so newly listed ETFs never get silently dropped
+        syntheticTickers.push(t);
+        const drift = _getAssetClassPriorReturn(etf) / 250;
+        const vol = _getAssetClassPriorVol(etf) / Math.sqrt(250);
+        const days = Math.max(60, Math.min(lookbackDays, 500));
+        const synth = [];
+        for (let i = 0; i < days; i++) {
+            synth.push(drift + vol * _deterministicNoise(t, i + 1));
+        }
+        rawSeries.push(synth);
+    });
+
+    const minLen = Math.min(...rawSeries.map(s => s.length));
+    const returnSeries = rawSeries.map(s => s.slice(-minLen));
+
+    const expectedReturns = tickers.map((t, idx) => {
+        const series = returnSeries[idx];
+        const etf = etfMap.get(t);
+        const prior = _getAssetClassPriorReturn(etf);
+        if (!series || series.length < 10) return prior;
+        const meanDaily = series.reduce((a, b) => a + b, 0) / series.length;
+        const annualized = meanDaily * 250;
+        // Shrinkage blend (65% realized history + 35% asset-class prior), clamped to realistic bounds
+        const shrunk = 0.65 * annualized + 0.35 * prior;
+        return Math.max(-0.10, Math.min(0.35, Number(shrunk.toFixed(4))));
+    });
+
+    return {
+        returnSeries,
+        tickers,
+        expectedReturns,
+        syntheticTickers,
+        effectiveDays: minLen,
+        etfMap
+    };
+}
+
+function _normalizeAllocationsTo100(rawMap) {
+    const entries = Object.entries(rawMap || {})
+        .map(([k, v]) => [k, Math.max(0, Number(v) || 0)])
+        .filter(([, v]) => v > 0);
+    if (entries.length === 0) return {};
+    const sum = entries.reduce((s, [, v]) => s + v, 0);
+    const out = {};
+    let roundedSum = 0;
+    let largestKey = entries[0][0];
+    let largestVal = -1;
+
+    entries.forEach(([k, v]) => {
+        const pct = Number(((v / sum) * 100).toFixed(1));
+        out[k] = pct;
+        roundedSum += pct;
+        if (pct > largestVal) {
+            largestVal = pct;
+            largestKey = k;
+        }
+    });
+
+    const residual = Number((100 - roundedSum).toFixed(1));
+    if (Math.abs(residual) > 0 && out[largestKey] !== undefined) {
+        out[largestKey] = Number((out[largestKey] + residual).toFixed(1));
+    }
+    return out;
+}
+
+export function renderSubModelComparison(container, onBack = null) {
+    // Clean up any previous portfolio-context listener mounted on this container
+    if (typeof container._qcmpCleanup === "function") {
+        try { container._qcmpCleanup(); } catch (_) {}
+        container._qcmpCleanup = null;
+    }
+
+    const initialPortfolio = _getActivePortfolioContext();
+    let sourceMode = initialPortfolio.tickers.length >= 2 ? "active" : "core4";
+    let selectedTickers = sourceMode === "active"
+        ? [...initialPortfolio.tickers]
+        : [...DISAGREEMENT_PRESETS.core4.tickers];
+    let selectedLookback = 250;
+    let riskFreeRate = 0.075;
+    let blViewTicker = ""; // "" = None (Equilibrium / Active Prior)
+    let blViewReturnPct = 15.0;
+    let blViewConfidence = 0.75;
+    let statusBanner = initialPortfolio.tickers.length === 1
+        ? `Your active portfolio (${initialPortfolio.name}) currently holds 1 ETF (${initialPortfolio.tickers[0]}). At least 2 ETFs are required for optimization disagreement — showing Core 4-Asset preset, or add another ETF below.`
+        : "";
+
+    function _applyWeightsToActivePortfolio(label, rawWeightsMap) {
+        const normalized = _normalizeAllocationsTo100(rawWeightsMap);
+        if (Object.keys(normalized).length === 0) return;
+        if (typeof window !== "undefined") {
+            window.allocations = { ...normalized };
+        }
+        if (typeof saveCustomAllocations === "function") {
+            saveCustomAllocations(normalized);
+        }
+        if (typeof window !== "undefined" && typeof window.showToastNotification === "function") {
+            window.showToastNotification(`✓ ${label} weights applied to your active portfolio.`, "success");
+        } else {
+            statusBanner = `✓ ${label} weights applied to your active portfolio (${Object.entries(normalized).map(([k, v]) => `${k} ${v}%`).join(" · ")}).`;
+        }
+        // Refresh display so the Active Portfolio baseline row immediately reflects the applied weights
+        _render();
+    }
+
+    function _render() {
+        const activeCtx = _getActivePortfolioContext();
+        const universeEtfs = _getUniverseEtfs();
+
+        // Keep selectedTickers synced if sourceMode === "active" and active portfolio has >= 2 ETFs
+        if (sourceMode === "active") {
+            if (activeCtx.tickers.length >= 2) {
+                selectedTickers = [...activeCtx.tickers];
+            } else {
+                sourceMode = "core4";
+                selectedTickers = [...DISAGREEMENT_PRESETS.core4.tickers];
+            }
+        }
+
+        // Guard against fewer than 2 tickers
+        if (selectedTickers.length < 2) {
+            selectedTickers = [...DISAGREEMENT_PRESETS.core4.tickers];
+            sourceMode = "core4";
+        }
+
+        // Validate BL view ticker stays inside current basket
+        if (blViewTicker && !selectedTickers.includes(blViewTicker)) {
+            blViewTicker = "";
+        }
+
+        const {
+            returnSeries,
+            tickers,
+            expectedReturns,
+            syntheticTickers,
+            effectiveDays,
+            etfMap
+        } = _getSyncedBasketSeries(selectedTickers, selectedLookback);
+
+        const n = tickers.length;
+        const eqWeight = 1 / n;
+
+        const covRes = quantRegistry.executeModel("cov.sample", { returnSeries, tickers });
+        const covMatrix = covRes.outputs?.covMatrix || [];
+
+        // Build Black-Litterman prior weights: use active portfolio weights for matching tickers, else equal weight
+        const hasActiveOverlap = tickers.some(t => (activeCtx.weightsPct[t] || 0) > 0);
+        const rawMarketWeights = tickers.map(t => {
+            const w = activeCtx.weightsPct[t];
+            return w && w > 0 ? w / 100 : (hasActiveOverlap ? eqWeight * 0.5 : eqWeight);
+        });
+        const mwSum = rawMarketWeights.reduce((a, b) => a + b, 0) || 1;
+        const marketWeights = rawMarketWeights.map(w => w / mwSum);
+
+        const blViews = blViewTicker
+            ? [{ assetA: blViewTicker, expectedReturn: blViewReturnPct / 100, confidence: blViewConfidence }]
+            : [];
+
+        // Solve across all 5 core institutional models
+        const minVar = quantRegistry.executeModel("opt.min_variance", { covMatrix, tickers });
+        const maxSharpe = quantRegistry.executeModel("opt.max_sharpe", {
+            expectedReturns,
+            covMatrix,
+            tickers,
+            riskFreeRate
+        });
+        const riskParity = quantRegistry.executeModel("opt.risk_parity", { covMatrix, tickers });
+        const hrp = quantRegistry.executeModel("opt.hrp", { covMatrix, tickers });
+        const bl = quantRegistry.executeModel("opt.black_litterman", {
+            covMatrix,
+            marketWeights,
+            tickers,
+            views: blViews
+        });
+
+        const toPctMap = (weightsArr) => tickers.reduce((acc, t, i) => {
+            const w = Array.isArray(weightsArr) && Number.isFinite(weightsArr[i]) ? weightsArr[i] : eqWeight;
+            acc[t] = Math.max(0, w) * 100;
+            return acc;
+        }, {});
+
+        const modelAllocations = {
+            "Max Sharpe": toPctMap(maxSharpe.outputs?.weights),
+            "Min Variance": toPctMap(minVar.outputs?.weights),
+            "Risk Parity": toPctMap(riskParity.outputs?.weights),
+            "Hierarchical Risk Parity": toPctMap(hrp.outputs?.weights),
+            "Black-Litterman": toPctMap(bl.outputs?.posteriorWeights)
+        };
+
+        const disagreementRes = quantRegistry.executeModel("meta.disagreement", { modelAllocations });
+        const consensusPortfolio = disagreementRes.outputs?.consensusPortfolio || {};
+        const assetAnalysisMap = Object.fromEntries(
+            (disagreementRes.outputs?.assetAnalysis || []).map(a => [a.ticker, a])
+        );
+
+        const activeBasketCount = activeCtx.tickers.length;
+        const activeBtnDisabled = activeBasketCount < 2;
+        const canRemove = tickers.length > 2;
+        const canAddMore = tickers.length < 12;
+
+        // Available ETFs not already in basket for the cascading taxonomy picker
+        const availableEtfs = universeEtfs
+            .filter(e => e && e.ticker && !tickers.includes(String(e.ticker).toUpperCase()))
+            .sort((a, b) => String(a.ticker).localeCompare(String(b.ticker)));
+
+        // Show Active Portfolio comparison row if all/some basket tickers are held in active portfolio
+        const showActiveRow = activeBasketCount > 0 && hasActiveOverlap;
+        const activeRowTopTicker = showActiveRow
+            ? tickers.reduce((best, t) => ((activeCtx.weightsPct[t] || 0) > (activeCtx.weightsPct[best] || 0) ? t : best), tickers[0])
+            : "";
+
+        container.innerHTML = `
+            <!-- Top bar -->
+            ${renderQuantEngineTopBackBar({
+                buttonId: "btn-qcmp-back",
+                engineLabel: "Model Disagreement Engine",
+                rightHtml: `
+                    <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">
+                        ${tickers.length} ETFs · ${effectiveDays}d ${syntheticTickers.length ? `(${syntheticTickers.length} proxy)` : "JSE history"}
+                    </span>
+                    <button type="button" id="btn-qcmp-export-json" style="padding:5px 10px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; font-family:inherit;">
+                        <i data-lucide="download" style="width:12px;height:12px;"></i> JSON
+                    </button>
+                    <button type="button" id="btn-qcmp-apply-consensus" style="padding:6px 12px; background:linear-gradient(135deg, rgba(46, 194, 130, 0.22), rgba(46, 194, 130, 0.12)); border:1px solid rgba(46, 194, 130, 0.65); color:#2ec282; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;">
+                        <i data-lucide="check-circle" style="width:13px;height:13px;"></i> Apply Consensus to Portfolio
+                    </button>
+                `
+            })}
+
+            <div style="margin-bottom: 16px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                    <i data-lucide="compass" style="width:20px; height:20px; color:#e2bc69;"></i>
+                    <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">Optimization Model Disagreement Engine</h2>
+                </div>
+                <p style="margin:0; font-size:11.5px; color:var(--text-secondary);">
+                    Transparently explains divergence across 5 core solvers for your active portfolio or any custom JSE ETF basket rather than hiding behind a single black-box allocation.
+                </p>
             </div>
-            <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §85 & §86 Solver Comparison</span>
-        </div>
 
-        <div style="margin-bottom: 18px;">
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                <i data-lucide="compass" style="width:20px; height:20px; color:#e2bc69;"></i>
-                <h2 style="margin:0; font-size:18px; font-weight:800; color:var(--text-primary);">Optimization Model Disagreement Engine</h2>
-            </div>
-            <p style="margin:0; font-size:11.5px; color:var(--text-secondary);">
-                Transparently explains divergence across 5 core solvers rather than hiding behind a single black-box allocation.
-            </p>
-        </div>
-
-        <!-- Disagreement KPI Banner -->
-        <div class="glass-box" style="padding:16px 20px; border-radius:10px; border:1px solid rgba(212, 168, 75,0.3); background:rgba(212, 168, 75,0.04); margin-bottom:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-                <div>
-                    <div style="font-size:9px; font-weight:800; text-transform:uppercase; color:#e2bc69; letter-spacing:0.8px;">Model Divergence Index</div>
-                    <div style="font-size:26px; font-weight:900; color:#fff; margin-top:2px;">
-                        ${disagreementRes.outputs?.divergenceIndex}%
+            <!-- Portfolio Basket & Solver Control Deck -->
+            <div class="glass-box" style="padding:14px 16px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:16px; display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.7px; color:var(--text-muted); margin-right:4px;">Portfolio Basket:</span>
+                        <button type="button" class="qcmp-source-btn" data-source="active" ${activeBtnDisabled ? "disabled title='Add at least 2 ETFs to your active portfolio to sync'" : ""}
+                            style="padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:${activeBtnDisabled ? "not-allowed" : "pointer"}; opacity:${activeBtnDisabled ? "0.45" : "1"}; font-family:inherit; border:1px solid ${sourceMode === "active" ? "rgba(212,168,75,0.65)" : "var(--border-color)"}; background:${sourceMode === "active" ? "rgba(212,168,75,0.16)" : "rgba(255,255,255,0.03)"}; color:${sourceMode === "active" ? "#e2bc69" : "var(--text-secondary)"};">
+                            Active: ${_qcmpEsc(activeCtx.name)} (${activeBasketCount} ETFs)
+                        </button>
+                        ${Object.entries(DISAGREEMENT_PRESETS).map(([key, preset]) => `
+                            <button type="button" class="qcmp-source-btn" data-source="${key}"
+                                style="padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; font-family:inherit; border:1px solid ${sourceMode === key ? "rgba(212,168,75,0.65)" : "var(--border-color)"}; background:${sourceMode === key ? "rgba(212,168,75,0.16)" : "rgba(255,255,255,0.03)"}; color:${sourceMode === key ? "#e2bc69" : "var(--text-secondary)"};">
+                                ${_qcmpEsc(preset.label)}
+                            </button>
+                        `).join("")}
+                        ${sourceMode === "custom" ? `
+                            <span style="padding:4px 9px; border-radius:999px; font-size:10px; font-weight:800; background:rgba(99,102,241,0.16); border:1px solid rgba(99,102,241,0.4); color:#a5b4fc;">
+                                Custom Basket (${tickers.length} ETFs)
+                            </span>
+                        ` : ""}
                     </div>
                 </div>
-                <div style="flex:1; min-width:280px; font-size:11.5px; color:var(--text-secondary); line-height:1.6; border-left:2px solid #e2bc69; padding-left:14px;">
-                    <strong>Why do models disagree?</strong><br>
-                    ${disagreementRes.metrics?.explanation || "Solvers make fundamentally different assumptions: Max Sharpe seeks return concentration, while Risk Parity enforces equal volatility dispersion."}
-                </div>
-            </div>
-        </div>
 
-        <!-- Comparative Allocations Table -->
-        <div class="glass-box" style="padding:18px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:20px; overflow-x:auto;">
-            <h3 style="margin:0 0 12px 0; font-size:13px; font-weight:800; color:#fff;">Side-by-Side Model Allocations (%)</h3>
-            <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:right;">
-                <thead>
-                    <tr style="border-bottom:1px solid var(--border-color); color:var(--text-muted); text-transform:uppercase; font-size:9.5px;">
-                        <th style="padding:8px; text-align:left;">Model Name</th>
-                        ${tickers.map(t => `<th style="padding:8px;">${t}</th>`).join("")}
-                        <th style="padding:8px; color:var(--accent);">Top Exposure</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${Object.entries(modelAllocations).map(([name, allocs]) => {
-                        const maxVal = Math.max(...Object.values(allocs));
-                        const maxTicker = Object.keys(allocs).find(k => allocs[k] === maxVal);
+                <!-- Selected ETF Chips + Inline Taxonomy Picker -->
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+                    ${tickers.map((t, idx) => {
+                        const etf = etfMap.get(t);
+                        const heldW = activeCtx.weightsPct[t];
+                        const expPct = (expectedReturns[idx] * 100).toFixed(1);
                         return `
-                            <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
-                                <td style="padding:9px 8px; text-align:left; font-weight:800; color:#fff;">${name}</td>
-                                ${tickers.map(t => `<td style="padding:9px 8px; font-family:monospace;">${(allocs[t] || 0).toFixed(1)}%</td>`).join("")}
-                                <td style="padding:9px 8px; font-weight:800; color:var(--accent);">${maxTicker} (${maxVal.toFixed(1)}%)</td>
-                            </tr>
+                            <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:999px; background:rgba(212,168,75,0.10); border:1px solid rgba(212,168,75,0.32); font-size:11px; font-weight:700; color:#f3e5c0;" title="${_qcmpEsc(etf?.name || t)} · Est. E[R]: ${expPct}%/yr">
+                                <span style="color:#e2bc69; font-family:monospace;">${_qcmpEsc(t)}</span>
+                                ${heldW ? `<span style="font-size:10px; color:var(--text-muted); font-family:monospace;">${heldW.toFixed(0)}%</span>` : ""}
+                                <span style="font-size:9.5px; color:#94a3b8; font-family:monospace;">μ ${expPct}%</span>
+                                ${canRemove ? `<button type="button" class="qcmp-remove-etf" data-ticker="${_qcmpEsc(t)}" aria-label="Remove ${_qcmpEsc(t)}" style="background:none; border:none; color:var(--text-muted); cursor:pointer; padding:0 2px; font-size:13px; line-height:1;">×</button>` : ""}
+                            </span>
                         `;
                     }).join("")}
-                    <!-- Consensus row -->
-                    <tr style="background:rgba(212, 168, 75,0.06); font-weight:800; border-top:1px solid rgba(212, 168, 75,0.3);">
-                        <td style="padding:10px 8px; text-align:left; color:var(--accent);">Consensus Portfolio</td>
-                        ${tickers.map(t => `<td style="padding:10px 8px; font-family:monospace; color:var(--accent);">${(disagreementRes.outputs?.consensusPortfolio[t] || 25).toFixed(1)}%</td>`).join("")}
-                        <td style="padding:10px 8px; color:var(--accent);">Harmonized Average</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
 
-        <!-- Plain English & Portfolio Impact Analysis -->
-        ${renderQuantExplanationCard(getQuantModelExplanation("meta.disagreement", disagreementRes.outputs, disagreementRes.metrics, { modelAllocations }))}
-    `;
+                    ${canAddMore && availableEtfs.length > 0 ? `
+                        <div style="display:inline-flex; align-items:center; gap:6px; margin-left:auto; min-width:240px;">
+                            <select id="qcmp-add-etf-select" aria-label="Add JSE ETF to Disagreement Basket" style="min-width:210px; max-width:280px; padding:5px 8px; font-size:11px; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:6px; font-family:inherit;">
+                                <option value="">+ Add JSE ETF to basket...</option>
+                                ${availableEtfs.map(e => `<option value="${_qcmpEsc(e.ticker)}">${_qcmpEsc(e.ticker)} — ${_qcmpEsc((e.name || "").slice(0, 38))}</option>`).join("")}
+                            </select>
+                        </div>
+                    ` : ""}
+                </div>
 
-    if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                <!-- Solver Controls Row -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06); align-items:end;">
+                    <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">
+                        <span>Covariance Lookback</span>
+                        <select id="qcmp-lookback-select" style="padding:6px 8px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
+                            <option value="90" ${selectedLookback === 90 ? "selected" : ""}>90 Trading Days (~4M)</option>
+                            <option value="180" ${selectedLookback === 180 ? "selected" : ""}>180 Trading Days (~9M)</option>
+                            <option value="250" ${selectedLookback === 250 ? "selected" : ""}>250 Trading Days (1Y)</option>
+                            <option value="500" ${selectedLookback === 500 ? "selected" : ""}>500 Trading Days (2Y)</option>
+                        </select>
+                    </label>
 
-    const handleCmpBack = () => _handleBackToDefault(onBack);
-    container.querySelector("#btn-qcmp-back")?.addEventListener("click", handleCmpBack);
-    container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleCmpBack));
+                    <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">
+                        <span>SARB Risk-Free Rate (R<sub>f</sub>)</span>
+                        <select id="qcmp-rf-select" style="padding:6px 8px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
+                            <option value="0.065" ${riskFreeRate === 0.065 ? "selected" : ""}>6.50% (Easing Cycle)</option>
+                            <option value="0.075" ${riskFreeRate === 0.075 ? "selected" : ""}>7.50% (SARB Baseline)</option>
+                            <option value="0.0825" ${riskFreeRate === 0.0825 ? "selected" : ""}>8.25% (Restrictive)</option>
+                            <option value="0.085" ${riskFreeRate === 0.085 ? "selected" : ""}>8.50% (Money Market)</option>
+                        </select>
+                    </label>
+
+                    <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">
+                        <span>Black-Litterman Tactical View</span>
+                        <select id="qcmp-bl-view-select" style="padding:6px 8px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
+                            <option value="" ${!blViewTicker ? "selected" : ""}>None (Pure Equilibrium / Prior)</option>
+                            ${tickers.map(t => `<option value="${_qcmpEsc(t)}" ${blViewTicker === t ? "selected" : ""}>Active View on ${_qcmpEsc(t)}</option>`).join("")}
+                        </select>
+                    </label>
+
+                    ${blViewTicker ? `
+                        <label style="display:flex; flex-direction:column; gap:5px; font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">
+                            <span>${_qcmpEsc(blViewTicker)} Target (${blViewReturnPct.toFixed(1)}% · ${(blViewConfidence * 100).toFixed(0)}%)</span>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <input id="qcmp-bl-ret-input" type="number" step="0.5" min="-10" max="40" value="${blViewReturnPct.toFixed(1)}" style="width:76px; padding:5px 7px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#e2bc69; border:1px solid rgba(212,168,75,0.35); border-radius:6px; font-family:monospace;">
+                                <select id="qcmp-bl-conf-select" style="flex:1; padding:5px 6px; font-size:11px; font-weight:700; background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.12); border-radius:6px; font-family:inherit;">
+                                    <option value="0.5" ${blViewConfidence === 0.5 ? "selected" : ""}>50% Low</option>
+                                    <option value="0.75" ${blViewConfidence === 0.75 ? "selected" : ""}>75% High</option>
+                                    <option value="0.9" ${blViewConfidence === 0.9 ? "selected" : ""}>90% Conviction</option>
+                                </select>
+                            </div>
+                        </label>
+                    ` : ""}
+                </div>
+            </div>
+
+            ${statusBanner ? `
+                <div style="margin-bottom:14px; padding:10px 14px; border-radius:8px; border:1px solid rgba(212,168,75,0.35); background:rgba(212,168,75,0.08); font-size:11.5px; color:#f3e5c0; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                    <span>${_qcmpEsc(statusBanner)}</span>
+                    <button type="button" id="btn-qcmp-dismiss-banner" style="background:none; border:none; color:#e2bc69; cursor:pointer; font-size:14px; line-height:1;">×</button>
+                </div>
+            ` : ""}
+
+            <!-- Disagreement KPI Banner -->
+            <div class="glass-box" style="padding:16px 20px; border-radius:10px; border:1px solid rgba(212, 168, 75,0.3); background:rgba(212, 168, 75,0.04); margin-bottom:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                    <div>
+                        <div style="font-size:9px; font-weight:800; text-transform:uppercase; color:#e2bc69; letter-spacing:0.8px;">Model Divergence Index</div>
+                        <div style="font-size:26px; font-weight:900; color:#fff; margin-top:2px;">
+                            ${Number(disagreementRes.outputs?.divergenceIndex || 0).toFixed(2)}%
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:280px; font-size:11.5px; color:var(--text-secondary); line-height:1.6; border-left:2px solid #e2bc69; padding-left:14px;">
+                        <strong>Why do models disagree?</strong><br>
+                        ${_qcmpEsc(disagreementRes.metrics?.explanation || "Solvers make fundamentally different assumptions: Max Sharpe seeks return concentration, while Risk Parity enforces equal volatility dispersion.")}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comparative Allocations Table -->
+            <div class="glass-box" style="padding:18px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:20px; overflow-x:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                    <h3 style="margin:0; font-size:13px; font-weight:800; color:#fff;">Side-by-Side Model Allocations (%)</h3>
+                    <span style="font-size:10.5px; color:var(--text-muted);">
+                        Prior E[R] derived dynamically from ${effectiveDays}-day JSE history (shrunk toward asset-class priors)
+                    </span>
+                </div>
+                <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:right;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border-color); color:var(--text-muted); text-transform:uppercase; font-size:9.5px;">
+                            <th style="padding:8px; text-align:left;">Model Name</th>
+                            ${tickers.map(t => `<th style="padding:8px;">${_qcmpEsc(t)}</th>`).join("")}
+                            <th style="padding:8px; color:var(--accent);">Top Exposure</th>
+                            <th style="padding:8px; text-align:center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${showActiveRow ? `
+                            <tr style="border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.025);">
+                                <td style="padding:9px 8px; text-align:left; font-weight:800; color:#93c5fd;">
+                                    Current Active (${_qcmpEsc(activeCtx.name)})
+                                </td>
+                                ${tickers.map(t => `<td style="padding:9px 8px; font-family:monospace; color:#cbd5e1;">${(activeCtx.weightsPct[t] || 0).toFixed(1)}%</td>`).join("")}
+                                <td style="padding:9px 8px; font-weight:700; color:#93c5fd;">${_qcmpEsc(activeRowTopTicker)} (${(activeCtx.weightsPct[activeRowTopTicker] || 0).toFixed(1)}%)</td>
+                                <td style="padding:9px 8px; text-align:center; font-size:10px; color:var(--text-muted);">Baseline</td>
+                            </tr>
+                        ` : ""}
+                        ${Object.entries(modelAllocations).map(([name, allocs]) => {
+                            const vals = Object.values(allocs);
+                            const maxVal = vals.length ? Math.max(...vals) : 0;
+                            const maxTicker = Object.keys(allocs).find(k => allocs[k] === maxVal) || tickers[0];
+                            return `
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                                    <td style="padding:9px 8px; text-align:left; font-weight:800; color:#fff;">${_qcmpEsc(name)}</td>
+                                    ${tickers.map(t => `<td style="padding:9px 8px; font-family:monospace;">${(allocs[t] || 0).toFixed(1)}%</td>`).join("")}
+                                    <td style="padding:9px 8px; font-weight:800; color:var(--accent);">${_qcmpEsc(maxTicker)} (${maxVal.toFixed(1)}%)</td>
+                                    <td style="padding:9px 8px; text-align:center;">
+                                        <button type="button" class="qcmp-apply-model-btn" data-model="${_qcmpEsc(name)}" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04); color:var(--text-secondary); font-size:10px; font-weight:700; cursor:pointer; font-family:inherit;">
+                                            Apply
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join("")}
+                        <!-- Consensus row -->
+                        <tr style="background:rgba(212, 168, 75,0.07); font-weight:800; border-top:1px solid rgba(212, 168, 75,0.35);">
+                            <td style="padding:10px 8px; text-align:left; color:var(--accent);">Consensus Portfolio</td>
+                            ${tickers.map(t => `<td style="padding:10px 8px; font-family:monospace; color:var(--accent);">${(consensusPortfolio[t] ?? (100 / n)).toFixed(1)}%</td>`).join("")}
+                            <td style="padding:10px 8px; color:var(--accent);">Harmonized Average</td>
+                            <td style="padding:10px 8px; text-align:center;">
+                                <button type="button" class="qcmp-apply-model-btn" data-model="__consensus__" style="padding:4px 9px; border-radius:5px; border:1px solid rgba(46,194,130,0.55); background:rgba(46,194,130,0.14); color:#2ec282; font-size:10px; font-weight:800; cursor:pointer; font-family:inherit;">
+                                    Apply
+                                </button>
+                            </td>
+                        </tr>
+                        <!-- Model Spread (Max - Min) row -->
+                        <tr style="border-top:1px solid rgba(255,255,255,0.06); color:var(--text-muted); font-size:10.5px;">
+                            <td style="padding:8px; text-align:left; font-weight:700;">Solver Spread (Max − Min)</td>
+                            ${tickers.map(t => {
+                                const sp = assetAnalysisMap[t]?.spread ?? 0;
+                                const highSpread = sp >= 20;
+                                return `<td style="padding:8px; font-family:monospace; color:${highSpread ? "#f59e0b" : "var(--text-muted)"}; font-weight:${highSpread ? "800" : "600"};">±${sp.toFixed(1)}%</td>`;
+                            }).join("")}
+                            <td style="padding:8px; color:var(--text-muted);">${disagreementRes.outputs?.highestDivergenceAsset ? `Widest: ${_qcmpEsc(disagreementRes.outputs.highestDivergenceAsset.ticker)}` : "—"}</td>
+                            <td style="padding:8px; text-align:center;">—</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Plain English & Portfolio Impact Analysis -->
+            ${renderQuantExplanationCard(getQuantModelExplanation("meta.disagreement", disagreementRes.outputs, disagreementRes.metrics, { modelAllocations }))}
+            ${renderQuantEngineBottomBackBar("btn-qcmp-back-bottom")}
+        `;
+
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+        // Wire Back button
+        const handleCmpBack = () => _handleBackToDefault(onBack);
+        container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleCmpBack));
+
+        // Wire Dismiss Banner
+        container.querySelector("#btn-qcmp-dismiss-banner")?.addEventListener("click", () => {
+            statusBanner = "";
+            _render();
+        });
+
+        // Wire Source Presets (Active Portfolio / Core 4 / Growth / Defensive)
+        container.querySelectorAll(".qcmp-source-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const src = btn.getAttribute("data-source");
+                statusBanner = "";
+                if (src === "active") {
+                    const latest = _getActivePortfolioContext();
+                    if (latest.tickers.length >= 2) {
+                        sourceMode = "active";
+                        selectedTickers = [...latest.tickers];
+                        _render();
+                    }
+                } else if (DISAGREEMENT_PRESETS[src]) {
+                    sourceMode = src;
+                    selectedTickers = [...DISAGREEMENT_PRESETS[src].tickers];
+                    _render();
+                }
+            });
+        });
+
+        // Wire Remove ETF Chips
+        container.querySelectorAll(".qcmp-remove-etf").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const t = btn.getAttribute("data-ticker");
+                if (selectedTickers.length <= 2) return;
+                selectedTickers = selectedTickers.filter(x => x !== t);
+                sourceMode = "custom";
+                statusBanner = "";
+                _render();
+            });
+        });
+
+        // Wire Inline Cascading ETF Taxonomy Picker to Add ETFs
+        const addSelect = container.querySelector("#qcmp-add-etf-select");
+        if (addSelect) {
+            try {
+                enhanceSelectWithTaxonomyPicker(addSelect, buildEtfTickerTaxonomyConfig(availableEtfs));
+            } catch (_) {}
+            addSelect.addEventListener("change", () => {
+                const picked = String(addSelect.value || "").trim().toUpperCase();
+                if (picked && !selectedTickers.includes(picked) && selectedTickers.length < 12) {
+                    selectedTickers = [...selectedTickers, picked];
+                    sourceMode = "custom";
+                    statusBanner = "";
+                    _render();
+                }
+            });
+        }
+
+        // Wire Solver Parameters
+        container.querySelector("#qcmp-lookback-select")?.addEventListener("change", (e) => {
+            selectedLookback = parseInt(e.target.value, 10) || 250;
+            _render();
+        });
+        container.querySelector("#qcmp-rf-select")?.addEventListener("change", (e) => {
+            const val = parseFloat(e.target.value);
+            riskFreeRate = Number.isFinite(val) ? val : 0.075;
+            _render();
+        });
+        container.querySelector("#qcmp-bl-view-select")?.addEventListener("change", (e) => {
+            blViewTicker = String(e.target.value || "").trim().toUpperCase();
+            if (blViewTicker) {
+                const idx = tickers.indexOf(blViewTicker);
+                if (idx >= 0) {
+                    blViewReturnPct = Number(Math.max(4, Math.min(30, expectedReturns[idx] * 100 + 2)).toFixed(1));
+                }
+            }
+            _render();
+        });
+        container.querySelector("#qcmp-bl-ret-input")?.addEventListener("change", (e) => {
+            const val = parseFloat(e.target.value);
+            if (Number.isFinite(val)) {
+                blViewReturnPct = Math.max(-10, Math.min(40, val));
+                _render();
+            }
+        });
+        container.querySelector("#qcmp-bl-conf-select")?.addEventListener("change", (e) => {
+            const val = parseFloat(e.target.value);
+            if (Number.isFinite(val)) {
+                blViewConfidence = val;
+                _render();
+            }
+        });
+
+        // Wire Apply Consensus & Per-Model Apply buttons
+        container.querySelector("#btn-qcmp-apply-consensus")?.addEventListener("click", () => {
+            _applyWeightsToActivePortfolio("Consensus Portfolio", consensusPortfolio);
+        });
+        container.querySelectorAll(".qcmp-apply-model-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const modelKey = btn.getAttribute("data-model");
+                if (modelKey === "__consensus__") {
+                    _applyWeightsToActivePortfolio("Consensus Portfolio", consensusPortfolio);
+                } else if (modelAllocations[modelKey]) {
+                    _applyWeightsToActivePortfolio(modelKey, modelAllocations[modelKey]);
+                }
+            });
+        });
+
+        // Wire Export JSON
+        container.querySelector("#btn-qcmp-export-json")?.addEventListener("click", () => {
+            const payload = {
+                generatedAt: new Date().toISOString(),
+                sourceMode,
+                tickers,
+                lookbackDays: effectiveDays,
+                riskFreeRate,
+                expectedReturnsAnnualized: Object.fromEntries(tickers.map((t, i) => [t, expectedReturns[i]])),
+                modelAllocations,
+                disagreement: disagreementRes
+            };
+            quantExport.triggerBrowserDownload(
+                JSON.stringify(payload, null, 2),
+                `model_disagreement_${sourceMode}_${new Date().toISOString().slice(0, 10)}.json`,
+                "application/json"
+            );
+        });
+    }
+
+    // Auto-refresh if the user switches portfolios in the top context bar while viewing this screen
+    const onContextChange = () => {
+        if (!document.body.contains(container)) {
+            if (typeof container._qcmpCleanup === "function") container._qcmpCleanup();
+            return;
+        }
+        const latest = _getActivePortfolioContext();
+        if (sourceMode === "active" && latest.tickers.length >= 2) {
+            selectedTickers = [...latest.tickers];
+            statusBanner = "";
+        }
+        _render();
+    };
+    window.addEventListener("jse-portfolio-context-changed", onContextChange);
+    container._qcmpCleanup = () => {
+        window.removeEventListener("jse-portfolio-context-changed", onContextChange);
+    };
+
+    _render();
 }
 
 // ============================================================================
@@ -599,16 +1742,11 @@ export function renderSubPCA(container, onBack = null) {
     const nEff = pcaRes.outputs?.effectiveDimensions || tickers.length;
 
     container.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-                <button type="button" id="btn-pca-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
-                    <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
-                </button>
-                <span style="font-size:11px; color:var(--text-muted);">/</span>
-                <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">PCA & Dimensionality</span>
-            </div>
-            <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §64-66 PCA Engine</span>
-        </div>
+        ${renderQuantEngineTopBackBar({
+            buttonId: "btn-pca-back",
+            engineLabel: "PCA & Effective Dimensionality",
+            rightHtml: `<span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §64-66 PCA Engine</span>`
+        })}
 
         <div style="margin-bottom: 18px;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
@@ -659,12 +1797,12 @@ export function renderSubPCA(container, onBack = null) {
 
         <!-- Plain English & Portfolio Impact Analysis -->
         ${renderQuantExplanationCard(getQuantModelExplanation("factor.pca", pcaRes.outputs, pcaRes.metrics, { tickers }))}
+        ${renderQuantEngineBottomBackBar("btn-pca-back-bottom")}
     `;
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
     const handlePcaBack = () => _handleBackToDefault(onBack);
-    container.querySelector("#btn-pca-back")?.addEventListener("click", handlePcaBack);
     container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handlePcaBack));
 }
 
@@ -710,21 +1848,16 @@ export function renderSubCorrelation(container, onBack = null) {
         }
 
         container.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-corr-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
-                        <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
-                    </button>
-                    <span style="font-size:11px; color:var(--text-muted);">/</span>
-                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Correlation Matrix</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px;">
+            ${renderQuantEngineTopBackBar({
+                buttonId: "btn-corr-back",
+                engineLabel: "Multi-Estimator Correlation Matrix",
+                rightHtml: `
                     <button type="button" id="btn-corr-export-csv" style="padding: 6px 12px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit;">
                         <i data-lucide="download" style="width:12px;height:12px;"></i> Export Matrix (CSV)
                     </button>
                     <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §9, §10, §110</span>
-                </div>
-            </div>
+                `
+            })}
 
             <div style="margin-bottom: 18px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
@@ -825,13 +1958,13 @@ export function renderSubCorrelation(container, onBack = null) {
             <div style="margin-top:18px;">
                 ${renderQuantExplanationCard(getQuantModelExplanation(`cov.${currentEstimator}`, { corrMatrix }, {}, { tickers: validTickers }))}
             </div>
+            ${renderQuantEngineBottomBackBar("btn-corr-back-bottom")}
         `;
 
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
         // Wire back button
         const handleCorrBack = () => _handleBackToDefault(onBack);
-        container.querySelector("#btn-corr-back")?.addEventListener("click", handleCorrBack);
         container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleCorrBack));
 
         // Wire CSV export button
@@ -888,15 +2021,10 @@ export function renderSubMonteCarlo(container, onBack = null) {
         const fmtZar = (val) => "R " + Math.round(val || 0).toLocaleString();
 
         container.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-mc-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
-                        <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
-                    </button>
-                    <span style="font-size:11px; color:var(--text-muted);">/</span>
-                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Monte Carlo Simulator</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px;">
+            ${renderQuantEngineTopBackBar({
+                buttonId: "btn-mc-back",
+                engineLabel: "Monte Carlo Simulator",
+                rightHtml: `
                     <button type="button" id="btn-mc-export-json" style="padding: 6px 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit;">
                         <i data-lucide="file-text" style="width:12px;height:12px;"></i> Export JSON
                     </button>
@@ -904,8 +2032,8 @@ export function renderSubMonteCarlo(container, onBack = null) {
                         <i data-lucide="download" style="width:12px;height:12px;"></i> Export CSV
                     </button>
                     <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">Spec §32, §33 GBM</span>
-                </div>
-            </div>
+                `
+            })}
 
             <div style="margin-bottom: 18px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
@@ -1040,13 +2168,13 @@ export function renderSubMonteCarlo(container, onBack = null) {
             <div style="font-size:10px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border-color); padding-top:12px;">
                 <strong>Statutory Disclaimer (FAIS / CISCA Section 90):</strong> Simulated performance is generated using parametric Geometric Brownian Motion (GBM) assuming constant annual drift and volatility. Realized returns may diverge materially due to sequence-of-returns risk, inflation drag, tracking differences, and fat-tailed drawdown regimes. Simulations do not constitute financial advice or investment guarantees.
             </div>
+            ${renderQuantEngineBottomBackBar("btn-mc-back-bottom")}
         `;
 
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
         // Wire inputs
         const handleMcBack = () => _handleBackToDefault(onBack);
-        container.querySelector("#btn-mc-back")?.addEventListener("click", handleMcBack);
         container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleMcBack));
 
         container.querySelector("#inp-mc-init")?.addEventListener("change", (e) => {
@@ -1170,20 +2298,15 @@ export function renderSubHmm(container, onBack = null) {
 
         container.innerHTML = `
             <!-- Top bar -->
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-hmm-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
-                        <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
-                    </button>
-                    <span style="font-size:11px; color:var(--text-muted);">/</span>
-                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">HMM Regime Detection</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px;">
+            ${renderQuantEngineTopBackBar({
+                buttonId: "btn-hmm-back",
+                engineLabel: "HMM Regime Detection",
+                rightHtml: `
                     <span style="font-size:10px; color:#e2bc69; font-weight:800; background:rgba(192,132,252,0.12); border:1px solid rgba(192,132,252,0.3); padding:3px 10px; border-radius:12px;">
                         RESEARCH TIER (SPEC §40, §117)
                     </span>
-                </div>
-            </div>
+                `
+            })}
 
             <!-- Page Title -->
             <div style="margin-bottom:18px;">
@@ -1383,6 +2506,7 @@ export function renderSubHmm(container, onBack = null) {
             <div style="font-size:10px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border-color); padding-top:12px;">
                 <strong>Statutory Disclaimer (FAIS Act / Research Model Spec §40 & §117):</strong> The 2-State Hidden Markov Model utilizes unsupervised Expectation-Maximization to infer latent statistical states from historical price returns. Regime classifications represent conditional statistical probabilities, not macroeconomic certainties. Real-world market shocks may occur discontinuously without statistical warning.
             </div>
+            ${renderQuantEngineBottomBackBar("btn-hmm-back-bottom")}
         `;
 
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -1392,7 +2516,6 @@ export function renderSubHmm(container, onBack = null) {
 
         // ── Wire Listeners ──
         const handleBack = () => _handleBackToDefault(onBack);
-        container.querySelector("#btn-hmm-back")?.addEventListener("click", handleBack);
         container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleBack));
 
         container.querySelector("#hmm-asset-select")?.addEventListener("change", (e) => {
@@ -1734,20 +2857,15 @@ export function renderSubHrp(container, onBack = null) {
 
         container.innerHTML = `
             <!-- Top bar -->
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" id="btn-hrp-back" class="btn-quant-return-default" style="padding: 6px 14px; background: rgba(212, 168, 75,0.08); border: 1px solid rgba(212, 168, 75,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: all 0.2s;">
-                        <i data-lucide="arrow-left" style="width:12px;height:12px;"></i> Back to Quant Hub (Default)
-                    </button>
-                    <span style="font-size:11px; color:var(--text-muted);">/</span>
-                    <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Hierarchical Risk Parity (HRP)</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px;">
+            ${renderQuantEngineTopBackBar({
+                buttonId: "btn-hrp-back",
+                engineLabel: "Hierarchical Risk Parity (HRP)",
+                rightHtml: `
                     <span style="font-size:10px; color:#2ec282; font-weight:800; background:rgba(46, 194, 130,0.12); border:1px solid rgba(46, 194, 130,0.3); padding:3px 10px; border-radius:12px;">
                         MACHINE LEARNING SOLVER (SPEC §21, §89)
                     </span>
-                </div>
-            </div>
+                `
+            })}
 
             <!-- Page Title -->
             <div style="margin-bottom:18px;">
@@ -1973,13 +3091,13 @@ export function renderSubHrp(container, onBack = null) {
             <div style="font-size:10px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border-color); padding-top:12px;">
                 <strong>Statutory Disclaimer (FAIS Act / CISCA Section 90):</strong> Hierarchical Risk Parity allocations are produced using graph-theoretic tree clustering and inverse-variance recursive bisection. Past correlation patterns may not persist during structural macroeconomic shifts. Allocation portability applies weights to the local browser sandbox; review against individual client risk profiles before trade execution.
             </div>
+            ${renderQuantEngineBottomBackBar("btn-hrp-back-bottom")}
         `;
 
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
         // ── Wire Listeners ──
         const handleBack = () => _handleBackToDefault(onBack);
-        container.querySelector("#btn-hrp-back")?.addEventListener("click", handleBack);
         container.querySelectorAll(".btn-quant-return-default").forEach(btn => btn.addEventListener("click", handleBack));
 
         container.querySelector("#hrp-universe-select")?.addEventListener("change", (e) => {

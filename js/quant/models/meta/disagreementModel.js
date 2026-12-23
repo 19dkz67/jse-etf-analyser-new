@@ -35,14 +35,22 @@ export function runModelDisagreement(inputs) {
     }
     const tickers = Array.from(allTickers);
 
+    // Detect per-model scale (fractional 0..1 vs percentage 0..100) using model total weight
+    // so tiny percentage allocations (e.g. 0.4%) are not erroneously multiplied by 100.
+    const normalizedByModel = {};
+    for (const name of modelNames) {
+        const alloc = modelAllocations[name] || {};
+        const rawVals = tickers.map(t => (typeof alloc[t] === "number" && Number.isFinite(alloc[t]) ? alloc[t] : 0));
+        const rawSum = rawVals.reduce((s, v) => s + Math.abs(v), 0);
+        const scale = rawSum > 0 && rawSum <= 1.5 ? 100 : 1;
+        normalizedByModel[name] = Object.fromEntries(tickers.map((t, i) => [t, rawVals[i] * scale]));
+    }
+
     const assetAnalysis = [];
     let totalDivergenceVariance = 0;
 
     for (const ticker of tickers) {
-        const weights = modelNames.map(name => {
-            const val = modelAllocations[name]?.[ticker];
-            return typeof val === 'number' ? (val <= 1.0 ? val * 100 : val) : 0;
-        });
+        const weights = modelNames.map(name => normalizedByModel[name][ticker] || 0);
 
         const minW = Math.min(...weights);
         const maxW = Math.max(...weights);

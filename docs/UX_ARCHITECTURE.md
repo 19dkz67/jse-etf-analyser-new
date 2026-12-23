@@ -1,11 +1,11 @@
 # JSE ETF INVESTMENT INTELLIGENCE PLATFORM
 ## UX/UI DESIGN & INTERACTION ARCHITECTURE
 
-**Document Version:** 1.0.0  
-**Status:** Approved  
-**Visual Aesthetic:** Institutional Financial Terminal (Bloomberg/FactSet precision with modern dark/light glassmorphism)  
-**Supported Modes:** Dark Theme (Default), Light Theme (Institutional White/Slate), System Preference  
-**Typography:** Outfit / Inter (Google Fonts) with Tabular Numerics (`font-variant-numeric: tabular-nums`)  
+**Document Version:** 1.2.0  
+**Status:** Approved (Matched to `jse-ai-agents` Sandton Obsidian & Sovereign Gold Palette)  
+**Visual Aesthetic:** Sandton Obsidian & Sovereign Gold (Dark Default) + Highveld Broadsheet Paper & Heritage Brass (Light Mode)  
+**Supported Modes:** Obsidian Dark Theme (Default), Highveld Ivory Light Theme  
+**Typography:** Plus Jakarta Sans (Display) & IBM Plex Sans (Body) with Tabular Numerics (`font-variant-numeric: tabular-nums`)  
 
 ---
 
@@ -13,35 +13,36 @@
 
 ```css
 :root {
-  /* Surface hierarchy */
-  --bg-app: #070a13;             /* Deep terminal obsidian */
-  --bg-panel: #0d121f;           /* Elevated workstation card */
-  --bg-surface: #131b2e;         /* Interactive input / table row */
-  --border-color: rgba(255, 255, 255, 0.08);
+  /* Sandton Obsidian Surfaces */
+  --surface-canvas: #0b0d10;
+  --surface-panel: #11141a;
+  --surface-subtle: #171b23;
+  --surface-hover: #1d222c;
+  --border-hairline: #232933;
+  --border-strong: #313947;
 
-  /* Primary Accent & Data Accents */
-  --accent: #00f2fe;             /* Electric Cyan (Primary brand & links) */
-  --accent-secondary: #4facfe;   /* Blue gradient companion */
-  --gain: #10b981;               /* Emerald Green for positive return */
-  --loss: #ef4444;               /* Crimson Red for negative return */
-  --warning: #f59e0b;            /* Amber for delayed data or warning flags */
-  --purple: #a855f7;             /* Regal Purple for AI & Quantitative badges */
+  /* Sovereign Gold & Market Semantics */
+  --accent: #d4a84b;
+  --accent-hover: #e2bc69;
+  --gain: #2ec282;
+  --loss: #e55661;
+  --warning: #d4a84b;
 
-  /* Text Contrast Hierarchy */
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  /* Ink Contrast Hierarchy */
+  --ink-primary: #f3f1ec;
+  --ink-secondary: #c7cad1;
+  --ink-muted: #9299a6;
 }
 
 [data-theme="light"] {
-  --bg-app: #f8fafc;
-  --bg-panel: #ffffff;
-  --bg-surface: #f1f5f9;
-  --border-color: rgba(0, 0, 0, 0.08);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --accent: #0284c7;
+  --surface-canvas: #f5f3ee;
+  --surface-panel: #ffffff;
+  --surface-subtle: #ece9e1;
+  --border-hairline: #dad5ca;
+  --ink-primary: #15171c;
+  --ink-secondary: #4b5260;
+  --ink-muted: #6c7382;
+  --accent: #9a7420;
 }
 ```
 
@@ -71,8 +72,13 @@ QUANT
   └─ Advanced Quant (quant.html)
 MONITOR
   ├─ Portfolio Tracker (tracker.html)
+  ├─ TFSA Tracker (tfsa.html)
+  ├─ Portfolio P&L & Holdings Pie (pnl.html)
   ├─ Dividends & Income (dividends.html)
-  └─ SENS & Alerts (sens.html)
+  ├─ Alerts & 13 Triggers (alerts.html)  [Shortcut: g then a]
+  ├─ SENS & Alerts (sens.html)
+  ├─ Data Quality Centre (data-quality.html)
+  └─ Investment Reports Studio (reports.html)
 MARKET
   └─ Currencies & Indexes (currencies.html)
 LEARN
@@ -87,7 +93,8 @@ LEARN
 2. **`DataTable`:** Accessible semantic table with `<thead>`, sortable column headers (`aria-sort`), sticky header styling, and zebra striping.
 3. **`FreshnessBadge`:** Visual indicator (`🟢 Current`, `🟡 Delayed`, `🔴 Stale`) with clickable popover detailing exact data provenance and update history.
 4. **`AllocationSlider` & 100% Validation Guard:** Sliders bound to numeric percentage inputs with real-time feedback ensuring the aggregate sum strictly equals 100.00%.
-5. **Universal Command Palette (`Ctrl+K`):** Instant overlay to search all 142 JSE ETFs, jump to any analytical tool, or trigger quick actions with full keyboard support.
+5. **Universal Command Palette (`Ctrl+K`) & Client/Portfolio Switcher (`Alt+P`):** Instant overlay to search all 150+ JSE ETFs, jump to any analytical tool (including Alerts & 13 Triggers via `g then a`), switch clients/portfolios (`Alt+P`), or trigger quick actions with full keyboard support.
+6. **Cascading 2-Level ETF Taxonomy Picker (`taxonomyPicker.js`):** Non-destructive institutional popover selector across Alerts, Explorer, Builder, and Compare grouping ETFs by Asset Class (Level 1 tabs) and Geography/Strategy (Level 2 chips) with live search and keyboard navigation.
 
 ---
 

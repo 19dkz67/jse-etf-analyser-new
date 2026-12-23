@@ -229,3 +229,42 @@
 - **Description:** Generates a new institutional API key with custom rate limits.
 - **Payload:** `{ "name": "Risk Engine Worker" }`
 - **Response:** `{ "success": true, "apiKey": "jse_live_...", "rateLimitPerMin": 60 }`
+
+---
+
+### 4. Alerts & Multi-Channel Notification Delivery Endpoints (`/api/alerts/notifications/*`)
+
+Handled by `server/routes/alerts.js` (and routed via `api/user.js` on Vercel). Sensitive credentials (Telegram Bot Token, SMTP Password, Webhook HMAC Secret) are encrypted at rest with AES-256-GCM via `server/lib/vaultCrypto.js` and are never returned in plaintext.
+
+#### `GET /api/alerts/notifications/config`
+- **Description:** Returns current channel enablement flags, non-sensitive connection parameters, minimum severity gate, and masked vault/environment secret hints (`server_vault`, `server_env`, or `unconfigured`).
+
+#### `PUT /api/alerts/notifications/config`
+- **Description:** Updates channel settings and encrypts any newly supplied secrets (`telegram_bot_token`, `smtp_password`, `webhook_secret`). Supports explicit clearing via `clear_telegram_token`, `clear_smtp_password`, and `clear_webhook_secret`.
+- **Payload Example:**
+  ```json
+  {
+    "telegram_enabled": true,
+    "telegram_chat_id": "987654321",
+    "telegram_bot_token": "123456:AAH...",
+    "email_enabled": true,
+    "smtp_host": "smtp.gmail.com",
+    "smtp_port": 587,
+    "smtp_use_tls": true,
+    "smtp_username": "desk@example.com",
+    "email_recipients": "investor@example.com",
+    "min_severity": "Medium",
+    "send_alerts": true,
+    "send_daily_digest": true
+  }
+  ```
+
+#### `POST /api/alerts/notifications/test`
+- **Description:** Dispatches a live verification message to a specific channel (`"telegram"`, `"email"`, `"webhook"`) or `"all"` enabled channels and appends a receipt to the delivery audit log.
+- **Payload:** `{ "channel": "telegram" }`
+
+#### `POST /api/alerts/notifications/dispatch`
+- **Description:** Dispatches a batch of triggered 13-category ETF alert events (`{ "events": [...] }`) or a structured 24H ETF Alert Digest (`{ "digest": {...}, "force": true }`) to enabled external channels respecting `min_severity`.
+
+#### `GET /api/alerts/notifications/logs?limit=50`
+- **Description:** Returns up to 200 persisted delivery audit records (`timestamp`, `channel`, `status`, `subject`, `recipient`, `error_detail`).

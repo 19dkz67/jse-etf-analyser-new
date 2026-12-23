@@ -466,6 +466,92 @@ export function renamePortfolioRecord(portfolioIdOrKey, newName) {
     return { ok: true, id: rawId, oldName, name: cleanName, source };
 }
 
+export function isPortfolioDeletable(portfolioIdOrKey) {
+    return isPortfolioRenameable(portfolioIdOrKey);
+}
+
+export function duplicatePortfolioRecord(portfolioIdOrKey, customName = null) {
+    const raw = String(portfolioIdOrKey || "").trim();
+    const built = buildUnifiedPortfolioBook();
+    const sourceRec = built.records.find(r => r.key === raw || r.id === raw);
+    if (!sourceRec) {
+        throw new Error("Source portfolio not found for duplication.");
+    }
+    const baseName = String(customName || `${sourceRec.name} (Copy)`).trim().slice(0, 80);
+    const isModel = sourceRec.source === "model" || sourceRec.wrapper === "model";
+    const targetClientId = isModel ? DEFAULT_SELF_CLIENT_ID : (sourceRec.clientId || DEFAULT_SELF_CLIENT_ID);
+    const targetWrapper = isModel ? "standard" : (ACCOUNT_WRAPPERS[sourceRec.wrapper] ? sourceRec.wrapper : "standard");
+    const clonedAllocs = sourceRec.allocations && Object.keys(sourceRec.allocations).length > 0
+        ? { ...sourceRec.allocations }
+        : { STX40: 50, SYG500: 50 };
+
+    const rec = createClientPortfolio({
+        clientId: targetClientId,
+        name: baseName,
+        wrapper: targetWrapper,
+        allocations: clonedAllocs,
+        aumZar: isModel ? 100000 : Number(sourceRec.aumZar || 0),
+        fyTfsaContributedZar: 0,
+        lifetimeTfsaContributedZar: 0
+    });
+    return { ok: true, key: `clientbook:${rec.portfolioId}`, record: rec };
+}
+
+export function deletePortfolioRecord(portfolioIdOrKey) {
+    const raw = String(portfolioIdOrKey || "").trim();
+    if (!isPortfolioDeletable(raw)) {
+        throw new Error("Built-in master model portfolios cannot be deleted.");
+    }
+    const rawId = raw.replace(/^(clientbook:|user:)/i, "").trim();
+    let deletedName = "";
+    let removed = false;
+
+    const bookList = listBookPortfoliosRaw();
+    const hitBook = bookList.find(p => String(p.portfolioId) === rawId);
+    if (hitBook) {
+        deletedName = hitBook.name || rawId;
+        const nextBook = bookList.filter(p => String(p.portfolioId) !== rawId);
+        saveBookPortfolios(nextBook);
+        removed = true;
+    }
+
+    const uid = (typeof window !== "undefined" && window.currentUser && window.currentUser.id)
+        ? window.currentUser.id
+        : null;
+
+    if (Array.isArray(state.userPortfolios)) {
+        const hitUser = state.userPortfolios.find(p => String(p.portfolio_id || p.id) === rawId);
+        if (hitUser) {
+            deletedName = deletedName || hitUser.portfolio_name || hitUser.name || rawId;
+            state.userPortfolios = state.userPortfolios.filter(p => String(p.portfolio_id || p.id) !== rawId);
+            safeStorageSet("jse_etf_user_portfolios", JSON.stringify(state.userPortfolios));
+            if (uid) safeStorageSet(`local_portfolios_${uid}`, JSON.stringify(state.userPortfolios));
+            removed = true;
+        }
+    }
+
+    if (!removed) {
+        throw new Error(`Portfolio "${rawId}" was not found.`);
+    }
+
+    // Clean up pinned & recent lists
+    const keysToRemove = new Set([raw, `clientbook:${rawId}`, `user:${rawId}`]);
+    const nextPins = getPinnedPortfolioKeys().filter(k => !keysToRemove.has(k));
+    safeStorageSet(PINNED_STORAGE_KEY, JSON.stringify(nextPins));
+    const nextRecents = getRecentPortfolioKeys().filter(k => !keysToRemove.has(k));
+    safeStorageSet(RECENT_STORAGE_KEY, JSON.stringify(nextRecents));
+
+    // Clear active pointers if we just deleted the active portfolio
+    if (keysToRemove.has(state._selectedUnifiedPortfolioKey)) {
+        state._selectedUnifiedPortfolioKey = null;
+    }
+    if (state.activeUserPortfolio && String(state.activeUserPortfolio.portfolio_id || state.activeUserPortfolio.id) === rawId) {
+        state.activeUserPortfolio = null;
+    }
+
+    return { ok: true, id: rawId, name: deletedName };
+}
+
 export function resetClientBookForTesting() {
     _clientsCache = null;
     _bookPortfoliosCache = null;

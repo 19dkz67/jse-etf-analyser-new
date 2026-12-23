@@ -23,6 +23,7 @@ const { handleTrackerRoutes } = require('./server/routes/tracker');
 const { handleWorkspaceRoutes } = require('./server/routes/workspace');
 const { handlePayFastRoutes } = require('./server/routes/payfast');
 const { handleSecurityRoutes } = require('./server/routes/security');
+const { handleAlertsRoutes } = require('./server/routes/alerts');
 const { checkRateLimit, classifyRouteRateLimit, getSecurityHeaders } = require('./server/lib/enterpriseSecurity');
 const { proxyToFastApi, serveStaticAsset } = require('./server/routes/static');
 const { mergeActiveJseCatalog, ensureFreshJseCatalog } = require('./server/lib/jseEtfCatalogSync');
@@ -90,7 +91,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') {
         res.writeHead(204, {
             ...getSecurityHeaders(req),
-            'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
             'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, X-CSRF-Token, X-Session-Id'
         });
         res.end();
@@ -122,6 +123,7 @@ const server = http.createServer(async (req, res) => {
     if (await handleEtfProxyRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handleTrackerRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handleWorkspaceRoutes(req, res, safeUrl, routeCtx)) return;
+    if (await handleAlertsRoutes(req, res, safeUrl, routeCtx)) return;
     if (await handlePayFastRoutes(req, res, safeUrl, routeCtx)) return;
 
     // FastAPI Gateway Proxy (/api/purchase*, /api/sens*)

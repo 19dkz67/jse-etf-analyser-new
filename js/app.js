@@ -1440,6 +1440,8 @@ if (typeof window !== "undefined") {
                 if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
                 if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
                 if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+                const _alertsPanelHide = document.getElementById("alerts-triggers-panel");
+                if (_alertsPanelHide) _alertsPanelHide.classList.add("hide");
                 if (dataQualityPanel) dataQualityPanel.classList.add("hide");
                 if (reportsPanel) reportsPanel.classList.add("hide");
                 if (wizardPanel) wizardPanel.classList.add("hide");
@@ -3467,6 +3469,8 @@ window.showOverlapReportModal = showOverlapReportModal;
         if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
+        const alertsPanelRef = document.getElementById("alerts-triggers-panel");
+        if (alertsPanelRef) alertsPanelRef.classList.add("hide");
         const dqPanelRef = document.getElementById("data-quality-panel");
         if (dqPanelRef) dqPanelRef.classList.add("hide");
         const rptPanelRef = document.getElementById("reports-panel");
@@ -3631,6 +3635,8 @@ const TAB_PAGE_MAP = {
     'pnl-report': 'pnl.html',
     'pnl': 'pnl.html',
     'dividends': 'dividends.html',
+    'alerts': 'alerts.html',
+    'triggers': 'alerts.html',
     'sens-feed': 'sens.html',
     'sens': 'sens.html',
     'data-quality': 'data-quality.html',
@@ -3674,6 +3680,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
             const matches = t.dataset.tab === cleanTab || 
                             (cleanTab === 'explorer' && t.dataset.tab === 'registry') ||
                             (cleanTab === 'sens' && t.dataset.tab === 'sens-feed') ||
+                            (cleanTab === 'triggers' && t.dataset.tab === 'alerts') ||
                             (cleanTab === 'data-quality-centre' && t.dataset.tab === 'data-quality') ||
                             (cleanTab === 'reporting' && t.dataset.tab === 'reports') ||
                             (cleanTab === 'goal-builder' && t.dataset.tab === 'wizard') ||
@@ -3705,6 +3712,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
     const trackerPanel = document.getElementById("tracker-panel");
     const portfolioPnlPanel = document.getElementById("portfolio-pnl-panel");
     const dividendExplorerPanel = document.getElementById("dividend-explorer-panel");
+    const alertsPanel = document.getElementById("alerts-triggers-panel");
     const sensFeedPanel = document.getElementById("sens-feed-panel");
     const dataQualityPanel = document.getElementById("data-quality-panel");
     const reportsPanel = document.getElementById("reports-panel");
@@ -3739,6 +3747,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (_tfsaRootHide) _tfsaRootHide.classList.add("hide");
         if (portfolioPnlPanel) portfolioPnlPanel.classList.add("hide");
         if (dividendExplorerPanel) dividendExplorerPanel.classList.add("hide");
+        if (alertsPanel) alertsPanel.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.add("hide");
         if (dataQualityPanel) dataQualityPanel.classList.add("hide");
         if (reportsPanel) reportsPanel.classList.add("hide");
@@ -3763,7 +3772,7 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         else if (['research', 'research-desk', 'analytics', 'xray', 'overlap'].includes(cleanTab)) activePillar = "analyse";
         else if (['portfolios', 'builder', 'optimizer', 'goal-builder', 'wizard'].includes(cleanTab)) activePillar = "build";
         else if (['backtester', 'frontier', 'stress'].includes(cleanTab)) activePillar = "test";
-        else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'sens-feed', 'sens', 'data-quality', 'data-quality-centre', 'reports', 'reporting'].includes(cleanTab)) activePillar = "monitor";
+        else if (['tracker', 'tfsa', 'pnl-report', 'pnl', 'dividends', 'alerts', 'triggers', 'sens-feed', 'sens', 'data-quality', 'data-quality-centre', 'reports', 'reporting'].includes(cleanTab)) activePillar = "monitor";
         else if (['quant', 'currencies-indexes', 'currencies'].includes(cleanTab)) activePillar = "quant";
         
         pillarNav.querySelectorAll(".header-pillar-btn").forEach(btn => {
@@ -3935,6 +3944,16 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         if (dividendExplorerPanel) dividendExplorerPanel.classList.remove("hide");
         if (dashContainer) dashContainer.classList.remove("chart-expanded");
         if (window.renderDividendExplorer) window.renderDividendExplorer();
+    } else if (cleanTab === 'alerts' || cleanTab === 'triggers') {
+        if (chartAside) chartAside.classList.add("hide");
+        if (alertsPanel) alertsPanel.classList.remove("hide");
+        if (chartModeToggle) chartModeToggle.classList.add("hide");
+        if (rebalanceToggleWrapper) rebalanceToggleWrapper.classList.add("hide");
+        if (dashContainer) {
+            dashContainer.classList.remove("chart-expanded");
+            dashContainer.classList.add("full-width-mode");
+        }
+        if (window.renderAlertsWorkspace) window.renderAlertsWorkspace("alerts-workspace-container");
     } else if (cleanTab === 'sens-feed' || cleanTab === 'sens') {
         if (chartAside) chartAside.classList.add("hide");
         if (sensFeedPanel) sensFeedPanel.classList.remove("hide");
@@ -4071,6 +4090,8 @@ function activateTabAndPanel(targetTab, queryParams = '') {
         'pnl-report': 'Portfolio P&L, Holdings Pie & Dividends | JSE ETF Analyzer',
         'pnl': 'Portfolio P&L, Holdings Pie & Dividends | JSE ETF Analyzer',
         'dividends': 'Dividends & Income Forecaster | JSE ETF Analyzer',
+        'alerts': 'Alerts & 13-Trigger ETF Surveillance Engine | JSE ETF Analyzer',
+        'triggers': 'Alerts & 13-Trigger ETF Surveillance Engine | JSE ETF Analyzer',
         'backtester': 'Historical Portfolio Backtester | JSE ETF Analyzer',
         'frontier': 'Efficient Frontier Lab | JSE ETF Analyzer',
         'quant': 'Quant Lab & Factor Models | JSE ETF Analyzer',

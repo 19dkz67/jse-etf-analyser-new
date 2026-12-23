@@ -13,7 +13,10 @@ import {
     togglePinPortfolioKey,
     recordRecentPortfolioKey,
     isPortfolioRenameable,
+    isPortfolioDeletable,
     renamePortfolioRecord,
+    duplicatePortfolioRecord,
+    deletePortfolioRecord,
     ACCOUNT_WRAPPERS
 } from "./clientBookEngine.js";
 
@@ -340,11 +343,19 @@ export const CONTEXTUAL_MODULE_LINKS = {
     ],
     "data-quality": [
         { tab: "registry", label: "ETF Explorer", icon: "compass", hint: "View reconciled ETF universe" },
+        { tab: "alerts", label: "Alerts & 13 Triggers", icon: "bell-ring", hint: "Automated ETF surveillance & quality gate" },
         { tab: "sens-feed", label: "SENS & Alerts", icon: "bell", hint: "Recent JSE disclosures" },
         { tab: "reports", label: "Investment Reports", icon: "file-bar-chart-2", hint: "Generate audited reports" }
     ],
+    alerts: [
+        { tab: "sens-feed", label: "SENS Live Wire", icon: "bell", hint: "Inspect underlying JSE SENS notices" },
+        { tab: "dividends", label: "Dividends & Income", icon: "coins", hint: "Check upcoming Ex-Div & LDT dates" },
+        { tab: "tracker", label: "Portfolio Tracker", icon: "wallet", hint: "Review holdings & unrealized P&L" },
+        { tab: "data-quality", label: "Data Quality Gate", icon: "database", hint: "Inspect data exceptions & freshness" }
+    ],
     help: [
         { tab: "wizard", label: "Try Guided Wizard", icon: "compass", hint: "Build your first portfolio" },
+        { tab: "alerts", label: "Alerts & 13 Triggers", icon: "bell-ring", hint: "Configure ETF triggers & delivery" },
         { tab: "registry", label: "Browse ETFs", icon: "search", hint: "Explore JSE ETFs" },
         { tab: "backtester", label: "Backtester", icon: "history", hint: "Test concepts with real data" },
         { tab: "optimizer", label: "Optimizer", icon: "sliders", hint: "Experiment with MPT & HRP" }
@@ -361,6 +372,7 @@ export function getRelatedModulesForTab(tab) {
         "goal-builder": "wizard",
         reporting: "reports",
         "data-quality-centre": "data-quality",
+        triggers: "alerts",
         "pnl-report": "tracker",
         pnl: "tracker",
         tfsa: "tracker",
@@ -555,8 +567,60 @@ export function commitPortfolioRename(portfolioIdOrKey, newName) {
     return res;
 }
 
+export function commitPortfolioDuplicate(portfolioIdOrKey, customName = null) {
+    const res = duplicatePortfolioRecord(portfolioIdOrKey, customName);
+    syncUnifiedPortfolioSelection(res.key);
+    if (typeof window !== "undefined") {
+        try {
+            if (typeof window.renderClientBookDirectory === "function") {
+                window.renderClientBookDirectory("client-book-directory-root");
+            }
+            if (typeof window.renderMultiClientTfsaDashboard === "function") {
+                window.renderMultiClientTfsaDashboard("multi-client-tfsa-root");
+            }
+            const toastFn = window.showToastNotification || window.showTrackerToast;
+            if (typeof toastFn === "function") {
+                toastFn(`⧉ Cloned portfolio as "${res.record.name}" and activated it.`, "success");
+            }
+        } catch (e) {
+            console.warn("[uxSystem] Post-duplicate refresh notice:", e);
+        }
+    }
+    return res;
+}
+
+export function commitPortfolioDelete(portfolioIdOrKey) {
+    const res = deletePortfolioRecord(portfolioIdOrKey);
+    const nextOptions = getUnifiedPortfolioOptions();
+    if (nextOptions.length > 0) {
+        const nextActiveKey = getActiveUnifiedPortfolioKey();
+        syncUnifiedPortfolioSelection(nextActiveKey);
+    } else {
+        renderUnifiedContextBar(getCurrentActiveTab());
+    }
+    if (typeof window !== "undefined") {
+        try {
+            if (typeof window.renderClientBookDirectory === "function") {
+                window.renderClientBookDirectory("client-book-directory-root");
+            }
+            if (typeof window.renderMultiClientTfsaDashboard === "function") {
+                window.renderMultiClientTfsaDashboard("multi-client-tfsa-root");
+            }
+            const toastFn = window.showToastNotification || window.showTrackerToast;
+            if (typeof toastFn === "function") {
+                toastFn(`Deleted portfolio "${res.name}".`, "info");
+            }
+        } catch (e) {
+            console.warn("[uxSystem] Post-delete refresh notice:", e);
+        }
+    }
+    return res;
+}
+
 if (typeof window !== "undefined") {
     window.commitPortfolioRename = commitPortfolioRename;
+    window.commitPortfolioDuplicate = commitPortfolioDuplicate;
+    window.commitPortfolioDelete = commitPortfolioDelete;
 }
 
 export function getCurrentActiveTab() {
@@ -565,13 +629,31 @@ export function getCurrentActiveTab() {
     return activeLink?.dataset?.tab || "dashboard";
 }
 
-// ─── SEARCHABLE CLIENT & PORTFOLIO SWITCHER MODAL (NO <SELECT> DROPDOWN) ─────
+// ─── SEARCHABLE CLIENT & PORTFOLIO MANAGER MODAL (2-PANE MASTER-DETAIL) ──────
 
-let _switcherFilterState = { search: "", wrapper: "all", pinnedOnly: false, recentOnly: false };
+const ALLOC_BAR_COLORS = ["#d4a84b", "#2ec282", "#38bdf8", "#a78bfa", "#f59e0b", "#ec4899", "#14b8a6", "#94a3b8"];
+
+function _getSortedAllocEntries(allocations) {
+    const entries = Object.entries(allocations || {})
+        .map(([ticker, w]) => [String(ticker || "").toUpperCase(), Number(w) || 0])
+        .filter(([t, w]) => t && w > 0)
+        .sort((a, b) => b[1] - a[1]);
+    const total = entries.reduce((s, [, w]) => s + w, 0) || 1;
+    return entries.map(([t, w]) => ({ ticker: t, weightPct: (w / total) * 100 }));
+}
+
+let _switcherFilterState = { search: "", wrapper: "all", pinnedOnly: false, recentOnly: false, inspectedKey: null, confirmDeleteKey: null };
 
 export function openPortfolioSwitcherModal(initialWrapper = "all") {
     if (typeof document === "undefined") return;
-    _switcherFilterState = { search: "", wrapper: initialWrapper || "all", pinnedOnly: false, recentOnly: false };
+    _switcherFilterState = {
+        search: "",
+        wrapper: initialWrapper || "all",
+        pinnedOnly: false,
+        recentOnly: false,
+        inspectedKey: getActiveUnifiedPortfolioKey(),
+        confirmDeleteKey: null
+    };
 
     let overlay = document.getElementById("ux-portfolio-switcher-overlay");
     if (!overlay) {
@@ -579,28 +661,32 @@ export function openPortfolioSwitcherModal(initialWrapper = "all") {
         overlay.id = "ux-portfolio-switcher-overlay";
         overlay.className = "ux-shortcuts-overlay";
         overlay.innerHTML = `
-            <div class="ux-switcher-modal" role="dialog" aria-modal="true" aria-label="Searchable Client and Portfolio Switcher">
+            <div class="ux-switcher-modal ux-switcher-modal--manager" role="dialog" aria-modal="true" aria-label="Portfolio Manager and Switcher">
+                <div class="ux-switcher-active-banner" id="ux-switcher-active-banner"></div>
                 <div class="ux-switcher-head">
                     <div class="ux-switcher-search-wrap">
                         <i data-lucide="search" style="width:15px;height:15px;color:var(--accent);flex-shrink:0;"></i>
-                        <input type="text" id="ux-switcher-search-input" class="ux-switcher-input" placeholder="Search clients, #CL ref, TFSA, portfolio name, or ETF ticker..." autocomplete="off" spellcheck="false" />
-                        <button type="button" class="ux-shortcuts-close" id="ux-switcher-close-btn" aria-label="Close switcher">&times;</button>
+                        <input type="text" id="ux-switcher-search-input" class="ux-switcher-input" placeholder="Search portfolios, clients, #CL ref, TFSA, or ETF ticker (e.g. SYG500)..." autocomplete="off" spellcheck="false" />
+                        <button type="button" class="ux-shortcuts-close" id="ux-switcher-close-btn" aria-label="Close portfolio manager">&times;</button>
                     </div>
                     <div class="ux-switcher-filters" id="ux-switcher-filter-pills">
                         <button type="button" class="ux-sw-chip active" data-filter="all">All Portfolios</button>
                         <button type="button" class="ux-sw-chip" data-filter="pinned">Pinned ★</button>
                         <button type="button" class="ux-sw-chip" data-filter="recent">Recent</button>
-                        <button type="button" class="ux-sw-chip" data-filter="tfsa">TFSA Only</button>
+                        <button type="button" class="ux-sw-chip" data-filter="tfsa">TFSA</button>
                         <button type="button" class="ux-sw-chip" data-filter="standard">Discretionary</button>
                         <button type="button" class="ux-sw-chip" data-filter="ra_reg28">RA / Reg 28</button>
                         <button type="button" class="ux-sw-chip" data-filter="model">Master Models</button>
                     </div>
                 </div>
-                <div class="ux-switcher-results" id="ux-switcher-results"></div>
+                <div class="ux-switcher-split">
+                    <div class="ux-switcher-results" id="ux-switcher-results"></div>
+                    <aside class="ux-switcher-inspector" id="ux-switcher-inspector" aria-label="Portfolio Preview and Management"></aside>
+                </div>
                 <div class="ux-switcher-footer">
                     <span id="ux-switcher-count-meta" style="font-size:11px;color:var(--text-muted);"></span>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="pcs-qs-capture-btn" id="ux-switcher-open-capture">⚡ + Capture Portfolio / TFSA</button>
+                        <button type="button" class="pcs-qs-capture-btn" id="ux-switcher-open-capture">⚡ + New Portfolio / TFSA</button>
                         <button type="button" class="ux-related-pill" id="ux-switcher-goto-book">Client Book Grid &rarr;</button>
                         <button type="button" class="ux-related-pill" id="ux-switcher-goto-tfsa">Multi-Client TFSA Audit &rarr;</button>
                     </div>
@@ -625,12 +711,24 @@ export function openPortfolioSwitcherModal(initialWrapper = "all") {
                 e.preventDefault();
                 _switcherFilterState.kbdIndex = ((_switcherFilterState.kbdIndex ?? -1) + 1) % rows.length;
                 rows.forEach((r, i) => r.classList.toggle("kbd-focus", i === _switcherFilterState.kbdIndex));
-                rows[_switcherFilterState.kbdIndex]?.scrollIntoView({ block: "nearest" });
+                const focused = rows[_switcherFilterState.kbdIndex];
+                focused?.scrollIntoView({ block: "nearest" });
+                if (focused?.dataset?.selectKey) {
+                    _switcherFilterState.inspectedKey = focused.dataset.selectKey;
+                    _switcherFilterState.confirmDeleteKey = null;
+                    paintSwitcherInspector();
+                }
             } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 _switcherFilterState.kbdIndex = ((_switcherFilterState.kbdIndex ?? 0) - 1 + rows.length) % rows.length;
                 rows.forEach((r, i) => r.classList.toggle("kbd-focus", i === _switcherFilterState.kbdIndex));
-                rows[_switcherFilterState.kbdIndex]?.scrollIntoView({ block: "nearest" });
+                const focused = rows[_switcherFilterState.kbdIndex];
+                focused?.scrollIntoView({ block: "nearest" });
+                if (focused?.dataset?.selectKey) {
+                    _switcherFilterState.inspectedKey = focused.dataset.selectKey;
+                    _switcherFilterState.confirmDeleteKey = null;
+                    paintSwitcherInspector();
+                }
             } else if (e.key === "Enter") {
                 e.preventDefault();
                 const target = rows[_switcherFilterState.kbdIndex ?? 0] || rows[0];
@@ -693,12 +791,268 @@ export function closePortfolioSwitcherModal() {
     }
 }
 
+function paintSwitcherInspector(allItemsCache = null) {
+    const inspectorEl = document.getElementById("ux-switcher-inspector");
+    if (!inspectorEl) return;
+
+    const activeKey = getActiveUnifiedPortfolioKey();
+    const allItems = allItemsCache || queryPortfolioBook({ page: 1, pageSize: 100 }).items;
+    const item = allItems.find(o => o.key === _switcherFilterState.inspectedKey)
+        || allItems.find(o => o.key === activeKey)
+        || allItems[0];
+
+    if (!item) {
+        inspectorEl.innerHTML = `
+            <div class="ux-sw-insp-empty">
+                <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">Select a portfolio to inspect</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Hover or click any portfolio on the left to inspect its ETF holdings, AUM, and management actions.</div>
+            </div>
+        `;
+        return;
+    }
+
+    const isSelected = item.key === activeKey;
+    const badgeColor = item.wrapperMeta?.badgeColor || "#d4a84b";
+    const allocEntries = _getSortedAllocEntries(item.allocations);
+    const canRename = isPortfolioRenameable(item.key);
+    const canDelete = isPortfolioDeletable(item.key);
+    const confirmingDelete = _switcherFilterState.confirmDeleteKey === item.key;
+
+    let tfsaBannerHtml = "";
+    if (item.wrapper === "tfsa") {
+        const cls = item.clientTfsaStatus === "breach" ? "breach" : (item.clientTfsaStatus === "near_cap" ? "near" : "ok");
+        const label = item.clientTfsaStatus === "breach"
+            ? "SARS Cap Breach — review before contributing"
+            : `FY TFSA Allowance Left: ${formatZarCompact(item.clientTfsaFyRemainingZar ?? 46000)}`;
+        tfsaBannerHtml = `<div class="ux-sw-tfsa-pill ${cls}" style="display:inline-flex;margin-top:6px;">${escapeHtml(label)}</div>`;
+    }
+
+    inspectorEl.innerHTML = `
+        <div class="ux-sw-insp-card ${isSelected ? "is-active" : ""}">
+            <div class="ux-sw-insp-eyebrow">
+                ${isSelected
+                    ? `<span class="ux-sw-active-tag ux-sw-active-tag--lg">● CURRENTLY ACTIVE</span>`
+                    : `<span class="ux-sw-preview-tag">PORTFOLIO PREVIEW</span>`}
+                <span class="ux-wrapper-badge" style="border-color:${badgeColor};color:${badgeColor};">${escapeHtml(item.wrapperMeta?.label || item.wrapper)}</span>
+            </div>
+
+            <div class="ux-sw-insp-title" id="ux-sw-insp-title-slot">${escapeHtml(item.name)}</div>
+            <div class="ux-sw-insp-owner">${escapeHtml(item.clientName)} <span style="opacity:0.75;">(${escapeHtml(item.clientRef || "SELF")})</span></div>
+            ${tfsaBannerHtml}
+
+            <div class="ux-sw-insp-kpis">
+                <div class="ux-sw-insp-kpi">
+                    <span>Holdings</span>
+                    <strong>${item.tickerCount} ETFs</strong>
+                </div>
+                <div class="ux-sw-insp-kpi">
+                    <span>Tracked AUM</span>
+                    <strong>${item.aumZar > 0 ? formatZarCompact(item.aumZar) : "Model"}</strong>
+                </div>
+                <div class="ux-sw-insp-kpi">
+                    <span>Drift</span>
+                    <strong style="color:${(item.driftPct || 0) >= 4 ? "#e55661" : "var(--text-primary)"};">${(item.driftPct || 0).toFixed(1)}%</strong>
+                </div>
+            </div>
+
+            <div class="ux-sw-insp-section-label">Target ETF Allocation (${allocEntries.length})</div>
+            ${allocEntries.length > 0 ? `
+                <div class="ux-sw-alloc-bar" aria-hidden="true">
+                    ${allocEntries.map((e, i) => `<span style="width:${Math.max(3, e.weightPct)}%;background:${ALLOC_BAR_COLORS[i % ALLOC_BAR_COLORS.length]};" title="${escapeHtml(e.ticker)} ${e.weightPct.toFixed(1)}%"></span>`).join("")}
+                </div>
+                <div class="ux-sw-alloc-list">
+                    ${allocEntries.slice(0, 7).map((e, i) => `
+                        <div class="ux-sw-alloc-row">
+                            <span class="ux-sw-alloc-dot" style="background:${ALLOC_BAR_COLORS[i % ALLOC_BAR_COLORS.length]};"></span>
+                            <span class="ux-sw-alloc-ticker">${escapeHtml(e.ticker)}</span>
+                            <span class="ux-sw-alloc-pct">${e.weightPct.toFixed(1)}%</span>
+                        </div>
+                    `).join("")}
+                    ${allocEntries.length > 7 ? `<div style="font-size:10.5px;color:var(--text-muted);padding-top:2px;">+${allocEntries.length - 7} more ETFs</div>` : ""}
+                </div>
+            ` : `<div style="font-size:11px;color:var(--text-muted);margin:6px 0 10px;">No ETF weights saved yet.</div>`}
+
+            <div class="ux-sw-insp-actions">
+                ${isSelected ? `
+                    <button type="button" class="ux-sw-insp-primary is-active" disabled>
+                        ✓ Active in Workspace
+                    </button>
+                ` : `
+                    <button type="button" class="ux-sw-insp-primary" id="ux-sw-insp-activate">
+                        ✓ Switch to This Portfolio
+                    </button>
+                `}
+                <div class="ux-sw-insp-action-grid">
+                    <button type="button" class="ux-sw-insp-btn" id="ux-sw-insp-edit" title="Open in Portfolio Builder to edit ETF holdings & weights">
+                        ✎ Edit ETFs
+                    </button>
+                    <button type="button" class="ux-sw-insp-btn" id="ux-sw-insp-clone" title="Create an editable duplicate of this portfolio">
+                        ⧉ Clone
+                    </button>
+                    <button type="button" class="ux-sw-insp-btn ${item.pinned ? "is-pinned" : ""}" id="ux-sw-insp-pin" title="${item.pinned ? "Remove from Quick-Switch Bar" : "Pin to 1-click Quick-Switch Bar"}">
+                        ${item.pinned ? "★ Pinned" : "☆ Pin"}
+                    </button>
+                    ${canRename ? `
+                        <button type="button" class="ux-sw-insp-btn" id="ux-sw-insp-rename" title="Rename portfolio">
+                            Rename
+                        </button>
+                    ` : ""}
+                </div>
+                ${canDelete ? `
+                    <div class="ux-sw-insp-danger-row">
+                        ${confirmingDelete ? `
+                            <span style="font-size:11px;color:#e55661;font-weight:700;">Delete permanently?</span>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="ux-sw-insp-danger-confirm" id="ux-sw-insp-delete-confirm">Yes, Delete</button>
+                                <button type="button" class="ux-sw-insp-btn" id="ux-sw-insp-delete-cancel">Cancel</button>
+                            </div>
+                        ` : `
+                            <button type="button" class="ux-sw-insp-danger-btn" id="ux-sw-insp-delete">
+                                Delete Portfolio
+                            </button>
+                        `}
+                    </div>
+                ` : `
+                    <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">
+                        Read-only Master Model — click <strong>Clone</strong> above to create your own editable copy.
+                    </div>
+                `}
+            </div>
+        </div>
+    `;
+
+    inspectorEl.querySelector("#ux-sw-insp-activate")?.addEventListener("click", () => {
+        syncUnifiedPortfolioSelection(item.key);
+        closePortfolioSwitcherModal();
+    });
+    inspectorEl.querySelector("#ux-sw-insp-edit")?.addEventListener("click", () => {
+        syncUnifiedPortfolioSelection(item.key, "portfolios");
+        closePortfolioSwitcherModal();
+        navigateTab("portfolios");
+    });
+    inspectorEl.querySelector("#ux-sw-insp-clone")?.addEventListener("click", () => {
+        try {
+            const res = commitPortfolioDuplicate(item.key);
+            _switcherFilterState.inspectedKey = res.key;
+            paintPortfolioSwitcherResults();
+        } catch (err) {
+            alert(err.message || "Could not clone portfolio.");
+        }
+    });
+    inspectorEl.querySelector("#ux-sw-insp-pin")?.addEventListener("click", () => {
+        togglePinPortfolioKey(item.key);
+        renderUnifiedContextBar(getCurrentActiveTab());
+        paintPortfolioSwitcherResults();
+    });
+    inspectorEl.querySelector("#ux-sw-insp-rename")?.addEventListener("click", () => {
+        const titleSlot = inspectorEl.querySelector("#ux-sw-insp-title-slot");
+        if (!titleSlot || titleSlot.querySelector("input")) return;
+        titleSlot.innerHTML = `
+            <form class="ux-inline-rename-form" style="width:100%;">
+                <input type="text" class="ux-inline-rename-input" style="flex:1;" value="${escapeHtml(item.name)}" maxlength="80" aria-label="New portfolio name" />
+                <button type="submit" class="ux-inline-rename-save">Save</button>
+                <button type="button" class="ux-inline-rename-cancel">✕</button>
+            </form>
+        `;
+        const form = titleSlot.querySelector("form");
+        const inp = titleSlot.querySelector("input");
+        inp?.focus();
+        inp?.select();
+        titleSlot.querySelector(".ux-inline-rename-cancel")?.addEventListener("click", () => paintSwitcherInspector());
+        inp?.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape") { ev.preventDefault(); paintSwitcherInspector(); }
+        });
+        form?.addEventListener("submit", (ev) => {
+            ev.preventDefault();
+            const nextName = (inp?.value || "").trim();
+            if (!nextName) return;
+            try {
+                commitPortfolioRename(item.key, nextName);
+                paintPortfolioSwitcherResults();
+            } catch (err) {
+                alert(err.message || "Could not rename portfolio.");
+            }
+        });
+    });
+    inspectorEl.querySelector("#ux-sw-insp-delete")?.addEventListener("click", () => {
+        _switcherFilterState.confirmDeleteKey = item.key;
+        paintSwitcherInspector();
+    });
+    inspectorEl.querySelector("#ux-sw-insp-delete-cancel")?.addEventListener("click", () => {
+        _switcherFilterState.confirmDeleteKey = null;
+        paintSwitcherInspector();
+    });
+    inspectorEl.querySelector("#ux-sw-insp-delete-confirm")?.addEventListener("click", () => {
+        try {
+            commitPortfolioDelete(item.key);
+            _switcherFilterState.confirmDeleteKey = null;
+            _switcherFilterState.inspectedKey = getActiveUnifiedPortfolioKey();
+            paintPortfolioSwitcherResults();
+        } catch (err) {
+            alert(err.message || "Could not delete portfolio.");
+        }
+    });
+}
+
 function paintPortfolioSwitcherResults() {
     const resultsEl = document.getElementById("ux-switcher-results");
     const countEl = document.getElementById("ux-switcher-count-meta");
+    const activeBannerEl = document.getElementById("ux-switcher-active-banner");
     if (!resultsEl) return;
 
     const activeKey = getActiveUnifiedPortfolioKey();
+    const allBook = queryPortfolioBook({ page: 1, pageSize: 100 });
+    const activeItem = allBook.items.find(o => o.key === activeKey) || allBook.items[0];
+
+    // Paint top Currently Active Banner inside modal so user always sees what's currently selected
+    if (activeBannerEl && activeItem) {
+        const bColor = activeItem.wrapperMeta?.badgeColor || "#d4a84b";
+        const topChips = _getSortedAllocEntries(activeItem.allocations).slice(0, 4)
+            .map(e => `<span class="ux-sw-mini-etf">${escapeHtml(e.ticker)} ${Math.round(e.weightPct)}%</span>`).join("");
+        activeBannerEl.innerHTML = `
+            <div class="ux-sw-active-banner-left">
+                <span class="ux-live-pulse-dot"></span>
+                <span class="ux-sw-active-banner-kicker">ACTIVE WORKSPACE PORTFOLIO</span>
+                <span class="ux-wrapper-badge" style="border-color:${bColor};color:${bColor};">${escapeHtml(activeItem.wrapperMeta?.short || "STD")}</span>
+                <strong class="ux-sw-active-banner-name">${escapeHtml(activeItem.name)}</strong>
+                <span class="ux-sw-active-banner-owner">${escapeHtml(activeItem.clientName)} (${escapeHtml(activeItem.clientRef || "SELF")})</span>
+            </div>
+            <div class="ux-sw-active-banner-right">
+                ${topChips}
+                ${activeItem.aumZar > 0 ? `<span class="ux-sw-active-banner-aum">${formatZarCompact(activeItem.aumZar)}</span>` : ""}
+            </div>
+        `;
+    }
+
+    // Update filter chip counts dynamically
+    const filterPills = document.getElementById("ux-switcher-filter-pills");
+    if (filterPills) {
+        const counts = {
+            all: allBook.items.length,
+            pinned: allBook.items.filter(i => i.pinned).length,
+            recent: allBook.items.filter(i => i.recentRank >= 0).length,
+            tfsa: allBook.items.filter(i => i.wrapper === "tfsa").length,
+            standard: allBook.items.filter(i => i.wrapper === "standard").length,
+            ra_reg28: allBook.items.filter(i => i.wrapper === "ra_reg28").length,
+            model: allBook.items.filter(i => i.wrapper === "model").length
+        };
+        const labels = {
+            all: "All Portfolios",
+            pinned: "Pinned ★",
+            recent: "Recent",
+            tfsa: "TFSA",
+            standard: "Discretionary",
+            ra_reg28: "RA / Reg 28",
+            model: "Master Models"
+        };
+        filterPills.querySelectorAll(".ux-sw-chip").forEach(btn => {
+            const f = btn.dataset.filter;
+            if (labels[f]) {
+                btn.innerHTML = `${labels[f]} <span class="ux-sw-chip-cnt">${counts[f] ?? 0}</span>`;
+            }
+        });
+    }
+
     const res = queryPortfolioBook({
         search: _switcherFilterState.search,
         wrapper: _switcherFilterState.wrapper,
@@ -722,6 +1076,7 @@ function paintPortfolioSwitcherResults() {
             title: "No matching clients or portfolios",
             description: "Try searching a different client name, #CL reference, ETF ticker, or clear the wrapper filter."
         });
+        paintSwitcherInspector(allBook.items);
         return;
     }
 
@@ -735,7 +1090,6 @@ function paintPortfolioSwitcherResults() {
         targetMap.get(grpKey).items.push(item);
     });
 
-    // Also include registered clients that currently have 0 portfolios (e.g. newly added CL-105)
     unassignedClients.forEach(c => {
         const grpKey = `${c.name} (${c.refCode})`;
         if (!byClient.has(grpKey)) {
@@ -743,7 +1097,6 @@ function paintPortfolioSwitcherResults() {
         }
     });
 
-    // Merge real clients first, then Master Models
     const orderedGroups = [...byClient.entries(), ...modelGroups.entries()];
 
     resultsEl.innerHTML = orderedGroups.map(([clientHeading, groupData]) => `
@@ -751,11 +1104,14 @@ function paintPortfolioSwitcherResults() {
             <div class="ux-sw-group-title">${escapeHtml(clientHeading)}</div>
             ${groupData.items.length > 0 ? groupData.items.map(item => {
                 const isSelected = item.key === activeKey;
+                const isInspected = item.key === _switcherFilterState.inspectedKey;
                 const badgeColor = item.wrapperMeta?.badgeColor || "#38bdf8";
+                const topHoldings = _getSortedAllocEntries(item.allocations).slice(0, 3)
+                    .map(e => `${e.ticker} ${Math.round(e.weightPct)}%`).join(" · ");
                 let tfsaPill = "";
                 if (item.wrapper === "tfsa") {
                     if (item.clientTfsaStatus === "breach") {
-                        tfsaPill = `<span class="ux-sw-tfsa-pill breach">SARS Cap Breach</span>`;
+                        tfsaPill = `<span class="ux-sw-tfsa-pill breach">SARS Breach</span>`;
                     } else if (item.clientTfsaStatus === "near_cap") {
                         tfsaPill = `<span class="ux-sw-tfsa-pill near">FY Left: ${formatZarCompact(item.clientTfsaFyRemainingZar)}</span>`;
                     } else {
@@ -764,18 +1120,19 @@ function paintPortfolioSwitcherResults() {
                 }
                 const canRename = isPortfolioRenameable(item.key);
                 return `
-                    <div class="ux-sw-row ${isSelected ? "selected" : ""}" data-select-key="${escapeHtml(item.key)}">
+                    <div class="ux-sw-row ${isSelected ? "selected" : ""} ${isInspected && !isSelected ? "inspected" : ""}" data-select-key="${escapeHtml(item.key)}">
                         <div class="ux-sw-row-main">
+                            <span class="ux-sw-radio ${isSelected ? "is-checked" : ""}" aria-hidden="true">${isSelected ? "✓" : ""}</span>
                             <span class="ux-wrapper-badge" style="border-color:${badgeColor};color:${badgeColor};">${escapeHtml(item.wrapperMeta?.short || "STD")}</span>
                             <div class="ux-sw-row-info">
-                                <div class="ux-sw-row-name" data-sw-name-slot="${escapeHtml(item.key)}">${escapeHtml(item.name)}${isSelected ? ' <span class="ux-sw-active-tag">ACTIVE</span>' : ""}</div>
-                                <div class="ux-sw-row-sub">${item.tickerCount} ETFs${item.tickers.length ? ` · ${escapeHtml(item.tickers.slice(0, 4).join(", "))}` : ""}${item.aumZar > 0 ? ` · ${formatZarCompact(item.aumZar)}` : ""}</div>
+                                <div class="ux-sw-row-name" data-sw-name-slot="${escapeHtml(item.key)}">${escapeHtml(item.name)}${isSelected ? ' <span class="ux-sw-active-tag">● ACTIVE</span>' : ""}</div>
+                                <div class="ux-sw-row-sub">${item.tickerCount} ETFs${topHoldings ? ` · ${escapeHtml(topHoldings)}` : ""}${item.aumZar > 0 ? ` · <strong>${formatZarCompact(item.aumZar)}</strong>` : ""}</div>
                             </div>
                         </div>
                         <div class="ux-sw-row-right">
                             ${tfsaPill}
                             ${canRename ? `<button type="button" class="ux-sw-rename-btn" data-rename-key="${escapeHtml(item.key)}" data-rename-current="${escapeHtml(item.name)}" title="Rename portfolio">✎</button>` : ""}
-                            <button type="button" class="ux-sw-pin-btn ${item.pinned ? "pinned" : ""}" data-pin-key="${escapeHtml(item.key)}" title="${item.pinned ? "Unpin portfolio" : "Pin to top"}">★</button>
+                            <button type="button" class="ux-sw-pin-btn ${item.pinned ? "pinned" : ""}" data-pin-key="${escapeHtml(item.key)}" title="${item.pinned ? "Unpin from Quick-Switch Bar" : "Pin to Quick-Switch Bar"}">★</button>
                         </div>
                     </div>
                 `;
@@ -865,23 +1222,86 @@ function paintPortfolioSwitcherResults() {
         btn.addEventListener("click", (e) => {
             e.stopPropagation();
             togglePinPortfolioKey(btn.dataset.pinKey);
+            renderUnifiedContextBar(getCurrentActiveTab());
             paintPortfolioSwitcherResults();
         });
     });
 
     resultsEl.querySelectorAll(".ux-sw-row[data-select-key]").forEach(row => {
+        row.addEventListener("mouseenter", () => {
+            const key = row.dataset.selectKey;
+            if (key && _switcherFilterState.inspectedKey !== key) {
+                _switcherFilterState.inspectedKey = key;
+                _switcherFilterState.confirmDeleteKey = null;
+                resultsEl.querySelectorAll(".ux-sw-row").forEach(r => {
+                    r.classList.toggle("inspected", r === row && !r.classList.contains("selected"));
+                });
+                paintSwitcherInspector(allBook.items);
+            }
+        });
         row.addEventListener("click", () => {
             const key = row.dataset.selectKey;
             syncUnifiedPortfolioSelection(key);
             closePortfolioSwitcherModal();
         });
     });
+
+    paintSwitcherInspector(allBook.items);
+}
+
+let _stickyDockBound = false;
+
+function _syncStickyDockOffsetAndState() {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    const dock = document.getElementById("unified-workspace-context-bar");
+    if (!dock) return;
+    const header = document.querySelector(".app-header");
+    if (header) {
+        const headerStyle = window.getComputedStyle(header);
+        const headerTop = parseFloat(headerStyle.top) || 0;
+        const headerH = header.getBoundingClientRect().height || 52;
+        const offsetPx = Math.ceil(headerTop + headerH + 8);
+        dock.style.setProperty("--ux-header-offset", `${offsetPx}px`);
+    }
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    const currentlyStuck = dock.classList.contains("is-stuck");
+    if (!currentlyStuck && y > 110) {
+        dock.classList.add("is-stuck");
+    } else if (currentlyStuck && y < 32) {
+        dock.classList.remove("is-stuck");
+    }
+}
+
+function _ensureStickyDockListeners() {
+    if (typeof window === "undefined" || _stickyDockBound) return;
+    _stickyDockBound = true;
+    let rafId = null;
+    const scheduleSync = () => {
+        if (rafId !== null) return;
+        rafId = window.requestAnimationFrame(() => {
+            rafId = null;
+            _syncStickyDockOffsetAndState();
+        });
+    };
+    window.addEventListener("scroll", scheduleSync, { passive: true });
+    window.addEventListener("resize", scheduleSync, { passive: true });
+    if (typeof ResizeObserver === "function") {
+        const header = document.querySelector(".app-header");
+        if (header) {
+            try {
+                const ro = new ResizeObserver(scheduleSync);
+                ro.observe(header);
+            } catch (_) {}
+        }
+    }
 }
 
 export function renderUnifiedContextBar(activeTab = null) {
     if (typeof document === "undefined") return;
     const container = document.getElementById("unified-workspace-context-bar");
     if (!container) return;
+    _ensureStickyDockListeners();
+    _syncStickyDockOffsetAndState();
 
     const tab = activeTab || getCurrentActiveTab();
     const book = queryPortfolioBook({ page: 1, pageSize: 100 });
@@ -894,7 +1314,8 @@ export function renderUnifiedContextBar(activeTab = null) {
         wrapper: "standard",
         wrapperMeta: ACCOUNT_WRAPPERS.standard,
         allocations: {},
-        tickerCount: 0
+        tickerCount: 0,
+        aumZar: 0
     };
     const relatedLinks = getRelatedModulesForTab(tab);
     const expMode = getExperienceMode();
@@ -910,6 +1331,7 @@ export function renderUnifiedContextBar(activeTab = null) {
         </button>
     `).join("");
 
+    const allocEntries = _getSortedAllocEntries(activeItem.allocations);
     const weightSum = activeItem && activeItem.allocations
         ? Math.round(Object.values(activeItem.allocations).reduce((s, v) => s + Number(v || 0), 0))
         : 0;
@@ -920,59 +1342,138 @@ export function renderUnifiedContextBar(activeTab = null) {
             : `<span class="ux-sw-tfsa-pill ${activeItem.clientTfsaStatus === "near_cap" ? "near" : "ok"}">FY Left: ${formatZarCompact(activeItem.clientTfsaFyRemainingZar ?? 46000)}</span>`)
         : "";
 
+    const holdingChipsHtml = allocEntries.slice(0, 4).map(e =>
+        `<span class="ux-active-etf-chip"><strong>${escapeHtml(e.ticker)}</strong> ${Math.round(e.weightPct)}%</span>`
+    ).join("") + (allocEntries.length > 4 ? `<span class="ux-active-etf-chip ux-active-etf-chip--more">+${allocEntries.length - 4}</span>` : "");
+
+    // Build 1-click Quick-Switch strip: always include Active + Pinned + Recent + top client accounts (up to 5 total)
+    const quickCandidates = [];
+    const seenQuick = new Set();
+    const pushQuick = (rec) => {
+        if (!rec || seenQuick.has(rec.key) || quickCandidates.length >= 5) return;
+        seenQuick.add(rec.key);
+        quickCandidates.push(rec);
+    };
+    pushQuick(activeItem);
+    book.items.filter(r => r.pinned).forEach(pushQuick);
+    book.items.filter(r => r.recentRank >= 0).sort((a, b) => a.recentRank - b.recentRank).forEach(pushQuick);
+    book.items.filter(r => r.source !== "model").forEach(pushQuick);
+    book.items.forEach(pushQuick);
+
+    const quickTabsHtml = quickCandidates.map(rec => {
+        const isCurrent = rec.key === activeItem.key;
+        const wShort = rec.wrapperMeta?.short || "STD";
+        return `
+            <button type="button"
+                    class="ux-quick-port-pill ${isCurrent ? "is-selected" : ""}"
+                    data-quick-select-key="${escapeHtml(rec.key)}"
+                    title="${escapeHtml(rec.clientName)} (${escapeHtml(rec.clientRef)}) › ${escapeHtml(rec.name)} · ${rec.tickerCount} ETFs">
+                ${isCurrent ? `<span class="ux-qp-check" aria-hidden="true">✓</span>` : (rec.pinned ? `<span class="ux-qp-star" aria-hidden="true">★</span>` : "")}
+                <span class="ux-qp-wrap">${escapeHtml(wShort)}</span>
+                <span class="ux-qp-name">${escapeHtml(rec.name)}</span>
+            </button>
+        `;
+    }).join("");
+
     container.innerHTML = `
-        <div class="ux-context-left">
-            <button type="button"
-                    id="ux-portfolio-switcher-trigger"
-                    class="ux-portfolio-breadcrumb-btn"
-                    title="Click or press Alt+P to search and switch across all Client Portfolios, TFSAs, and Master Models (${book.summary.totalPortfolios} total)"
-                    aria-label="Switch Active Client and Portfolio">
-                <span class="ux-wrapper-badge" style="border-color:${badgeColor};color:${badgeColor};">${escapeHtml(activeItem.wrapperMeta?.short || "STD")}</span>
-                <span class="ux-bc-client">${escapeHtml(activeItem.clientName)} <span class="ux-bc-ref">(${escapeHtml(activeItem.clientRef || "SELF")})</span></span>
-                <span class="ux-bc-sep">&rsaquo;</span>
-                <span class="ux-bc-portfolio">${escapeHtml(activeItem.name)}</span>
-                <span class="ux-portfolio-meta-badge">${activeItem.tickerCount} ETFs · ${weightSum}%</span>
-                ${tfsaBreadcrumbTag}
-                <span class="ux-bc-switch-cta">Switch <kbd>Alt+P</kbd></span>
-            </button>
-            ${isPortfolioRenameable(activeItem.key) ? `
-            <button type="button"
-                    id="ux-rename-portfolio-trigger"
-                    class="ux-rename-pill-btn"
-                    title="Rename &ldquo;${escapeHtml(activeItem.name)}&rdquo;"
-                    aria-label="Rename Active Portfolio">
-                ✎ Rename
-            </button>
-            ` : ""}
-            <button type="button"
-                    id="ux-capture-portfolio-trigger"
-                    class="pcs-qs-capture-btn"
-                    title="Capture a new Standard, TFSA, or Reg 28 portfolio via Smart Paste, Broker CSV, Blueprints, or Clone">
-                ⚡ + Capture
-            </button>
+        <div class="ux-dock-top-row">
+            <!-- Prominent Active Portfolio Spotlight Card -->
+            <div class="ux-active-spotlight" data-wrapper="${escapeHtml(activeItem.wrapper || "standard")}">
+                <button type="button"
+                        id="ux-portfolio-switcher-trigger"
+                        class="ux-spotlight-trigger"
+                        title="Click or press Alt+P to open the full Portfolio Manager (${book.summary.totalPortfolios} portfolios)"
+                        aria-label="Active Portfolio: ${escapeHtml(activeItem.name)}. Click to switch portfolio.">
+                    <div class="ux-spotlight-meta-line">
+                        <span class="ux-live-pulse-dot" aria-hidden="true"></span>
+                        <span class="ux-spotlight-eyebrow">ACTIVE PORTFOLIO</span>
+                        <span class="ux-wrapper-badge ux-wrapper-badge--solid" style="border-color:${badgeColor};color:${badgeColor};">${escapeHtml(activeItem.wrapperMeta?.short || "STD")}</span>
+                        <span class="ux-spotlight-owner">${escapeHtml(activeItem.clientName)} <span class="ux-bc-ref">(${escapeHtml(activeItem.clientRef || "SELF")})</span></span>
+                        ${tfsaBreadcrumbTag}
+                    </div>
+                    <div class="ux-spotlight-main-line">
+                        <span class="ux-spotlight-title">${escapeHtml(activeItem.name)}</span>
+                        <span class="ux-portfolio-meta-badge ux-portfolio-meta-badge--gold">${activeItem.tickerCount} ETFs · ${weightSum}%${activeItem.aumZar > 0 ? ` · ${formatZarCompact(activeItem.aumZar)}` : ""}</span>
+                        ${holdingChipsHtml ? `<span class="ux-spotlight-holdings">${holdingChipsHtml}</span>` : ""}
+                    </div>
+                </button>
+
+                <!-- Practical Inline Portfolio Actions -->
+                <div class="ux-spotlight-actions">
+                    <button type="button"
+                            id="ux-switch-portfolio-cta"
+                            class="ux-switch-gold-btn"
+                            title="Open searchable Portfolio Manager (Alt+P)">
+                        <span>Switch</span>
+                        <kbd>Alt+P</kbd>
+                    </button>
+                    <button type="button"
+                            id="ux-edit-portfolio-trigger"
+                            class="ux-dock-action-btn"
+                            title="Edit ETFs & target weights for &ldquo;${escapeHtml(activeItem.name)}&rdquo; in Portfolio Builder">
+                        <i data-lucide="sliders" style="width:12px;height:12px;"></i>
+                        <span>Edit ETFs</span>
+                    </button>
+                    ${isPortfolioRenameable(activeItem.key) ? `
+                    <button type="button"
+                            id="ux-rename-portfolio-trigger"
+                            class="ux-rename-pill-btn"
+                            title="Rename &ldquo;${escapeHtml(activeItem.name)}&rdquo;"
+                            aria-label="Rename Active Portfolio">
+                        ✎ Rename
+                    </button>
+                    ` : ""}
+                    <button type="button"
+                            id="ux-clone-portfolio-trigger"
+                            class="ux-dock-action-btn"
+                            title="Clone &ldquo;${escapeHtml(activeItem.name)}&rdquo; into a new editable copy">
+                        ⧉ Clone
+                    </button>
+                    <button type="button"
+                            id="ux-capture-portfolio-trigger"
+                            class="pcs-qs-capture-btn"
+                            title="Capture a new Standard, TFSA, or Reg 28 portfolio via Smart Paste, Broker CSV, Blueprints, or Clone">
+                        ⚡ + New
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Mode & Shortcuts Controls -->
+            <div class="ux-context-right">
+                <button type="button"
+                        id="ux-experience-mode-btn"
+                        class="ux-mode-toggle-btn ${expMode === "beginner" ? "active-beginner" : ""}"
+                        aria-pressed="${expMode === "beginner" ? "true" : "false"}"
+                        title="${expMode === "beginner" ? "Beginner Mode active — advanced quant controls hidden. Click for Pro Mode." : "Pro Mode active — click to simplify interface into Beginner Mode."}">
+                    <span class="ux-mode-dot"></span>
+                    <span>${expMode === "beginner" ? "Beginner Mode" : "Pro Mode"}</span>
+                </button>
+                <button type="button"
+                        id="ux-shortcuts-btn"
+                        class="ux-icon-pill-btn"
+                        title="Keyboard Shortcuts (?)"
+                        aria-label="Open Keyboard Shortcuts Cheatsheet">
+                    <i data-lucide="keyboard" style="width:13px;height:13px;"></i>
+                    <kbd>?</kbd>
+                </button>
+            </div>
         </div>
-        <div class="ux-context-center" aria-label="Related modules">
-            <span class="ux-related-label">Next step:</span>
-            <div class="ux-related-pills">${relatedHtml}</div>
+
+        <!-- Row 2: 1-Click Quick-Switch Portfolio Strip + Contextual Next Steps -->
+        <div class="ux-dock-bottom-row">
+            <div class="ux-quick-switch-strip" role="group" aria-label="One-click portfolio quick switch">
+                <span class="ux-related-label">Quick switch:</span>
+                ${quickTabsHtml}
+                <button type="button" id="ux-quick-all-portfolios" class="ux-quick-all-btn" title="Browse & manage all ${book.summary.totalPortfolios} portfolios">
+                    All (${book.summary.totalPortfolios}) ▾
+                </button>
+            </div>
+            <div class="ux-context-center" aria-label="Related modules">
+                <span class="ux-related-label">Next step:</span>
+                <div class="ux-related-pills">${relatedHtml}</div>
+            </div>
         </div>
-        <div class="ux-context-right">
-            <button type="button"
-                    id="ux-experience-mode-btn"
-                    class="ux-mode-toggle-btn ${expMode === "beginner" ? "active-beginner" : ""}"
-                    aria-pressed="${expMode === "beginner" ? "true" : "false"}"
-                    title="${expMode === "beginner" ? "Beginner Mode active — advanced quant controls hidden. Click for Pro Mode." : "Pro Mode active — click to simplify interface into Beginner Mode."}">
-                <span class="ux-mode-dot"></span>
-                <span>${expMode === "beginner" ? "Beginner Mode" : "Pro Mode"}</span>
-            </button>
-            <button type="button"
-                    id="ux-shortcuts-btn"
-                    class="ux-icon-pill-btn"
-                    title="Keyboard Shortcuts (?)"
-                    aria-label="Open Keyboard Shortcuts Cheatsheet">
-                <i data-lucide="keyboard" style="width:13px;height:13px;"></i>
-                <kbd>?</kbd>
-            </button>
-        </div>
+
         ${expMode === "beginner" ? `
             <div class="ux-beginner-strip" role="region" aria-label="Beginner Quick Start">
                 <span class="ux-beginner-badge">Beginner Mode</span>
@@ -984,8 +1485,34 @@ export function renderUnifiedContextBar(activeTab = null) {
         ` : ""}
     `;
 
-    document.getElementById("ux-portfolio-switcher-trigger")?.addEventListener("click", () => {
-        openPortfolioSwitcherModal(tab === "tfsa" ? "tfsa" : "all");
+    const openModal = () => openPortfolioSwitcherModal(tab === "tfsa" ? "tfsa" : "all");
+    document.getElementById("ux-portfolio-switcher-trigger")?.addEventListener("click", openModal);
+    document.getElementById("ux-switch-portfolio-cta")?.addEventListener("click", openModal);
+    document.getElementById("ux-quick-all-portfolios")?.addEventListener("click", openModal);
+
+    // 1-click Quick-Switch portfolio pills
+    container.querySelectorAll("[data-quick-select-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-quick-select-key");
+            if (key && key !== activeItem.key) {
+                syncUnifiedPortfolioSelection(key, tab);
+            }
+        });
+    });
+
+    // Edit ETFs in Portfolio Builder
+    document.getElementById("ux-edit-portfolio-trigger")?.addEventListener("click", () => {
+        syncUnifiedPortfolioSelection(activeItem.key, "portfolios");
+        navigateTab("portfolios");
+    });
+
+    // 1-click Clone active portfolio
+    document.getElementById("ux-clone-portfolio-trigger")?.addEventListener("click", () => {
+        try {
+            commitPortfolioDuplicate(activeItem.key);
+        } catch (err) {
+            alert(err.message || "Could not clone portfolio.");
+        }
     });
 
     document.getElementById("ux-rename-portfolio-trigger")?.addEventListener("click", () => {
@@ -1315,6 +1842,7 @@ export const KEYBOARD_SHORTCUTS = [
     { keys: "g  then  k", desc: "Go to Backtester" },
     { keys: "g  then  t", desc: "Go to Portfolio Tracker" },
     { keys: "g  then  i", desc: "Go to Dividends & Income" },
+    { keys: "g  then  a", desc: "Go to Alerts & 13-Trigger Surveillance Engine" },
     { keys: "g  then  r", desc: "Go to Investment Reports Studio" },
     { keys: "g  then  q", desc: "Go to Data Quality Centre" },
     { keys: "g  then  h", desc: "Go to Help & Education Centre" }
@@ -1500,6 +2028,7 @@ export function initUxSystem() {
                 k: "backtester",
                 t: "tracker",
                 i: "dividends",
+                a: "alerts",
                 r: "reports",
                 q: "data-quality",
                 h: "help",

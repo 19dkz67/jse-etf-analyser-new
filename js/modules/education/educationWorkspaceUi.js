@@ -39,7 +39,7 @@ const VIDEO_TUTORIALS = [
     { id: "overlap", title: "Portfolio X-Ray & Hidden Constituent Overlap", duration: "2:05", level: "Intermediate", webp: "assets/videos/help_overlap.webp", mp3: "assets/videos/help_overlap.mp3", desc: "Uncover look-through Naspers, FirstRand, and US mega-cap duplication." },
     { id: "backtester", title: "Historical Backtesting & Benchmark Attribution", duration: "2:00", level: "Intermediate", webp: "assets/videos/help_backtester.webp", mp3: "assets/videos/help_backtester.mp3", desc: "Backtest ETF portfolios across historical JSE cycles and crises." },
     { id: "ai_committee", title: "20-Agent AI Research Desk & Committee", duration: "2:30", level: "Advanced", webp: "assets/videos/help_ai_committee.webp", mp3: "assets/videos/help_ai_committee.mp3", desc: "Run structured multi-agent ETF research memos and investment debates." },
-    { id: "search_alerts", title: "Global Search, SENS Filings & Alert Triggers", duration: "1:40", level: "Beginner", webp: "assets/videos/help_search_alerts.webp", mp3: "assets/videos/help_search_alerts.mp3", desc: "Monitor live JSE SENS declarations and custom portfolio alerts." },
+    { id: "search_alerts", title: "Global Search, SENS Filings & 13-Trigger ETF Alerts", duration: "1:40", level: "Beginner", webp: "assets/videos/help_search_alerts.webp", mp3: "assets/videos/help_search_alerts.mp3", desc: "Use Ctrl+K search, Alt+P portfolio switching, live JSE SENS declarations, and the 13-trigger ETF Alerts Engine with Telegram, Email & Webhook delivery." },
     { id: "payfast_pricing", title: "Plans, PayFast Billing & POPIA Vault Security", duration: "1:50", level: "Beginner", webp: "assets/videos/help_payfast_pricing.webp", mp3: "assets/videos/help_payfast_pricing.mp3", desc: "Understand subscription tiers, encrypted vaults, and privacy controls." }
 ];
 
@@ -121,7 +121,7 @@ export function renderEducationCentre(containerId = "education-academy-root") {
         { id: "videos", label: "Video Tutorials (9)", icon: "play-circle" },
         { id: "quizzes", label: "Assessments", icon: "award" },
         { id: "portfolios", label: "Example Portfolios", icon: "briefcase" },
-        { id: "glossary", label: "Glossary (30)", icon: "book-a" },
+        { id: "glossary", label: `Glossary (${EDUCATION_GLOSSARY.length})`, icon: "book-a" },
         { id: "downloads", label: "Download Guides", icon: "download" }
     ];
 

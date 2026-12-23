@@ -3,61 +3,257 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JSE ETF Analyzer | South African ETF Investment Workspace</title>
-    <meta name="description" content="Analyse Johannesburg Stock Exchange ETFs, calculate exact payment-date dividends, audit SARS TFSA limits, and track portfolio gains and losses in one workspace.">
+    <title>JSE ETF Analyzer | South African ETF Workspace — Beginner to Professional</title>
+    <meta name="description" content="Institutional-grade South African ETF research, guided portfolio construction, SARS TFSA &amp; Regulation 28 compliance, 13-trigger market surveillance, and reporting — built for retail investors from beginner to professional, advisors, and asset managers.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="landing-editorial.css">
 </head>
 <body>
+    <!-- Top Institutional Desk Telemetry Strip -->
+    <div class="desk-telemetry-bar" role="region" aria-label="Johannesburg Market Desk Telemetry">
+        <div class="telemetry-inner">
+            <div class="telemetry-left">
+                <span class="telemetry-pulse-wrap">
+                    <span class="telemetry-dot" id="desk-session-dot"></span>
+                    <strong id="desk-session-label">SANDTON INVESTMENT DESK</strong>
+                </span>
+                <span class="telemetry-sep" aria-hidden="true">|</span>
+                <span class="tabular" id="desk-sast-clock">--:--:-- SAST</span>
+                <span class="telemetry-sep hide-sm" aria-hidden="true">|</span>
+                <span class="telemetry-kv hide-sm">USD/ZAR <strong class="tabular" id="desk-usdzar-val">--</strong></span>
+                <span class="telemetry-sep hide-md" aria-hidden="true">|</span>
+                <span class="telemetry-kv hide-md">SARB Repo <strong class="tabular" id="desk-sarb-val">7.50%</strong></span>
+            </div>
+            <div class="telemetry-right">
+                <span class="telemetry-tag">CISCA</span>
+                <span class="telemetry-tag">REG 28</span>
+                <span class="telemetry-tag">AES-256 VAULT</span>
+                <span class="telemetry-tag hide-sm">JSE EOD SETTLED</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Primary Institutional Header -->
     <header class="site-header" id="site-header">
         <div class="header-inner">
-            <a href="index.html" class="brand-wordmark">JSE ETF <span>Analyzer</span></a>
+            <a href="index.html" class="brand-lockup" aria-label="JSE ETF Analyzer Home">
+                <span class="brand-crest" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="#d4a84b" stroke-width="1.5"/>
+                        <path d="M7.5 14.5L10.5 11.5L13 13.5L16.8 8.8" stroke="#f3f1ec" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="16.8" cy="8.8" r="1.4" fill="#d4a84b"/>
+                    </svg>
+                </span>
+                <span class="brand-text-col">
+                    <span class="brand-wordmark">JSE ETF <span>Analyzer</span></span>
+                    <span class="brand-submark">RETAIL TO INSTITUTIONAL DESK</span>
+                </span>
+            </a>
 
             <nav class="header-nav" aria-label="Primary">
-                <a href="explorer.html">ETF Explorer</a>
+                <a href="explorer.html">ETF Universe</a>
                 <a href="wizard.html">Guided Wizard</a>
-                <a href="tracker.html">Tracker</a>
-                <a href="tfsa.html">TFSA Audit</a>
-                <a href="reports.html">Reports</a>
-                <a href="help.html">Learn</a>
+                <a href="optimizer.html">Quant &amp; Risk</a>
+                <a href="tracker.html">Portfolios &amp; TFSA</a>
+                <a href="alerts.html">13-Trigger Alerts</a>
+                <a href="help.html">Academy</a>
             </nav>
 
             <div class="header-actions">
-                <button type="button" class="header-signin" onclick="if(window.openAuthModal)openAuthModal('login');">Sign in</button>
-                <a href="dashboard.html" class="btn-primary">Open workspace</a>
+                <button type="button" class="header-signin" id="nav-auth-btn" onclick="if(window.openAuthModal)openAuthModal('login');">
+                    <span id="nav-auth-text">Sign In</span>
+                </button>
+                <a href="dashboard.html" class="btn-primary">
+                    Enter Desk <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+                </a>
             </div>
         </div>
     </header>
 
     <main>
-        <section class="hero-stage" aria-label="Introduction">
-            <img src="assets/hero-jse-editorial.jpg" alt="Johannesburg financial pavilion in deep obsidian stone and warm brass light at dusk" class="hero-bg-image">
+        <!-- Institutional Split Splash Hero -->
+        <section class="hero-stage" aria-label="Institutional Overview">
+            <img src="assets/hero-jse-editorial.jpg" alt="Johannesburg Sandton financial district architectural pavilion at dusk" class="hero-bg-image">
             <div class="hero-scrim" aria-hidden="true"></div>
-            <div class="hero-content">
-                <h1 class="hero-headline">Clarity for every South African ETF.</h1>
-                <p class="hero-copy">Track JSE-listed funds, calculate exact payment-date dividends, audit SARS TFSA caps, and measure real portfolio returns in one workspace.</p>
-                <div class="hero-action" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
-                    <a href="dashboard.html" class="btn-primary">Open workspace</a>
-                    <a href="wizard.html" style="display:inline-flex; align-items:center; gap:6px; padding:11px 20px; border-radius:8px; border:1px solid rgba(212,168,75,0.45); background:rgba(15,18,24,0.68); color:#f1efe9; font-weight:600; font-size:14px; text-decoration:none; backdrop-filter:blur(6px);">Guided Portfolio Wizard &rarr;</a>
+            <div class="hero-grid-overlay" aria-hidden="true"></div>
+
+            <div class="hero-shell">
+                <!-- Left: Asset Manager Editorial Thesis -->
+                <div class="hero-left">
+                    <div class="hero-kicker">
+                        <span class="kicker-rule"></span>
+                        <span>SOUTH AFRICAN ETF INTELLIGENCE &middot; BEGINNER TO PROFESSIONAL</span>
+                    </div>
+
+                    <h1 class="hero-headline">
+                        Institutional precision for every South African <em>ETF investor</em>.
+                    </h1>
+
+                    <p class="hero-copy">
+                        Built for every stage of investing &mdash; from first-time retail investors launching a tax-free JSE portfolio, to experienced professionals, wealth advisors, and institutional asset managers. Unify guided portfolio building, look-through X-Ray, 11-model quantitative optimisation, SARS TFSA &amp; Regulation 28 compliance, and 13-trigger automated surveillance in one workspace.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a href="dashboard.html" class="btn-primary btn-lg">
+                            Enter Investment Desk <i data-lucide="arrow-right" style="width:15px;height:15px;"></i>
+                        </a>
+                        <a href="alerts.html" class="btn-outline-gold btn-lg">
+                            <i data-lucide="bell-ring" style="width:15px;height:15px;"></i> 13-Trigger Surveillance
+                        </a>
+                        <a href="wizard.html" class="btn-ghost-link">
+                            Beginner Guided Wizard &rarr;
+                        </a>
+                    </div>
+
+                    <div class="hero-metrics-bar" aria-label="Platform Institutional Specifications">
+                        <div class="hero-metric">
+                            <span class="hero-metric-val tabular" id="landing-reconciled-etf-count">150+</span>
+                            <span class="hero-metric-lbl">JSE ETFs &amp; AMETFs</span>
+                        </div>
+                        <div class="hero-metric">
+                            <span class="hero-metric-val tabular">11</span>
+                            <span class="hero-metric-lbl">Quant &amp; Risk Models</span>
+                        </div>
+                        <div class="hero-metric">
+                            <span class="hero-metric-val tabular">13</span>
+                            <span class="hero-metric-lbl">Automated Triggers</span>
+                        </div>
+                        <div class="hero-metric">
+                            <span class="hero-metric-val tabular">20</span>
+                            <span class="hero-metric-lbl">AI Committee Agents</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Live Institutional Mandate & Telemetry Card -->
+                <aside class="hero-terminal-card" aria-label="Live JSE ETF Asset-Class Telemetry">
+                    <div class="terminal-card-head">
+                        <div>
+                            <div class="terminal-eyebrow">LIVE MANDATE TELEMETRY</div>
+                            <div class="terminal-title">JSE ETF Asset-Class Leadership</div>
+                        </div>
+                        <span class="terminal-status-pill">
+                            <span class="telemetry-dot live"></span> EOD VERIFIED
+                        </span>
+                    </div>
+
+                    <div class="terminal-macro-strip">
+                        <div class="terminal-macro-cell">
+                            <span class="t-lbl">USD / ZAR</span>
+                            <span class="t-val tabular" id="card-usdzar">R --</span>
+                        </div>
+                        <div class="terminal-macro-cell">
+                            <span class="t-lbl">SARB Cycle</span>
+                            <span class="t-val" id="card-sarb">Easing (7.50%)</span>
+                        </div>
+                        <div class="terminal-macro-cell">
+                            <span class="t-lbl">Reg 28 Offshore</span>
+                            <span class="t-val tabular">45.0% Cap</span>
+                        </div>
+                    </div>
+
+                    <div class="terminal-ac-list" id="hero-asset-class-pulse">
+                        <div class="terminal-ac-loading">Synchronising JSE ETF asset-class telemetry...</div>
+                    </div>
+
+                    <div class="terminal-quick-grid">
+                        <a href="wizard.html" class="terminal-quick-tile">
+                            <i data-lucide="compass" style="width:14px;height:14px;"></i>
+                            <span>Beginner Wizard</span>
+                        </a>
+                        <a href="tracker.html" class="terminal-quick-tile">
+                            <i data-lucide="briefcase" style="width:14px;height:14px;"></i>
+                            <span>Portfolios &amp; TFSA</span>
+                        </a>
+                        <a href="xray.html" class="terminal-quick-tile">
+                            <i data-lucide="scan-search" style="width:14px;height:14px;"></i>
+                            <span>Look-Through X-Ray</span>
+                        </a>
+                        <a href="reports.html" class="terminal-quick-tile">
+                            <i data-lucide="file-bar-chart-2" style="width:14px;height:14px;"></i>
+                            <span>PDF / Excel Studio</span>
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- Section 2: Institutional Capabilities for Asset Managers -->
+        <section class="pillars-section" id="institutional-suite">
+            <div class="container">
+                <div class="section-header-row">
+                    <div>
+                        <div class="section-eyebrow">ONE WORKSPACE &middot; BEGINNER TO PROFESSIONAL</div>
+                        <h2 class="section-heading">Engineered for retail investors, advisors, and asset managers</h2>
+                        <p class="section-subcopy">Start cleanly with Beginner Mode, interactive ETF lessons, and our 9-Step Guided Wizard &mdash; then scale seamlessly into institutional quantitative models, multi-client books, and audit-grade reporting on one Master ETF Registry.</p>
+                    </div>
+                    <a href="help.html" class="capability-link">Explore ETF Academy &amp; Guides &rarr;</a>
+                </div>
+
+                <div class="pillars-grid">
+                    <article class="pillar-card">
+                        <div class="pillar-num">01 &middot; PERSONAL, TFSA &amp; CLIENT BOOKS</div>
+                        <h3>Retail Portfolios, SARS TFSA &amp; Multi-Client Mandates</h3>
+                        <p>Track your personal JSE portfolio or manage discretionary client books with unified <code>Alt+P</code> switching, SARS R46,000 annual / R500,000 lifetime TFSA headroom audits, and Regulation 28 asset-class compliance (45% offshore / 75% equity).</p>
+                        <a href="tracker.html" class="capability-link">Open Tracker &amp; TFSA Audit &rarr;</a>
+                    </article>
+
+                    <article class="pillar-card">
+                        <div class="pillar-num">02 &middot; QUANTITATIVE CONSTRUCTION</div>
+                        <h3>11-Model Optimisation, Black-Litterman &amp; HRP</h3>
+                        <p>Construct institutional allocations across Markowitz MPT, Hierarchical Risk Parity (HRP), Risk Parity, CVaR minimisation, and Bayesian Black-Litterman views backed by 250-day JSE covariance matrices and Monte Carlo stress tests.</p>
+                        <a href="optimizer.html" class="capability-link">Open Quant &amp; Optimiser Lab &rarr;</a>
+                    </article>
+
+                    <article class="pillar-card">
+                        <div class="pillar-num">03 &middot; SURVEILLANCE &amp; ROTATION</div>
+                        <h3>13-Trigger ETF Alerts &amp; Asset-Class RRG Quadrants</h3>
+                        <p>Automate desk surveillance across Price, RSI(14)/MACD, 10-Factor Opportunity scores, SENS filings, USD/ZAR shocks, drawdown stops, ex-div countdowns, and RRG rotation with AES-256-GCM encrypted Telegram, SMTP Email &amp; Webhook delivery.</p>
+                        <a href="alerts.html" class="capability-link">Open Alerts &amp; 13 Triggers &rarr;</a>
+                    </article>
+
+                    <article class="pillar-card">
+                        <div class="pillar-num">04 &middot; EXPOSURE TRANSPARENCY</div>
+                        <h3>Look-Through X-Ray &amp; Hidden Concentration</h3>
+                        <p>De-mask duplicated Naspers/Prosus, FirstRand, and US mega-cap constituent weights across overlapping ETFs and AMETFs, quantifying true effective holdings (HHI) and offshore currency beta.</p>
+                        <a href="xray.html" class="capability-link">Open Portfolio X-Ray &rarr;</a>
+                    </article>
+
+                    <article class="pillar-card">
+                        <div class="pillar-num">05 &middot; RESEARCH COMMITTEE</div>
+                        <h3>20-Agent AI Investment Committee &amp; 10-Factor Radar</h3>
+                        <p>Synthesise structured research memos across cost efficiency, liquidity, macro/FX, SENS governance, and independent bear stress-testing with explicit inter-agent disagreements and Risk Gatekeeper VETO transparency.</p>
+                        <a href="research.html" class="capability-link">Open AI Research Desk &rarr;</a>
+                    </article>
+
+                    <article class="pillar-card">
+                        <div class="pillar-num">06 &middot; CLIENT REPORTING &amp; INCOME</div>
+                        <h3>Audit-Grade PDF/Excel Packs &amp; Payment-Date Dividends</h3>
+                        <p>Generate client-ready executive monthly reports, attribution packs, and exact payment-date distribution schedules applying 20% SA DWT versus 0% TFSA rules with inline rate overrides.</p>
+                        <a href="reports.html" class="capability-link">Open Reporting Studio &rarr;</a>
+                    </article>
                 </div>
             </div>
         </section>
 
+        <!-- Section 3: Live JSE ETF Market Desk -->
         <section class="desk-section" id="live-desk">
             <div class="container">
                 <div class="section-header-row">
                     <div>
-                        <h2 class="section-heading">JSE ETF market desk</h2>
-                        <p class="section-subcopy">Compare closing prices, trailing 1-year returns, and total expense ratios across Johannesburg Stock Exchange funds.</p>
+                        <div class="section-eyebrow">VERIFIED JSE END-OF-DAY SETTLEMENT FEED</div>
+                        <h2 class="section-heading">JSE ETF Market Desk</h2>
+                        <p class="section-subcopy">Screen closing prices, trailing 1-year returns, distribution yields, and total expense ratios across Johannesburg Stock Exchange ETFs and AMETFs.</p>
                     </div>
                     <div class="segmented-filter" role="tablist" aria-label="Filter ETFs by asset class" id="desk-filter-bar">
-                        <button type="button" class="active" data-ac="all" role="tab" aria-selected="true">All funds</button>
-                        <button type="button" data-ac="Global Equity" role="tab" aria-selected="false">Global equity</button>
-                        <button type="button" data-ac="SA Equity" role="tab" aria-selected="false">SA equity</button>
-                        <button type="button" data-ac="Fixed Income" role="tab" aria-selected="false">Bonds &amp; cash</button>
+                        <button type="button" class="active" data-ac="all" role="tab" aria-selected="true">All Funds</button>
+                        <button type="button" data-ac="SA Equity" role="tab" aria-selected="false">SA Equity</button>
+                        <button type="button" data-ac="Global Equity" role="tab" aria-selected="false">Global Equity</button>
+                        <button type="button" data-ac="Fixed Income" role="tab" aria-selected="false">Fixed Income</button>
+                        <button type="button" data-ac="Real Estate" role="tab" aria-selected="false">Property</button>
                         <button type="button" data-ac="Commodities" role="tab" aria-selected="false">Commodities</button>
                     </div>
                 </div>
@@ -67,16 +263,17 @@
                         <thead>
                             <tr>
                                 <th>Ticker</th>
-                                <th>Fund name</th>
-                                <th>Asset class</th>
-                                <th class="desk-num">Price (ZAR)</th>
-                                <th class="desk-num">1Y return</th>
-                                <th class="desk-num">TER fee</th>
+                                <th>Instrument &amp; Issuer</th>
+                                <th>Asset Class</th>
+                                <th class="desk-num">Close (ZAR)</th>
+                                <th class="desk-num">1Y Return</th>
+                                <th class="desk-num">Div Yield</th>
+                                <th class="desk-num">TER Fee</th>
                             </tr>
                         </thead>
                         <tbody id="editorial-desk-tbody">
                             <tr>
-                                <td colspan="6" class="desk-muted" style="text-align: center; padding: 28px;">Loading JSE closing prices...</td>
+                                <td colspan="7" class="desk-muted" style="text-align: center; padding: 28px;">Loading JSE end-of-day settlement prices...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -84,43 +281,20 @@
             </div>
         </section>
 
-        <section class="editorial-section">
-            <div class="container">
-                <div class="editorial-split">
-                    <div class="editorial-lead">
-                        <h2 class="section-heading">Built for real Rand portfolios</h2>
-                        <p>Every calculation uses verified JSE end-of-day closes, unified 10-factor scoring, and South African tax rules so you can move from research to portfolio execution without spreadsheets.</p>
-                    </div>
-
-                    <div class="capability-list">
-                        <article class="capability-row">
-                            <h3>Measure exact gains, losses, and payment-date dividends</h3>
-                            <p>Select any standard, TFSA, or model portfolio to inspect holding weights on an interactive pie chart, multiply exact units held on payment date by declared distributions, and edit declared rates inline with live recalculation.</p>
-                            <a href="pnl.html" class="capability-link">Open Portfolio P&amp;L &amp; Pie &rarr;</a>
-                        </article>
-
-                        <article class="capability-row">
-                            <h3>Rank funds with one consistent 10-factor score</h3>
-                            <p>Screen <strong id="landing-reconciled-etf-count">141</strong> JSE-listed ETFs &amp; AMETFs from one reconciled Master ETF Registry using a single institutional score spanning cost efficiency, liquidity, risk-adjusted returns, drawdown resilience, and currency exposure across Scanner, Screener, Explorer, and the AI Committee.</p>
-                            <a href="scanner.html" class="capability-link">Open Opportunity Scanner &rarr;</a>
-                        </article>
-
-                        <article class="capability-row">
-                            <h3>Protect your R46,000 annual SARS TFSA allowance</h3>
-                            <p>Track tax-free contributions across South African fiscal years (1 March to end of February), verify 0% dividend withholding tax payouts versus 20% DWT standard accounts, and follow live JSE SENS corporate disclosures.</p>
-                            <a href="tfsa.html" class="capability-link">Open TFSA tracker &rarr;</a>
-                        </article>
-                    </div>
-                </div>
-            </div>
-        </section>
-
+        <!-- Section 4: Institutional Closing Invitation -->
         <section class="closing-section">
             <div class="container">
                 <div class="closing-inner">
-                    <h2 class="section-heading">Start analysing your portfolio today</h2>
-                    <p>Explore the full JSE ETF universe immediately as a guest, or sign in to sync your portfolios and trade ledger to your cloud vault.</p>
-                    <a href="dashboard.html" class="btn-primary">Launch workspace</a>
+                    <div class="section-eyebrow">BEGINNER SANDBOX TO INSTITUTIONAL CLOUD VAULT</div>
+                    <h2 class="section-heading">Invest with institutional clarity at every level</h2>
+                    <p>Whether you are building your very first JSE ETF portfolio in Beginner Mode or managing multi-asset mandates across professional client books, explore the full universe immediately as a guest or sign in to sync to your AES-256-GCM cloud vault.</p>
+                    <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:6px;">
+                        <a href="dashboard.html" class="btn-primary btn-lg">Launch Command Centre</a>
+                        <a href="wizard.html" class="btn-outline-gold btn-lg">Start Beginner Wizard</a>
+                        <button type="button" class="btn-outline-gold btn-lg" id="hero-auth-trigger" onclick="if(window.openAuthModal)openAuthModal('login');">
+                            <span id="hero-auth-label">Sign In to Cloud Vault</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -128,32 +302,32 @@
 
     <footer class="site-footer">
         <div class="container">
-            <p class="footer-disclaimer">Financial and market data notice: JSE ETF Analyzer is an educational portfolio analytics and simulation platform built on JSE end-of-day settlement feeds. Figures reflect closing prices rather than live exchange execution quotes. Past performance does not guarantee future results; review each fund Minimum Disclosure Document before investing.</p>
+            <p class="footer-disclaimer">Regulatory &amp; Market Data Disclosure: JSE ETF Analyzer is an institutional portfolio analytics, quantitative modelling, and surveillance workstation built on verified JSE end-of-day (EOD) settlement feeds and public CISCA Minimum Disclosure Documents (MDDs). Analytical outputs are provided for research and decision-support purposes and do not constitute regulated personal financial advice under the South African Financial Advisory and Intermediary Services (FAIS) Act (Act 37 of 2002).</p>
             <div class="footer-bar">
-                <span>&copy; 2026 JSE ETF Analyzer, Johannesburg</span>
+                <span>&copy; 2026 JSE ETF Analyzer &middot; Johannesburg, South Africa</span>
                 <div class="footer-links">
                     <a href="dashboard.html">Command Centre</a>
-                    <a href="explorer.html">ETF Explorer</a>
-                    <a href="pnl.html">Portfolio P&amp;L</a>
-                    <a href="tracker.html">Tracker</a>
-                    <a href="tfsa.html">TFSA</a>
-                    <a href="sens.html">SENS Alerts</a>
+                    <a href="explorer.html">ETF Universe</a>
+                    <a href="optimizer.html">Quant &amp; Risk</a>
+                    <a href="tracker.html">Client Books</a>
+                    <a href="tfsa.html">TFSA Audit</a>
+                    <a href="alerts.html">13-Trigger Alerts</a>
+                    <a href="sens.html">SENS Wire</a>
                     <a href="data-quality.html">Data Quality</a>
                     <a href="reports.html">Reports</a>
-                    <a href="wizard.html">Guided Wizard</a>
-                    <a href="help.html">Help</a>
+                    <a href="help.html">Methodology</a>
                 </div>
             </div>
         </div>
     </footer>
 
-    <!-- Auth Modal (wired by landing.js) -->
+    <!-- Auth Modal (fully compatible with landing.js) -->
     <div class="landing-modal-overlay" id="landing-auth-modal" style="display:none;">
         <div class="landing-auth-card">
             <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">&times;</button>
             <div class="auth-card-header">
-                <h3 id="auth-modal-title">Access your vault</h3>
-                <p id="auth-modal-sub">Sign in or create an account to sync your portfolios across devices.</p>
+                <h3 id="auth-modal-title">Access Encrypted Vault</h3>
+                <p id="auth-modal-sub">Sign in or create an account to sync your personal portfolios, client mandates, and alerts across devices.</p>
             </div>
             <div class="auth-tabs">
                 <button type="button" class="auth-tab-btn active" id="l-tab-login">Sign in</button>
@@ -164,8 +338,8 @@
                 <div class="auth-input-group"><i data-lucide="mail" class="auth-input-icon"></i><input type="text" id="l-login-email" class="auth-input" placeholder="Username or email" required autocomplete="username"></div>
                 <div class="auth-input-group"><i data-lucide="lock" class="auth-input-icon"></i><input type="password" id="l-login-password" class="auth-input" placeholder="Password" autocomplete="current-password"></div>
                 <div style="display:flex;justify-content:flex-end;"><button type="button" id="l-forgot-trigger" class="auth-link-btn">Forgot password?</button></div>
-                <button type="submit" class="auth-submit-btn">Sign in to cloud</button>
-                <div class="guest-bypass-row"><span>Or continue without signing in:</span><a href="dashboard.html" class="guest-bypass-link">Open workspace</a></div>
+                <button type="submit" class="auth-submit-btn">Sign in to cloud vault</button>
+                <div class="guest-bypass-row"><span>Or continue in sandbox:</span><a href="dashboard.html" class="guest-bypass-link">Enter Investment Desk</a></div>
             </form>
             <form class="auth-form hidden" id="l-form-forgot">
                 <p style="font-size:13px;color:var(--ink-secondary);margin:0;">Enter your email to receive a password recovery link.</p>
@@ -189,7 +363,7 @@
                 </div>
                 <div style="display:flex;align-items:flex-start;gap:8px;">
                     <input type="checkbox" id="l-register-terms" style="margin-top:4px;cursor:pointer;accent-color:var(--accent);">
-                    <label for="l-register-terms" style="font-size:13px;color:var(--ink-secondary);line-height:1.45;cursor:pointer;">I agree to the educational terms of use.</label>
+                    <label for="l-register-terms" style="font-size:13px;color:var(--ink-secondary);line-height:1.45;cursor:pointer;">I agree to the institutional analytics terms of use.</label>
                 </div>
                 <button type="submit" class="auth-submit-btn">Create free account</button>
             </form>
@@ -204,21 +378,113 @@
             const header = document.getElementById("site-header");
             const onScroll = () => {
                 if (!header) return;
-                header.classList.toggle("scrolled", window.scrollY > 24);
+                header.classList.toggle("scrolled", window.scrollY > 28);
             };
             window.addEventListener("scroll", onScroll, { passive: true });
             onScroll();
 
-            const CORE_TICKERS = ["STX40", "SYG500", "STXWDM", "STXNDQ", "GLD", "STXDIV", "STXTRA", "STXGOV", "STXRES", "STXFIN"];
+            // Live Sandton / SAST Market Clock & Session State
+            function updateSastClock() {
+                const now = new Date();
+                const clockStr = new Intl.DateTimeFormat("en-ZA", {
+                    timeZone: "Africa/Johannesburg",
+                    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+                }).format(now) + " SAST";
+                const parts = new Intl.DateTimeFormat("en-US", {
+                    timeZone: "Africa/Johannesburg",
+                    weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+                }).formatToParts(now);
+                const wk = parts.find(p => p.type === "weekday")?.value || "Mon";
+                const hr = Number(parts.find(p => p.type === "hour")?.value || 0);
+                const mn = Number(parts.find(p => p.type === "minute")?.value || 0);
+                const mins = hr * 60 + mn;
+                const open = !["Sat", "Sun"].includes(wk) && mins >= 540 && mins < 1020;
+
+                const clockEl = document.getElementById("desk-sast-clock");
+                const lblEl = document.getElementById("desk-session-label");
+                const dotEl = document.getElementById("desk-session-dot");
+                if (clockEl) clockEl.textContent = clockStr;
+                if (lblEl) lblEl.textContent = open ? "JSE LIVE SESSION" : "SANDTON INVESTMENT DESK";
+                if (dotEl) dotEl.classList.toggle("live", open);
+            }
+            updateSastClock();
+            setInterval(updateSastClock, 1000);
+
+            // Fetch Live Macro Telemetry (USD/ZAR & SARB Cycle)
+            async function loadMacroTelemetry() {
+                try {
+                    const [fxRes, sarbRes] = await Promise.all([
+                        fetch("/api/exchange-rate").catch(() => null),
+                        fetch("/api/sarb-cycle").catch(() => null)
+                    ]);
+                    if (fxRes && fxRes.ok) {
+                        const fx = await fxRes.json();
+                        const spot = Number(fx.currentRate || fx.rate || 0);
+                        if (spot > 0) {
+                            const fmt = "R " + spot.toFixed(2);
+                            const el1 = document.getElementById("desk-usdzar-val");
+                            const el2 = document.getElementById("card-usdzar");
+                            if (el1) el1.textContent = fmt;
+                            if (el2) el2.textContent = fmt;
+                        }
+                    }
+                    if (sarbRes && sarbRes.ok) {
+                        const s = await sarbRes.json();
+                        const rate = Number(s.repoRate || 7.5).toFixed(2) + "%";
+                        const name = s.cycleName || "Easing";
+                        const el1 = document.getElementById("desk-sarb-val");
+                        const el2 = document.getElementById("card-sarb");
+                        if (el1) el1.textContent = rate;
+                        if (el2) el2.textContent = `${name} (${rate})`;
+                    }
+                } catch (_) {}
+            }
+
+            const CORE_TICKERS = ["STX40", "SYG500", "STXWDM", "STXNDQ", "GLD", "STXDIV", "STXTRA", "STXGOV", "STXRES", "STXFIN", "STXPRO"];
             let deskRows = [];
             let activeAc = "all";
 
             function normalizeAc(ac) {
                 const s = String(ac || "").toLowerCase();
                 if (s.includes("global") || s.includes("offshore") || s.includes("world") || s.includes("us")) return "Global Equity";
+                if (s.includes("real estate") || s.includes("property") || s.includes("reit")) return "Real Estate";
                 if (s.includes("bond") || s.includes("fixed") || s.includes("income") || s.includes("money")) return "Fixed Income";
                 if (s.includes("commod") || s.includes("gold") || s.includes("metal")) return "Commodities";
                 return "SA Equity";
+            }
+
+            function renderAssetClassPulse(rows) {
+                const el = document.getElementById("hero-asset-class-pulse");
+                if (!el) return;
+                const order = ["Global Equity", "SA Equity", "Fixed Income", "Real Estate", "Commodities"];
+                const groups = new Map(order.map(k => [k, []]));
+                rows.forEach(r => {
+                    if (groups.has(r.ac)) groups.get(r.ac).push(r);
+                });
+                const html = order.map(ac => {
+                    const list = groups.get(ac) || [];
+                    const validRets = list.map(x => x.ret1y).filter(v => Number.isFinite(v));
+                    const avgRet = validRets.length ? validRets.reduce((a, b) => a + b, 0) / validRets.length : null;
+                    const validTers = list.map(x => x.ter).filter(v => Number.isFinite(v));
+                    const avgTer = validTers.length ? validTers.reduce((a, b) => a + b, 0) / validTers.length : null;
+                    const leader = [...list].sort((a, b) => (b.ret1y ?? -999) - (a.ret1y ?? -999))[0];
+                    const retCls = avgRet === null ? "" : (avgRet >= 0 ? "desk-gain" : "desk-loss");
+                    const retStr = avgRet === null ? "—" : `${avgRet >= 0 ? "+" : ""}${avgRet.toFixed(1)}%`;
+                    const barW = avgRet === null ? 24 : Math.max(12, Math.min(100, Math.abs(avgRet) * 2.6 + 18));
+                    return `
+                        <div class="terminal-ac-row" onclick="window.location.href='explorer.html'">
+                            <div class="terminal-ac-meta">
+                                <span class="terminal-ac-name">${ac} <small>(${list.length})</small></span>
+                                <span class="terminal-ac-lead">${leader ? leader.ticker : "—"} &middot; TER ${avgTer !== null ? avgTer.toFixed(2) + "%" : "—"}</span>
+                            </div>
+                            <div class="terminal-ac-bar-wrap">
+                                <div class="terminal-ac-bar ${avgRet !== null && avgRet < 0 ? "neg" : "pos"}" style="width:${barW}%;"></div>
+                            </div>
+                            <div class="terminal-ac-ret tabular ${retCls}">${retStr}</div>
+                        </div>
+                    `;
+                }).join("");
+                el.innerHTML = html;
             }
 
             function renderDesk() {
@@ -226,29 +492,35 @@
                 if (!tbody) return;
                 const filtered = activeAc === "all" ? deskRows : deskRows.filter(r => r.ac === activeAc);
                 if (filtered.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="desk-muted" style="text-align:center;padding:24px;">No funds match this category.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" class="desk-muted" style="text-align:center;padding:24px;">No instruments match this asset class.</td></tr>';
                     return;
                 }
-                tbody.innerHTML = filtered.slice(0, 8).map(r => {
-                    const retNum = Number(r.ret1y);
-                    const retOk = Number.isFinite(retNum);
-                    const retCls = retOk ? (retNum >= 0 ? "desk-gain" : "desk-loss") : "desk-muted";
-                    const retStr = retOk ? ((retNum >= 0 ? "+" : "") + retNum.toFixed(1) + "%") : "-";
-                    const priceStr = Number.isFinite(r.price) && r.price > 0 ? ("R " + r.price.toFixed(2)) : "-";
-                    const terStr = Number.isFinite(r.ter) ? (r.ter.toFixed(2) + "%") : "-";
-                    return `<tr onclick="window.location.href='explorer.html?ticker=${encodeURIComponent(r.ticker)}'">
+                tbody.innerHTML = filtered.slice(0, 10).map(r => {
+                    const retOk = Number.isFinite(r.ret1y);
+                    const retCls = retOk ? (r.ret1y >= 0 ? "desk-gain" : "desk-loss") : "desk-muted";
+                    const retStr = retOk ? ((r.ret1y >= 0 ? "+" : "") + r.ret1y.toFixed(1) + "%") : "—";
+                    const priceStr = Number.isFinite(r.price) && r.price > 0 ? ("R " + r.price.toFixed(2)) : "—";
+                    const yieldStr = Number.isFinite(r.yieldPct) && r.yieldPct > 0 ? (r.yieldPct.toFixed(2) + "%") : "—";
+                    const terStr = Number.isFinite(r.ter) ? (r.ter.toFixed(2) + "%") : "—";
+                    return `<tr onclick="window.location.href='analytics.html?ticker=${encodeURIComponent(r.ticker)}'">
                         <td class="desk-ticker">${r.ticker}</td>
-                        <td class="desk-name">${r.name}</td>
+                        <td>
+                            <div class="desk-name">${r.name}</div>
+                            <div class="desk-issuer">${r.issuer}</div>
+                        </td>
                         <td class="desk-muted">${r.ac}</td>
                         <td class="desk-num tabular">${priceStr}</td>
                         <td class="desk-num tabular ${retCls}">${retStr}</td>
+                        <td class="desk-num tabular desk-muted">${yieldStr}</td>
                         <td class="desk-num tabular desk-muted">${terStr}</td>
                     </tr>`;
                 }).join("");
             }
 
             async function loadDeskData() {
-                const base = (window.JSE_DATA && Array.isArray(window.JSE_DATA.etfs)) ? window.JSE_DATA.etfs : [];
+                const base = (window.JSE_DATA && Array.isArray(window.JSE_DATA.etfs))
+                    ? window.JSE_DATA.etfs
+                    : (Array.isArray(window.etfs) ? window.etfs : []);
                 let yahooMap = {};
                 try {
                     const res = await fetch("/api/yahoo-market-data");
@@ -277,22 +549,26 @@
                     const price = yPrice > 0 ? yPrice : basePrice;
                     const ret1y = (y && y.r250 != null) ? Number(y.r250) : (e.r250 != null ? Number(e.r250) : null);
                     const ter = Number(e.ter);
+                    const yieldPct = Number(e.yield);
                     return {
                         ticker: tk,
-                        name: e.name || tk,
+                        name: (e.name || tk).replace(/\s*\(\s*\)\s*$/, ""),
+                        issuer: e.issuer || "JSE Listed",
                         ac: normalizeAc(e.assetClass || e.category),
                         price,
-                        ret1y,
+                        ret1y: Number.isFinite(ret1y) ? ret1y : null,
+                        yieldPct: Number.isFinite(yieldPct) ? yieldPct : null,
                         ter: Number.isFinite(ter) ? ter : null
                     };
                 });
+
+                renderAssetClassPulse(deskRows);
                 renderDesk();
 
-                // Prompt 08: Reconcile Landing Page ETF count with Central Data Repository Master Registry snapshot
                 try {
                     const snapRaw = localStorage.getItem("jse_master_registry_snapshot_v1");
                     const snap = snapRaw ? JSON.parse(snapRaw) : null;
-                    const reconciledCount = (snap?.counts?.tradable > 0) ? Number(snap.counts.tradable) : (deskRows.length || 141);
+                    const reconciledCount = (snap?.counts?.tradable > 0) ? Number(snap.counts.tradable) : (deskRows.length || 150);
                     const countEl = document.getElementById("landing-reconciled-etf-count");
                     if (countEl && reconciledCount > 0) countEl.textContent = String(reconciledCount);
                 } catch (_) {}
@@ -313,6 +589,7 @@
                 });
             }
 
+            loadMacroTelemetry();
             loadDeskData();
             if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
         })();

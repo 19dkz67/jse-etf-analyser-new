@@ -20,7 +20,10 @@ import {
     renderSubCorrelation,
     renderSubMonteCarlo,
     renderSubHmm,
-    renderSubHrp
+    renderSubHrp,
+    getQuantActivePortfolioContext,
+    renderQuantEngineTopBackBar,
+    renderQuantEngineBottomBackBar
 } from "./quantWorkbenchUi.js";
 import { getQuantModelExplanation, renderQuantExplanationCard } from "./quantExplanation.js";
 import {
@@ -321,6 +324,7 @@ export function initToolsModule() {
     renderBacktesterView();
     renderFrontierView();
     renderAdvancedQuantView();
+    initHelpModule();
 }
 
 // -------------------------------------------------------------
@@ -559,6 +563,13 @@ export function renderBacktesterView() {
         }).join("");
 
     container.innerHTML = `
+        <!-- Quant Lab Back Navigation Bar -->
+        ${renderQuantEngineTopBackBar({
+            buttonId: "btn-frontier-back-quant",
+            engineLabel: "MPT & Markowitz Efficient Frontier",
+            rightHtml: `<span style="font-size:10px; color:var(--text-muted); font-family:monospace;">11-Model Optimisation &amp; Frontier Engine</span>`
+        })}
+
         <!-- Header -->
         <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
             <div class="panel-title-group">
@@ -1857,6 +1868,13 @@ export function renderFrontierView() {
     window.activeLastFrontier = { candidateEtfs, keyPortfolios, maxWeight: activeFrontierMaxWeight };
 
     container.innerHTML = `
+        <!-- Quant Lab Back Navigation Bar -->
+        ${renderQuantEngineTopBackBar({
+            buttonId: "btn-frontier-back-quant",
+            engineLabel: "MPT & Markowitz Efficient Frontier",
+            rightHtml: `<span style="font-size:10px; color:var(--text-muted); font-family:monospace;">11-Model Optimisation &amp; Frontier Engine</span>`
+        })}
+
         <!-- Header -->
         <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
             <div class="panel-title-group">
@@ -1996,11 +2014,24 @@ export function renderFrontierView() {
             </div>
 
         </div>
+        ${renderQuantEngineBottomBackBar("btn-frontier-back-quant-bottom")}
     `;
 
     renderMultiModelOptimizer("frontier-multi-model-container", activeFrontierTickers);
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+
+    const handleFrontierBackToQuant = () => {
+        if (typeof window.switchTabTo === "function") {
+            window.switchTabTo("quant");
+        } else {
+            document.querySelector('.nav-tab[data-tab="quant"]')?.click();
+        }
+        resetQuantLabToDefault();
+    };
+    container.querySelectorAll(".btn-quant-return-default").forEach(btn => {
+        btn.addEventListener("click", handleFrontierBackToQuant);
+    });
 
     attachFrontierEventListeners();
 }
@@ -2126,6 +2157,9 @@ export function resetQuantLabToDefault() {
     activeWorkbenchModelId = "risk.cvar";
     activeQuantCategory = "all";
     renderAdvancedQuantView();
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 }
 if (typeof window !== "undefined") {
     window.resetQuantLabToDefault = resetQuantLabToDefault;
@@ -2135,39 +2169,61 @@ export function renderAdvancedQuantView() {
     const container = document.getElementById("quant-tool-panel");
     if (!container) return;
 
+    const scrollToSubtoolTop = () => {
+        if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+    };
+
     if (activeQuantSubTool === "workbench") {
-        return renderSubWorkbench(container, activeWorkbenchModelId, () => {
+        renderSubWorkbench(container, activeWorkbenchModelId, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     } else if (activeQuantSubTool === "compare" || activeQuantSubTool === "disagreement") {
-        return renderSubModelComparison(container, () => {
+        renderSubModelComparison(container, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     } else if (activeQuantSubTool === "pca") {
-        return renderSubPCA(container, () => {
+        renderSubPCA(container, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     } else if (activeQuantSubTool === "black-litterman") {
         // Render Black-Litterman model view with return to default callback
-        return renderSubBlackLitterman(container, () => {
+        renderSubBlackLitterman(container, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     } else if (activeQuantSubTool === "correlation") {
-        return renderSubCorrelation(container, () => {
+        renderSubCorrelation(container, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     } else if (activeQuantSubTool === "monte-carlo") {
-        return renderSubMonteCarlo(container, () => {
+        renderSubMonteCarlo(container, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     } else if (activeQuantSubTool === "hmm") {
-        return renderSubHmm(container, () => {
+        renderSubHmm(container, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     } else if (activeQuantSubTool === "hrp") {
-        return renderSubHrp(container, () => {
+        renderSubHrp(container, () => {
             resetQuantLabToDefault();
         });
+        scrollToSubtoolTop();
+        return;
     }
 
     // Default: Full Model Catalog Hub
@@ -2175,7 +2231,45 @@ export function renderAdvancedQuantView() {
 }
 
 
+let _quantCatalogContextBound = false;
+
 function _renderQuantCatalogHub(container) {
+    if (typeof window !== "undefined" && !_quantCatalogContextBound) {
+        _quantCatalogContextBound = true;
+        window.addEventListener("jse-portfolio-context-changed", () => {
+            if (activeQuantSubTool === "landing") {
+                const panel = document.getElementById("quant-tool-panel");
+                if (panel && !panel.classList.contains("hide")) {
+                    _renderQuantCatalogHub(panel);
+                }
+            }
+        });
+    }
+
+    // ── Active Portfolio ETFs targeted by Quant Models ────────────────────
+    const activeCtx = typeof getQuantActivePortfolioContext === "function"
+        ? getQuantActivePortfolioContext()
+        : { name: "Core 4-Asset", tickers: ["STX40", "SYG500", "GLD", "STXGOV"], weightsPct: { STX40: 25, SYG500: 25, GLD: 25, STXGOV: 25 } };
+    const targetTickers = activeCtx.tickers.length > 0 ? activeCtx.tickers : ["STX40", "SYG500", "GLD", "STXGOV"];
+    const targetChipsHtml = targetTickers.slice(0, 6).map(t => {
+        const w = activeCtx.weightsPct?.[t];
+        return `<span style="padding:2px 7px;border-radius:5px;background:rgba(212,168,75,0.12);border:1px solid rgba(212,168,75,0.32);font-family:monospace;font-size:10px;color:#f3e5c0;"><strong style="color:#e2bc69;">${t}</strong>${w ? ` ${Math.round(w)}%` : ""}</span>`;
+    }).join("") + (targetTickers.length > 6 ? `<span style="font-size:10px;color:var(--text-muted);">+${targetTickers.length - 6} more</span>` : "");
+
+    const _describeCardExecutionTarget = (m) => {
+        const id = String(m.modelId || "").toLowerCase();
+        const req = Array.isArray(m.requiredInputs) ? m.requiredInputs : [];
+        const shortList = targetTickers.slice(0, 4).join(", ") + (targetTickers.length > 4 ? ` +${targetTickers.length - 4}` : "");
+        if (id.startsWith("opt.") || id.startsWith("cov.") || id.startsWith("factor.") || id.startsWith("meta.") || id.startsWith("attr.") || id.startsWith("port.") || id.startsWith("stress.") || id.startsWith("rebal.")) {
+            return `Multi-ETF Basket: ${shortList}`;
+        }
+        if (id.includes("excess") || id.includes("beta") || id.includes("information") || id.includes("treynor") || id.includes("overlap") || req.includes("benchmarkReturns")) {
+            const bench = targetTickers.length === 1 && targetTickers[0] === "STX40" ? "SYG500" : "STX40";
+            return `${targetTickers.length >= 2 ? `Portfolio (${shortList})` : shortList} vs ${bench}`;
+        }
+        return targetTickers.length >= 2 ? `Portfolio Composite (${shortList})` : `ETF: ${shortList}`;
+    };
+
     // ── Stats ──────────────────────────────────────────────────────────────
     const total        = QUANT_MODEL_CATALOG.length;
     const production   = QUANT_MODEL_CATALOG.filter(m => m.status === "PRODUCTION").length;
@@ -2306,6 +2400,12 @@ function _renderQuantCatalogHub(container) {
                     <div style="display:flex;flex-wrap:wrap;gap:3px;">${depsHtml}</div>
                 </div>` : ""}
 
+                <!-- Target ETFs Execution Scope -->
+                ${(m.hasRunner || m.action) ? `<div style="padding:5px 8px;border-radius:6px;background:rgba(212,168,75,0.06);border:1px solid rgba(212,168,75,0.2);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                    <span style="font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:#e2bc69;">Executes On</span>
+                    <span style="font-size:10px;font-family:monospace;color:#f3e5c0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;" title="${_describeCardExecutionTarget(m)}">${_describeCardExecutionTarget(m)}</span>
+                </div>` : ""}
+
                 <!-- Actions -->
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05);">
                     ${actionBtn}
@@ -2393,6 +2493,15 @@ function _renderQuantCatalogHub(container) {
                     <i data-lucide="download" style="width:12px; height:12px;"></i> Export Catalog CSV
                 </button>
             </div>
+        </div>
+
+        <!-- Active ETF Execution Scope Strip -->
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;margin-bottom:14px;border-radius:8px;border:1px solid rgba(212,168,75,0.34);border-left:4px solid #d4a84b;background:linear-gradient(95deg, rgba(212,168,75,0.10), rgba(255,255,255,0.02));">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:0.7px;color:#e2bc69;">Active Execution ETFs (${activeCtx.name}):</span>
+                ${targetChipsHtml}
+            </div>
+            <span style="font-size:10.5px;color:var(--text-muted);">Every <em>Run Model</em> executes against these ETFs &amp; shows full ETF ↔ Model provenance in Workbench.</span>
         </div>
 
         <!-- Category Tabs -->
@@ -2759,22 +2868,12 @@ function renderSubBlackLitterman(container, onBack = null) {
         const blViews     = hasData ? result.activeViewsCount : "0";
 
         container.innerHTML = `
-        <div style="max-height:calc(100vh - 120px);overflow-y:auto;padding-right:4px;">
-            <!-- Back + Title Header -->
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
-                <div style="display:flex;align-items:center;gap:12px;">
-                    <button type="button" id="qbl-back-btn" class="btn-quant-return-default" style="padding:6px 14px;background:rgba(212, 168, 75,0.08);border:1px solid rgba(212, 168, 75,0.25);color:var(--accent);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;">
-                        <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Back to Quant Hub (Default)
-                    </button>
-                    <div>
-                        <h2 style="margin:0;font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;">
-                            <i data-lucide="sparkles" style="width:18px;height:18px;color:#e2bc69;"></i>
-                            Black-Litterman Bayesian Portfolio Optimizer
-                        </h2>
-                        <p style="margin:2px 0 0 0;font-size:10.5px;color:var(--text-muted);">Combines CAPM market equilibrium (Π = λΣw) with subjective investor views via Bayesian updating</p>
-                    </div>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div>
+            <!-- Top Back Navigation Bar -->
+            ${renderQuantEngineTopBackBar({
+                buttonId: "qbl-back-btn",
+                engineLabel: "Black-Litterman Bayesian Portfolio Optimizer",
+                rightHtml: `
                     <button type="button" id="qbl-synth-btn" style="padding:6px 14px;background:linear-gradient(135deg,rgba(212, 168, 75,0.25),rgba(212, 168, 75,0.35));border:1px solid rgba(212, 168, 75,0.5);color:#e9d5ff;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
                         <i data-lucide="sparkles" style="width:12px;height:12px;"></i> Synthesize AI Views
                     </button>
@@ -2784,7 +2883,16 @@ function renderSubBlackLitterman(container, onBack = null) {
                     <button type="button" id="qbl-run-backtest-btn" style="padding:6px 14px;background:rgba(46, 194, 130,0.12);border:1px solid rgba(46, 194, 130,0.35);color:#2ec282;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
                         <i data-lucide="play-circle" style="width:12px;height:12px;"></i> Run Backtest
                     </button>
-                </div>
+                `
+            })}
+
+            <!-- Title Header -->
+            <div style="margin-bottom:16px;">
+                <h2 style="margin:0;font-size:18px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;">
+                    <i data-lucide="sparkles" style="width:19px;height:19px;color:#e2bc69;"></i>
+                    Black-Litterman Bayesian Portfolio Optimizer
+                </h2>
+                <p style="margin:3px 0 0 0;font-size:11px;color:var(--text-muted);">Combines CAPM market equilibrium (Π = λΣw) with subjective investor views via Bayesian updating</p>
             </div>
 
             <!-- Preset Tabs -->
@@ -2960,6 +3068,7 @@ function renderSubBlackLitterman(container, onBack = null) {
                         </div>`).join("")}
                 </div>
             </div>
+            ${renderQuantEngineBottomBackBar("qbl-back-btn-bottom")}
         </div>`;
 
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -2971,8 +3080,6 @@ function renderSubBlackLitterman(container, onBack = null) {
             if (typeof onBack === "function") onBack();
             else resetQuantLabToDefault();
         };
-        const backBtn = container.querySelector("#qbl-back-btn");
-        if (backBtn) backBtn.addEventListener("click", handleBlBack);
         container.querySelectorAll(".btn-quant-return-default").forEach(btn => {
             btn.addEventListener("click", handleBlBack);
         });
@@ -3550,6 +3657,58 @@ export const GLOSSARY_TERMS = [
         whyItMatters: 'Prevents phantom or inflated dividend totals from unverified estimates and matches the exact cash arriving in your brokerage account.',
         relatedTerms: ['DRIP (Dividend Reinvestment Plan)', 'SARS TFSA Cap (R46,000 Annual / R500,000 Lifetime)'],
         difficulty: 'beginner'
+    },
+    {
+        id: 'alerts-13-trigger-engine',
+        term: '13-Trigger JSE ETF Surveillance Engine',
+        category: 'portfolio',
+        shortDesc: 'Automated deterministic alert engine monitoring JSE ETFs across 13 technical, fundamental, macro, portfolio-risk, and governance trigger categories.',
+        definition: 'Evaluates custom and institutional starter rules across: (1) ETF Price/NAV (ZAR or USD), (2) Technical Indicators (RSI-14, MACD Histogram, % vs SMA200, SMA50/200 Cross, 90D Volatility), (3) 10-Factor ETF Opportunity & ML Score, (4) SENS Disclosure Keywords, (5) USD/ZAR FX & SARB Macro Cycle, (6) JSE ETF Market Regime & Breadth, (7) Portfolio Concentration/Drift/HHI/TER/Offshore Risk, (8) 20D Return Z-Score & Momentum Shocks, (9) 52-Week High/Low Breakouts, (10) Dividend Yield & Ex-Div/LDT Countdown, (11) Portfolio Unrealized P&L & ETF Drawdown Guard, (12) Asset-Class Rotation Quadrants (RRG), and (13) TER Fee, Lifecycle & Data Quality Gate.',
+        whyItMatters: 'Automates continuous portfolio and market surveillance with cooldown controls, 24H digests, and instant multi-channel delivery so critical ETF moves, ex-div dates, or risk breaches are never missed.',
+        relatedTerms: ['RRG Asset-Class Rotation Quadrant', 'Encrypted Multi-Channel Notification Vault', 'SENS'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'rrg-asset-rotation',
+        term: 'RRG Asset-Class Rotation Quadrant',
+        category: 'quant',
+        shortDesc: 'Relative Rotation Graph classifying SA Equity, Global Equity, Fixed Income, Real Estate, and Commodities into Leading, Improving, Weakening, or Lagging quadrants.',
+        definition: 'Plots each JSE ETF asset class by Relative Strength Ratio (RS-Ratio, medium-term relative performance vs equal-weight JSE ETF universe centered at 100) on the X-axis against Relative Strength Momentum (RS-Momentum, short-term relative acceleration centered at 100) on the Y-axis.',
+        whyItMatters: 'Helps ETF investors spot rotating macro leadership (for example, Offshore Global Equity or Commodities entering the Leading quadrant while domestic property weakens) and powers Trigger #12 in Alerts & Triggers.',
+        formula: 'Leading: RS-Ratio ≥ 100 & RS-Mom ≥ 100 | Improving: <100 & ≥100 | Weakening: ≥100 & <100 | Lagging: <100 & <100',
+        relatedTerms: ['13-Trigger JSE ETF Surveillance Engine', 'Asset Allocation'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'rsi-macd-technical-signals',
+        term: 'RSI(14), MACD Histogram & SMA200 Signals',
+        category: 'quant',
+        shortDesc: 'Momentum and trend oscillators computed from JSE ETF daily closing histories to detect oversold pullbacks, breakouts, and trend shifts.',
+        definition: 'Wilder\'s 14-day Relative Strength Index (RSI-14) measures momentum on a 0–100 scale (<35 oversold, >70 overbought). MACD(12,26,9) Histogram measures convergence/divergence between fast and slow exponential moving averages. % vs SMA200 and SMA50/200 Cross Spread measure long-term structural uptrend or downtrend positioning.',
+        whyItMatters: 'Provides objective, rules-based entry, rebalancing, and drawdown-monitoring thresholds for JSE ETF accumulation and risk management.',
+        formula: 'RSI(14) = 100 − 100 / (1 + AvgGain₁₄ / AvgLoss₁₄) | MACD Hist = (EMA₁₂ − EMA₂₆) − EMA₉(MACD)',
+        relatedTerms: ['13-Trigger JSE ETF Surveillance Engine', 'Volatility'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'notification-delivery-vault',
+        term: 'Encrypted Multi-Channel Notification Vault',
+        category: 'portfolio',
+        shortDesc: 'Server-side AES-256-GCM credential vault delivering ETF alert triggers and 24H digests via Telegram Bot, SMTP Email, Webhooks, and Browser Push.',
+        definition: 'Encrypts Telegram Bot tokens, SMTP app passwords, and optional Webhook HMAC-SHA256 signing secrets on the server using AES-256-GCM with domain-scoped AAD before persisting, exposing only masked hints to the browser. Supports severity gating (Info/Medium/High/Critical), test-send verification, Gmail/Outlook STARTTLS presets, and a persistent Delivery Audit Log.',
+        whyItMatters: 'Delivers actionable ETF alerts outside the browser without ever storing sensitive messaging credentials in browser localStorage.',
+        relatedTerms: ['AES-256-GCM Encrypted Portfolio Vault', '13-Trigger JSE ETF Surveillance Engine'],
+        difficulty: 'intermediate'
+    },
+    {
+        id: 'cascading-taxonomy-picker',
+        term: 'Cascading 2-Level ETF Taxonomy Picker & Alt+P Switcher',
+        category: 'etf',
+        shortDesc: 'Institutional 2-level searchable ETF selector (Asset Class → Geography/Strategy) paired with the unified Alt+P Client & Portfolio Switcher.',
+        definition: 'Upgrades dropdown selectors across the workstation with Level 1 taxonomy tabs (e.g., SA Equity, Global Equity, Fixed Income, Real Estate, Commodities) and Level 2 sub-taxonomy chips with live counts, instant search, and keyboard navigation. Pressing Alt+P anywhere opens the unified Client & Portfolio Switcher.',
+        whyItMatters: 'Makes navigating 150+ JSE passive ETFs and AMETFs effortless across Alerts, Explorer, Builder, Compare, and Client Books.',
+        relatedTerms: ['ETF', '13-Trigger JSE ETF Surveillance Engine'],
+        difficulty: 'beginner'
     }
 ];
 
@@ -4055,26 +4214,42 @@ export const FEATURE_GUIDES = [
         ]
     },
     {
+        id: 'guide-alerts-triggers',
+        title: 'Alerts & 13-Trigger ETF Surveillance Engine',
+        targetTab: 'alerts',
+        icon: 'bell-ring',
+        summary: 'Monitor 150+ JSE ETFs and your portfolios across all 13 automated trigger types with RRG Asset-Class Rotation telemetry, 24H Alert Digests, and AES-256-GCM encrypted Telegram, Email, Webhook & Browser Push delivery.',
+        keywords: ['alerts', 'triggers', '13 triggers', 'telegram', 'email', 'smtp', 'webhook', 'push', 'rrg', 'rotation', 'rsi', 'macd', '52w', 'breakout', 'drawdown', 'digest', 'cooldown', 'surveillance'],
+        steps: [
+            'Open Alerts & Triggers from the Monitor sidebar section (or press g then a, or click the sidebar Bell icon) to view active rules, unread counts, and the live JSE ETF Market Regime.',
+            'Click "Load Starter ETF Rules" to seed 10 institutional JSE ETF surveillance rules covering RSI oversold, 52-week breakouts, 10-Factor Opportunity scores, USD/ZAR FX, upcoming Ex-Div/LDT dates, concentration guards, RRG Leading rotation, SENS notices, drawdown stops, and TER fee checks.',
+            'Click "New Alert Rule" to configure any of the 13 ETF trigger categories using the cascading 2-level ETF Taxonomy Picker, custom thresholds or keywords, severity (Critical/High/Medium/Info), cooldown minutes, delivery frequency (Realtime, Hourly Digest, Daily Digest), and delivery channels.',
+            'Click "Evaluate Active Rules Now" to run an instant deterministic sweep across the JSE ETF universe, generate toast notifications, inspect the 24H Digest, or export triggered events to CSV.',
+            'Switch to the "Telegram, Email & Push" subtab to configure server-side AES-256-GCM encrypted Telegram Bot, SMTP Email (with Gmail & Outlook STARTTLS presets), Webhook (Discord/Slack/n8n), Browser Desktop Push, and automated background sweeps with live Test buttons and a Delivery Audit Log.',
+            'Switch to the "Rotation & Telemetry" subtab to inspect the live Asset-Class Rotation (RRG) scatter quadrant chart, trigger breakdown chart, and clickable 13-trigger catalog.'
+        ]
+    },
+    {
         id: 'guide-search-alerts',
-        title: 'Universal Search, SENS & Alerts',
+        title: 'Universal Search, Alt+P Switcher & SENS Live Wire',
         targetTab: 'sens-feed',
         icon: 'search',
         videoSrc: 'assets/videos/help_search_alerts.webp',
         audioSrc: 'assets/videos/help_search_alerts.mp3',
         videoDuration: '0:27 Demo',
-        videoTitle: 'Universal Search, Live SENS Wire & Drift Alerts',
+        videoTitle: 'Universal Search, Live SENS Wire & 13-Trigger Alerts',
         voice: 'Studio Male (Onyx · Financial Analyst)',
-        summary: 'Find any ETF or tool instantly with Ctrl+K, track live JSE SENS announcements and GraphRAG insights, and set real-time price & drift alerts.',
+        summary: 'Find any ETF or tool instantly with Ctrl+K, switch clients & portfolios with Alt+P, track live JSE SENS announcements and GraphRAG insights, and launch the 13-trigger ETF Alerts Engine.',
         screens: [
             { time: '0:00 - 0:09', startSec: 0, endSec: 9, screen: 'Ctrl+K Universal Command Palette', transcript: 'Press Control-K anywhere in the workstation to launch the Universal Command Palette and jump straight to any JSE ETF, quantitative tool, or portfolio view.' },
             { time: '0:09 - 0:19', startSec: 9, endSec: 19, screen: 'Live JSE SENS Disclosures', transcript: 'Open SENS and Alerts to monitor live Johannesburg Stock Exchange announcements, distribution timetables, and AI-synthesized portfolio impact takeaways.' },
-            { time: '0:19 - 0:27', startSec: 19, endSec: 27, screen: 'Custom Price & Drift Alerts', transcript: 'Configure custom price breach alerts and allocation drift warnings from the bell menu so important market moves never slip past your radar.' }
+            { time: '0:19 - 0:27', startSec: 19, endSec: 27, screen: '13-Trigger ETF Alerts & Delivery', transcript: 'Configure custom price, technical, dividend, drawdown, and rotation alert triggers from Alerts & Triggers or the sidebar bell menu so important market moves never slip past your radar.' }
         ],
         steps: [
-            'Press Ctrl+K (or ⌘K) or click the Search bar anywhere in the sidebar to open the Universal Command Palette.',
-            'Type any ETF ticker (e.g. STX40, 10XWORLD), preset strategy, or tool name to jump directly there.',
+            'Press Ctrl+K (or ⌘K) to launch the Universal Command Palette, or press Alt+P to open the Unified Client & Portfolio Switcher.',
+            'Type any ETF ticker (e.g. STX40, 10XWORLD), preset strategy, or tool name (including Alerts & Triggers) to jump directly there.',
             'Open SENS & Alerts to inspect live JSE dividend declarations, TER notices, and GraphRAG impact takeaways.',
-            'Click the bell icon to create custom Price Breach or Portfolio Drift alerts synchronized across the workspace.'
+            'Open Alerts & Triggers (or press g then a) to manage all 13 automated ETF triggers and Telegram/Email/Webhook delivery.'
         ]
     },
     {
@@ -4199,12 +4374,24 @@ export const LEARNING_PATHS = [
             { id: 'ls2', title: '20-Agent AI Investment Committee & Disagreements', refGuide: 'guide-ai-committee' },
             { id: 'ls3', title: 'Portfolio P&L, Payment-Date Dividends & Inline Editor', refGuide: 'guide-pnl-dividends' },
             { id: 'ls4', title: 'SARS TFSA R46,000 Annual & R500,000 Lifetime Caps', refTerm: 'tfsa-sars-cap' },
-            { id: 'ls5', title: 'PayFast South Africa Checkout (10 ZAR Payment Rails)', refGuide: 'guide-payfast-encryption' }
+            { id: 'ls5', title: 'PayFast South Africa Checkout (10 ZAR Payment Rails)', refGuide: 'guide-payfast-encryption' },
+            { id: 'ls6', title: '13-Trigger ETF Surveillance, RRG Rotation & Multi-Channel Alerts', refGuide: 'guide-alerts-triggers' }
         ]
     }
 ];
 
 export const CALCULATION_METHODOLOGIES = {
+    alerts13Triggers: {
+        title: '13-Trigger ETF Surveillance & RRG Asset-Class Rotation',
+        summary: 'Deterministic rule evaluation across price, Wilder RSI(14), MACD(12,26,9), SMA200, 10-Factor ETF quality scores, macro FX/SARB cycles, portfolio concentration/drift/drawdown, dividend timetables, and Relative Rotation Graph (RRG) quadrants.',
+        formula: 'RS-Ratio = 100 + clip(0.55 × [0.65(R90_c − R90_u) + 0.35(R180_c − R180_u)]) | RS-Mom = 100 + clip(0.85 × [(R30_c − R30_u) − (R90_c − R90_u)/3])',
+        variables: [
+            { name: 'RS-Ratio', desc: 'Medium-term relative strength of an ETF asset class versus the equal-weight active JSE ETF universe (100 = benchmark parity).' },
+            { name: 'RS-Momentum', desc: 'Short-term 30-day relative acceleration versus medium-term 90-day trend (100 = neutral momentum).' },
+            { name: 'RSI(14) & Z-Score(20D)', desc: 'Wilder 14-day momentum oscillator and 20-day daily return standard-deviation shock score computed directly from EOD close series.' }
+        ],
+        notes: 'All external alert delivery secrets (Telegram Bot Token, SMTP Password, Webhook HMAC secret) are encrypted server-side using AES-256-GCM before storage.'
+    },
     cagr: {
         title: 'CAGR (Compound Annual Growth Rate)',
         summary: 'Measures the constant annual return rate required for an investment to grow from its initial value to its final value.',
@@ -5008,6 +5195,7 @@ function resolveRelatedConcept(termName) {
  * Open the Slide-Out Help Drawer with in-depth explanations & formulas
  */
 export function openHelpDrawer(itemId, type = 'glossary') {
+    attachGlobalHelpDrawerEvents();
     const drawer = document.getElementById("help-drawer");
     const backdrop = document.getElementById("help-drawer-backdrop");
     const content = document.getElementById("help-drawer-content");
@@ -5539,11 +5727,15 @@ if (typeof window !== "undefined") {
     window.openHelpVideoModal = openHelpVideoModal;
 }
 
+let _helpDrawerEventsBound = false;
 function attachGlobalHelpDrawerEvents() {
+    if (_helpDrawerEventsBound) return;
     const backdrop = document.getElementById("help-drawer-backdrop");
     const closeBtn = document.getElementById("btn-close-help-drawer");
     if (backdrop) backdrop.addEventListener("click", closeHelpDrawer);
     if (closeBtn) closeBtn.addEventListener("click", closeHelpDrawer);
+    if (!backdrop && !closeBtn) return;
+    _helpDrawerEventsBound = true;
 
     // Escape key closes drawer and tour
     document.addEventListener("keydown", (e) => {

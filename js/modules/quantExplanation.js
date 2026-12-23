@@ -709,7 +709,8 @@ export function getQuantModelExplanation(modelId, outputs = {}, metrics = {}, in
     }
 
     if (id === "meta.disagreement") {
-        const divIdx = metrics.divergenceIndex != null ? Number(metrics.divergenceIndex).toFixed(2) : "0.24";
+        const rawDiv = outputs?.divergenceIndex ?? metrics?.divergenceIndex;
+        const divIdx = rawDiv != null ? `${Number(rawDiv).toFixed(2)}%` : "0.00%";
         return {
             title: "Optimization Model Disagreement & Consensus",
             plainEnglish: `Analyzes allocation divergence across 5 institutional optimizers (Divergence Index: ${divIdx}). Compares solver spreads and computes the robust harmonized 'Consensus Portfolio'.`,

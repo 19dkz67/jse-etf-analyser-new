@@ -1,8 +1,8 @@
 # JSE ETF INVESTMENT INTELLIGENCE PLATFORM
 ## PRODUCT ARCHITECTURE SPECIFICATION
 
-**Document Version:** 1.0.0  
-**Status:** Approved / Baseline Architectural Blueprint  
+**Document Version:** 1.2.0  
+**Status:** Approved / Updated for Unified Shell & 13-Trigger ETF Alerts Engine  
 **Target Market:** South African Exchange-Traded Products (JSE-listed ETFs, ETNs, Actively Managed ETFs)  
 **Philosophy:** Discover → Analyse → Construct → Test → Monitor → Review → Learn  
 
@@ -47,7 +47,7 @@ graph LR
 | **BUILD** | `portfolios.html`<br/>`optimizer.html` | Drag-and-drop & slider allocation builder, 100% allocation validation, Markowitz MPT, Risk Parity, Equal Risk Contribution, Black-Litterman. |
 | **ANALYSE** | `analytics.html`<br/>`xray.html`<br/>`overlap.html`<br/>`quant.html` | Deep-dive ETF Intelligence profile (DNA, Scorecard, Tracking Difference/Error), Look-Through company exposure, Overlap Matrix & Network Graph, Institutional Risk Lab. |
 | **QUANT** | `backtester.html`<br/>`frontier.html`<br/>`quant.html` | Multi-asset historical wealth compounding, Efficient frontier curve generator, Monte Carlo fan charts, Stress test scenario engine. |
-| **MONITOR** | `tracker.html`<br/>`dividends.html`<br/>`sens.html` | Real-time position tracking, P&L, Transaction ledger (Buy/Sell/DRIP), 12-Month distribution calendar, JSE regulatory SENS announcements. |
+| **MONITOR** | `tracker.html`<br/>`tfsa.html`<br/>`pnl.html`<br/>`dividends.html`<br/>`alerts.html`<br/>`sens.html`<br/>`data-quality.html`<br/>`reports.html` | Multi-client position tracking, SARS TFSA R46k/R500k audit, P&L & payment-date dividends, **13-Trigger ETF Surveillance & Alerts Engine** (RRG Asset-Class Rotation, 24H Digests, AES-256-GCM Telegram/SMTP/Webhook/Push delivery), live SENS disclosures, Central Data Quality Centre, and PDF/Excel Reporting Studio. |
 | **RESEARCH** | `researchWorkspace.js`<br/>`portfolioReport.js` | Saved screens, custom comparisons, quantitative research notes, institutional PDF/CSV tear sheet generator. |
 | **LEARN** | `help.html` | Comprehensive Methodology Centre, formula explanations, video tours with natural British audio narrations, FAIS disclaimers. |
 

@@ -5087,6 +5087,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     position: absolute;
     top: 18px;
     right: 18px;
+    z-index: 20;
     background: transparent;
     border: none;
     color: var(--text-muted);

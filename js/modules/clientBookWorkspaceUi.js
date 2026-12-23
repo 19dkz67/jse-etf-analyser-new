@@ -13,6 +13,7 @@ import {
     createClientPortfolio,
     updateClientExternalTfsa,
     togglePinPortfolioKey,
+    isPortfolioDeletable,
     queryPortfolioBook,
     computeClientTfsaCompliance,
     validateClientTfsaContribution
@@ -22,7 +23,9 @@ import {
     formatZarCompact,
     syncUnifiedPortfolioSelection,
     getActiveUnifiedPortfolioKey,
-    openPortfolioSwitcherModal
+    openPortfolioSwitcherModal,
+    commitPortfolioDuplicate,
+    commitPortfolioDelete
 } from "../core/uxSystem.js";
 
 const _bookUiState = {
@@ -35,6 +38,7 @@ const _bookUiState = {
     page: 1,
     pageSize: 10,
     showCreateForm: false,
+    confirmDeleteKey: null,
     banner: null
 };
 
@@ -253,17 +257,19 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                                     tfsaCell = `<span class="ux-sw-tfsa-pill ok">FY Left: ${formatZar(item.clientTfsaFyRemainingZar, 0)}</span>`;
                                 }
                             }
+                            const canDelete = isPortfolioDeletable(item.key);
+                            const confirmingDel = _bookUiState.confirmDeleteKey === item.key;
                             return `
-                                <tr style="${isActive ? "background:rgba(212,168,75,0.08);" : ""}">
+                                <tr class="${isActive ? "cb-row-active" : ""}">
                                     <td>
-                                        <button type="button" class="ux-sw-pin-btn ${item.pinned ? "pinned" : ""}" data-cb-pin="${esc(item.key)}" title="Pin portfolio">★</button>
+                                        <button type="button" class="ux-sw-pin-btn ${item.pinned ? "pinned" : ""}" data-cb-pin="${esc(item.key)}" title="Pin portfolio to Quick-Switch Bar">★</button>
                                     </td>
                                     <td>
                                         <div style="font-weight:700;color:var(--text-primary);">${esc(item.clientName)}</div>
                                         <div style="font-size:10.5px;color:var(--text-muted);">${esc(item.clientRef)}</div>
                                     </td>
                                     <td>
-                                        <div style="font-weight:700;color:var(--text-primary);">${esc(item.name)}${isActive ? ' <span class="ux-sw-active-tag">ACTIVE</span>' : ""}</div>
+                                        <div style="font-weight:800;color:${isActive ? "#fff" : "var(--text-primary)"};">${esc(item.name)}${isActive ? ' <span class="ux-sw-active-tag">● ACTIVE</span>' : ""}</div>
                                         <div style="font-size:10.5px;color:var(--text-muted);">${item.tickerCount} ETFs${item.tickers.length ? ` · ${esc(item.tickers.slice(0, 4).join(", "))}` : ""}</div>
                                     </td>
                                     <td>
@@ -273,7 +279,13 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
                                     <td style="text-align:right;font-weight:700;color:${item.driftPct >= 4 ? "#e55661" : "var(--text-secondary)"};">${item.driftPct ? `${item.driftPct.toFixed(1)}%` : "0.0%"}</td>
                                     <td>${tfsaCell}</td>
                                     <td style="text-align:right;white-space:nowrap;">
-                                        <button type="button" class="ux-related-pill cb-select-btn" data-cb-select="${esc(item.key)}">${isActive ? "Active ✓" : "Select"}</button>
+                                        <div style="display:inline-flex;align-items:center;gap:5px;justify-content:flex-end;">
+                                            <button type="button" class="ux-related-pill cb-select-btn ${isActive ? "cb-select-btn--active" : ""}" data-cb-select="${esc(item.key)}">${isActive ? "✓ Active" : "Select"}</button>
+                                            <button type="button" class="ux-related-pill cb-clone-btn" data-cb-clone="${esc(item.key)}" title="Clone portfolio">⧉</button>
+                                            ${canDelete ? (confirmingDel
+                                                ? `<button type="button" class="ux-sw-insp-danger-confirm cb-del-confirm-btn" data-cb-del-confirm="${esc(item.key)}">Delete?</button><button type="button" class="ux-related-pill cb-del-cancel-btn">✕</button>`
+                                                : `<button type="button" class="ux-related-pill cb-del-btn" data-cb-del="${esc(item.key)}" title="Delete portfolio" style="color:#e55661;border-color:rgba(229,86,97,0.35);">✕</button>`) : ""}
+                                        </div>
                                     </td>
                                 </tr>
                             `;
@@ -335,8 +347,47 @@ export function renderClientBookDirectory(containerId = "client-book-directory-r
     });
     root.querySelectorAll(".cb-select-btn").forEach(btn => {
         btn.addEventListener("click", () => {
+            _bookUiState.confirmDeleteKey = null;
             syncUnifiedPortfolioSelection(btn.dataset.cbSelect);
             renderClientBookDirectory(containerId);
+        });
+    });
+    root.querySelectorAll(".cb-clone-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            try {
+                const res = commitPortfolioDuplicate(btn.dataset.cbClone);
+                _bookUiState.confirmDeleteKey = null;
+                _bookUiState.banner = { type: "success", text: `Cloned portfolio as "${res.record.name}" and activated it.` };
+                renderClientBookDirectory(containerId);
+            } catch (err) {
+                _bookUiState.banner = { type: "error", text: err.message };
+                renderClientBookDirectory(containerId);
+            }
+        });
+    });
+    root.querySelectorAll(".cb-del-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            _bookUiState.confirmDeleteKey = btn.dataset.cbDel;
+            renderClientBookDirectory(containerId);
+        });
+    });
+    root.querySelectorAll(".cb-del-cancel-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            _bookUiState.confirmDeleteKey = null;
+            renderClientBookDirectory(containerId);
+        });
+    });
+    root.querySelectorAll(".cb-del-confirm-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            try {
+                const res = commitPortfolioDelete(btn.dataset.cbDelConfirm);
+                _bookUiState.confirmDeleteKey = null;
+                _bookUiState.banner = { type: "success", text: `Deleted portfolio "${res.name}".` };
+                renderClientBookDirectory(containerId);
+            } catch (err) {
+                _bookUiState.banner = { type: "error", text: err.message };
+                renderClientBookDirectory(containerId);
+            }
         });
     });
     root.querySelectorAll(".cb-capture-client-btn").forEach(btn => {

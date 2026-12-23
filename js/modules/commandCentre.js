@@ -866,7 +866,6 @@ function getExecutiveGreeting() {
 // ─── SECTION RENDERERS ───────────────────────────────────────────────────────
 
 function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
-    const active = summaryData.activeSummary;
     const portfolios = summaryData.portfolios;
     const visibleCount = Object.values(layout.visible).filter(Boolean).length;
     const totalWidgets = DASHBOARD_WIDGETS.length;
@@ -880,20 +879,11 @@ function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
                     <span>EXECUTIVE INVESTMENT INTELLIGENCE COMMAND CENTRE</span>
                     <span style="opacity:0.45;">•</span>
                     <span>EOD: <strong>${escapeHtml(dataDate)}</strong></span>
+                    <span style="opacity:0.45;">•</span>
+                    <span>${portfolios.length} Portfolios Tracked</span>
                 </div>
                 <div class="exec-hero-title-row">
                     <h2 class="exec-hero-greeting">${escapeHtml(getExecutiveGreeting())}</h2>
-                    <div class="exec-portfolio-picker-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <button type="button" id="exec-active-portfolio-pill" class="pcs-quick-pill active" style="--pcol:${active.isTfsa ? '#2ec282' : '#d4a84b'};" onclick="window.openPortfolioSwitcherModal && window.openPortfolioSwitcherModal('all')" title="Click or press Alt+P to search and switch any portfolio (${portfolios.length} available)">
-                            <span class="pcs-qp-dot" style="background:${active.isTfsa ? '#2ec282' : '#d4a84b'};"></span>
-                            <span class="pcs-qp-name">${escapeHtml(active.name)}</span>
-                            <span class="pcs-qp-tag">${active.isTfsa ? "TFSA" : "STD"} · ${active.constituentCount} ETFs</span>
-                            <span style="font-size: 9.5px; opacity: 0.75; margin-left: 2px;">Switch Alt+P</span>
-                        </button>
-                        <button type="button" class="pcs-qs-capture-btn" onclick="window.openPortfolioCaptureStudio && window.openPortfolioCaptureStudio({ defaultWrapper: 'tfsa' })" title="Capture a new Standard, TFSA, or Reg 28 portfolio via Smart Paste, CSV, or Blueprints">
-                            ⚡ + Capture Portfolio
-                        </button>
-                    </div>
                 </div>
             </div>
 
