@@ -13,6 +13,11 @@ const {
     mergeActiveJseCatalog,
     getCatalogStatus
 } = require('../lib/jseEtfCatalogSync');
+const {
+    getHoldingsStatus,
+    fetchFreshHoldings,
+    refreshEtfHoldings
+} = require('../lib/etfHoldingsSync');
 
 const _priceHistoryCache = new Map();
 const PRICE_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -128,25 +133,66 @@ async function handleEtfProxyRoutes(req, res, safeUrl, ctx) {
         return true;
     }
 
+    // GET /api/etf-holdings/status
+    if (safeUrl === '/api/etf-holdings/status' && req.method === 'GET') {
+        sendJson(req, res, 200, getHoldingsStatus(baseDir));
+        return true;
+    }
+
+    // POST /api/etf-holdings/refresh (or POST /api/etf-holdings)
+    if ((safeUrl === '/api/etf-holdings/refresh' || safeUrl === '/api/etf-holdings') && req.method === 'POST') {
+        try {
+            const body = await readJsonBody(req).catch(() => ({}));
+            const result = await refreshEtfHoldings({
+                supabaseAdmin,
+                baseDir,
+                trigger: body?.trigger || 'manual'
+            });
+            if (result.meta?.lastUpdatedAt) {
+                res.setHeader('X-Holdings-Last-Updated', result.meta.lastUpdatedAt);
+            }
+            if (result.meta?.lastUpdatedDate) {
+                res.setHeader('X-Holdings-Last-Updated-Date', result.meta.lastUpdatedDate);
+            }
+            if (result.meta?.holdingsAsOfDate) {
+                res.setHeader('X-Holdings-As-Of', result.meta.holdingsAsOfDate);
+            }
+            sendJson(req, res, 200, {
+                success: true,
+                holdings: result.holdings,
+                meta: result.meta
+            });
+        } catch (err) {
+            sendJson(req, res, 500, { success: false, error: err.message });
+        }
+        return true;
+    }
+
     // GET /api/etf-holdings
     if (safeUrl === '/api/etf-holdings' && req.method === 'GET') {
         try {
-            const pageSize = 1000;
-            let allHoldings = [];
-            let offset = 0;
-            while (true) {
-                const { data, error } = await supabaseAdmin
-                    .from('etf_holdings')
-                    .select('*')
-                    .order('etf_ticker', { ascending: true })
-                    .range(offset, offset + pageSize - 1);
-                if (error) throw error;
-                if (!data || data.length === 0) break;
-                allHoldings = allHoldings.concat(data);
-                if (data.length < pageSize) break;
-                offset += pageSize;
+            const force = req.url.includes('refresh=1') || req.url.includes('refresh=true');
+            const includeMeta = req.url.includes('include_meta=1') || req.url.includes('include_meta=true');
+            const { holdings, meta } = await fetchFreshHoldings({
+                supabaseAdmin,
+                baseDir,
+                force,
+                trigger: force ? 'manual' : 'fetch'
+            });
+            if (meta?.lastUpdatedAt) {
+                res.setHeader('X-Holdings-Last-Updated', meta.lastUpdatedAt);
             }
-            sendJson(req, res, 200, allHoldings);
+            if (meta?.lastUpdatedDate) {
+                res.setHeader('X-Holdings-Last-Updated-Date', meta.lastUpdatedDate);
+            }
+            if (meta?.holdingsAsOfDate) {
+                res.setHeader('X-Holdings-As-Of', meta.holdingsAsOfDate);
+            }
+            if (includeMeta) {
+                sendJson(req, res, 200, { holdings, meta });
+            } else {
+                sendJson(req, res, 200, holdings);
+            }
         } catch (err) {
             sendJson(req, res, 500, { error: err.message });
         }

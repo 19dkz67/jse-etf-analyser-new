@@ -14,6 +14,7 @@ import { renderEtfDnaComponentHtml } from "./etfDna.js";
 import { renderEtfInvestmentThesisHtml } from "./etfThesis.js";
 import { renderAlternativeFinderWidget } from "./alternativeFinder.js";
 import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
+import { renderHoldingsRefreshBarHtml, bindHoldingsRefreshButtons, getEtfHoldingsDate, registerHistoricalFactsheetDates } from "../core/holdingsRefreshService.js";
 import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from "./monthlyValueTradedReport.js";
 
     window.addTickerToCompareAndOpen = function(ticker) {
@@ -21,7 +22,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
             window.selectedEtfs = ["STX40", "SYG500", "GLD"];
         }
         if (!window.selectedEtfs.includes(ticker)) {
-            if (window.selectedEtfs.length >= 5) {
+            if (window.selectedEtfs.length >= 10) {
                 window.selectedEtfs.pop();
             }
             window.selectedEtfs.push(ticker);
@@ -1262,12 +1263,16 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                 historicalHoldings = await res.json();
                 console.log(`[sync] Loaded ${historicalHoldings.length} historical holdings from local fallback JSON.`);
                 
-                // Merge factsheet_url and holdings into local etfs
+                // Merge factsheet_url and quarter_date into local etfs & holdings refresh service
+                registerHistoricalFactsheetDates(historicalHoldings);
                 historicalHoldings.forEach(item => {
                     const matchedEtf = etfs.find(e => e.ticker === item.ticker);
                     if (matchedEtf) {
                         if (!matchedEtf.factsheet_url) {
                             matchedEtf.factsheet_url = item.factsheet_url;
+                        }
+                        if (item.quarter_date) {
+                            matchedEtf.holdingsDate = item.quarter_date;
                         }
                     }
                 });
@@ -1783,7 +1788,10 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
                 <div class="selected-etf-holdings">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                         <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; border-left: 2px solid var(--accent); padding-left: 8px; margin: 0;">Top Underlying Holdings</h4>
-                        ${renderProvenanceBadgeHtml({ datasetKey: "etf_holdings", customLabel: "Factsheet Disclosures" })}
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            ${renderHoldingsRefreshBarHtml({ idPrefix: "etf-detail", scope: "etf", tickers: [etf.ticker], compact: true })}
+                            ${renderProvenanceBadgeHtml({ datasetKey: "etf_holdings", effectiveDate: getEtfHoldingsDate(etf.ticker).date, customLabel: "Factsheet Disclosures" })}
+                        </div>
                     </div>
                     <div class="holdings-list-wrapper" style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.15); padding: 14px; display:flex; flex-direction:column; gap:10px;">
                         ${holdingsHtml}
@@ -1822,6 +1830,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport } from
         `;
 
         lucide.createIcons();
+        bindHoldingsRefreshButtons(detailsContent);
 
         // Mini Chart Implementation
 

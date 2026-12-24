@@ -26,6 +26,7 @@ import { renderMonthlyValueTradedReportHtml, initMonthlyValueTradedReport, rende
 import { renderPortfolioDoctorModalHtml } from "./portfolioDoctor.js";
 import { listBookPortfoliosRaw, listClients } from "../core/clientBookEngine.js";
 import { syncUnifiedPortfolioSelection, renderUnifiedContextBar } from "../core/uxSystem.js";
+import { renderHoldingsRefreshBarHtml, bindHoldingsRefreshButtons, getHoldingsLastUpdatedMeta, getPortfolioHoldingsAsOfDate } from "../core/holdingsRefreshService.js";
 import {
     REPORTING_PERIODS,
     PROVENANCE,
@@ -870,6 +871,9 @@ function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
     const visibleCount = Object.values(layout.visible).filter(Boolean).length;
     const totalWidgets = DASHBOARD_WIDGETS.length;
     const dataDate = execMetrics?.series?.dates?.[execMetrics.series.dates.length - 1] || state?.latestDataDate || "Latest EOD";
+    const activeTickers = (summaryData?.activeSummary?.constituentBreakdown || []).map(c => c.ticker).filter(Boolean);
+    const portfolioDateInfo = getPortfolioHoldingsAsOfDate(activeTickers);
+    const holdingsMeta = getHoldingsLastUpdatedMeta(state?.activePortfolioId || null);
 
     return `
         <header class="exec-hero-bar glass-box">
@@ -879,6 +883,10 @@ function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
                     <span>EXECUTIVE INVESTMENT INTELLIGENCE COMMAND CENTRE</span>
                     <span style="opacity:0.45;">•</span>
                     <span>EOD: <strong>${escapeHtml(dataDate)}</strong></span>
+                    <span style="opacity:0.45;">•</span>
+                    <span>Portfolio Date: <strong class="holdings-asof-date-val">${escapeHtml(portfolioDateInfo.formatted)}</strong></span>
+                    <span style="opacity:0.45;">•</span>
+                    <span>Holdings Updated: <strong class="holdings-updated-date-val">${escapeHtml(holdingsMeta.latestCombinedFormatted)}</strong></span>
                     <span style="opacity:0.45;">•</span>
                     <span>${portfolios.length} Portfolios Tracked</span>
                 </div>
@@ -901,8 +909,9 @@ function renderExecutiveHeaderHtml(summaryData, execMetrics, layout) {
                     `).join("")}
                 </div>
 
-                <!-- Provenance Legend + Customise Layout -->
+                <!-- Provenance Legend + Holdings Refresh + Customise Layout -->
                 <div class="exec-hero-actions">
+                    ${renderHoldingsRefreshBarHtml({ idPrefix: "cmd", scope: "all", portfolioId: state?.activePortfolioId || null, tickers: activeTickers, compact: true })}
                     <div class="exec-provenance-legend" title="All dashboard metrics explicitly indicate whether they are computed from historical data, estimates, or modeled baselines.">
                         ${renderProvenanceBadge("HISTORICAL")}
                         ${renderProvenanceBadge("ESTIMATE")}
@@ -2017,6 +2026,9 @@ export function renderCommandCentreView() {
                 renderCommandChart();
             });
         }
+
+        // Bind Holdings Refresh button(s)
+        bindHoldingsRefreshButtons(container);
 
         // Render all active Chart.js charts
         if (layout.visible.primary_charts !== false) renderCommandChart();

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Alerts Setup &amp; Troubleshooting Guide | JSE ETF Analyzer</title>
+    <style>
+        :root {
+            --bg: #0c0e14;
+            --panel: #141821;
+            --subtle: #1a202c;
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #e6eaf2;
+            --muted: #98a2b3;
+            --accent: #d4a84b;
+            --gain: #2ec282;
+            --loss: #e55661;
+        }
+        @media (prefers-color-scheme: light) {
+            body.light-mode {
+                --bg: #f6f7f4;
+                --panel: #ffffff;
+                --subtle: #f1f3ef;
+                --border: #dce1dc;
+                --text: #1b222c;
+                --muted: #525d6d;
+                --accent: #9a6e17;
+                --gain: #15803d;
+                --loss: #b91c1c;
+            }
+        }
+        body.light-mode {
+            --bg: #f6f7f4;
+            --panel: #ffffff;
+            --subtle: #f1f3ef;
+            --border: #dce1dc;
+            --text: #1b222c;
+            --muted: #525d6d;
+            --accent: #9a6e17;
+            --gain: #15803d;
+            --loss: #b91c1c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        .wrap {
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 32px 20px 64px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .eyebrow {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+        }
+        h1 { margin: 4px 0 0; font-size: 26px; }
+        h2 { margin: 28px 0 10px; font-size: 18px; color: var(--accent); }
+        h3 { margin: 18px 0 6px; font-size: 14.5px; }
+        p, li { color: var(--text); font-size: 14px; }
+        .muted { color: var(--muted); }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 7px 13px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-gold {
+            background: var(--accent);
+            color: #0c0e14;
+            border-color: var(--accent);
+        }
+        .btn-gold:hover { opacity: 0.92; color: #0c0e14; }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+        }
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .step-box {
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+        }
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(212, 168, 75, 0.16);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+        code {
+            background: rgba(212, 168, 75, 0.12);
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12.5px;
+        }
+        pre {
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px 14px;
+            overflow-x: auto;
+            font-size: 12.5px;
+        }
+        .callout {
+            border-left: 3px solid var(--gain);
+            background: rgba(46, 194, 130, 0.08);
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            margin: 12px 0;
+        }
+        .callout.warn {
+            border-left-color: var(--accent);
+            background: rgba(212, 168, 75, 0.08);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        th {
+            background: var(--subtle);
+            color: var(--accent);
+            font-weight: 700;
+        }
+        a { color: var(--accent); }
+        @media print {
+            body { background: #fff; color: #000; }
+            .btn-row { display: none; }
+            .card, .step-box { border-color: #ccc; background: #fff; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <div>
+                <div class="eyebrow">JSE ETF Analyzer &bull; Help Documentation</div>
+                <h1>Telegram Bot Alerts &mdash; Setup &amp; Troubleshooting Guide</h1>
+            </div>
+            <div class="btn-row">
+                <button class="btn" type="button" onclick="document.body.classList.toggle('light-mode')">Toggle Light/Dark</button>
+                <button class="btn" type="button" onclick="window.print()">Print / Save PDF</button>
+                <a class="btn btn-gold" href="/app.html#alerts">&larr; Back to Alerts</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-top:0;">2-Minute Quick Start</h2>
+            <p class="muted" style="margin-top:0;">No technical background required. Connect Telegram in three simple steps:</p>
+            <div class="quick-grid">
+                <div class="step-box">
+                    <div class="step-num">1</div>
+                    <strong>Create a Bot Token</strong>
+                    <p class="muted" style="margin:6px 0 0;">Message <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a> in Telegram, send <code>/newbot</code>, and copy the API token.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-num">2</div>
+                    <strong>Auto-Find Your Chat ID</strong>
+                    <p class="muted" style="margin:6px 0 0;">Open your new bot in Telegram, tap <strong>Start</strong> (or send <code>Hi</code>), paste your token in Step 1, and click <strong>Auto-Find</strong>.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-num">3</div>
+                    <strong>Save &amp; Send Test</strong>
+                    <p class="muted" style="margin:6px 0 0;">Click <strong>Save &amp; Send Test</strong>. This flips Telegram <strong>On</strong>, encrypts your token, and sends a confirmation message.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-top:0;">Step 1 &mdash; Create Your Telegram Bot with @BotFather</h2>
+            <ol>
+                <li>Open Telegram on your phone, desktop, or <a href="https://web.telegram.org/" target="_blank" rel="noopener noreferrer">web.telegram.org</a>.</li>
+                <li>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer"><strong>@BotFather</strong></a> (look for the official blue verified tick) and tap <strong>Start</strong>.</li>
+                <li>Send the command <code>/newbot</code>.</li>
+                <li>Enter a friendly display name (for example: <code>My JSE ETF Alerts</code>).</li>
+                <li>Enter a unique username ending in <code>bot</code> (for example: <code>my_jse_etf_alerts_bot</code>).</li>
+                <li>BotFather replies with your <strong>HTTP API Token</strong>, which looks like:
+                    <pre>1234567890:AAH_xYzAbCdEfGhIjKlMnOpQrStUvWxYz12</pre>
+                </li>
+                <li>Paste that token into <strong>Step 1 &mdash; Bot Token</strong> in JSE ETF Analyzer. You can click <strong>Show</strong> to verify there are no extra spaces.</li>
+            </ol>
+            <div class="callout">
+                <strong>Encrypted Server Vault:</strong> Your Bot Token is encrypted on the server using <strong>AES-256-GCM</strong> and is never stored in browser <code>localStorage</code>. After saving, only a masked hint (e.g. <code>123&bull;&bull;&bull;&bull;abcd</code>) is displayed.
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-top:0;">Step 2 &mdash; Find Your Numeric Chat ID</h2>
+            <h3>Option A: 1-Click Auto-Find (Recommended)</h3>
+            <ol>
+                <li>Click the <code>t.me/your_bot_name</code> link BotFather gave you and tap <strong>Start</strong> (or send <code>Hi</code>).</li>
+                <li>Return to <strong>Alerts &amp; Triggers &rarr; Telegram, Email &amp; Push</strong>.</li>
+                <li>With your Bot Token in Step 1, click <strong>Auto-Find</strong> next to the Chat ID input.</li>
+                <li>Your Chat ID is filled in automatically. If the bot is in multiple chats or groups, click the matching pill chip to pick it.</li>
+            </ol>
+
+            <h3>Option B: Manual Lookup via @userinfobot</h3>
+            <p>Search for <code>@userinfobot</code> in Telegram and tap <strong>Start</strong>. Copy the numeric <code>Id</code> (e.g. <code>987654321</code>) into the Chat ID field. Remember to still tap <strong>Start</strong> inside your own bot chat at least once.</p>
+
+            <h3>Option C: Sending Alerts to a Telegram Group or Channel</h3>
+            <ul>
+                <li><strong>Group Chat:</strong> Add your bot to the group, send <code>/start@your_bot_username</code> in the group, then click <strong>Auto-Find</strong>. Group IDs begin with a minus sign (e.g. <code>-1001234567890</code>).</li>
+                <li><strong>Channel:</strong> Add your bot as a Channel Administrator with <strong>Post Messages</strong> permission, post a message, then click <strong>Auto-Find</strong>.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-top:0;">Step 3 &mdash; Using the On/Off Switch, Saving &amp; Testing</h2>
+            <ul>
+                <li><strong>On / Off Toggle Switch (top-right):</strong> Flip <strong>On</strong> (green) to send alerts via Telegram, or <strong>Off</strong> to pause Telegram alerts without losing your saved token or Chat ID.</li>
+                <li><strong>Save &amp; Send Test:</strong> Automatically switches Telegram <strong>On</strong>, saves your encrypted token &amp; Chat ID, and immediately sends a live confirmation message.</li>
+                <li><strong>Save Telegram:</strong> Saves your Telegram credentials and current On/Off switch state without sending a test message.</li>
+            </ul>
+            <div class="callout warn">
+                <strong>Don't forget your alert rules!</strong> After your test succeeds, check <strong>Alerts &amp; 13 Triggers</strong> to confirm your active rules have <strong>Telegram</strong> ticked under Delivery Channels, and check <strong>Minimum Severity</strong> on the 3rd Routing card.
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-top:0;">Troubleshooting &amp; Common Errors</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:28%;">Error / Symptom</th>
+                        <th style="width:30%;">Cause</th>
+                        <th>How to Fix</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>401 Unauthorized</code></td>
+                        <td>Bot Token is mistyped, incomplete, or revoked.</td>
+                        <td>Re-copy the full token from <code>@BotFather</code> (no spaces), paste into Step 1, and click <strong>Save &amp; Send Test</strong>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>400 Bad Request: chat not found</code></td>
+                        <td>Incorrect Chat ID or you haven't messaged your bot yet.</td>
+                        <td>Open your bot in Telegram, tap <strong>Start</strong> (send <code>Hi</code>), click <strong>Auto-Find</strong> in Step 2, then test again.</td>
+                    </tr>
+                    <tr>
+                        <td><code>Auto-Find</code> finds no chats</td>
+                        <td>Bot has not received any recent messages yet.</td>
+                        <td>Click the <code>t.me/...</code> link shown in the notice, send <code>Hi</code> (or <code>/start@botname</code> in a group), wait 1 second, and click <strong>Auto-Find</strong> again.</td>
+                    </tr>
+                    <tr>
+                        <td><code>403 Forbidden: bot was blocked</code></td>
+                        <td>You blocked or deleted the bot chat in Telegram.</td>
+                        <td>Open the bot in Telegram, tap <strong>Unblock / Restart</strong>, then click <strong>Save &amp; Send Test</strong>.</td>
+                    </tr>
+                    <tr>
+                        <td>Group doesn't appear in Auto-Find</td>
+                        <td>Bot Privacy Mode hides non-command group messages.</td>
+                        <td>Send <code>/start@your_bot_username</code> in the group (or disable Group Privacy in <code>@BotFather</code> &rarr; <code>/setprivacy</code>), then click <strong>Auto-Find</strong>.</td>
+                    </tr>
+                    <tr>
+                        <td>Test works, but real alerts don't arrive</td>
+                        <td>Rule missing Telegram channel, severity too low, or cooldown active.</td>
+                        <td>Edit the rule and tick <strong>Telegram</strong>; verify <strong>Minimum Severity</strong> and <strong>Forward realtime triggered alerts</strong> on Card 3; click <strong>Evaluate Active Rules Now</strong>.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-top:0;">Security &amp; Rotating a Token</h2>
+            <ul>
+                <li><strong>Clear Stored Token:</strong> Click <strong>Clear</strong> beside the green <code>Saved (...)</code> label in Step 1 to wipe it from the server vault.</li>
+                <li><strong>Revoke Compromised Token:</strong> Message <code>@BotFather</code> with <code>/revoke</code> to immediately invalidate the old token and generate a new one.</li>
+                <li><strong>Environment Variables (Self-Hosting / Vercel):</strong> You can alternatively configure <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> in your server environment.</li>
+                <li><strong>Markdown Reference:</strong> A plain-text copy of this guide is also available in the repository at <code>docs/TELEGRAM_SETUP_GUIDE.md</code>.</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

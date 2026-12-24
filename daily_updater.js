@@ -13,6 +13,7 @@ const path = require('path');
 // Shared live JSE SENS wire engine & automated JSE ETF catalog discovery sync
 const sensLiveWire = require(path.join(__dirname, 'server', 'lib', 'sensLiveWire'));
 const jseEtfCatalogSync = require(path.join(__dirname, 'server', 'lib', 'jseEtfCatalogSync'));
+const etfHoldingsSync = require(path.join(__dirname, 'server', 'lib', 'etfHoldingsSync'));
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://swkwxeobnxgfhmvjwcmm.supabase.co";
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3a3d4ZW9ibnhnZmhtdmp3Y21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTM4MTYsImV4cCI6MjA5NTI4OTgxNn0.J5g7zu_gm7QNcWuoWw3KTzR9rLKEAdgnozQT0mz1rlU";
@@ -237,9 +238,17 @@ async function runSensScraper() {
 }
 
 // ============================================================
-// HOLDINGS SYNCER: spawns run_sync_holdings.js in root dir
+// HOLDINGS SYNCER: refreshes Supabase holdings metadata + runs sync script
 // ============================================================
 function runHoldingsSync() {
+    etfHoldingsSync.refreshEtfHoldings({ supabaseAdmin: supabase, trigger: 'scheduled' })
+        .then(res => {
+            if (res && res.meta) {
+                console.log(`[holdings-sync] ✅ Holdings metadata refreshed (${res.meta.holdingsCount} rows across ${res.meta.etfCount} ETFs, updated ${res.meta.lastUpdatedDate}).`);
+            }
+        })
+        .catch(err => console.warn('[holdings-sync] Metadata refresh notice:', err.message));
+
     const syncScriptPath = path.resolve(__dirname, 'run_sync_holdings.js');
     if (!fs.existsSync(syncScriptPath)) {
         console.warn(`⚠️  Holdings sync script not found at: ${syncScriptPath}`);

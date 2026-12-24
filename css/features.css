@@ -276,14 +276,14 @@
 .etf-registry-table thead th {
     position: sticky;
     top: 0;
-    background: #768294; /* Slate header bar matching Dividends Tracker design */
-    color: #ffffff;
+    background: var(--bg-elevated, #141821);
+    color: #e2e6ee;
     font-weight: 700;
     text-transform: uppercase;
     font-size: 9px;
     letter-spacing: 0.3px;
-    padding: 7px 4px;
-    border-bottom: none;
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(212, 168, 75, 0.28);
     z-index: 10;
     white-space: nowrap;
     overflow: hidden;
@@ -904,11 +904,22 @@
 }
 
 /* --- COMPARE SIDE-BY-SIDE FULL PANEL LAYOUT --- */
+#compare-panel {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+}
+
 .compare-panel-body {
     padding: 20px 24px 24px 24px;
     display: flex;
     flex-direction: column;
     gap: 18px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .compare-presets-bar {
@@ -967,12 +978,16 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
     flex-wrap: wrap;
     background: rgba(0, 0, 0, 0.25);
     padding: 12px 16px;
     border-radius: 10px;
     border: 1px solid var(--border-color);
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .compare-active-pills-group {
@@ -980,7 +995,15 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    flex: 1;
+    flex: 1 1 260px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.compare-select-wrapper {
+    flex: 0 0 auto;
+    min-width: 210px;
+    max-width: 100%;
 }
 
 .compare-active-pill {
@@ -1018,17 +1041,118 @@
     border-color: var(--accent);
 }
 
+.compare-scroll-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background: rgba(212, 168, 75, 0.06);
+    border: 1px solid rgba(212, 168, 75, 0.25);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.compare-scroll-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.compare-top-scrollbar {
+    flex: 1 1 200px;
+    min-width: 140px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.compare-top-scrollbar-inner {
+    height: 1px;
+}
+
+.compare-top-scrollbar::-webkit-scrollbar,
+.compare-matrix-container::-webkit-scrollbar {
+    height: 10px;
+}
+
+.compare-top-scrollbar::-webkit-scrollbar-track,
+.compare-matrix-container::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+}
+
+.compare-top-scrollbar::-webkit-scrollbar-thumb,
+.compare-matrix-container::-webkit-scrollbar-thumb {
+    background: rgba(212, 168, 75, 0.55);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+.compare-top-scrollbar::-webkit-scrollbar-thumb:hover,
+.compare-matrix-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 168, 75, 0.85);
+    background-clip: content-box;
+}
+
+.compare-scroll-nav-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.compare-scroll-btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 168, 75, 0.35);
+    background: rgba(212, 168, 75, 0.12);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.compare-scroll-btn:hover:not(:disabled) {
+    background: rgba(212, 168, 75, 0.24);
+    border-color: var(--accent);
+}
+
+.compare-scroll-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
 .compare-matrix-container {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background: rgba(0, 0, 0, 0.15);
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    box-sizing: border-box;
+    scrollbar-color: rgba(212, 168, 75, 0.65) rgba(255, 255, 255, 0.05);
+    scrollbar-width: auto;
 }
 
 .compare-matrix-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     text-align: left;
     font-size: 11.5px;
 }
@@ -1044,6 +1168,22 @@
     border-bottom: 2px solid var(--border-color);
 }
 
+.compare-matrix-table thead th:first-child,
+.compare-matrix-table tbody td.metric-label-cell {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--bg-panel, #11151d);
+    box-shadow: 4px 0 12px rgba(0, 0, 0, 0.28);
+    border-right: 1px solid var(--border-color);
+}
+
+[data-theme="light"] .compare-matrix-table thead th:first-child,
+[data-theme="light"] .compare-matrix-table tbody td.metric-label-cell {
+    background: #ffffff;
+    box-shadow: 4px 0 10px rgba(0, 0, 0, 0.06);
+}
+
 .compare-matrix-table thead th:first-child {
     width: 210px;
     min-width: 190px;
@@ -1052,6 +1192,7 @@
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.5px;
+    z-index: 4;
 }
 
 .compare-matrix-table thead th:not(:first-child) {

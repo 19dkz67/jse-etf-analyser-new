@@ -6,6 +6,7 @@
 
 import { state, saveCustomAllocations } from "../core/state.js";
 import { renderProvenanceBadgeHtml } from "../core/dataProvenance.js";
+import { renderHoldingsRefreshBarHtml, bindHoldingsRefreshButtons, getEtfHoldingsDate, getPortfolioHoldingsAsOfDate } from "../core/holdingsRefreshService.js";
 import { analyzeHiddenConcentration, renderHiddenConcentrationCard } from "./hiddenConcentration.js";
 import { calculatePortfolioDrift, renderPortfolioDriftCard } from "./portfolioDrift.js";
 import { openRebalancingModal } from "./rebalancingEngine.js";
@@ -264,12 +265,15 @@ export function renderXrayView() {
         </div>
     `;
 
-    // Allocation Chips HTML
-    const allocChipsHtml = Object.entries(allocations).map(([t, w]) => `
-        <span class="badge" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px;">
-            <strong style="color: #d4a84b;">${t}</strong>: ${w}%
+    // Allocation Chips HTML (with per-ETF factsheet reporting date)
+    const allocChipsHtml = Object.entries(allocations).map(([t, w]) => {
+        const dtInfo = getEtfHoldingsDate(t);
+        return `
+        <span class="badge" style="background: rgba(212, 168, 75, 0.08); border: 1px solid rgba(212, 168, 75, 0.25); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px;" title="${t} holdings factsheet date: ${dtInfo.formatted}">
+            <strong style="color: #d4a84b;">${t}</strong>: ${w}% <span style="font-size:9.5px; color:var(--text-muted); font-weight:500;">· ${dtInfo.formatted}</span>
         </span>
-    `).join(" ");
+    `;
+    }).join(" ");
 
     // Concentration Alerts
     const topHolding = sortedHoldings[0];
@@ -288,7 +292,8 @@ export function renderXrayView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                ${renderProvenanceBadgeHtml({ datasetKey: "etf_holdings", customLabel: "Factsheet Disclosures" })}
+                ${renderHoldingsRefreshBarHtml({ idPrefix: "xray", scope: "etf", tickers: Object.keys(allocations), compact: true })}
+                ${renderProvenanceBadgeHtml({ datasetKey: "etf_holdings", effectiveDate: getPortfolioHoldingsAsOfDate(allocations).latestDate, customLabel: "Factsheet Disclosures" })}
                 <button type="button" id="btn-xray-jump-doctor" style="padding: 6px 14px; background: linear-gradient(135deg, rgba(46, 194, 130, 0.2), rgba(212, 168, 75, 0.2)); border: 1px solid #2ec282; color: #fff; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="Jump to Intelligent 7-Dimension Portfolio Doctor &amp; Simulation Sandbox">
                     <i data-lucide="stethoscope" style="width: 13px; height: 13px; color: #2ec282;"></i> Portfolio Doctor
                 </button>
@@ -634,6 +639,7 @@ export function renderXrayView() {
 
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 
+    bindHoldingsRefreshButtons(container);
     attachXrayEventListeners(allocations);
 
     if (typeof window !== "undefined" && window.location && window.location.search && window.location.search.includes("focus=doctor")) {

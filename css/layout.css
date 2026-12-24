@@ -741,14 +741,24 @@
 
 .dashboard-split-grid {
     display: grid;
-    grid-template-columns: 1fr; /* Set to 1fr to support full-width tabbed panels */
+    grid-template-columns: minmax(0, 1fr); /* minmax(0, 1fr) prevents wide tables from blowing out panel width */
     gap: 16px;
     align-items: start;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.dashboard-split-grid > .panel {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 @media (min-width: 1151px) {
     .dashboard-split-grid.show-explorer {
-        grid-template-columns: 350px 1fr !important;
+        grid-template-columns: 350px minmax(0, 1fr) !important;
     }
 }
 
@@ -756,8 +766,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
     padding: 16px 24px;
     border-bottom: 1px solid var(--border-color);
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .panel-title-group {
@@ -857,7 +871,7 @@
 @media (min-width: 1200px) {
     .dashboard-main-container {
         display: grid;
-        grid-template-columns: 520px 1fr;
+        grid-template-columns: 520px minmax(0, 1fr);
         gap: 24px;
         align-items: start;
     }

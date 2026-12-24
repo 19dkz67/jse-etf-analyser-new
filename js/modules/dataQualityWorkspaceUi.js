@@ -14,6 +14,7 @@
 
 import { centralDataRepository } from "../core/centralDataRepository.js";
 import { computeDataQualityAudit, downloadDataQualityAuditCsv } from "../core/dataQualityCentre.js";
+import { refreshAllPortfolioHoldings, getHoldingsLastUpdatedMeta } from "../core/holdingsRefreshService.js";
 
 const uiState = {
     containerId: "data-quality-workspace-container",
@@ -654,6 +655,12 @@ export function renderDataQualityWorkspace(containerId = "data-quality-workspace
                     </div>
                 </div>
                 <div class="divi-top-controls">
+                    <span class="divi-chip holdings-last-updated-pill" data-holdings-updated-scope="all" title="Date when portfolio &amp; ETF holdings were last refreshed">
+                        Holdings Updated: <strong class="holdings-updated-date-val">${esc(getHoldingsLastUpdatedMeta().latestCombinedFormatted)}</strong>
+                    </span>
+                    <button type="button" id="dqc-btn-refresh-holdings" class="divi-month-btn" style="border-color:rgba(212,168,75,0.45);color:var(--accent);font-weight:700;">
+                        <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i> Refresh Holdings
+                    </button>
                     <button type="button" id="dqc-btn-rerun" class="divi-tax-preset-btn active">
                         <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i> Re-Run 9-Rule Validation
                     </button>
@@ -700,6 +707,25 @@ function bindDqEvents(container) {
 
     container.querySelectorAll("[data-dqc-tab]").forEach(btn => {
         btn.addEventListener("click", () => { uiState.activeTab = btn.getAttribute("data-dqc-tab"); rerender(); });
+    });
+
+    const refreshHoldingsBtn = container.querySelector("#dqc-btn-refresh-holdings");
+    if (refreshHoldingsBtn) refreshHoldingsBtn.addEventListener("click", async () => {
+        refreshHoldingsBtn.disabled = true;
+        refreshHoldingsBtn.innerHTML = `<i data-lucide="refresh-cw" class="loading-icon-pulse" style="width:12px;height:12px;"></i> Refreshing…`;
+        try {
+            const res = await refreshAllPortfolioHoldings({ trigger: "manual", silent: false });
+            centralDataRepository.appendAudit({
+                action: "HOLDINGS_REFRESH",
+                ticker: "ALL",
+                field: "portfolio_and_etf_holdings",
+                oldValue: "-",
+                newValue: `Refreshed ${res?.etfHoldings?.meta?.lastUpdatedDate || new Date().toISOString().slice(0, 10)}`,
+                source: "Data Quality Centre Manual Refresh"
+            });
+        } finally {
+            rerender();
+        }
     });
 
     const rerunBtn = container.querySelector("#dqc-btn-rerun");

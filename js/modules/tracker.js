@@ -14,6 +14,7 @@ import { renderAdvancedTrackerWorkspace } from "./tracker/advancedTrackerWorkspa
 import { listBookPortfoliosRaw, listClients, isPortfolioRenameable, getRawPortfolioName } from "../core/clientBookEngine.js";
 import { buildPortfolioQuickStripHtml, bindPortfolioQuickStripEvents, openPortfolioCaptureStudio } from "./portfolioCaptureStudio.js";
 import { renderUnifiedContextBar, openPortfolioSwitcherModal, commitPortfolioRename } from "../core/uxSystem.js";
+import { renderHoldingsRefreshBarHtml, bindHoldingsRefreshButtons, markUserPortfolioHoldingsUpdated, getHoldingsLastUpdatedMeta, getPortfolioHoldingsAsOfDate } from "../core/holdingsRefreshService.js";
 
 
 // Helper to guarantee a valid UUID format for PostgreSQL/Supabase database tables,
@@ -2931,6 +2932,11 @@ function initTrackerEventListeners() {
                 
                 window.trackerTransactions = resData.transactions || [];
                 window.trackerCashLedger = resData.cashLedger || [];
+                markUserPortfolioHoldingsUpdated({
+                    portfolioId: activeTrackerPortfolioId || null,
+                    timestamp: resData.syncedAt || resData.lastUpdatedAt || new Date().toISOString(),
+                    source: "Supabase Cloud Sync"
+                });
 
                 // Lazy-load history for any tickers in Supabase transactions that aren't loaded yet
                 const missingTickers = Array.from(new Set(trackerTransactions.map(tx => tx.ticker)))
@@ -2947,6 +2953,13 @@ function initTrackerEventListeners() {
             }
         } else {
             loadTrackerDataLocal();
+            if (!getHoldingsLastUpdatedMeta().portfolioUpdatedAt) {
+                markUserPortfolioHoldingsUpdated({
+                    portfolioId: activeTrackerPortfolioId || null,
+                    timestamp: new Date().toISOString(),
+                    source: "Local Vault"
+                });
+            }
         }
 
         calculateAndRenderTracker();
@@ -3037,6 +3050,7 @@ function initTrackerEventListeners() {
         window.trackerTransactions.sort((a,b) => new Date(a.trade_date) - new Date(b.trade_date));
         trackerTransactions = window.trackerTransactions;
         localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+        markUserPortfolioHoldingsUpdated({ portfolioId: tx.portfolio_id || activeTrackerPortfolioId || null, source: "Trade Recorded" });
 
         // Immediately update UI without reloading the database
         calculateAndRenderTracker();
@@ -3089,6 +3103,7 @@ function initTrackerEventListeners() {
         window.trackerTransactions.sort((a,b) => new Date(a.trade_date) - new Date(b.trade_date));
         trackerTransactions = window.trackerTransactions;
         localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+        markUserPortfolioHoldingsUpdated({ portfolioId: (txList && txList[0] && txList[0].portfolio_id) || activeTrackerPortfolioId || null, source: "Batch Trade Import" });
         
         // Immediately recalculate & render UI
         calculateAndRenderTracker();
@@ -3148,6 +3163,7 @@ function initTrackerEventListeners() {
         window.trackerTransactions = (window.trackerTransactions || trackerTransactions || []).filter(t => t.transaction_id !== id);
         trackerTransactions = window.trackerTransactions;
         localStorage.setItem("tracker_transactions_" + userId, JSON.stringify(trackerTransactions));
+        markUserPortfolioHoldingsUpdated({ portfolioId: activeTrackerPortfolioId || null, source: "Trade Deleted" });
 
         // Immediately update UI without reloading database
         calculateAndRenderTracker();
@@ -5722,6 +5738,9 @@ function renderPortfolioTrackerView() {
                 </button>
                 ` : ""}
 
+                <!-- Portfolio Holdings Refresh + Portfolio Factsheet Date + Last Updated -->
+                ${renderHoldingsRefreshBarHtml({ idPrefix: "pt", scope: "all", portfolioId: activeTrackerPortfolioId, tickers: holdingsData.map(h => h.ticker) })}
+
                 <!-- Institutional Cross-Module Action Bar -->
                 <button type="button" class="action-btn" id="btn-pt-load-builder" style="background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Load active custom allocations from Portfolio Builder">
                     <i data-lucide="download" style="width: 12px; height: 12px;"></i> Load Builder
@@ -6847,6 +6866,8 @@ function renderPortfolioTrackerView() {
                             <i data-lucide="layers" style="color: var(--accent); width: 16px; height: 16px;"></i>
                             <span>Portfolio Statement of Holdings, Initial Cost &amp; Period Growth (${holdingsData.length}) — <span style="color: var(--accent);">${portfolioName}</span></span>
                             <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(212, 168, 75, 0.12); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.3);">⏱️ Held ${stmtPeriodLabel} (Since ${stmtEarliestDate})</span>
+                            <span class="holdings-asof-date-pill" data-holdings-asof-tickers="${escapeHtml(holdingsData.map(h => h.ticker).join(","))}" style="font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 12px; background: rgba(212, 168, 75, 0.10); color: var(--accent); border: 1px solid rgba(212, 168, 75, 0.32);" title="Underlying ETF factsheet reporting date for this portfolio">Portfolio Date: <strong class="holdings-asof-date-val" style="color: var(--text-primary);">${escapeHtml(getPortfolioHoldingsAsOfDate(holdingsData.map(h => h.ticker)).formatted)}</strong></span>
+                            <span class="holdings-last-updated-pill" data-holdings-updated-scope="user" data-holdings-portfolio-id="${escapeHtml(activeTrackerPortfolioId || "")}" style="font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 12px; background: rgba(46, 194, 130, 0.10); color: #2ec282; border: 1px solid rgba(46, 194, 130, 0.3);" title="Date when portfolio holdings were last refreshed">Updated: <strong class="holdings-updated-date-val" style="color: var(--text-primary);">${escapeHtml(getHoldingsLastUpdatedMeta(activeTrackerPortfolioId).portfolioFormatted)}</strong></span>
                         </h3>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <div class="txs-holdings-filter-strip" id="pt-holdings-portfolio-filter-strip">
@@ -7895,6 +7916,9 @@ function attachTrackerEventListeners() {
             onSelectId: (pid) => setTrackerActivePortfolio(pid, { syncGlobal: false })
         });
     }
+
+    // Bind Refresh Holdings button(s) in Portfolio Tracker
+    bindHoldingsRefreshButtons(document.getElementById("tracker-panel") || document);
 
     // Institutional Action Bar Listeners
     const loadBuilderBtn = document.getElementById("btn-pt-load-builder");

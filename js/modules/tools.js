@@ -3953,7 +3953,7 @@ export const FEATURE_GUIDES = [
         videoDuration: '0:31 Demo',
         videoTitle: 'Compare ETFs, Floating Dock & Jump to Chart',
         voice: 'Studio Male (Onyx · Financial Analyst)',
-        summary: 'Compare up to 5 ETFs side-by-side on returns, TER, yield, and drawdown — plus launch interactive comparison charts from any tab via the Jump to Chart dock.',
+        summary: 'Compare up to 10 ETFs side-by-side on returns, TER, yield, and drawdown — plus launch interactive comparison charts from any tab via the Jump to Chart dock.',
         screens: [
             { time: '0:00 - 0:09', startSec: 0, endSec: 9, screen: 'Side-by-Side Fund Benchmarking', transcript: 'The ETF Compare workstation lets you evaluate up to five JSE ETFs side-by-side across cumulative returns, expense ratios, dividend yields, and maximum drawdowns.' },
             { time: '0:09 - 0:21', startSec: 9, endSec: 21, screen: 'Floating Comparison Dock', transcript: 'Add funds from any tab into the floating Active Comparison dock at the bottom right. Click Jump to Chart or pick any of the five quick-chart modes to launch synchronized visual overlays instantly.' },
@@ -4214,6 +4214,32 @@ export const FEATURE_GUIDES = [
         ]
     },
     {
+        id: 'guide-telegram-setup',
+        title: 'Telegram Bot Alerts — Step-by-Step Setup & Troubleshooting',
+        targetTab: 'alerts',
+        icon: 'send',
+        summary: 'Connect Telegram in 2 minutes to receive instant JSE ETF price, technical, SENS, dividend, drawdown, and 24H digest alerts on your phone or group chat — with 1-click Chat ID Auto-Find and AES-256-GCM vault encryption.',
+        keywords: ['telegram', 'botfather', 'chat id', 'bot token', 'auto-find', 'alerts', 'notifications', 'group chat', 'troubleshooting', 'aes-256'],
+        steps: [
+            'Open Telegram, search for @BotFather (verified blue check), tap Start, and send /newbot.',
+            'Give your bot a display name (e.g. "My JSE ETF Alerts") and a username ending in "bot" (e.g. my_jse_alerts_bot). Copy the HTTP API Token BotFather returns (looks like 123456789:ABCdef...).',
+            'Click the t.me/... link BotFather provides to open your new bot in Telegram and tap Start (or send "Hi"). Telegram requires this one-time step so the bot is allowed to message you.',
+            'In JSE ETF Analyzer, open Alerts & Triggers → Telegram, Email & Push. Paste your Bot Token into Step 1 (use Show/Hide to double-check for spaces).',
+            'Click Auto-Find next to Step 2 (Chat ID). The server checks your bot\'s recent messages and automatically fills in your numeric Chat ID — or lets you pick from clickable chips if you added the bot to a group.',
+            'Click "Save & Send Test". This automatically flips the Telegram toggle switch to On, encrypts your Bot Token in the AES-256-GCM server vault, and sends a live confirmation message to your phone.',
+            'Verify your alert rules: under Alerts & 13 Triggers, ensure the rules you want delivered have the "Telegram" delivery channel ticked and meet your Minimum Severity setting (on the 3rd Routing card).',
+            'Group Chat Tip: Add your bot to a Telegram group, send /start@your_bot_username inside the group, then click Auto-Find. Group Chat IDs start with a minus sign (e.g. -1001234567890).'
+        ],
+        troubleshooting: [
+            { issue: '401 Unauthorized', fix: 'Your Bot Token is mistyped or revoked. Re-copy the full token from @BotFather (no spaces), paste in Step 1, and click Save & Send Test.' },
+            { issue: '400 Bad Request: chat not found', fix: 'Open your bot in Telegram, tap Start (send "Hi"), then click Auto-Find in Step 2 so the exact Chat ID is filled in.' },
+            { issue: 'Auto-Find finds no chats yet', fix: 'Send "Hi" or /start to your bot first (or /start@your_bot in a group), wait 1 second, and click Auto-Find again.' },
+            { issue: '403 Forbidden: bot was blocked', fix: 'Open the bot chat in Telegram, tap Unblock / Restart, and click Save & Send Test.' },
+            { issue: 'Test works, but real alerts do not arrive', fix: 'Edit the alert rule and confirm "Telegram" is checked under Delivery Channels, and check Minimum Severity & "Forward realtime triggered alerts" on the 3rd card.' }
+        ],
+        helpFileRef: 'docs/TELEGRAM_SETUP_GUIDE.md'
+    },
+    {
         id: 'guide-alerts-triggers',
         title: 'Alerts & 13-Trigger ETF Surveillance Engine',
         targetTab: 'alerts',
@@ -4375,7 +4401,8 @@ export const LEARNING_PATHS = [
             { id: 'ls3', title: 'Portfolio P&L, Payment-Date Dividends & Inline Editor', refGuide: 'guide-pnl-dividends' },
             { id: 'ls4', title: 'SARS TFSA R46,000 Annual & R500,000 Lifetime Caps', refTerm: 'tfsa-sars-cap' },
             { id: 'ls5', title: 'PayFast South Africa Checkout (10 ZAR Payment Rails)', refGuide: 'guide-payfast-encryption' },
-            { id: 'ls6', title: '13-Trigger ETF Surveillance, RRG Rotation & Multi-Channel Alerts', refGuide: 'guide-alerts-triggers' }
+            { id: 'ls6', title: '13-Trigger ETF Surveillance, RRG Rotation & Multi-Channel Alerts', refGuide: 'guide-alerts-triggers' },
+            { id: 'ls7', title: 'Telegram Bot Alerts — 2-Minute Setup & Troubleshooting Guide', refGuide: 'guide-telegram-setup' }
         ]
     }
 ];
@@ -5321,11 +5348,30 @@ export function openHelpDrawer(itemId, type = 'glossary') {
                     </div>
                 ` : ''}
                 <div>
-                    <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 8px 0;">How to use this tool:</h4>
+                    <h4 style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0 0 8px 0;">Step-by-Step Guide:</h4>
                     <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px; font-size:12px; color:var(--text-primary);">
                         ${guide.steps.map(step => `<li>${step}</li>`).join('')}
                     </ol>
                 </div>
+                ${Array.isArray(guide.troubleshooting) && guide.troubleshooting.length ? `
+                    <div style="background:rgba(212, 168, 75, 0.05); border:1px solid rgba(212, 168, 75, 0.25); border-radius:var(--radius-sm); padding:12px 14px;">
+                        <h4 style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; margin:0 0 8px 0;">Common Issues &amp; Instant Fixes</h4>
+                        <div style="display:flex; flex-direction:column; gap:8px; font-size:11.5px;">
+                            ${guide.troubleshooting.map(item => `
+                                <div style="border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:6px;">
+                                    <div style="font-weight:700; color:var(--text-primary); margin-bottom:2px;">${item.issue}</div>
+                                    <div style="color:var(--text-secondary);">${item.fix}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+                ${guide.helpFileRef ? `
+                    <div style="font-size:11px; color:var(--text-muted); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 10px; border-radius:var(--radius-sm); background:rgba(0,0,0,0.18); border:1px solid var(--border-color);">
+                        <span>Help file: <code style="color:var(--accent);">${guide.helpFileRef}</code></span>
+                        ${guide.id === 'guide-telegram-setup' ? `<a href="/telegram-help.html" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:700; text-decoration:underline;">Open Printable Guide &#8599;</a>` : ''}
+                    </div>
+                ` : ''}
                 <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
                     ${guide.isInteractiveTutorial ? `
                         <button type="button" onclick="window.closeHelpDrawer(); if(window.startGuestPortfolioTutorial) window.startGuestPortfolioTutorial();" style="width:100%; background:linear-gradient(135deg, #2ec282 0%, #059669 100%); color:#fff; font-weight:800; font-size:12px; padding:10px; border-radius:var(--radius-sm); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 14px rgba(46, 194, 130, 0.3);">
@@ -5793,7 +5839,7 @@ const TOUR_STEPS = [
         target: ".nav-tab[data-tab='compare']",
         tab: "compare",
         title: "Compare ETFs",
-        content: "Compare up to 5 ETFs side-by-side on performance, drawdown, asset allocation, and holding overlap with interactive charts.",
+        content: "Compare up to 10 ETFs side-by-side on performance, drawdown, asset allocation, and holding overlap with interactive charts.",
         disclaimer: null
     },
     {

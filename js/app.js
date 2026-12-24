@@ -41,6 +41,7 @@ import "./modules/dividendIntelligence.js";
 import "./core/dataQualityCentre.js";
 import { openDataQualityCentre, computeDataQualityAudit, downloadDataQualityAuditCsv } from "./core/dataQualityCentre.js";
 import { centralDataRepository } from "./core/centralDataRepository.js";
+import { recordEtfHoldingsMetadata, startHoldingsAutoRefresh } from "./core/holdingsRefreshService.js";
 import { initUxSystem, renderUnifiedContextBar, enhanceAccessibleCharts, enhanceMetricTooltips } from "./core/uxSystem.js";
 import { renderClientBookDirectory, renderMultiClientTfsaDashboard } from "./modules/clientBookWorkspaceUi.js";
 import "./modules/portfolioCaptureStudio.js";
@@ -120,7 +121,7 @@ if (typeof window !== "undefined") {
   bindLazyWindowMethods("./modules/xray.js", ["initXrayModule", "renderXrayView", "setXrayPortfolio"], "initXrayModule");
   bindLazyWindowMethods("./modules/overlap.js", ["initOverlapModule", "renderOverlapView", "setOverlapTickers"], "initOverlapModule");
   bindLazyWindowMethods("./modules/optimizer-view.js", ["initOptimizerViewModule", "renderOptimizerView"], "initOptimizerViewModule");
-  bindLazyWindowMethods("./modules/tools.js", ["initToolsModule", "renderBacktesterView", "renderFrontierView", "renderAdvancedQuantView", "resetQuantLabToDefault", "initHelpModule", "renderHelpCenter"], "initToolsModule");
+  bindLazyWindowMethods("./modules/tools.js", ["initToolsModule", "renderBacktesterView", "renderFrontierView", "renderAdvancedQuantView", "resetQuantLabToDefault", "initHelpModule", "renderHelpCenter", "openHelpDrawer", "closeHelpDrawer"], "initToolsModule");
   bindLazyWindowMethods("./modules/sensIntelligence.js", ["initSensIntelligence"]);
   bindLazyWindowMethods("./modules/dataQualityWorkspaceUi.js", ["renderDataQualityWorkspace"]);
   bindLazyWindowMethods("./modules/reporting/reportingWorkspaceUi.js", ["renderInvestmentReportingWorkspace"]);
@@ -577,19 +578,11 @@ if (typeof window !== "undefined") {
         window.init = init;
         window.initApp = init;
 
-        // ── PHASE 1: INSTANT STARTUP ─────────────────────────────────────────
-        // Dismiss the splash overlay FIRST, synchronously, before any await.
-        // The app must be interactive immediately; Supabase loads in background.
-        if (window.__dismissOverlay) window.__dismissOverlay();
+        // ── PHASE 1: STARTUP HYDRATION ───────────────────────────────────────
+        // Schedule splash dismissal via __dismissOverlay (respects 5s minimum display)
+        // while local & cloud data hydrate cleanly in the background.
+        if (window.__dismissOverlay) window.__dismissOverlay(false);
         if (window.hideChartOverlay) window.hideChartOverlay();
-        const _splashOverlay = document.getElementById("app-loading-overlay");
-        if (_splashOverlay) {
-            _splashOverlay.classList.add("hide");
-            _splashOverlay.style.display = "none";
-            _splashOverlay.style.opacity = "0";
-            _splashOverlay.style.visibility = "hidden";
-            _splashOverlay.style.pointerEvents = "none";
-        }
         document.documentElement.style.cursor = "default";
 
         // Decrypt AES-256-GCM browser localStorage vault before auth/tracker read local caches
@@ -677,8 +670,27 @@ if (typeof window !== "undefined") {
                     }
                     if (window.renderEtfRegistry) window.renderEtfRegistry();
                     try { syncYahooMarketData(); } catch(e) {}
-                    // Ensure Tracker & Dividend registries also initialize and sync on sessionStorage cache hits
+                    // Ensure Tracker, Dividend registries, and per-ETF factsheet dates hydrate even on sessionStorage cache hits
                     (async () => {
+                        try {
+                            const statusRes = await fetch('/api/etf-holdings/status');
+                            if (statusRes.ok) {
+                                const statusJson = await statusRes.json();
+                                if (statusJson && typeof statusJson === 'object') {
+                                    recordEtfHoldingsMetadata({
+                                        lastUpdatedAt: statusJson.lastUpdatedAt || undefined,
+                                        lastUpdatedDate: statusJson.lastUpdatedDate || undefined,
+                                        holdingsAsOfDate: statusJson.holdingsAsOfDate || undefined,
+                                        holdingsCount: statusJson.holdingsCount || undefined,
+                                        etfCount: statusJson.etfCount || undefined,
+                                        perTickerDates: statusJson.perTickerDates || {},
+                                        replacePerTickerDates: true,
+                                        source: statusJson.source || undefined
+                                    });
+                                }
+                            }
+                        } catch (e) {}
+                        try { if (window.loadLocalHistoricalHoldings) await window.loadLocalHistoricalHoldings(); } catch (e) {}
                         try { if (window.initTrackerSyncMode) await window.initTrackerSyncMode(); } catch (e) {}
                         try { if (window.syncDividendRegistryFromModal) await window.syncDividendRegistryFromModal(true); } catch (e) {}
                         try { if (window.renderDividendRegistry) window.renderDividendRegistry(); } catch (e) {}
@@ -730,6 +742,28 @@ if (typeof window !== "undefined") {
 
                 const etfsData = await etfsProxyRes.json();
                 const holdingsData = await holdingsProxyRes.json();
+
+                try {
+                    const hdrUpdatedAt = holdingsProxyRes.headers?.get?.('X-Holdings-Last-Updated');
+                    const hdrUpdatedDate = holdingsProxyRes.headers?.get?.('X-Holdings-Last-Updated-Date');
+                    const hdrAsOf = holdingsProxyRes.headers?.get?.('X-Holdings-As-Of');
+                    const etfTickersInHoldings = new Set((holdingsData || []).map(h => h?.etf_ticker).filter(Boolean));
+                    const perTickerDates = {};
+                    for (const h of (holdingsData || [])) {
+                        const tk = String(h?.etf_ticker || '').trim().toUpperCase();
+                        const dt = h?.as_of_date || h?.quarter_date;
+                        if (tk && dt) perTickerDates[tk] = String(dt).slice(0, 10);
+                    }
+                    recordEtfHoldingsMetadata({
+                        lastUpdatedAt: hdrUpdatedAt || new Date().toISOString(),
+                        lastUpdatedDate: hdrUpdatedDate || undefined,
+                        holdingsAsOfDate: hdrAsOf || undefined,
+                        holdingsCount: Array.isArray(holdingsData) ? holdingsData.length : 0,
+                        etfCount: etfTickersInHoldings.size,
+                        perTickerDates,
+                        source: "Supabase etf_holdings"
+                    });
+                } catch (_) {}
 
                     setProgress(45, "Patching performance returns from database...");
 
@@ -1259,11 +1293,13 @@ if (typeof window !== "undefined") {
         }
 
         // --- UI RENDER & INTERACTIVE INITIALIZATION (Always runs for both DB & fallback) ---
-        // IMMEDIATELY dismiss the loading overlay now that we've reached the render phase
-        clearTimeout(window.__overlayKillTimer);
-        if (window.__dismissOverlay) window.__dismissOverlay();
-        const _overlayEl = document.getElementById("app-loading-overlay") || appLoadingOverlay;
-        if (_overlayEl) { _overlayEl.classList.add("hide"); _overlayEl.style.display = "none"; _overlayEl.style.opacity = "0"; _overlayEl.style.visibility = "hidden"; }
+        // Dismiss the loading overlay once the 5-second minimum boot display completes
+        if (window.__dismissOverlay) {
+            window.__dismissOverlay(false);
+        } else {
+            const _overlayEl = document.getElementById("app-loading-overlay") || appLoadingOverlay;
+            if (_overlayEl) { _overlayEl.classList.add("hide"); _overlayEl.style.display = "none"; _overlayEl.style.opacity = "0"; _overlayEl.style.visibility = "hidden"; }
+        }
         document.documentElement.style.cursor = "default";
 
         if (window.hideChartOverlay) window.hideChartOverlay();
@@ -4380,6 +4416,9 @@ function startDashboard() {
   // USD-adjusted ETF return columns are updated the moment the new fix becomes available.
   refreshFxRates();
   setInterval(refreshFxRates, 30 * 60 * 1000); // 30-minute intraday refresh
+
+  // ── Automatic background refresh for portfolio & ETF constituent holdings (every 15 minutes).
+  startHoldingsAutoRefresh(15 * 60 * 1000);
 
   // Check for shared portfolio deep link
   checkAndApplySharedPortfolioUrl();

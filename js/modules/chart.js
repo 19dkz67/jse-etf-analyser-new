@@ -16,6 +16,10 @@ export const chartColors = [
     "#e2bc69", // Light Gold
     "#e55661", // Loss Rose
     "#9299a6", // Slate Silver
+    "#38bdf8", // Sky Cyan
+    "#a78bfa", // Sovereign Violet
+    "#f59e0b", // Warm Amber
+    "#14b8a6", // Deep Teal
 ];
 
 // ─── DOM refs (bound on first use) ─────────────────────────────────────────
@@ -30,8 +34,8 @@ export function toggleEtfSelection(ticker, { onCardsRedraw, onChipsUpdate } = {}
     if (idx > -1) {
         state.selectedEtfs.splice(idx, 1);
     } else {
-        if (state.selectedEtfs.length >= 5) {
-            alert("For visual clarity, you can compare up to 5 ETFs simultaneously.");
+        if (state.selectedEtfs.length >= 10) {
+            alert("For visual clarity, you can compare up to 10 ETFs simultaneously.");
             return;
         }
         state.selectedEtfs.push(ticker);

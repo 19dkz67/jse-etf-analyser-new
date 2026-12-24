@@ -5,7 +5,7 @@
  * Beginner/Pro Mode, Keyboard Shortcuts, and Performance Computation Cache.
  */
 
-import { state, saveCustomAllocations, setActiveUserPortfolio } from "./state.js";
+import { state, saveCustomAllocations, setActiveUserPortfolio, saveCompareList } from "./state.js";
 import { METRIC_KNOWLEDGE_BASE } from "../modules/explainMetric.js";
 import {
     buildUnifiedPortfolioBook,
@@ -475,6 +475,20 @@ export function syncUnifiedPortfolioSelection(portfolioKey, activeTab = null) {
         saveCustomAllocations({ ...chosen.allocations });
     }
 
+    // Keep Compare ETFs synced with the selected portfolio's holdings (top 10 by weight)
+    const portfolioCompareTickers = Object.entries(chosen.allocations || {})
+        .filter(([t, w]) => t && Number(w) > 0)
+        .sort((a, b) => Number(b[1]) - Number(a[1]))
+        .map(([t]) => String(t).trim().toUpperCase())
+        .slice(0, 10);
+    if (portfolioCompareTickers.length > 0) {
+        saveCompareList(portfolioCompareTickers);
+        if (typeof window !== "undefined") {
+            if (typeof window.updateComparisonChips === "function") window.updateComparisonChips();
+            if (typeof window.updateFloatingCompareDock === "function") window.updateFloatingCompareDock();
+        }
+    }
+
     // Refresh whichever portfolio-aware module is currently open
     if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("jse-portfolio-context-changed", {
@@ -518,6 +532,8 @@ export function syncUnifiedPortfolioSelection(portfolioKey, activeTab = null) {
                 window.renderBacktesterView();
             } else if (currentTab === "optimizer" && typeof window.renderOptimizerView === "function") {
                 window.renderOptimizerView();
+            } else if (currentTab === "compare" && typeof window.renderCompareView === "function") {
+                window.renderCompareView();
             } else if (currentTab === "xray" && typeof window.renderXrayView === "function") {
                 window.renderXrayView();
             } else if (currentTab === "reports" && typeof window.renderInvestmentReportingWorkspace === "function") {
@@ -1407,13 +1423,6 @@ export function renderUnifiedContextBar(activeTab = null) {
                         <span>Switch</span>
                         <kbd>Alt+P</kbd>
                     </button>
-                    <button type="button"
-                            id="ux-edit-portfolio-trigger"
-                            class="ux-dock-action-btn"
-                            title="Edit ETFs & target weights for &ldquo;${escapeHtml(activeItem.name)}&rdquo; in Portfolio Builder">
-                        <i data-lucide="sliders" style="width:12px;height:12px;"></i>
-                        <span>Edit ETFs</span>
-                    </button>
                     ${isPortfolioRenameable(activeItem.key) ? `
                     <button type="button"
                             id="ux-rename-portfolio-trigger"
@@ -1498,12 +1507,6 @@ export function renderUnifiedContextBar(activeTab = null) {
                 syncUnifiedPortfolioSelection(key, tab);
             }
         });
-    });
-
-    // Edit ETFs in Portfolio Builder
-    document.getElementById("ux-edit-portfolio-trigger")?.addEventListener("click", () => {
-        syncUnifiedPortfolioSelection(activeItem.key, "portfolios");
-        navigateTab("portfolios");
     });
 
     // 1-click Clone active portfolio

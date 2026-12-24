@@ -8,6 +8,8 @@ import { state, saveCustomAllocations, isTickerInWatchlist, getCompareList, save
 import { ensureEtfHistoryLoaded, calculateEtfMetrics } from "../core/db.js";
 import { calculateEtfQualityScore, renderQualityScoreBadge } from "./etfQualityScore.js";
 
+export const MAX_COMPARE_ETFS = 10;
+
 const POPULAR_COMPARISON_PRESETS = [
     {
         id: "core-vs-global",
@@ -218,13 +220,16 @@ function generateCompareSynthesis(activeEtfs) {
     `;
 }
 
+let _compareUrlTickersConsumed = false;
+const _compareHistoryAttempted = new Set();
+
 export function renderCompareView() {
     const container = document.getElementById("compare-panel");
     if (!container) return;
 
-    // 1. Deep link query params take precedence if present
+    // 1. Deep link query params take precedence on initial load only (so portfolio switches aren't overridden)
     let urlTickers = null;
-    if (typeof window !== "undefined" && window.location) {
+    if (!_compareUrlTickersConsumed && typeof window !== "undefined" && window.location) {
         try {
             const urlParams = new URLSearchParams(window.location.search);
             const qTickers = urlParams.get("tickers");
@@ -232,18 +237,19 @@ export function renderCompareView() {
             if (qTickers) {
                 const parsed = qTickers.split(",").map(t => t.trim().toUpperCase()).filter(Boolean);
                 if (parsed.length > 0) {
-                    urlTickers = parsed.slice(0, 5);
+                    urlTickers = parsed.slice(0, MAX_COMPARE_ETFS);
                 }
             } else if (qTicker) {
                 const single = qTicker.trim().toUpperCase();
                 if (single) {
                     const current = getCompareList();
-                    urlTickers = current.includes(single) ? current : [single, ...current].slice(0, 5);
+                    urlTickers = current.includes(single) ? current : [single, ...current].slice(0, MAX_COMPARE_ETFS);
                 }
             }
         } catch (e) {
             console.warn("[compare] URL param parsing error:", e);
         }
+        _compareUrlTickersConsumed = true;
     }
 
     if (urlTickers && urlTickers.length > 0) {
@@ -268,7 +274,7 @@ export function renderCompareView() {
     const watchlistCount = activeWlItems.length;
     const isWlActive = activeWlItems.length > 0 && selectedTickers.length > 0 &&
         selectedTickers.every(t => activeWlItems.includes(t)) &&
-        activeWlItems.slice(0, 5).join(',') === selectedTickers.join(',');
+        activeWlItems.slice(0, MAX_COMPARE_ETFS).join(',') === selectedTickers.join(',');
 
     const watchlistPresetBtn = `
         <button type="button" class="compare-preset-chip compare-watchlist-preset ${isWlActive ? 'active' : ''}" id="btn-compare-load-watchlist" style="padding: 6px 14px; border-radius: 50px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;" title="Compare funds from your Watchlist">
@@ -287,12 +293,17 @@ export function renderCompareView() {
     const availableEtfs = allEtfs.filter(e => !selectedTickers.includes(e.ticker));
     availableEtfs.sort((a, b) => a.ticker.localeCompare(b.ticker));
 
-    // Preload price history in background if needed
-    const missingHistory = activeEtfs.filter(e => (!e.history || e.history.length === 0 || e.needsDbHistoryFetch));
+    // Preload price history in background at most once per ticker — only re-render if new history actually loaded
+    const missingHistory = activeEtfs.filter(e =>
+        !_compareHistoryAttempted.has(e.ticker) &&
+        (!e.history || e.history.length === 0 || e.needsDbHistoryFetch)
+    );
     if (missingHistory.length > 0) {
-        Promise.all(missingHistory.map(e => ensureEtfHistoryLoaded(e.ticker))).then(() => {
-            // Re-render full compare view once history is loaded
-            if (document.getElementById("compare-panel")) {
+        missingHistory.forEach(e => _compareHistoryAttempted.add(e.ticker));
+        Promise.all(missingHistory.map(e => ensureEtfHistoryLoaded(e.ticker))).then((results) => {
+            const loadedAny = Array.isArray(results) && results.some(Boolean);
+            const panel = document.getElementById("compare-panel");
+            if (loadedAny && panel && !panel.classList.contains("hide")) {
                 renderCompareView();
             }
         });
@@ -393,7 +404,20 @@ export function renderCompareView() {
         tableHtml = `
             ${awardsSummaryHtml}
             ${synthesisHtml}
-            <div class="compare-matrix-container">
+            <div class="compare-scroll-toolbar" id="compare-scroll-toolbar">
+                <div class="compare-scroll-info">
+                    <i data-lucide="move-horizontal" style="width:13px;height:13px;color:var(--accent);flex-shrink:0;"></i>
+                    <span id="compare-scroll-status">${activeEtfs.length} ETFs · Scroll horizontally to view all columns</span>
+                </div>
+                <div class="compare-top-scrollbar" id="compare-top-scrollbar" aria-label="Horizontal scroll bar for ETF comparison table">
+                    <div class="compare-top-scrollbar-inner" id="compare-top-scrollbar-inner"></div>
+                </div>
+                <div class="compare-scroll-nav-btns">
+                    <button type="button" id="btn-compare-scroll-left" class="compare-scroll-btn" title="Scroll comparison table left" aria-label="Scroll left">◀ Left</button>
+                    <button type="button" id="btn-compare-scroll-right" class="compare-scroll-btn" title="Scroll comparison table right" aria-label="Scroll right">Right ▶</button>
+                </div>
+            </div>
+            <div class="compare-matrix-container" id="compare-matrix-scroll">
                 <table class="compare-matrix-table">
                     <thead>
                         <tr>
@@ -658,7 +682,7 @@ export function renderCompareView() {
                 <i data-lucide="arrow-left-right" class="panel-title-icon"></i>
                 <div>
                     <h2 style="margin: 0; font-size: 16px; font-weight: 800;">Compare ETFs Side by Side</h2>
-                    <span style="font-size: 11px; color: var(--text-secondary);">Evaluate costs, returns, risk ratios, and asset overlap across up to 5 funds simultaneously</span>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Evaluate costs, returns, risk ratios, and asset overlap across up to ${MAX_COMPARE_ETFS} funds simultaneously</span>
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -692,7 +716,7 @@ export function renderCompareView() {
             <!-- Active ETF Pills & Search Bar -->
             <div class="compare-selector-bar">
                 <div class="compare-active-pills-group">
-                    <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Comparing (${activeEtfs.length}/5):</span>
+                    <span style="font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Comparing (${activeEtfs.length}/${MAX_COMPARE_ETFS}):</span>
                     ${activePillsHtml}
                 </div>
                 <div class="compare-select-wrapper">
@@ -752,23 +776,27 @@ function attachCompareEventListeners(activeEtfs = []) {
         });
     });
 
-    // Add Select Dropdown
+    // Add Select Dropdown (always append to authoritative persisted compareList, never stale window.selectedEtfs)
     const addSelect = document.getElementById("compare-add-select");
     if (addSelect) {
         addSelect.addEventListener("change", (e) => {
-            const ticker = e.target.value;
+            const ticker = String(e.target.value || "").trim().toUpperCase();
             if (ticker) {
-                if (!window.selectedEtfs) window.selectedEtfs = [];
-                if (!window.selectedEtfs.includes(ticker)) {
-                    if (window.selectedEtfs.length >= 5) {
-                        alert("You can compare up to 5 ETFs simultaneously. Remove one to add another.");
+                const currentList = getCompareList();
+                if (!currentList.includes(ticker)) {
+                    if (currentList.length >= MAX_COMPARE_ETFS) {
+                        alert(`You can compare up to ${MAX_COMPARE_ETFS} ETFs simultaneously. Remove one to add another.`);
+                        e.target.value = "";
                         return;
                     }
-                    window.selectedEtfs.push(ticker);
-                    saveCompareList(window.selectedEtfs);
+                    const nextList = [...currentList, ticker];
+                    saveCompareList(nextList);
                     if (window.updateComparisonChips) window.updateComparisonChips();
+                    if (window.updateFloatingCompareDock) window.updateFloatingCompareDock();
                     if (window.drawComparisonChart) window.drawComparisonChart();
                     renderCompareView();
+                } else {
+                    e.target.value = "";
                 }
             }
         });
@@ -778,11 +806,12 @@ function attachCompareEventListeners(activeEtfs = []) {
     document.querySelectorAll(".btn-remove-compare").forEach(btn => {
         btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            const ticker = btn.dataset.ticker;
-            if (ticker && window.selectedEtfs) {
-                window.selectedEtfs = window.selectedEtfs.filter(t => t !== ticker);
-                saveCompareList(window.selectedEtfs);
+            const ticker = String(btn.dataset.ticker || "").trim().toUpperCase();
+            if (ticker) {
+                const nextList = getCompareList().filter(t => t !== ticker);
+                saveCompareList(nextList);
                 if (window.updateComparisonChips) window.updateComparisonChips();
+                if (window.updateFloatingCompareDock) window.updateFloatingCompareDock();
                 if (window.drawComparisonChart) window.drawComparisonChart();
                 renderCompareView();
             }
@@ -793,9 +822,9 @@ function attachCompareEventListeners(activeEtfs = []) {
     const clearBtn = document.getElementById("btn-compare-clear-all");
     if (clearBtn) {
         clearBtn.addEventListener("click", () => {
-            window.selectedEtfs = [];
-            saveCompareList(window.selectedEtfs);
+            saveCompareList([]);
             if (window.updateComparisonChips) window.updateComparisonChips();
+            if (window.updateFloatingCompareDock) window.updateFloatingCompareDock();
             if (window.drawDefaultChart) window.drawDefaultChart();
             renderCompareView();
         });
@@ -805,19 +834,16 @@ function attachCompareEventListeners(activeEtfs = []) {
     const buildBtn = document.getElementById("btn-compare-load-all-builder");
     if (buildBtn) {
         buildBtn.addEventListener("click", () => {
-            // 1. Accurately extract all active comparison tickers
-            let activeTickers = [];
-            if (window.selectedEtfs && window.selectedEtfs.length >= 2) {
-                activeTickers = [...window.selectedEtfs];
-            } else {
-                const chips = Array.from(document.querySelectorAll(".compare-chip strong")).map(el => el.textContent.trim()).filter(Boolean);
-                if (chips.length > 0) {
-                    activeTickers = chips;
-                } else {
-                    activeTickers = ["STX40", "SYG500", "GLD"];
-                }
+            // 1. Accurately extract ALL active comparison tickers from authoritative compareList
+            const savedCompare = getCompareList();
+            let activeTickers = savedCompare.length > 0
+                ? [...savedCompare]
+                : activeEtfs.map(e => e.ticker).filter(Boolean);
+            if (activeTickers.length === 0) {
+                const pills = Array.from(document.querySelectorAll(".compare-active-pill strong")).map(el => el.textContent.trim()).filter(Boolean);
+                activeTickers = pills.length > 0 ? pills : ["STX40", "SYG500", "GLD"];
             }
-            window.selectedEtfs = [...activeTickers];
+            saveCompareList(activeTickers);
 
             // 2. Compute equal allocation weights summing to exactly 100%
             const count = activeTickers.length;
@@ -843,7 +869,7 @@ function attachCompareEventListeners(activeEtfs = []) {
             window.customPortfolioName = `Comparison Basket (${activeTickers.join(', ')})`;
             window.activeBacktestAllocations = { ...allocations };
             window.activeBacktestSourceId = "custom";
-            if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
+            if (typeof saveCustomAllocations === 'function') saveCustomAllocations(allocations);
 
             // 4. Preload price histories for accurate charts
             activeTickers.forEach(t => {
@@ -851,9 +877,11 @@ function attachCompareEventListeners(activeEtfs = []) {
             });
 
             // 5. Transition view directly to BUILD -> Portfolio Builder (portfolios.html)
-            history.pushState({ tab: 'portfolios' }, '', 'portfolios.html');
-            if (typeof activateTabAndPanel === 'function') {
-                activateTabAndPanel('portfolios');
+            if (typeof window.switchTabTo === 'function') {
+                window.switchTabTo('portfolios');
+            } else if (typeof window.activateTabAndPanel === 'function') {
+                history.pushState({ tab: 'portfolios' }, '', 'portfolios.html');
+                window.activateTabAndPanel('portfolios');
             } else {
                 const builderTab = document.querySelector('.nav-tab[data-tab="portfolios"]');
                 if (builderTab) builderTab.click();
@@ -879,7 +907,10 @@ function attachCompareEventListeners(activeEtfs = []) {
                 if (typeof window.renderCustomSliders === "function") window.renderCustomSliders();
                 if (typeof window.recalculateCustomPortfolio === "function") window.recalculateCustomPortfolio();
                 if (typeof window.backtestCustomPortfolio === "function") window.backtestCustomPortfolio();
-            }, 60);
+                if (typeof window.showToast === "function") {
+                    window.showToast(`Loaded ${activeTickers.length} compared ETFs into Portfolio Builder.`, "success");
+                }
+            }, 80);
         });
     }
 
@@ -887,19 +918,11 @@ function attachCompareEventListeners(activeEtfs = []) {
     const sendOptBtn = document.getElementById("btn-compare-send-optimizer");
     if (sendOptBtn) {
         sendOptBtn.addEventListener("click", () => {
-            let activeTickers = [];
-            if (window.selectedEtfs && window.selectedEtfs.length >= 2) {
-                activeTickers = [...window.selectedEtfs];
-            } else {
-                const chips = Array.from(document.querySelectorAll(".compare-chip strong")).map(el => el.textContent.trim()).filter(Boolean);
-                if (chips.length >= 2) {
-                    activeTickers = chips;
-                } else {
-                    const savedList = typeof getCompareList === "function" ? getCompareList() : [];
-                    activeTickers = (savedList && savedList.length >= 2) ? [...savedList] : ["STX40", "SYG500", "GLD"];
-                }
-            }
-            window.selectedEtfs = [...activeTickers];
+            const savedList = getCompareList();
+            let activeTickers = savedList.length >= 2
+                ? [...savedList]
+                : (activeEtfs.length >= 2 ? activeEtfs.map(e => e.ticker) : ["STX40", "SYG500", "GLD"]);
+            saveCompareList(activeTickers);
 
             const count = activeTickers.length;
             const equalWeight = parseFloat((100 / count).toFixed(1));
@@ -916,7 +939,7 @@ function attachCompareEventListeners(activeEtfs = []) {
             }
             window.customAllocations = { ...allocations };
             window.optimizerSelectedTickers = [...activeTickers];
-            if (typeof saveCustomAllocations === 'function') saveCustomAllocations();
+            if (typeof saveCustomAllocations === 'function') saveCustomAllocations(allocations);
             if (typeof window.setOptimizerCandidates === 'function') {
                 window.setOptimizerCandidates(activeTickers);
             }
@@ -925,15 +948,15 @@ function attachCompareEventListeners(activeEtfs = []) {
                 if (typeof ensureEtfHistoryLoaded === 'function') ensureEtfHistoryLoaded(t);
             });
 
-            if (typeof showToast === 'function') {
-                showToast(`Sent selected funds to Portfolio Optimizer (${activeTickers.join(', ')}).`, 'success');
+            if (typeof window.showToast === 'function') {
+                window.showToast(`Sent ${activeTickers.length} funds to Portfolio Optimizer (${activeTickers.join(', ')}).`, 'success');
             }
 
-            if (typeof switchTabTo === 'function') {
-                switchTabTo('optimizer');
-            } else if (typeof activateTabAndPanel === 'function') {
+            if (typeof window.switchTabTo === 'function') {
+                window.switchTabTo('optimizer');
+            } else if (typeof window.activateTabAndPanel === 'function') {
                 history.pushState({ tab: 'optimizer' }, '', 'optimizer.html');
-                activateTabAndPanel('optimizer');
+                window.activateTabAndPanel('optimizer');
             } else {
                 window.location.href = `optimizer.html?candidates=${encodeURIComponent(activeTickers.join(','))}`;
             }
@@ -949,26 +972,24 @@ function attachCompareEventListeners(activeEtfs = []) {
     const analyzeOverlapBtn = document.getElementById("btn-compare-analyze-overlap");
     if (analyzeOverlapBtn) {
         analyzeOverlapBtn.addEventListener("click", () => {
-            let activeTickers = [];
-            if (window.selectedEtfs && window.selectedEtfs.length >= 2) {
-                activeTickers = [...window.selectedEtfs];
-            } else {
-                activeTickers = ["STX40", "SYG500", "GLD"];
-            }
+            const savedList = getCompareList();
+            const activeTickers = savedList.length >= 2
+                ? [...savedList]
+                : (activeEtfs.length >= 2 ? activeEtfs.map(e => e.ticker) : ["STX40", "SYG500", "GLD"]);
 
             if (typeof window.setOverlapTickers === 'function') {
                 window.setOverlapTickers(activeTickers);
             }
 
-            if (typeof showToast === 'function') {
-                showToast("Loaded selected funds into Overlap & Exposure analysis.", 'success');
+            if (typeof window.showToast === 'function') {
+                window.showToast("Loaded selected funds into Overlap & Exposure analysis.", 'success');
             }
 
-            if (typeof switchTabTo === 'function') {
-                switchTabTo('overlap');
-            } else if (typeof activateTabAndPanel === 'function') {
+            if (typeof window.switchTabTo === 'function') {
+                window.switchTabTo('overlap');
+            } else if (typeof window.activateTabAndPanel === 'function') {
                 history.pushState({ tab: 'overlap' }, '', 'overlap.html');
-                activateTabAndPanel('overlap');
+                window.activateTabAndPanel('overlap');
             } else {
                 window.location.href = 'overlap.html';
             }
@@ -1018,10 +1039,10 @@ function attachCompareEventListeners(activeEtfs = []) {
                 }
                 return;
             }
-            if (watchedTickers.length > 5 && typeof showToast === 'function') {
-                showToast("Loaded watchlisted funds into comparison.", "info");
+            if (watchedTickers.length > MAX_COMPARE_ETFS && typeof showToast === 'function') {
+                showToast(`Loaded top ${MAX_COMPARE_ETFS} watchlisted funds into comparison.`, "info");
             }
-            window.selectedEtfs = watchedTickers.slice(0, 5);
+            window.selectedEtfs = watchedTickers.slice(0, MAX_COMPARE_ETFS);
             saveCompareList(window.selectedEtfs);
             if (window.updateComparisonChips) window.updateComparisonChips();
             if (window.drawComparisonChart) window.drawComparisonChart();
@@ -1058,6 +1079,82 @@ function attachCompareEventListeners(activeEtfs = []) {
             }
         });
     });
+
+    // Synchronized top horizontal scrollbar + Left/Right scroll buttons for multi-ETF table
+    const matrixBox = document.getElementById("compare-matrix-scroll");
+    const toolbar = document.getElementById("compare-scroll-toolbar");
+    const topBar = document.getElementById("compare-top-scrollbar");
+    const topBarInner = document.getElementById("compare-top-scrollbar-inner");
+    const btnLeft = document.getElementById("btn-compare-scroll-left");
+    const btnRight = document.getElementById("btn-compare-scroll-right");
+
+    if (matrixBox && toolbar && topBar && topBarInner) {
+        let activeSource = null;
+        let sourceResetTimer = null;
+
+        const claimScrollSource = (src) => {
+            activeSource = src;
+            if (sourceResetTimer) clearTimeout(sourceResetTimer);
+            sourceResetTimer = setTimeout(() => { activeSource = null; }, 140);
+        };
+
+        const syncScrollMetrics = () => {
+            const overflowPx = Math.max(0, matrixBox.scrollWidth - matrixBox.clientWidth);
+            const hasOverflow = overflowPx > 4;
+            toolbar.style.display = hasOverflow ? "flex" : "none";
+            if (!hasOverflow) return;
+            topBarInner.style.width = `${matrixBox.scrollWidth}px`;
+            if (btnLeft) btnLeft.disabled = matrixBox.scrollLeft <= 1;
+            if (btnRight) btnRight.disabled = matrixBox.scrollLeft >= (overflowPx - 2);
+        };
+
+        topBar.addEventListener("scroll", () => {
+            if (activeSource === "matrix") return;
+            claimScrollSource("top");
+            matrixBox.scrollLeft = topBar.scrollLeft;
+            syncScrollMetrics();
+        });
+
+        matrixBox.addEventListener("scroll", () => {
+            if (activeSource === "top") return;
+            claimScrollSource("matrix");
+            topBar.scrollLeft = matrixBox.scrollLeft;
+            syncScrollMetrics();
+        });
+
+        const stepScroll = (deltaPx) => {
+            const maxScroll = Math.max(0, matrixBox.scrollWidth - matrixBox.clientWidth);
+            const target = Math.max(0, Math.min(maxScroll, matrixBox.scrollLeft + deltaPx));
+            claimScrollSource("matrix");
+            matrixBox.scrollTo({ left: target, behavior: "smooth" });
+            topBar.scrollLeft = target;
+            syncScrollMetrics();
+            setTimeout(syncScrollMetrics, 260);
+        };
+
+        if (btnLeft) {
+            btnLeft.addEventListener("click", () => stepScroll(-280));
+        }
+        if (btnRight) {
+            btnRight.addEventListener("click", () => stepScroll(280));
+        }
+
+        // Shift + Mouse Wheel horizontal scrolling on the table (supports both deltaY and Windows native deltaX)
+        matrixBox.addEventListener("wheel", (ev) => {
+            if (!ev.shiftKey) return;
+            const delta = Math.abs(ev.deltaY) > 0 ? ev.deltaY : ev.deltaX;
+            if (delta !== 0) {
+                ev.preventDefault();
+                claimScrollSource("matrix");
+                matrixBox.scrollLeft += delta;
+                topBar.scrollLeft = matrixBox.scrollLeft;
+                syncScrollMetrics();
+            }
+        }, { passive: false });
+
+        requestAnimationFrame(syncScrollMetrics);
+        setTimeout(syncScrollMetrics, 150);
+    }
 }
 
 /**
@@ -1156,3 +1253,25 @@ export function exportCompareToCsv(activeEtfs) {
 window.renderCompareView = renderCompareView;
 window.initCompareModule = initCompareModule;
 window.exportCompareToCsv = exportCompareToCsv;
+
+// Keep Compare ETFs synced whenever the active portfolio changes anywhere in the app
+if (typeof window !== "undefined" && !window.__comparePortfolioListenerBound) {
+    window.__comparePortfolioListenerBound = true;
+    window.addEventListener("jse-portfolio-context-changed", (ev) => {
+        const allocs = ev?.detail?.allocations;
+        if (allocs && typeof allocs === "object") {
+            const tickers = Object.entries(allocs)
+                .filter(([t, w]) => t && Number(w) > 0)
+                .sort((a, b) => Number(b[1]) - Number(a[1]))
+                .map(([t]) => String(t).trim().toUpperCase())
+                .slice(0, MAX_COMPARE_ETFS);
+            if (tickers.length > 0) {
+                saveCompareList(tickers);
+            }
+        }
+        const comparePanel = typeof document !== "undefined" ? document.getElementById("compare-panel") : null;
+        if (comparePanel && !comparePanel.classList.contains("hide")) {
+            renderCompareView();
+        }
+    });
+}

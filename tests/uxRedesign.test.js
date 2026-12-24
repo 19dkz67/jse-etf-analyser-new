@@ -139,6 +139,32 @@ test("Unified portfolio options include saved and model portfolios and sync allo
     const synced = syncUnifiedPortfolioSelection("model:m-balanced");
     assert.equal(synced.name, "Balanced Model");
     assert.deepEqual(state.customAllocations, { STX40: 40, SYG500: 35, STXGVI: 25 });
+    assert.deepEqual(state.compareList, ["STX40", "SYG500", "STXGVI"]);
+
+    // Switching to another portfolio updates compareList in descending weight order (max 10)
+    state.userPortfolios.push({
+        id: "p-reg28",
+        portfolio_name: "Regulation 28 Retirement",
+        allocations: { GLD: 5, STX40: 35, STXGVI: 20, SYGWD: 40 }
+    });
+    const syncedReg28 = syncUnifiedPortfolioSelection("user:p-reg28");
+    assert.equal(syncedReg28.name, "Regulation 28 Retirement");
+    assert.deepEqual(state.compareList, ["SYGWD", "STX40", "STXGVI", "GLD"]);
+
+    // Large 12-ETF portfolio caps compareList at top 10 by weight
+    state.userPortfolios.push({
+        id: "p-broad12",
+        portfolio_name: "Broad 12-ETF Basket",
+        allocations: {
+            STX40: 15, SYGWD: 14, SYG500: 12, STXGVI: 10, GLD: 9,
+            STXDIV: 8, STXPRO: 7, STXEMG: 6, STXNDQ: 5, STXRES: 5,
+            STXFIN: 5, STXIND: 4
+        }
+    });
+    syncUnifiedPortfolioSelection("user:p-broad12");
+    assert.equal(state.compareList.length, 10);
+    assert.equal(state.compareList[0], "STX40");
+    assert.equal(state.compareList[1], "SYGWD");
 });
 
 // 7. Accessible Chart Data Tables & Summaries

@@ -743,7 +743,7 @@ function bindAnalystEvents(container) {
         btn.addEventListener("click", () => {
             const list = (btn.getAttribute("data-compare-tickers") || "").split(",").filter(Boolean);
             if (list.length >= 2) {
-                state.compareList = list.slice(0, 5);
+                state.compareList = list.slice(0, 10);
                 if (typeof saveCompareList === "function") saveCompareList();
                 if (typeof window.activateTabAndPanel === "function") {
                     window.activateTabAndPanel("compare");

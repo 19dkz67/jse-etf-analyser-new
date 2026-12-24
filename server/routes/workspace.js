@@ -121,8 +121,9 @@ async function handleWorkspaceRoutes(req, res, safeUrl, ctx) {
                 const legacyHoldings = (hRes.data || []).filter(h => h.portfolio_id === p.portfolio_id);
                 return decryptPortfolioRow(userId, p, legacyHoldings);
             });
+            const syncedAt = new Date().toISOString();
 
-            sendJson(req, res, 200, { portfolios, encryption: 'AES-256-GCM' });
+            sendJson(req, res, 200, { portfolios, syncedAt, lastUpdatedAt: syncedAt, encryption: 'AES-256-GCM' });
         } catch (err) {
             sendJson(req, res, 500, { error: err.message });
         }

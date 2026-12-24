@@ -47,6 +47,10 @@ export const state = {
     isolatedDatasetIndex: null,
     chartAnchorDate: "2026-09-04",
     latestDataDate: "2026-09-04",
+    portfolioHoldingsLastUpdated: null,
+    etfHoldingsLastUpdated: null,
+    etfHoldingsAsOfDate: null,
+    etfHoldingsDatesByTicker: {},
 
     // ETF detail panel
     activeDetailTicker: null,
@@ -293,7 +297,7 @@ export function setActiveUserPortfolio(portfolioId) {
         state.activePortfolioId = found.portfolio_id || found.id;
         if (found.allocations && Object.keys(found.allocations).length > 0) {
             state.customAllocations = { ...found.allocations };
-            window.customAllocations = state.customAllocations;
+            if (typeof window !== "undefined") window.customAllocations = state.customAllocations;
         } else if (Array.isArray(found.holdings) && found.holdings.length > 0) {
             const parsedAlloc = {};
             found.holdings.forEach(h => {
@@ -302,10 +306,10 @@ export function setActiveUserPortfolio(portfolioId) {
                 if (tk && w > 0) parsedAlloc[tk] = w;
             });
             state.customAllocations = parsedAlloc;
-            window.customAllocations = state.customAllocations;
+            if (typeof window !== "undefined") window.customAllocations = state.customAllocations;
         } else {
             state.customAllocations = {};
-            window.customAllocations = state.customAllocations;
+            if (typeof window !== "undefined") window.customAllocations = state.customAllocations;
         }
         notify("activeUserPortfolio");
   if (typeof document !== "undefined") {

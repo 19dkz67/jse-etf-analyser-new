@@ -101,7 +101,7 @@ export function openDataStatusModal() {
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 6px; padding: 10px 14px;">
                     <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Holdings Look-Through</span>
                     <div style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">
-                        ${s.holdingsQuarter} <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);">(${s.holdingsDate})</span>
+                        ${s.holdingsDate} <span style="font-size: 11px; font-weight: 500; color: #22c55e;">(${s.holdingsQuarter})</span>
                     </div>
                 </div>
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 6px; padding: 10px 14px;">
@@ -129,7 +129,10 @@ export function openDataStatusModal() {
                 <strong>Notice on Market Data:</strong> Price values reflect official End-of-Day (EOD) closing data from the Johannesburg Stock Exchange. Intraday tick-by-tick streaming prices are not represented. Historical simulations are deterministic and not forecasts.
             </p>
 
-            <div style="display: flex; justify-content: flex-end;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <button type="button" onclick="if(window.refreshAllPortfolioHoldings){window.refreshAllPortfolioHoldings({trigger:'manual'}).then(()=>window.openDataStatusModal&&window.openDataStatusModal());}" style="padding: 8px 14px; border-radius: 6px; background: rgba(212, 168, 75, 0.14); border: 1px solid rgba(212, 168, 75, 0.4); color: var(--accent, #d4a84b); font-weight: 700; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <i data-lucide="refresh-cw" style="width: 13px; height: 13px;"></i> Refresh Holdings
+                </button>
                 <button type="button" onclick="document.getElementById('modal-data-status').remove()" style="padding: 8px 18px; border-radius: 6px; background: var(--accent-gradient, #00f2fe); color: #000; font-weight: 800; font-size: 12px; border: none; cursor: pointer;">
                     Close Audit
                 </button>

@@ -39,10 +39,21 @@ async function handleTrackerRoutes(req, res, safeUrl, ctx) {
 
             const transactions = (txRes.data || []).map(row => decryptTransactionRow(userId, row));
             const cashLedger = (ledgerRes.data || []).map(row => decryptCashLedgerRow(userId, row));
+            const syncedAt = new Date().toISOString();
+            let lastActivityAt = null;
+            for (const row of [...(txRes.data || []), ...(ledgerRes.data || [])]) {
+                const candidate = row.updated_at || row.created_at || row.trade_date || row.entry_date;
+                if (candidate && (!lastActivityAt || String(candidate) > String(lastActivityAt))) {
+                    lastActivityAt = String(candidate);
+                }
+            }
 
             sendJson(req, res, 200, {
                 transactions,
                 cashLedger,
+                syncedAt,
+                lastUpdatedAt: syncedAt,
+                lastActivityAt,
                 encryption: 'AES-256-GCM'
             });
         } catch (err) {

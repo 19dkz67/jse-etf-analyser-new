@@ -16,6 +16,7 @@ import { isTfsaPortfolioObj } from "./tracker/tfsa.js";
 import { listBookPortfoliosRaw, listClients } from "../core/clientBookEngine.js";
 import { buildPortfolioQuickStripHtml, bindPortfolioQuickStripEvents } from "./portfolioCaptureStudio.js";
 import { renderUnifiedContextBar } from "../core/uxSystem.js";
+import { renderHoldingsRefreshBarHtml, bindHoldingsRefreshButtons } from "../core/holdingsRefreshService.js";
 
 const PIE_PALETTE = [
     "#D4A853", "#2EA977", "#5B9A94", "#6B8EAE", "#C98A3A",
@@ -823,6 +824,7 @@ export function renderPortfolioPnlView() {
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    ${renderHoldingsRefreshBarHtml({ idPrefix: "pnl", scope: "all", portfolioId: snap.pid, tickers: snap.holdings.map(h => h.ticker) })}
                     <button type="button" id="pnl-portfolio-switcher-pill" class="pcs-quick-pill active" onclick="window.openPortfolioSwitcherModal && window.openPortfolioSwitcherModal('all')" title="Click or press Alt+P to switch active client or portfolio" style="padding: 6px 12px; font-size: 11.5px;">
                         <span class="pcs-qp-dot" style="background: ${snap.isTfsa ? '#2ec282' : 'var(--accent)'};"></span>
                         <span>${escapeHtml(snap.portfolioName)}</span>
@@ -1304,6 +1306,7 @@ export function renderPortfolioPnlView() {
     });
 
     renderHoldingsPieChart(snap);
+    bindHoldingsRefreshButtons(container);
     if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
 }
 
@@ -1328,6 +1331,14 @@ if (typeof window !== "undefined") {
     window.renderPortfolioPnlView = renderPortfolioPnlView;
     window.setPortfolioPnlSelection = setPortfolioPnlSelection;
     window.addEventListener("jse-yahoo-synced", () => {
+        const panel = document.getElementById("portfolio-pnl-panel");
+        if (panel && !panel.classList.contains("hide")) renderPortfolioPnlView();
+    });
+    window.addEventListener("jse-portfolio-holdings-refreshed", () => {
+        const panel = document.getElementById("portfolio-pnl-panel");
+        if (panel && !panel.classList.contains("hide")) renderPortfolioPnlView();
+    });
+    window.addEventListener("jse-etf-holdings-refreshed", () => {
         const panel = document.getElementById("portfolio-pnl-panel");
         if (panel && !panel.classList.contains("hide")) renderPortfolioPnlView();
     });

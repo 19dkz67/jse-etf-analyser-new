@@ -695,8 +695,8 @@ function attachScreenerEventListeners() {
                 if (window.selectedEtfs.includes(ticker)) {
                     window.selectedEtfs = window.selectedEtfs.filter(t => t !== ticker);
                 } else {
-                    if (window.selectedEtfs.length >= 5) {
-                        alert("You can compare up to 5 ETFs simultaneously. Remove one to add another.");
+                    if (window.selectedEtfs.length >= 10) {
+                        alert("You can compare up to 10 ETFs simultaneously. Remove one to add another.");
                         return;
                     }
                     window.selectedEtfs.push(ticker);

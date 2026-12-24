@@ -10,6 +10,7 @@ node_modules/
 .enterprise_security_store.json
 .alerts-notifications.json
 .security_backups/
+cached_etf_holdings_meta.json
 
 # Logs
 npm-debug.log*

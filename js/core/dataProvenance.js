@@ -124,15 +124,16 @@ export function evaluateDataConfidence(dateStr, datasetKey = "jse_prices") {
  * @param {string} options.customLabel - Optional custom text
  * @returns {string} HTML snippet
  */
-export function renderProvenanceBadgeHtml({ datasetKey = "jse_prices", effectiveDate = "2026-09-04", customLabel = null }) {
+export function renderProvenanceBadgeHtml({ datasetKey = "jse_prices", effectiveDate = null, customLabel = null }) {
     const meta = DATA_PROVENANCE_REGISTRY[datasetKey] || DATA_PROVENANCE_REGISTRY.jse_prices;
-    const conf = evaluateDataConfidence(effectiveDate, datasetKey);
-    const label = customLabel || `${meta.name}: ${effectiveDate}`;
+    const resolvedDate = effectiveDate || meta.lastVerified || "2026-09-04";
+    const conf = evaluateDataConfidence(resolvedDate, datasetKey);
+    const label = customLabel || `${meta.name}: ${resolvedDate}`;
 
     return `
         <span class="provenance-pill" 
-              onclick="window.showProvenanceModal('${datasetKey}', '${effectiveDate}')"
-              title="Click to view data provenance & methodology"
+              onclick="window.showProvenanceModal('${datasetKey}', '${resolvedDate}')"
+              title="Click to view data provenance & methodology (Updated: ${resolvedDate})"
               style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 9999px; background: ${conf.bg}; border: 1px solid ${conf.border}; color: ${conf.color}; font-size: 11px; font-weight: 600; cursor: pointer; user-select: none; transition: all 0.15s ease;">
             <span style="width: 6px; height: 6px; border-radius: 50%; background-color: ${conf.dot}; box-shadow: 0 0 6px ${conf.dot};"></span>
             <span>${label}</span>

@@ -10,6 +10,7 @@
  */
 
 import { state, saveCustomAllocations } from "../core/state.js";
+import { renderHoldingsRefreshBarHtml, bindHoldingsRefreshButtons } from "../core/holdingsRefreshService.js";
 
 const POPULAR_OVERLAP_PRESETS = [
     {
@@ -484,6 +485,7 @@ export function renderOverlapView() {
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                ${renderHoldingsRefreshBarHtml({ idPrefix: "overlap", scope: "etf", tickers: selectedOverlapTickers, compact: true })}
                 <button type="button" id="btn-overlap-load-portfolio" style="padding: 6px 12px; background: rgba(212, 168, 75, 0.1); border: 1px solid rgba(212, 168, 75, 0.3); color: var(--accent); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i data-lucide="briefcase" style="width: 12px; height: 12px;"></i> Load Active Portfolio
                 </button>
@@ -809,6 +811,8 @@ function attachOverlapEventListeners() {
             }
         });
     });
+
+    bindHoldingsRefreshButtons(document.getElementById("overlap-panel") || document);
 }
 
 // Window registrations

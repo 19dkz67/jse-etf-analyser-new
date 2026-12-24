@@ -711,8 +711,8 @@ function attachAnalyticsEventListeners(etf) {
                 window.selectedEtfs = window.getCompareList ? window.getCompareList() : ["STX40", "SYG500", "GLD"];
             }
             if (!window.selectedEtfs.includes(etf.ticker)) {
-                if (window.selectedEtfs.length >= 5) {
-                    alert("You can compare up to 5 ETFs simultaneously. Remove one to add another.");
+                if (window.selectedEtfs.length >= 10) {
+                    alert("You can compare up to 10 ETFs simultaneously. Remove one to add another.");
                     return;
                 }
                 window.selectedEtfs.push(etf.ticker);

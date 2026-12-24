@@ -93,6 +93,11 @@
                 <div class="inst-splash-pill"><i data-lucide="bell-ring" style="width:12px;height:12px;"></i> 13-Trigger Alerts</div>
                 <div class="inst-splash-pill"><i data-lucide="shield-check" style="width:12px;height:12px;"></i> AES-256 Vault</div>
             </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                <button type="button" id="btn-splash-skip" onclick="window.__dismissOverlay && window.__dismissOverlay(true)" style="background:transparent;border:1px solid rgba(212,168,75,0.28);color:var(--text-muted);font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;letter-spacing:0.3px;">
+                    Skip &rarr;
+                </button>
+            </div>
         </div>
 
         <!-- Full page Login/Register Card (visible if guest/logged out) -->
@@ -677,7 +682,7 @@
                             <h4 style="color: var(--accent); margin-bottom: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border:none; padding:0; line-height: 1;">ETF Registry & Explorer Guide</h4>
                             <ul style="font-size: 12px; color: var(--text-secondary); margin: 0; padding-left: 18px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; list-style-type: disc;">
                                 <li><strong>Currency Mode Toggle:</strong> Use the <strong>ZAR (R) / USD ($)</strong> toggle to view fund pricing and returns denominated in South African Rand or US Dollars. The USD/ZAR currency appreciation/depreciation difference is dynamically displayed.</li>
-                                <li><strong>Interactive Comparison:</strong> Click any ETF row to overlay its performance trajectory on the chart above (up to 5 funds).</li>
+                                <li><strong>Interactive Comparison:</strong> Click any ETF row to overlay its performance trajectory on the chart above (up to 10 funds).</li>
                                 <li><strong>Asset Class Filtering:</strong> Use the category pill buttons above to instantly filter funds by asset class.</li>
                                 <li><strong>Full-Width Holdings Breakdown:</strong> Scroll down after clicking a fund to inspect its underlying constituent stock weights.</li>
                             </ul>
@@ -1861,7 +1866,7 @@
                             <span class="step-num">1</span>
                             <div class="step-text">
                                 <h5>Compare ETFs</h5>
-                                <p>Click ETF cards in the registry to overlay their returns on the top chart (up to 5).</p>
+                                <p>Click ETF cards in the registry to overlay their returns on the top chart (up to 10).</p>
                             </div>
                         </div>
                         <div class="help-step" id="help-step-2" style="cursor: pointer; transition: all 0.2s ease;">
@@ -3694,33 +3699,84 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="data.js"></script>
     <script>
-      // EMERGENCY SPLASH OVERLAY KILL-SWITCH
-      // This plain (non-module) script runs before any ES module and sets an absolute
-      // 2.5-second hard deadline to remove the loading overlay, no matter what.
+      // INSTITUTIONAL DESK BOOT SPLASH CONTROLLER (5-second minimum visibility)
+      // Keeps the Sandton Investment Desk splash screen visible for 5 seconds while
+      // the workspace hydrates in the background, then fades out smoothly.
       (function() {
-        function dismissOverlay() {
+        var MIN_DISPLAY_MS = 5000;
+        var HARD_DEADLINE_MS = 7000;
+        var shownAt = Date.now();
+        var dismissed = false;
+        var dismissScheduled = null;
+
+        window.__splashShownAt = shownAt;
+        window.__splashMinDurationMs = MIN_DISPLAY_MS;
+
+        // Smooth staged progress feedback across the 5-second desk boot
+        var stages = [
+          { ms: 0,    pct: 18, text: 'Initialising Master ETF Registry & Cloud Vault...' },
+          { ms: 1200, pct: 46, text: 'Loading 11-Model Quant Lab & Risk Engine...' },
+          { ms: 2500, pct: 74, text: 'Syncing 13-Trigger Alerts & Portfolio Holdings...' },
+          { ms: 3800, pct: 94, text: 'Finalising AES-256 Vault & Command Centre...' },
+          { ms: 4800, pct: 100, text: 'Sandton Investment Desk Ready' }
+        ];
+        var stageTimers = stages.map(function(st) {
+          return setTimeout(function() {
+            if (dismissed) return;
+            var statusEl = document.getElementById('app-loading-status-text');
+            var fillEl = document.getElementById('app-loading-progress-fill');
+            if (statusEl) statusEl.textContent = st.text;
+            if (fillEl) {
+              fillEl.style.transition = 'width 0.9s ease';
+              fillEl.style.width = st.pct + '%';
+            }
+          }, st.ms);
+        });
+
+        function performHide() {
+          if (dismissed) return;
+          dismissed = true;
+          stageTimers.forEach(clearTimeout);
           var overlay = document.getElementById('app-loading-overlay');
           if (overlay) {
-            overlay.classList.add('hide');
-            overlay.style.display = 'none';
+            overlay.style.transition = 'opacity 0.35s ease, visibility 0.35s ease';
             overlay.style.opacity = '0';
-            overlay.style.visibility = 'hidden';
             overlay.style.pointerEvents = 'none';
+            setTimeout(function() {
+              overlay.classList.add('hide');
+              overlay.style.display = 'none';
+              overlay.style.visibility = 'hidden';
+            }, 360);
           }
           document.documentElement.style.cursor = 'default';
         }
 
-        // Hard 2.5s deadline — app MUST be interactive within 2.5s regardless of network
+        // Hard safety deadline (7s) so the desk always becomes interactive
         var _killTimer = setTimeout(function() {
-          console.warn('[kill-switch] 2.5s deadline hit, force-removing loading overlay.');
-          dismissOverlay();
-        }, 2500);
+          performHide();
+        }, HARD_DEADLINE_MS);
         window.__overlayKillTimer = _killTimer;
 
-        // Also expose for modules to call directly
-        window.__dismissOverlay = function() {
-          clearTimeout(_killTimer);
-          dismissOverlay();
+        // Respect the 5-second minimum display unless forceImmediate === true (e.g. Skip button)
+        window.__dismissOverlay = function(forceImmediate) {
+          if (dismissed) return;
+          if (forceImmediate === true) {
+            clearTimeout(_killTimer);
+            if (dismissScheduled) clearTimeout(dismissScheduled);
+            performHide();
+            return;
+          }
+          var elapsed = Date.now() - shownAt;
+          var remaining = Math.max(0, MIN_DISPLAY_MS - elapsed);
+          if (remaining === 0) {
+            clearTimeout(_killTimer);
+            performHide();
+          } else if (!dismissScheduled) {
+            dismissScheduled = setTimeout(function() {
+              clearTimeout(_killTimer);
+              performHide();
+            }, remaining);
+          }
         };
       })();
     </script>

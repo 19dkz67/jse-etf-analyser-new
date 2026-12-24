@@ -487,6 +487,18 @@ table thead th {
     color: var(--text-muted) !important;
 }
 
+.etf-registry-table thead th {
+    background: #141821 !important;
+    color: #dfe4ee !important;
+    border-bottom: 1px solid rgba(212, 168, 75, 0.28) !important;
+}
+
+[data-theme="light"] .etf-registry-table thead th {
+    background: #F4F5F2 !important;
+    color: #353b47 !important;
+    border-bottom: 1px solid #DCE1DC !important;
+}
+
 table tbody td {
     color: var(--text-primary);
 }

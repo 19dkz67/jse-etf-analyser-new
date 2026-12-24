@@ -1675,6 +1675,188 @@ async function loadNotificationChannelState() {
     if (alertsState.activeSubTab === "delivery") renderDeliveryView();
 }
 
+function syncChannelTogglePill(checkboxId, pillId) {
+    const chk = document.getElementById(checkboxId);
+    const pill = document.getElementById(pillId);
+    if (!chk || !pill) return;
+    const isOn = Boolean(chk.checked);
+    pill.textContent = isOn ? "On" : "Off";
+    pill.classList.toggle("is-on", isOn);
+}
+
+function setTelegramFeedback(msg, tone = "info", htmlSafe = false) {
+    const el = document.getElementById("notif-tg-feedback");
+    if (!el) return;
+    if (!msg) {
+        el.className = "alerts-tg-feedback hide";
+        el.textContent = "";
+        return;
+    }
+    el.className = `alerts-tg-feedback ${tone}`;
+    if (htmlSafe) el.innerHTML = msg;
+    else el.textContent = msg;
+}
+
+function updateTelegramReadinessBanner() {
+    const el = document.getElementById("notif-tg-readiness");
+    if (!el) return;
+    const cfg = alertsState.notifConfig || {};
+    const isOn = Boolean(document.getElementById("notif-tg-enabled")?.checked);
+    const chatId = document.getElementById("notif-tg-chat-id")?.value.trim() || cfg.telegram_chat_id || "";
+    const hasToken = Boolean(document.getElementById("notif-tg-token")?.value.trim()) || Boolean(cfg.telegram_token_configured);
+
+    el.classList.remove("is-active", "is-paused");
+    if (isOn && hasToken && chatId) {
+        el.classList.add("is-active");
+        el.innerHTML = `<span class="tg-dot"></span><span><strong>Connected &amp; Active</strong> — alerts will deliver to Chat ID <code>${esc(chatId)}</code>.</span>`;
+    } else if (hasToken && chatId && !isOn) {
+        el.classList.add("is-paused");
+        el.innerHTML = `<span class="tg-dot"></span><span><strong>Saved (Paused)</strong> — switch Telegram <strong>On</strong> above to receive alerts.</span>`;
+    } else {
+        el.innerHTML = `<span class="tg-dot"></span><span><strong>2-Minute Setup:</strong> Paste your Bot Token, click <strong>Auto-Find Chat ID</strong>, then click <strong>Save &amp; Send Test</strong>.</span>`;
+    }
+}
+
+async function detectTelegramChatId() {
+    const btn = document.getElementById("btn-tg-detect-chat");
+    const chipsBox = document.getElementById("notif-tg-detected-chats");
+    const tokenInput = document.getElementById("notif-tg-token");
+    const tokenVal = tokenInput?.value.trim() || "";
+    const hasSavedToken = Boolean(alertsState.notifConfig?.telegram_token_configured);
+
+    if (!tokenVal && !hasSavedToken) {
+        setTelegramFeedback("Step 1 first: paste your Bot Token from @BotFather above, then click Auto-Find.", "warn");
+        tokenInput?.focus();
+        return;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = "Searching..."; }
+    if (chipsBox) chipsBox.innerHTML = "";
+    setTelegramFeedback("Checking recent messages sent to your Telegram bot...", "info");
+
+    try {
+        const res = await fetch("/api/alerts/notifications/telegram/detect-chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ telegram_bot_token: tokenVal })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const chats = data.chats || [];
+        if (chats.length === 0) {
+            const botUser = data.bot?.username ? `@${esc(data.bot.username)}` : "your bot";
+            const botLink = data.bot?.username
+                ? `<a href="https://t.me/${encodeURIComponent(data.bot.username)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline; font-weight:700;">Open ${botUser} in Telegram</a>`
+                : `Open ${botUser} in Telegram`;
+            setTelegramFeedback(`Bot token verified! No messages found yet — ${botLink}, tap <strong>Start</strong> (or send "Hi"), then click <strong>Auto-Find</strong> again.`, "warn", true);
+            return;
+        }
+
+        const latest = chats[chats.length - 1];
+        const chatInput = document.getElementById("notif-tg-chat-id");
+        if (chatInput) chatInput.value = latest.chat_id;
+
+        if (chats.length === 1) {
+            setTelegramFeedback(`Found chat "${latest.label}" (ID: ${latest.chat_id}). Click "Save & Send Test" below!`, "success");
+        } else {
+            setTelegramFeedback(`Found ${chats.length} chats. Selected "${latest.label}" — or pick another below:`, "success");
+            if (chipsBox) {
+                chipsBox.innerHTML = chats.map(c => `
+                    <button type="button" class="alerts-tg-chat-chip" data-pick-tg-chat="${esc(c.chat_id)}">
+                        <span>${esc(c.label)}</span>
+                        <span style="opacity:0.7; font-family:monospace;">${esc(c.chat_id)}</span>
+                    </button>
+                `).join("");
+            }
+        }
+        updateTelegramReadinessBanner();
+    } catch (e) {
+        setTelegramFeedback(e.message, "error");
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Auto-Find"; }
+    }
+}
+
+async function saveTelegramSettings({ autoEnable = false, sendTest = false } = {}) {
+    const saveBtn = document.getElementById("btn-notif-tg-save");
+    const testBtn = document.getElementById("btn-notif-test-tg");
+    const chk = document.getElementById("notif-tg-enabled");
+    const tokenEl = document.getElementById("notif-tg-token");
+    const chatEl = document.getElementById("notif-tg-chat-id");
+
+    const tokenVal = tokenEl?.value.trim() || "";
+    const chatVal = chatEl?.value.trim() || "";
+    const hasSavedToken = Boolean(alertsState.notifConfig?.telegram_token_configured);
+
+    if (autoEnable && chk && !chk.checked) {
+        chk.checked = true;
+        syncChannelTogglePill("notif-tg-enabled", "notif-tg-status-pill");
+    }
+    const wantEnabled = Boolean(chk?.checked);
+
+    if ((wantEnabled || sendTest) && !tokenVal && !hasSavedToken) {
+        setTelegramFeedback("Step 1: Paste your Bot Token from @BotFather before saving or testing.", "warn");
+        tokenEl?.focus();
+        return;
+    }
+    if ((wantEnabled || sendTest) && !chatVal) {
+        setTelegramFeedback("Step 2: Enter your Chat ID (or send 'Hi' to your bot and click Auto-Find).", "warn");
+        chatEl?.focus();
+        return;
+    }
+
+    if (saveBtn) saveBtn.disabled = true;
+    if (testBtn) { testBtn.disabled = true; if (sendTest) testBtn.textContent = "Saving & Testing..."; }
+    setTelegramFeedback(sendTest ? "Saving encrypted token and sending a live Telegram test..." : "Saving Telegram settings...", "info");
+
+    try {
+        const payload = {
+            telegram_enabled: wantEnabled,
+            telegram_chat_id: chatVal
+        };
+        if (tokenVal) payload.telegram_bot_token = tokenVal;
+
+        const res = await fetch("/api/alerts/notifications/config", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        alertsState.notifConfig = data;
+        if (tokenEl) tokenEl.value = "";
+        renderDeliveryView();
+
+        if (sendTest) {
+            const testRes = await fetch("/api/alerts/notifications/test", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ channel: "telegram" })
+            });
+            const testData = await testRes.json();
+            await loadNotificationChannelState();
+            if (testData.sent > 0 && testData.failed === 0) {
+                setTelegramFeedback("Saved & delivered! Check your Telegram app for the test confirmation message.", "success");
+                showStatusBanner("Telegram connected! Encrypted settings saved and test alert delivered.", "success");
+            } else {
+                const detail = (testData.results || []).map(r => r.error_detail).filter(Boolean).join(" | ") || testData.message || "Delivery failed.";
+                setTelegramFeedback(`Settings saved, but test failed: ${detail}`, "error");
+                showStatusBanner(`Telegram test issue — ${detail}`, "error");
+            }
+        } else {
+            setTelegramFeedback(wantEnabled ? "Telegram saved & turned On (encrypted in server vault)." : "Telegram saved (currently paused/Off).", "success");
+            showStatusBanner("Telegram settings encrypted (AES-256-GCM) and saved.", "success");
+        }
+    } catch (e) {
+        setTelegramFeedback(`Save failed: ${e.message}`, "error");
+        showStatusBanner(`Telegram save failed: ${e.message}`, "error");
+    } finally {
+        if (saveBtn) saveBtn.disabled = false;
+        if (testBtn) { testBtn.disabled = false; testBtn.textContent = "Save & Send Test"; }
+    }
+}
+
 async function saveNotificationConfig() {
     const btn = document.getElementById("btn-notif-save");
     if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
@@ -2003,38 +2185,87 @@ function ensureShellHtml(container) {
 
                 <div class="alerts-delivery-grid">
                     <!-- Telegram -->
-                    <div class="alerts-channel-card">
+                    <div class="alerts-channel-card" id="alerts-telegram-card">
                         <div class="alerts-channel-head">
                             <span class="alerts-channel-title"><i data-lucide="send" style="width:15px; height:15px; color:var(--accent);"></i> Telegram Bot Delivery</span>
-                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; cursor:pointer;">
-                                <input type="checkbox" id="notif-tg-enabled">
-                                <span id="notif-tg-status-pill">DISABLED</span>
-                            </label>
+                            <div style="display:inline-flex; align-items:center; gap:10px;">
+                                <button type="button" id="btn-tg-open-full-help" class="alerts-btn-ghost" style="padding:3px 8px; font-size:10.5px;" title="Open detailed Telegram setup &amp; troubleshooting guide">
+                                    <i data-lucide="help-circle" style="width:12px; height:12px;"></i> Setup Guide
+                                </button>
+                                <label class="alerts-switch-wrap" title="Turn Telegram alerts On or Off">
+                                    <span class="alerts-switch-label" id="notif-tg-status-pill">Off</span>
+                                    <span class="alerts-switch">
+                                        <input type="checkbox" id="notif-tg-enabled">
+                                        <span class="alerts-switch-track"></span>
+                                    </span>
+                                </label>
+                            </div>
                         </div>
-                        <p class="alerts-card-sub" style="margin:0;">Create a bot via @BotFather, start a chat or add to a group, and enter your numeric Chat ID.</p>
+
+                        <div class="alerts-tg-readiness" id="notif-tg-readiness">
+                            <span class="tg-dot"></span>
+                            <span><strong>2-Minute Setup:</strong> Paste your Bot Token, click <strong>Auto-Find Chat ID</strong>, then click <strong>Save &amp; Send Test</strong>.</span>
+                        </div>
+
                         <div class="alerts-field">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <label for="notif-tg-token">Bot Token (AES-256 Vault)</label>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                <label for="notif-tg-token" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <span class="alerts-step-badge">1</span> Bot Token (AES-256 Vault)
+                                </label>
                                 <span id="notif-tg-token-hint" style="font-size:10px;"></span>
                             </div>
-                            <input type="password" id="notif-tg-token" class="alerts-input" placeholder="Leave blank to keep stored token">
+                            <div class="alerts-input-row">
+                                <input type="password" id="notif-tg-token" class="alerts-input" placeholder="e.g., 123456789:ABCdefGHIjklMNO..." autocomplete="off">
+                                <button type="button" id="btn-tg-toggle-token" class="alerts-btn-ghost" style="padding:0 9px; font-size:11px;" title="Show or hide Bot Token">Show</button>
+                            </div>
+                            <span class="alerts-field-tip">In Telegram, message <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a>, send <code>/newbot</code>, and copy the HTTP API token.</span>
                         </div>
+
                         <div class="alerts-field">
-                            <label for="notif-tg-chat-id">Chat ID</label>
-                            <input type="text" id="notif-tg-chat-id" class="alerts-input" placeholder="e.g., 987654321 or -1001234567890">
+                            <label for="notif-tg-chat-id" style="display:inline-flex; align-items:center; gap:6px;">
+                                <span class="alerts-step-badge">2</span> Chat ID
+                            </label>
+                            <div class="alerts-input-row">
+                                <input type="text" id="notif-tg-chat-id" class="alerts-input" placeholder="e.g., 987654321 or -1001234567890">
+                                <button type="button" id="btn-tg-detect-chat" class="alerts-btn-ghost" style="padding:0 10px; font-size:11px; white-space:nowrap;" title="Automatically detect your Chat ID from recent messages sent to your bot">Auto-Find</button>
+                            </div>
+                            <span class="alerts-field-tip">Open your new bot in Telegram, tap <strong>Start</strong> (or send "Hi"), then click <strong>Auto-Find</strong>.</span>
+                            <div id="notif-tg-detected-chats" class="alerts-tg-detected-chats"></div>
                         </div>
-                        <div style="display:flex; justify-content:flex-end;">
-                            <button type="button" id="btn-notif-test-tg" class="alerts-btn-ghost">Send Telegram Test</button>
+
+                        <div id="notif-tg-feedback" class="alerts-tg-feedback hide"></div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button type="button" id="btn-notif-tg-save" class="alerts-btn-ghost">Save Telegram</button>
+                            <button type="button" id="btn-notif-test-tg" class="alerts-btn-primary">Save &amp; Send Test</button>
                         </div>
+
+                        <details class="alerts-tg-help-box">
+                            <summary><i data-lucide="book-open" style="width:13px; height:13px;"></i> Quick Setup &amp; Troubleshooting FAQ</summary>
+                            <ol class="alerts-tg-help-steps">
+                                <li><strong>Create a bot:</strong> Open <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a> in Telegram, type <code>/newbot</code>, pick a name (e.g. <em>My JSE Alerts</em>) and a username ending in <code>bot</code>. Copy the token.</li>
+                                <li><strong>Start a chat with your bot:</strong> Click the <code>t.me/...</code> link BotFather gives you and tap <strong>Start</strong> (bots cannot message you until you message them first).</li>
+                                <li><strong>Fill your Chat ID automatically:</strong> Paste your token in Step 1, then click <strong>Auto-Find</strong> in Step 2. (For a group chat, add the bot to the group, send a message, and click <strong>Auto-Find</strong> — group IDs start with <code>-100</code>.)</li>
+                                <li><strong>Save &amp; Test:</strong> Click <strong>Save &amp; Send Test</strong>. This automatically turns Telegram <strong>On</strong>, encrypts your token with AES-256-GCM, and sends a confirmation message.</li>
+                                <li><strong>Not receiving alerts?</strong> Check that your alert rule has <strong>Telegram</strong> ticked under Delivery Channels and meets the <strong>Minimum Severity</strong> setting.</li>
+                            </ol>
+                            <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <a href="/telegram-help.html" target="_blank" rel="noopener noreferrer" class="alerts-btn-ghost" style="padding:4px 10px; font-size:10.5px; text-decoration:none;">Printable Full Guide &#8599;</a>
+                                <button type="button" id="btn-tg-open-full-help-footer" class="alerts-btn-ghost" style="padding:4px 10px; font-size:10.5px;">Open In-App Help Guide &rarr;</button>
+                            </div>
+                        </details>
                     </div>
 
                     <!-- SMTP Email -->
                     <div class="alerts-channel-card">
                         <div class="alerts-channel-head">
                             <span class="alerts-channel-title"><i data-lucide="mail" style="width:15px; height:15px; color:var(--accent);"></i> Email (SMTP) Delivery</span>
-                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; cursor:pointer;">
-                                <input type="checkbox" id="notif-email-enabled">
-                                <span id="notif-email-status-pill">DISABLED</span>
+                            <label class="alerts-switch-wrap" title="Turn Email alerts On or Off">
+                                <span class="alerts-switch-label" id="notif-email-status-pill">Off</span>
+                                <span class="alerts-switch">
+                                    <input type="checkbox" id="notif-email-enabled">
+                                    <span class="alerts-switch-track"></span>
+                                </span>
                             </label>
                         </div>
                         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:10px;">
@@ -2073,9 +2304,12 @@ function ensureShellHtml(container) {
                     <div class="alerts-channel-card">
                         <div class="alerts-channel-head">
                             <span class="alerts-channel-title"><i data-lucide="webhook" style="width:15px; height:15px; color:var(--gain);"></i> Webhook, Push &amp; Routing</span>
-                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; cursor:pointer;">
-                                <input type="checkbox" id="notif-wh-enabled">
-                                <span id="notif-wh-status-pill">DISABLED</span>
+                            <label class="alerts-switch-wrap" title="Turn Webhook alerts On or Off">
+                                <span class="alerts-switch-label" id="notif-wh-status-pill">Off</span>
+                                <span class="alerts-switch">
+                                    <input type="checkbox" id="notif-wh-enabled">
+                                    <span class="alerts-switch-track"></span>
+                                </span>
                             </label>
                         </div>
                         <div class="alerts-field">
@@ -2393,11 +2627,17 @@ function renderDeliveryView() {
     if (cfg) {
         setChk("notif-tg-enabled", cfg.telegram_enabled);
         setVal("notif-tg-chat-id", cfg.telegram_chat_id || "");
-        setTxt("notif-tg-status-pill", cfg.telegram_enabled ? "ENABLED" : "DISABLED");
+        syncChannelTogglePill("notif-tg-enabled", "notif-tg-status-pill");
+        const tgTokInput = document.getElementById("notif-tg-token");
+        if (tgTokInput) {
+            tgTokInput.placeholder = cfg.telegram_token_configured
+                ? "Token saved in vault — leave blank to keep"
+                : "e.g., 123456789:ABCdefGHIjklMNO...";
+        }
         const tgHint = document.getElementById("notif-tg-token-hint");
         if (tgHint) tgHint.innerHTML = cfg.telegram_token_configured
-            ? `<span style="color:var(--gain);">Configured (${esc(cfg.telegram_token_hint)})</span>${cfg.telegram_token_source === "server_vault" ? `<button type="button" class="alerts-clear-secret-btn" data-clear-secret="telegram">Clear</button>` : ""}`
-            : `<span style="color:var(--ink-muted);">Not configured</span>`;
+            ? `<span style="color:var(--gain);">Saved (${esc(cfg.telegram_token_hint)})</span>${cfg.telegram_token_source === "server_vault" ? `<button type="button" class="alerts-clear-secret-btn" data-clear-secret="telegram">Clear</button>` : ""}`
+            : `<span style="color:var(--ink-muted);">Not saved yet</span>`;
 
         setChk("notif-email-enabled", cfg.email_enabled);
         setVal("notif-smtp-host", cfg.smtp_host || "");
@@ -2406,7 +2646,7 @@ function renderDeliveryView() {
         setVal("notif-smtp-user", cfg.smtp_username || "");
         setVal("notif-smtp-from", cfg.smtp_from_email || "");
         setVal("notif-email-recipients", cfg.email_recipients || "");
-        setTxt("notif-email-status-pill", cfg.email_enabled ? "ENABLED" : "DISABLED");
+        syncChannelTogglePill("notif-email-enabled", "notif-email-status-pill");
         const smHint = document.getElementById("notif-smtp-pass-hint");
         if (smHint) smHint.innerHTML = cfg.smtp_password_configured
             ? `<span style="color:var(--gain);">Configured (${esc(cfg.smtp_password_hint)})</span>${cfg.smtp_password_source === "server_vault" ? `<button type="button" class="alerts-clear-secret-btn" data-clear-secret="email">Clear</button>` : ""}`
@@ -2414,7 +2654,7 @@ function renderDeliveryView() {
 
         setChk("notif-wh-enabled", cfg.webhook_enabled);
         setVal("notif-wh-url", cfg.webhook_url || "");
-        setTxt("notif-wh-status-pill", cfg.webhook_enabled ? "ENABLED" : "DISABLED");
+        syncChannelTogglePill("notif-wh-enabled", "notif-wh-status-pill");
         const whHint = document.getElementById("notif-wh-secret-hint");
         if (whHint) whHint.innerHTML = cfg.webhook_secret_configured
             ? `<span style="color:var(--gain);">Configured (${esc(cfg.webhook_secret_hint)})</span><button type="button" class="alerts-clear-secret-btn" data-clear-secret="webhook">Clear</button>`
@@ -2424,6 +2664,7 @@ function renderDeliveryView() {
         setChk("notif-send-alerts", cfg.send_alerts ?? true);
         setChk("notif-send-digest", cfg.send_daily_digest ?? true);
     }
+    updateTelegramReadinessBanner();
 
     setChk("notif-browser-push-enabled", alertsState.settings.browserPushEnabled);
     setTxt("notif-browser-push-status", `(${typeof Notification !== "undefined" ? Notification.permission : "unsupported"})`);
@@ -2697,8 +2938,49 @@ function bindWorkspaceEvents(container) {
     document.getElementById("alerts-filter-search")?.addEventListener("input", e => { alertsState.filterSearch = e.target.value.trim(); renderAlertsWorkspace(alertsState.containerId); });
 
     // Delivery Channel Controls
+    document.getElementById("notif-tg-enabled")?.addEventListener("change", () => {
+        syncChannelTogglePill("notif-tg-enabled", "notif-tg-status-pill");
+        updateTelegramReadinessBanner();
+    });
+    document.getElementById("notif-email-enabled")?.addEventListener("change", () => {
+        syncChannelTogglePill("notif-email-enabled", "notif-email-status-pill");
+    });
+    document.getElementById("notif-wh-enabled")?.addEventListener("change", () => {
+        syncChannelTogglePill("notif-wh-enabled", "notif-wh-status-pill");
+    });
+    document.getElementById("notif-tg-token")?.addEventListener("input", updateTelegramReadinessBanner);
+    document.getElementById("notif-tg-chat-id")?.addEventListener("input", updateTelegramReadinessBanner);
+    document.getElementById("btn-tg-toggle-token")?.addEventListener("click", e => {
+        const inp = document.getElementById("notif-tg-token");
+        if (!inp) return;
+        const showing = inp.type === "text";
+        inp.type = showing ? "password" : "text";
+        e.currentTarget.textContent = showing ? "Show" : "Hide";
+    });
+    document.getElementById("btn-tg-detect-chat")?.addEventListener("click", detectTelegramChatId);
+    document.getElementById("btn-notif-tg-save")?.addEventListener("click", () => saveTelegramSettings({ autoEnable: false, sendTest: false }));
+    document.getElementById("btn-notif-test-tg")?.addEventListener("click", () => saveTelegramSettings({ autoEnable: true, sendTest: true }));
+    const openTgHelp = async () => {
+        try {
+            if (typeof window.openHelpDrawer === "function") {
+                await window.openHelpDrawer("guide-telegram-setup", "feature");
+                return;
+            }
+            const toolsMod = await import("./tools.js");
+            if (typeof toolsMod.openHelpDrawer === "function") {
+                toolsMod.openHelpDrawer("guide-telegram-setup", "feature");
+                return;
+            }
+        } catch (err) {
+            console.warn("[alerts] Help drawer load notice:", err.message);
+        }
+        const det = document.querySelector("#alerts-telegram-card details.alerts-tg-help-box");
+        if (det) det.open = true;
+    };
+    document.getElementById("btn-tg-open-full-help")?.addEventListener("click", openTgHelp);
+    document.getElementById("btn-tg-open-full-help-footer")?.addEventListener("click", openTgHelp);
+
     document.getElementById("btn-notif-save")?.addEventListener("click", saveNotificationConfig);
-    document.getElementById("btn-notif-test-tg")?.addEventListener("click", () => testNotificationChannel("telegram"));
     document.getElementById("btn-notif-test-email")?.addEventListener("click", () => testNotificationChannel("email"));
     document.getElementById("btn-notif-test-wh")?.addEventListener("click", () => testNotificationChannel("webhook"));
     document.getElementById("btn-notif-send-digest")?.addEventListener("click", dispatchDigestNow);
@@ -2779,6 +3061,14 @@ function bindWorkspaceEvents(container) {
         }
         const clrBtn = e.target.closest("[data-clear-secret]");
         if (clrBtn) { clearVaultSecret(clrBtn.dataset.clearSecret); return; }
+        const pickChatBtn = e.target.closest("[data-pick-tg-chat]");
+        if (pickChatBtn) {
+            const chatInput = document.getElementById("notif-tg-chat-id");
+            if (chatInput) chatInput.value = pickChatBtn.dataset.pickTgChat;
+            setTelegramFeedback(`Selected Chat ID ${pickChatBtn.dataset.pickTgChat}. Click "Save & Send Test" to finish.`, "success");
+            updateTelegramReadinessBanner();
+            return;
+        }
         const qTile = e.target.closest("[data-quick-type]");
         if (qTile) {
             alertsState.activeSubTab = "alerts";

@@ -51,7 +51,7 @@
   {
     "ticker": "ETFT40",
     "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/1nvest-Top40-mar2026.pdf",
-    "quarter_date": "2026-04-21",
+    "quarter_date": "2026-03-31",
     "holdings": [
       {
         "name": "Securities Lending Ratio",
@@ -1269,7 +1269,7 @@
   {
     "ticker": "SYGESG",
     "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/04/sygnia-itrix-s-p-global-1200-ESG-mar2026.pdf",
-    "quarter_date": "2026-02-28",
+    "quarter_date": "2026-03-31",
     "holdings": [
       {
         "name": "NVIDIA",
@@ -1494,7 +1494,7 @@
   {
     "ticker": "ETFUSD",
     "factsheet_url": "https://etfsa.co.za/wp-content/uploads/2026/05/1nvest-ICE-USD-Short-Bond-Index-Feeder-mar2026.pdf",
-    "quarter_date": "2026-04-21",
+    "quarter_date": "2026-03-31",
     "holdings": [
       {
         "name": "BlackRock ICS USD Lqdty Fund - Agency (Dis) USD",

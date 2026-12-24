@@ -67,81 +67,122 @@ export function markDbOffline() {
 }
 
 // ─── Lazy Price History Loader ────────────────────────────────────────────
+const _historyFetchInFlight = new Map();
+const _historyFetchAttempted = new Map(); // ticker -> { ts, hadData }
+const HISTORY_RETRY_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes cooldown for empty/failed history fetches
+
 /**
  * Fetches full price history for one ETF from Supabase / API on first access.
- * Subsequent calls for the same ticker are no-ops (needsDbHistoryFetch flag).
+ * Subsequent calls for the same ticker are deduplicated and guarded against infinite retry loops.
  * Also recalculates all performance statistics (r30, r90, r180, r250, rYtd).
  *
- * @param {string} ticker
+ * @param {string|string[]} tickerOrTickers
+ * @returns {Promise<boolean>} true if new price history was loaded
  */
 export async function ensureEtfHistoryLoaded(tickerOrTickers) {
-    if (!tickerOrTickers) return;
+    if (!tickerOrTickers) return false;
     if (Array.isArray(tickerOrTickers)) {
-        await Promise.all(tickerOrTickers.map(t => ensureEtfHistoryLoaded(t)));
-        return;
+        const results = await Promise.all(tickerOrTickers.map(t => ensureEtfHistoryLoaded(t)));
+        return results.some(Boolean);
     }
-    const ticker = tickerOrTickers;
-    const allEtfLists = [state.etfs, window.etfs].filter(Boolean);
+    const ticker = String(tickerOrTickers).trim().toUpperCase();
+    if (!ticker) return false;
+
+    const allEtfLists = [state.etfs, (typeof window !== "undefined" ? window.etfs : null)].filter(Array.isArray);
     let targetEtf = null;
     for (const list of allEtfLists) {
-        const found = list.find(e => e.ticker === ticker);
+        const found = list.find(e => String(e?.ticker || "").toUpperCase() === ticker);
         if (found) {
             targetEtf = found;
             break;
         }
     }
-    if (!targetEtf) return;
-    if (targetEtf.history && targetEtf.history.length > 50 && !targetEtf.needsDbHistoryFetch) return;
+    if (!targetEtf) return false;
+    if (targetEtf.history && targetEtf.history.length > 50 && !targetEtf.needsDbHistoryFetch) return false;
 
-    try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3500);
-        const res = await fetch('/api/price-history', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tickers: [ticker] }),
-            signal: controller.signal
-        }).finally(() => clearTimeout(timer));
-
-        if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-        
-        const data = await res.json();
-
-        if (data && data.length > 0) {
-            const rawPrices = data.map(p => parseFloat(p.close_price));
-            const rawFiltered = filterPriceOutliers(rawPrices);
-            const rawDates = data.map(p => p.trading_date);
-            // Enforce T-1 settled EOD cutoff for all historical return calculations
-            const sliced = sliceHistoryToTMinus1(rawFiltered, rawDates);
-            const filteredHistory = sliced.history;
-            const historyDates = sliced.historyDates;
-
-            // Update all instances across state.etfs and window.etfs
-            allEtfLists.forEach(list => {
-                const item = list.find(e => e.ticker === ticker);
-                if (item) {
-                    item.history = filteredHistory;
-                    item.historyDates = historyDates;
-                    item.needsDbHistoryFetch = false;
-
-                    const eodClose = item.history[item.history.length - 1];
-                    if (eodClose !== undefined && !isNaN(eodClose)) {
-                        item.eodClosePrice = eodClose;
-                        // Preserve today's ~15m delayed live Yahoo price if already hydrated
-                        if (!item.isActualYahooData) {
-                            item.price = eodClose;
-                            item.latestPrice = eodClose;
-                        }
-                    }
-                    
-                    calculateEtfMetrics(item);
-                }
-            });
-            console.log(`[db] Lazy loaded ${ticker} price history (${filteredHistory.length} T-1 EOD records from Supabase).`);
-        }
-    } catch (err) {
-        console.warn(`[db] Failed to load price history for ${ticker}:`, err.message || err);
+    // Prevent infinite re-fetch storms when an ETF has no DB history or the API rate-limits
+    const prevAttempt = _historyFetchAttempted.get(ticker);
+    if (prevAttempt && (Date.now() - prevAttempt.ts) < HISTORY_RETRY_COOLDOWN_MS) {
+        targetEtf.needsDbHistoryFetch = false;
+        return false;
     }
+
+    if (_historyFetchInFlight.has(ticker)) {
+        return _historyFetchInFlight.get(ticker);
+    }
+
+    const fetchPromise = (async () => {
+        try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3500);
+            const res = await fetch('/api/price-history', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tickers: [ticker] }),
+                signal: controller.signal
+            }).finally(() => clearTimeout(timer));
+
+            if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
+
+            const data = await res.json();
+
+            if (data && data.length > 0) {
+                const rawPrices = data.map(p => parseFloat(p.close_price));
+                const rawFiltered = filterPriceOutliers(rawPrices);
+                const rawDates = data.map(p => p.trading_date);
+                // Enforce T-1 settled EOD cutoff for all historical return calculations
+                const sliced = sliceHistoryToTMinus1(rawFiltered, rawDates);
+                const filteredHistory = sliced.history;
+                const historyDates = sliced.historyDates;
+
+                // Update all instances across state.etfs and window.etfs
+                allEtfLists.forEach(list => {
+                    const item = list.find(e => String(e?.ticker || "").toUpperCase() === ticker);
+                    if (item) {
+                        item.history = filteredHistory;
+                        item.historyDates = historyDates;
+                        item.needsDbHistoryFetch = false;
+
+                        const eodClose = item.history[item.history.length - 1];
+                        if (eodClose !== undefined && !isNaN(eodClose)) {
+                            item.eodClosePrice = eodClose;
+                            // Preserve today's ~15m delayed live Yahoo price if already hydrated
+                            if (!item.isActualYahooData) {
+                                item.price = eodClose;
+                                item.latestPrice = eodClose;
+                            }
+                        }
+
+                        calculateEtfMetrics(item);
+                    }
+                });
+                _historyFetchAttempted.set(ticker, { ts: Date.now(), hadData: true });
+                console.log(`[db] Lazy loaded ${ticker} price history (${filteredHistory.length} T-1 EOD records from Supabase).`);
+                return true;
+            }
+
+            // No DB price rows exist for this ticker yet — mark attempted so UI doesn't re-fetch in a loop
+            allEtfLists.forEach(list => {
+                const item = list.find(e => String(e?.ticker || "").toUpperCase() === ticker);
+                if (item) item.needsDbHistoryFetch = false;
+            });
+            _historyFetchAttempted.set(ticker, { ts: Date.now(), hadData: false });
+            return false;
+        } catch (err) {
+            allEtfLists.forEach(list => {
+                const item = list.find(e => String(e?.ticker || "").toUpperCase() === ticker);
+                if (item) item.needsDbHistoryFetch = false;
+            });
+            _historyFetchAttempted.set(ticker, { ts: Date.now(), hadData: false });
+            console.warn(`[db] Failed to load price history for ${ticker}:`, err.message || err);
+            return false;
+        } finally {
+            _historyFetchInFlight.delete(ticker);
+        }
+    })();
+
+    _historyFetchInFlight.set(ticker, fetchPromise);
+    return fetchPromise;
 }
 
 /**
@@ -387,6 +428,12 @@ export async function saveUserPortfolio(payload) {
         });
         if (res.ok) {
             const data = await res.json();
+            if (typeof window !== 'undefined' && typeof window.markUserPortfolioHoldingsUpdated === 'function') {
+                window.markUserPortfolioHoldingsUpdated({
+                    portfolioId: data.portfolio?.portfolio_id || payload.portfolio_id || null,
+                    source: 'Portfolio Saved'
+                });
+            }
             return data.portfolio || null;
         }
     } catch (e) {

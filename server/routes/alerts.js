@@ -3,11 +3,12 @@
  * Multi-Channel Notification Delivery Router & Encrypted Vault for JSE ETF Alerts.
  *
  * Endpoints:
- *   GET  /api/alerts/notifications/config   — Read channel config & masked secret hints
- *   PUT  /api/alerts/notifications/config   — Encrypt & save Telegram/SMTP/Webhook settings
- *   POST /api/alerts/notifications/test     — Send live test message (telegram | email | webhook | all)
- *   POST /api/alerts/notifications/dispatch — Dispatch alert events or 24H ETF alert digest
- *   GET  /api/alerts/notifications/logs     — Persistent delivery audit log
+ *   GET  /api/alerts/notifications/config               — Read channel config & masked secret hints
+ *   PUT  /api/alerts/notifications/config               — Encrypt & save Telegram/SMTP/Webhook settings
+ *   POST /api/alerts/notifications/telegram/detect-chat — Auto-detect Telegram Chat IDs via Bot getUpdates
+ *   POST /api/alerts/notifications/test                 — Send live test message (telegram | email | webhook | all)
+ *   POST /api/alerts/notifications/dispatch             — Dispatch alert events or 24H ETF alert digest
+ *   GET  /api/alerts/notifications/logs                 — Persistent delivery audit log
  *
  * Uses server/lib/vaultCrypto.js (AES-256-GCM) and Node built-in net/tls/crypto/fetch.
  */
@@ -249,6 +250,65 @@ function appendLog(store, entry) {
         ...entry
     });
     store.logs = store.logs.slice(0, 200);
+}
+
+async function detectTelegramChats(rootDir, { botToken } = {}) {
+    const store = loadStore(rootDir);
+    const creds = resolveCredentials(store);
+    const token = String(botToken || '').trim() || creds.telegram.token;
+    if (!token) {
+        throw new Error('Paste your Bot Token from @BotFather first (looks like 123456789:ABCdef...).');
+    }
+    if (!/^\d+:[A-Za-z0-9_-]{15,}$/.test(token)) {
+        throw new Error('That does not look like a valid Telegram Bot Token. It should look like 123456789:ABCdefGHI...');
+    }
+
+    const [meRes, updRes] = await Promise.all([
+        fetch(`https://api.telegram.org/bot${token}/getMe`, { signal: AbortSignal.timeout(10000) }),
+        fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=30`, { signal: AbortSignal.timeout(10000) })
+    ]);
+    const meData = await meRes.json().catch(() => ({}));
+    if (!meRes.ok || !meData.ok) {
+        throw new Error(`Telegram rejected the Bot Token (${meData.description || `HTTP ${meRes.status}`}). Double-check the token copied from @BotFather.`);
+    }
+    const updData = await updRes.json().catch(() => ({}));
+    if (!updRes.ok || !updData.ok) {
+        throw new Error(`Could not read recent bot messages (${updData.description || `HTTP ${updRes.status}`}).`);
+    }
+
+    const botInfo = {
+        id: meData.result?.id || null,
+        username: meData.result?.username || '',
+        first_name: meData.result?.first_name || 'Your Bot'
+    };
+
+    const chatMap = new Map();
+    const updates = Array.isArray(updData.result) ? updData.result : [];
+    for (const u of updates) {
+        const msg = u.message || u.edited_message || u.channel_post || u.edited_channel_post || u.my_chat_member;
+        const chat = msg?.chat || u.callback_query?.message?.chat;
+        if (!chat || chat.id === undefined || chat.id === null) continue;
+        const idStr = String(chat.id);
+        const label = chat.title
+            || [chat.first_name, chat.last_name].filter(Boolean).join(' ')
+            || (chat.username ? `@${chat.username}` : `Chat ${idStr}`);
+        chatMap.set(idStr, {
+            chat_id: idStr,
+            type: chat.type || 'private',
+            label,
+            username: chat.username ? `@${chat.username}` : ''
+        });
+    }
+
+    const chats = Array.from(chatMap.values());
+    return {
+        ok: true,
+        bot: botInfo,
+        chats,
+        message: chats.length > 0
+            ? `Found ${chats.length} Telegram chat(s) for @${botInfo.username || botInfo.first_name}.`
+            : `Bot @${botInfo.username || botInfo.first_name} is valid, but no recent messages were found yet. Open @${botInfo.username || 'your bot'} in Telegram, tap Start (or send "Hi"), then click Auto-Find again.`
+    };
 }
 
 // ─── Transports: Telegram, SMTP Email, Webhook ────────────────────────────────
@@ -676,6 +736,12 @@ async function handleAlertsRoutes(req, res, safeUrl, ctx = {}) {
             sendJson(req, res, 200, updateConfig(rootDir, payload));
             return true;
         }
+        if (safeUrl === '/api/alerts/notifications/telegram/detect-chat' && req.method === 'POST') {
+            const payload = await readJsonBody(req);
+            const result = await detectTelegramChats(rootDir, { botToken: payload.telegram_bot_token });
+            sendJson(req, res, 200, result);
+            return true;
+        }
         if (safeUrl === '/api/alerts/notifications/test' && req.method === 'POST') {
             const payload = await readJsonBody(req);
             const result = await sendTestNotification(rootDir, payload.channel || 'all');
@@ -707,6 +773,7 @@ module.exports = {
     handleAlertsRoutes,
     getConfigStatus,
     updateConfig,
+    detectTelegramChats,
     sendTestNotification,
     dispatchAlertPayload
 };

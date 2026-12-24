@@ -20,6 +20,7 @@
     { "source": "/api/user/:path*", "destination": "/api/user?__path=:path*" },
     { "source": "/api/alerts/:path*", "destination": "/api/user?__prefix=alerts&__path=:path*" },
     { "source": "/api/tracker/:path*", "destination": "/api/tracker?__path=:path*" },
+    { "source": "/api/etf-holdings/:path*", "destination": "/api/etf-holdings?__path=:path*" },
     { "source": "/api/payfast/:path*", "destination": "/api/payfast?__prefix=payfast&__path=:path*" },
     { "source": "/api/purchase/:path*", "destination": "/api/payfast?__prefix=purchase&__path=:path*" },
     { "source": "/dashboard.html", "destination": "/app.html" },
